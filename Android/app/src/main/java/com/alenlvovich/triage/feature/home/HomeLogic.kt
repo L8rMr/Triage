@@ -2,6 +2,7 @@ package com.alenlvovich.triage.feature.home
 
 import com.alenlvovich.triage.core.models.Battery
 import com.alenlvovich.triage.core.models.Glance
+import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.core.models.Vitals
 import java.time.Instant
 import java.time.LocalDate
@@ -30,7 +31,8 @@ object HomeText {
     /** The app behind a busy computer; null when it isn't busy. */
     fun busyWith(v: Vitals?): String? = v?.factors.orEmpty().maxByOrNull { it.stress }?.takeIf { it.stress >= 0.75 }?.let { it.cause ?: "" }
 
-    fun pulse(bpm: Double) = if (bpm < 100) "Calm" else if (bpm < 140) "Busy" else "Working hard"
+    /** The three words for a heart rate, the same in every theme and on every device: under 100, 100 to 139, 140 and up. */
+    fun pulse(bpm: Double) = when (Level.ofBpm(Math.round(bpm).toDouble())) { Level.Normal -> "Calm"; Level.Elevated -> "Busy"; Level.Critical -> "Working hard" }
 
     /** "23 of 36 GB": whole numbers, one unit. */
     fun memory(used: Double, total: Double): String { val g = 1_073_741_824.0; return "${Math.round(used / g)} of ${Math.round(total / g)} GB" }
@@ -65,6 +67,9 @@ object HomeText {
     ).joinToString(" · ")
 
     fun batteryLow(b: Battery) = b.percent < 20 && !b.onAC
+
+    /** Where Home and Heart speak up: the mark on each bar. */
+    const val DISK_MARK = 0.9; const val MEMORY_MARK = 0.9; const val BATTERY_MARK = 0.2
 
     /** A level turns amber, then red, only when there's something to do about it. */
     fun diskStress(v: Vitals) = if (v.diskFreeFraction <= 0.05) 1.0 else if (v.diskFreeFraction <= 0.1) 0.65 else 0.0

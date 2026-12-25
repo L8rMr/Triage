@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,11 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,7 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -36,7 +33,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.pro.Buy
-import androidx.compose.ui.platform.LocalContext
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import com.alenlvovich.triage.ui.theme.Triage
 
 /** `ProGate("Remote screen") { RemoteScreen() }`: the screen when unlocked, the calm locked card when not. */
@@ -91,7 +91,7 @@ fun WhatYouGet() {
         Text("The full version adds", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
         for (t in listOf("See and use its screen from here", "Open, send, and clean up its files", "Quit apps, change the volume, and every other tool", "Answer your AI's questions", "More than one computer"))
             androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Filled.Check, null, Modifier.padding(top = 2.dp), tint = p.accent)
+                Icon(Icons.Filled.Check, null, Modifier.padding(top = 1.dp).size(20.dp), tint = p.accent)
                 Text(t, style = MaterialTheme.typography.bodyLarge, color = p.text)
             }
         Text("Seeing how it's doing, and the widget, stay free.", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
@@ -112,7 +112,7 @@ fun LicenseField(modifier: Modifier = Modifier) {
         OutlinedTextField(
             value = key, onValueChange = { key = it; error = null },
             label = { Text("License key") }, placeholder = { Text("TRIAGE-XXXXXXXX-XXXXXXXX-…") },
-            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            textStyle = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodySmall),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { error = Core.pro.enter(key) }),
             minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth(),

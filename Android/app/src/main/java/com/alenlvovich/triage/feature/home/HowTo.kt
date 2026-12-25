@@ -1,11 +1,5 @@
 package com.alenlvovich.triage.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Build
@@ -13,24 +7,15 @@ import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.link.Words
 import com.alenlvovich.triage.feature.tools.FooterText
 import com.alenlvovich.triage.feature.tools.RowDivider
@@ -42,28 +27,14 @@ import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.theme.Triage
 
-/** A little question mark that explains whatever it sits next to, in a sentence or two (HelpTip in HowTo.swift). */
+/** A screen's title, and what it does in a sentence, for the shell's Help button (helpTip(_:) on the iPhone). */
 @Composable
-fun HelpTip(text: String) {
-    val p = Triage.palette
-    var shown by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { shown = true }) { Icon(Icons.AutoMirrored.Filled.HelpOutline, "Help", tint = p.secondary) }
-        DropdownMenu(shown, onDismissRequest = { shown = false }) {
-            Text(text, Modifier.widthIn(max = 300.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.bodyMedium, color = p.text)
-        }
-    }
-}
-
-/** A screen's title in the top bar with its question mark (helpTip(_:) on the iPhone). */
-@Composable
-fun HelpBar(title: String?, help: String) = TitleBar(title) { HelpTip(help) }
+fun HelpBar(title: String?, help: String, actions: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null) = TitleBar(title, help, actions = actions)
 
 /** The topics, worded for the computer on screen. Android has no iCloud: away from home it uses the computer's card. */
 fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listOf(
     Triple("Something wrong?", Icons.AutoMirrored.Filled.HelpOutline, listOf(
-        "It's slow: Tools › Running Apps shows what's using the most, with a button to quit it.",
+        "It's slow: Tools › Apps shows what's using the most, with a button to quit it.",
         "It's full: Tools › Free Up Space shows what can safely go.",
         "It won't connect: check that Triage is open on the ${w.mac}, that access is on under ${w.phonePage}, and that no VPN is running.",
         "Its screen is black: tap it to wake it, then try Settings › Connection log.",
@@ -78,7 +49,7 @@ fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listO
     )),
     Triple("Home", Icons.Filled.Home, listOf(
         "One sentence says how your ${w.mac} is doing. Anything that needs you comes first, with the button that deals with it.",
-        "Tap the pulse for the heart monitor, or Storage, Memory, and Battery for what's behind them.",
+        "Tap the pulse for Heart, or Storage, Memory, and Battery for what's behind them.",
         "Tap the computer's name at the top for its volume, sleep, and display, or to switch to another computer.",
         "“Last reading” in amber means you're not connected and the numbers are old.",
     )),
@@ -119,17 +90,11 @@ fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listO
 fun HowToScreen() {
     val w = words()
     val p = Triage.palette
-    TitleBar("How to")
+    TitleBar("How to use Triage")
     ThemeBackdrop {
         ToolList {
-            for ((title, icon, lines) in howTopics(w)) {
-                item(key = "t:$title") {
-                    Row(Modifier.padding(start = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, null, Modifier.size(16.dp), tint = p.secondary)
-                        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.secondary)
-                    }
-                }
-                section(key = "s:$title") {
+            for ((title, _, lines) in howTopics(w)) {
+                section(title, key = "s:$title") {
                     lines.forEachIndexed { i, line ->
                         Text(line, RowPad, style = MaterialTheme.typography.bodyMedium, color = p.text)
                         if (i != lines.lastIndex) RowDivider()

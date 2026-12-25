@@ -1,57 +1,23 @@
 package com.alenlvovich.triage.feature.alerts
 
-import com.alenlvovich.triage.ui.components.UndoOffer
-import com.alenlvovich.triage.ui.components.MainButton
-import com.alenlvovich.triage.ui.components.ButtonKind
-import com.alenlvovich.triage.feature.tools.section
-import com.alenlvovich.triage.feature.tools.rememberToolState
-import com.alenlvovich.triage.feature.tools.openTool
-import com.alenlvovich.triage.feature.tools.macName
-import com.alenlvovich.triage.feature.tools.canEdit
-import com.alenlvovich.triage.feature.tools.ToolList
-import com.alenlvovich.triage.feature.tools.ToolChrome
-import com.alenlvovich.triage.feature.tools.Quiet
-import com.alenlvovich.triage.feature.tools.RowPad
-import com.alenlvovich.triage.feature.tools.RowDivider
-import com.alenlvovich.triage.feature.tools.ReportRow
-import com.alenlvovich.triage.feature.tools.Report
-import com.alenlvovich.triage.feature.home.HelpBar
-import com.alenlvovich.triage.core.models.Fmt
-import com.alenlvovich.triage.core.link.Computers
-import com.alenlvovich.triage.core.link.args
-import androidx.compose.material3.Switch
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import com.alenlvovich.triage.ui.components.SwipeTint
-import com.alenlvovich.triage.ui.components.SwipeRow
-import com.alenlvovich.triage.ui.components.SwipeAction
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -59,16 +25,16 @@ import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,22 +43,52 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.core.Core
-import com.alenlvovich.triage.ui.components.ProGate
+import com.alenlvovich.triage.core.link.Computers
+import com.alenlvovich.triage.core.link.args
+import com.alenlvovich.triage.core.models.Fmt
+import com.alenlvovich.triage.feature.home.HelpBar
+import com.alenlvovich.triage.feature.tools.Quiet
+import com.alenlvovich.triage.feature.tools.Report
+import com.alenlvovich.triage.feature.tools.ReportRow
+import com.alenlvovich.triage.feature.tools.RowDivider
+import com.alenlvovich.triage.feature.tools.RowPad
+import com.alenlvovich.triage.feature.tools.ToolChrome
+import com.alenlvovich.triage.feature.tools.ToolList
+import com.alenlvovich.triage.feature.tools.canEdit
+import com.alenlvovich.triage.feature.tools.macName
+import com.alenlvovich.triage.feature.tools.openTool
+import com.alenlvovich.triage.feature.tools.rememberToolState
+import com.alenlvovich.triage.feature.tools.section
+import com.alenlvovich.triage.ui.components.ButtonKind
+import com.alenlvovich.triage.ui.components.MainButton
 import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.TriageCard
+import com.alenlvovich.triage.ui.components.UndoOffer
 import com.alenlvovich.triage.ui.components.readable
+import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Group
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconSpec
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.NeedSpec
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.Switch
+import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.Tone
 import com.alenlvovich.triage.ui.theme.Triage
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 @Serializable data class UndoChange(val id: String, val t: Double = 0.0, val title: String = "", val count: Int = 0)
 
@@ -137,17 +133,9 @@ fun AlertsScreen(nav: NavHostController) {
         ToolList(onRefresh = { load() }) {
             if (waiting.isNotEmpty()) item(key = "waiting") {
                 Column(Modifier.padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionLabel("Waiting for you", Modifier.padding(start = 4.dp))
-                    for ((c, a) in waiting) TriageCard {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Outlined.Notifications, null, tint = p.accent)
-                            Column {
-                                Text(a.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-                                Text(shown(c), style = MaterialTheme.typography.bodyMedium, color = p.secondary)
-                            }
-                        }
-                        Spacer(Modifier.size(14.dp))
-                        MainButton("Review") { AskCenter.open.value = AskCenter.Open(a.id, c) }
+                    SectionLabel("Waiting for you")
+                    waiting.forEachIndexed { i, (c, a) ->
+                        LocalSkin.current.Need(NeedSpec(a.id, IconSpec(Icons.Outlined.Notifications, "ai"), Tone.Live, a.sentence, shown(c), "Review", i == 0) { AskCenter.open.value = AskCenter.Open(a.id, c) }, Modifier)
                     }
                 }
             }
@@ -176,12 +164,11 @@ fun AlertsScreen(nav: NavHostController) {
                         else if (a.end == "over") OutlinedButton(onClick = { AlertCenter.openPage = null; AlertCenter.openRemote.value = a.computer }) { Text("Open Remote") }
                     }
                 }
-                if (earlier.isNotEmpty()) { RowDivider(); TextButton(onClick = { AlertCenter.clear() }, Modifier.padding(horizontal = 4.dp)) { Text("Clear") } }
+                if (earlier.isNotEmpty()) { RowDivider(); TextButton(onClick = { AlertCenter.clear() }, Modifier.padding(horizontal = 6.dp)) { Text("Clear") } }
             }
             item(key = "tell") {
-                Column(Modifier.padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionLabel("What to tell me about", Modifier.padding(start = 4.dp))
-                    TriageCard(padding = 0) {
+                Column(Modifier.padding(bottom = 18.dp)) {
+                    Group("What to tell me about") {
                         if (pro.isUnlocked) { Column(RowPad) { AlertsStatus(card = false) }; RowDivider() }
                         else { Text("AI questions are part of the full version", Modifier.clickable { Core.pro.allow("AI alerts") }.then(RowPad), style = MaterialTheme.typography.bodyLarge, color = p.accent); RowDivider() }
                         for (r in watch) {
@@ -237,9 +224,9 @@ private fun AlertDetail(a: ReceivedAlert, onClose: () -> Unit) {
     val clip = LocalClipboardManager.current
     val known = Core.links.computers.all.collectAsState().value.any { it.name == a.computer } || Core.links.link(a.computer) != null
     val word = if (a.isPC) "PC" else "Mac"
+    TitleBar("Alert", back = onClose)
     ThemeBackdrop {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).readable(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            TextButton(onClick = onClose) { Text("‹ All alerts") }
             TriageCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon(a.kind), null, tint = p.accent, modifier = Modifier.size(18.dp))
@@ -267,8 +254,8 @@ private fun AlertDetail(a: ReceivedAlert, onClose: () -> Unit) {
             OutlinedButton(onClick = { clip.setText(AnnotatedString(a.text)) }, Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("Copy message")
             }
-            TextButton(onClick = { AlertCenter.delete(a.id); onClose() }, Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Delete, null, tint = p.warn); Spacer(Modifier.width(8.dp)); Text("Delete", color = p.warn)
+            TextButton(onClick = { AlertCenter.delete(a.id); onClose() }, Modifier.fillMaxWidth(), danger = true) {
+                Icon(Icons.Filled.Delete, null); Spacer(Modifier.width(8.dp)); Text("Delete")
             }
         }
     }
@@ -299,7 +286,7 @@ fun AlertsStatus(card: Boolean = true) {
                         Text("AI questions", style = MaterialTheme.typography.bodyLarge, color = p.text)
                         if (!on) Text("They still show up here, without a notification", style = MaterialTheme.typography.bodySmall, color = p.secondary)
                     }
-                    androidx.compose.material3.Switch(checked = on, onCheckedChange = { AlertCenter.setEnabled(it); com.alenlvovich.triage.feature.widgets.Background.reschedule(ctx) })
+                    com.alenlvovich.triage.ui.skin.Switch(checked = on, onCheckedChange = { AlertCenter.setEnabled(it); com.alenlvovich.triage.feature.widgets.Background.reschedule(ctx) })
                 }
             }
             false -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -13,22 +13,22 @@ import com.alenlvovich.triage.core.link.LinkEvent
 import com.alenlvovich.triage.core.link.Links
 import com.alenlvovich.triage.core.link.Repo
 import com.alenlvovich.triage.core.pro.Pro
+import com.alenlvovich.triage.core.push.Push
+import com.alenlvovich.triage.core.relay.Relay
+import com.alenlvovich.triage.core.relay.RelayClient
 import com.alenlvovich.triage.core.store.KeystoreSecrets
 import com.alenlvovich.triage.core.store.Prefs
 import com.alenlvovich.triage.core.store.Secrets
 import com.alenlvovich.triage.core.store.SharedPrefs
-import com.alenlvovich.triage.core.push.Push
-import com.alenlvovich.triage.core.relay.Relay
-import com.alenlvovich.triage.core.relay.RelayClient
 import com.alenlvovich.triage.core.transport.Doors
 import com.alenlvovich.triage.core.transport.Stun
 import com.alenlvovich.triage.ui.theme.ThemeModel
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /** The app's one set of core services. TriageApp calls [init] once; everything else reads from here. */
 object Core {
@@ -65,6 +65,7 @@ object Core {
         Push.init(app)
         links.defaultName = listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ")
         repo = Repo(links)
+        com.alenlvovich.triage.ui.skin.Kit.init(app.assets)
         theme = ThemeModel(prefs)
         links.onTheme = { theme.setMacTheme(it) }
         pro = Pro(prefs, secrets, links, runCatching { LocalDate.parse(BuildConfig.BUILD_DATE) }.getOrDefault(LocalDate.now()))

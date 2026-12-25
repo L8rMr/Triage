@@ -227,7 +227,7 @@ enum Demo {
         if shot.hasPrefix("t-") || ["tools", "space"].contains(shot) { return .tools }
         if shot.hasPrefix("remote") { return .remote }
         if shot.hasPrefix("files") { return .files }
-        if shot.hasPrefix("settings") || ["howto", "log"].contains(shot) { return .settings }
+        if shot.hasPrefix("settings") || ["howto", "log", "appearance"].contains(shot) { return .settings }
         return .home
     }
 
@@ -237,14 +237,14 @@ enum Demo {
         return s
     }
 
-    @ViewBuilder static func screen(_ shot: String) -> some View {
+    @MainActor @ViewBuilder static func screen(_ shot: String) -> some View {
         switch shot {
         case "apps", "quit": AppsScreen(sort: "mem")
         case "heart": HeartScreen()
         case "files": FilesScreen(path: "\(home)/Downloads")
         case "tools": ToolsScreen()
         case "filesroot": FilesScreen(path: nil)
-        case "settings": SettingsScreen()
+        case "settings", "appearance": SettingsScreen()
         case "howto": HowToScreen()
         case "log": ConnectionLogScreen()
         case "homefull": HomeScreen()
@@ -266,10 +266,10 @@ enum Demo {
         case "t-pdf": PDFEditorScreen()
         case "t-clips": ClipsScreen()
         case "t-alerts": AlertsScreen()
-        case "computers": HomeScreen().sheet(isPresented: .constant(true)) { ComputersSheet {} }
+        case "computers": HomeScreen().skinSheet(isPresented: .constant(true)) { ComputersSheet {} }
         case "beat": FirstBeat(name: "MacBook Pro") {}
         case "locked": ScrollView { ProLocked(feature: "Remote screen").padding(20) }.themeBackdrop()
-        case "t-sensors": ReportScreen(id: "sensors", title: "Temperatures and Fans", help: "")
+        case "t-sensors": ReportScreen.sensors
         case "t-privacy": ReportScreen(id: "privacy", title: "Camera and Mic", help: "")
         case "t-crashes": ReportScreen(id: "crashes", title: "Crash History", help: "")
         case "t-browsers": ReportScreen(id: "browsers", title: "Browser Cleanup", help: "")
