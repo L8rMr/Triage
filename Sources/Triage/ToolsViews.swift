@@ -173,6 +173,27 @@ struct CleanView: View {
     private var total: Int64 { targets.compactMap(\.size).reduce(0, +) }
 
     var body: some View {
+        Group { if let own = Skins.current.space(facts) { own } else { page } }
+            .task { await refresh() }
+            .onAppear { Permissions.shared.askWhenNeeded(.files) }
+            .question($asking) { question($0.list) }
+    }
+
+    /// The same page as facts and actions, for a skin with an arrangement of its own.
+    private var facts: SpaceParts {
+        SpaceParts(groups: shown.map(group), total: total, ticked: pickedBytes, measuring: measuring, working: working,
+                   clear: { if pickedBytes > 0, working == nil { asking = Clear(list: picked) } }, again: { Task { await refresh() } },
+                   result: result == nil ? nil : AnyView(resultCard))
+    }
+    private func group(_ t: CleanTarget) -> SpaceParts.Group {
+        let on = pickedIDs.contains(t.id)
+        return SpaceParts.Group(id: t.id, title: t.title, detail: t.detail, symbol: t.symbol, size: t.size, ticked: on ? bytes(t) : 0,
+                                some: partPicks[t.id].map { "\($0.count) of \(t.parts.count) ticked, \(Fmt.gb(bytes(t), 1))" }, on: on, safe: t.safe, parts: t.parts,
+                                toggle: { toggle(t) }, has: { isPartPicked(t, $0) }, flip: { if t.id != "trash" { togglePart(t, $0) } },
+                                all: { setParts(t, $0 ? Set(t.parts.map(\.url)) : []) }, ask: { asking = Clear(list: [t]) })
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PageHead(kicker: "Free Up Space",
@@ -185,9 +206,6 @@ struct CleanView: View {
             }
             .pagePad()
         }
-        .task { await refresh() }
-        .onAppear { Permissions.shared.askWhenNeeded(.files) }
-        .question($asking) { question($0.list) }
     }
 
     /// One piece per group, as wide as it is big. Ticked ones are filled in.

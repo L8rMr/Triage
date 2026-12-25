@@ -19,8 +19,10 @@ struct Icon: View {
     /// By its name in the kit, with a symbol for the looks that have no kit.
     init(kit: String, _ symbol: String, on: Bool = false, size: CGFloat? = nil) { self.kit = kit; self.symbol = symbol; self.on = on; self.size = size }
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        if let name = skin.native ? nil : (kit ?? KitNames.of(symbol)), let img = Kit.of(skin.id).icon(name, on: on, small: (size ?? 16) < 28) {
+        if let name = skin.native ? nil : (kit ?? KitNames.of(symbol)), let img = Kit.of(skin.id).icon(name, on: on, small: (size ?? 16) < 28, dark: scheme == .dark) {
             if Kit.of(skin.id).pixel > 0 {
                 let px: CGFloat = (size ?? 16) < 28 ? 16 : 32
                 Image(nsImage: img).resizable().interpolation(.none).frame(width: px, height: px)

@@ -153,6 +153,39 @@ struct Question {
     var cancel = "Cancel"
 }
 
+/// Free Up Space, worked out: a skin that arranges the page itself lays these out and calls them.
+struct SpaceParts {
+    struct Group: Identifiable {
+        let id: String, title: String, detail: String, symbol: String
+        /// nil: still being measured.
+        let size: Int64?
+        /// What's ticked of it, in bytes and in words when it's only some.
+        let ticked: Int64, some: String?
+        let on: Bool, safe: Bool
+        let parts: [CleanPart]
+        let toggle: () -> Void
+        let has: (CleanPart) -> Bool, flip: (CleanPart) -> Void
+        /// Tick everything in it, or nothing.
+        let all: (Bool) -> Void
+        /// Asks about just this one.
+        let ask: () -> Void
+    }
+    let groups: [Group]
+    let total: Int64, ticked: Int64, measuring: Bool
+    /// "Clearing…" while it is.
+    let working: String?
+    let clear: () -> Void, again: () -> Void
+    /// What the last clear did, with its buttons.
+    let result: AnyView?
+}
+/// Settings: its list of sections, and the one that's open, for a skin that puts them in places of its own. `page` doesn't scroll by itself.
+struct SettingsParts {
+    struct Line: Identifiable { let id: String, title: String, icon: String, symbol: String, on: Bool, pick: () -> Void }
+    let lines: [Line]
+    let title: String
+    let page: AnyView
+}
+
 /// An era's own extra: a switch in Settings, Appearance, and whatever the skin does with it.
 struct Extra: Identifiable {
     let id: String, title: String, text: String
@@ -177,6 +210,8 @@ protocol Skin {
     var metrics: Metrics { get }
     func font(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font
     func pulse(_ place: PulseStyle.Place) -> PulseStyle
+    /// The color of the heart: by default it follows the word. An era with one ink, or one light, says so here.
+    func beat(_ bpm: Double) -> Color
     /// Controls drawn by macOS (the looks from before skins). Skins draw their own.
     var native: Bool { get }
     /// macOS's own three window buttons stay. False: the shell draws the window's frame and its buttons.
@@ -204,6 +239,12 @@ protocol Skin {
     @MainActor func home() -> AnyView
     /// A page the era has its own way with. nil: the shared one.
     @MainActor func page(_ r: Route) -> AnyView?
+    /// Free Up Space and Settings in the skin's own arrangement. nil: the shared one, drawn from the pieces.
+    @MainActor func space(_ p: SpaceParts) -> AnyView?
+    @MainActor func settings(_ p: SettingsParts) -> AnyView?
+    /// What only this era lets you choose (a faceplate, a cover): shown in Settings, Appearance, under the themes. When it changes
+    /// what's drawn, count `ThemeStore.shared.looks` up.
+    @MainActor func choices() -> AnyView?
     @MainActor func panel() -> AnyView?
     /// The way into an extra, where a page has room for one.
     @MainActor func extra(_ place: ExtraPlace) -> AnyView?

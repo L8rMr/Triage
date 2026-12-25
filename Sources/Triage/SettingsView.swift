@@ -43,8 +43,20 @@ struct SettingsView: View {
     @Environment(\.narrow) private var narrow
 
     var body: some View {
-        let m = Skins.current.metrics, now = Section.of(section)
-        VStack(alignment: .leading, spacing: 10) {
+        let now = Section.of(section)
+        if embedded, let own = Skins.current.settings(parts(now)) { own } else { both(now) }
+    }
+
+    private func parts(_ now: Section) -> SettingsParts {
+        let lines = Section.allCases.map { s in
+            SettingsParts.Line(id: s.rawValue, title: s.title, icon: s.icon.kit, symbol: s.icon.symbol, on: s == now, pick: { section = s.rawValue })
+        }
+        return SettingsParts(lines: lines, title: now.title, page: AnyView(VStack(alignment: .leading, spacing: 18) { page(now) }.frame(maxWidth: .infinity, alignment: .leading)))
+    }
+
+    private func both(_ now: Section) -> some View {
+        let m = Skins.current.metrics
+        return VStack(alignment: .leading, spacing: 10) {
             PageHead(title: "Settings")
             HStack(alignment: .top, spacing: narrow ? 20 : 32) {
                 ScrollView(showsIndicators: false) {
@@ -166,6 +178,7 @@ private struct AppearancePage: View {
         }
         Text(store.current.about).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
         if !Pro.allowsTheme(store.themeID) { ProLocked(feature: "Every theme", compact: true) }
+        if let own = Skins.current.choices() { own }
 
         Group_(title: "Look") {
             Row(title: "Light and dark", hint: store.current.scheme == nil ? "Auto follows your Mac" : "This theme comes in one") {

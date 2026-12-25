@@ -40,11 +40,16 @@ extension Skin {
         return s
     }
 
+    func beat(_ bpm: Double) -> Color { let b = Int(bpm.rounded()); return b < 100 ? palette.good : b < 140 ? palette.heat : palette.strain }
+
     // MARK: The window
 
     @MainActor func shell(_ s: ShellParts) -> AnyView { AnyView(PlainShell(parts: s)) }
     @MainActor func home() -> AnyView { AnyView(WorkbenchHome()) }
     @MainActor func page(_ r: Route) -> AnyView? { nil }
+    @MainActor func space(_ p: SpaceParts) -> AnyView? { nil }
+    @MainActor func settings(_ p: SettingsParts) -> AnyView? { nil }
+    @MainActor func choices() -> AnyView? { nil }
     @MainActor func panel() -> AnyView? { nil }
     @MainActor func extra(_ place: ExtraPlace) -> AnyView? { nil }
     @MainActor func backdrop() -> AnyView { AnyView(palette.bg) }
