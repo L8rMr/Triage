@@ -91,8 +91,8 @@ class Mac1BitSkin : ClassicSkin("mac1bit") {
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook {
         val d = dot.dp
         return when (place) {
-            PulsePlace.Small -> PulseLook(Ink, pixel = d, pen = 2, gap = 10 * d, fade = 10 * d, dot = 2f, base = 0.72f, top = 0.14f, speed = 60 * d)
-            else -> PulseLook(Ink, pixel = d, pen = 2, gap = 12 * d, fade = 20 * d, dot = 3f, base = 0.7f, top = 0.125f, speed = 60 * d)
+            PulsePlace.Small -> PulseLook(Ink, pixel = d, pen = 2, gap = 6 * d, fade = 5 * d, dot = 2f, base = 0.72f, top = 0.14f, speed = 60 * d)
+            else -> PulseLook(Ink, pixel = d, pen = 2, gap = 7 * d, fade = 8 * d, dot = 3f, base = 0.7f, top = 0.125f, speed = 60 * d)
         }
     }
 
