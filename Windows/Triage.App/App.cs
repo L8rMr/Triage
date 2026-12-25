@@ -591,7 +591,7 @@ public static class Shots
             if (name.Length > 0)
                 try
                 {
-                    var el = name.StartsWith("panel-") || name.EndsWith("-tray") ? (FrameworkElement)(TrayPanel.Current ?? throw new("the panel never opened")).Content : name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : stage!;
+                    var el = name.StartsWith("panel-") || themes != null && name.EndsWith("-tray") ? (FrameworkElement)(TrayPanel.Current ?? throw new("the panel never opened")).Content : name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : stage!;
                     var k = name.StartsWith("theme-") || themes != null ? 2 : 1;      // theme pictures at 2x
                     double wide = el.ActualWidth + el.Margin.Left + el.Margin.Right, tall = el.ActualHeight + el.Margin.Top + el.Margin.Bottom;      // with the panel's shadow
                     var rtb = new RenderTargetBitmap((int)Math.Ceiling(wide * k), (int)Math.Ceiling(tall * k), 96 * k, 96 * k, PixelFormats.Pbgra32);
