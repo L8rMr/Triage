@@ -29,6 +29,10 @@ public sealed record PulseStyle
     public double Width = 2, Speed = 165, Gap = 30, Old = 0.45, Glow, Base = 0.8, Top = 0.06, Fade = 16, Dot = 1.5;
     /// The size of one dot in a theme drawn in dots: the line is snapped to them. 0: a smooth line.
     public double Pixel;
+    /// The last pass is one even shade (Old) instead of fading with age.
+    public bool Flat;
+    /// The dot at the head, when it isn't the line's own color.
+    public Color? DotColor;
     public Func<double, Color> Color = _ => Colors.LimeGreen;      // by bpm
     public Brush? Grid; public double GridStep;                    // 0: a square is a fifth of a second, as on real paper
     public Brush? Back;
@@ -280,6 +284,8 @@ public abstract partial class Skin
         Part.Nav or Part.NavChild => B(s.On ? T.SelectionInk : T.Ink), Part.Head => B(s.On || s.Hover ? T.Ink : T.Dim), Part.CaptionClose when s.Hover || s.Down => Brushes.White, _ => B(T.Ink),
     };
     /// Space around what's inside a part.
+    /// Around the small picture at the start of a search box.
+    public virtual Thickness SignPad => new(12, 0, -5, 0);
     public virtual Thickness PadOf(Part part) => part switch
     {
         Part.Main or Part.Other => new(16, 0, 16, 0), Part.Link => new(4, 0, 4, 0), Part.Choice => new(14, 0, 14, 0), Part.ChoiceFrame => new(3), Part.Chip => new(12, 0, 12, 0), Part.Nav => new(10, 0, 10, 0), Part.NavChild => new(40, 0, 10, 0),

@@ -240,10 +240,27 @@ public sealed class FilesPage : PageBase
     public override void Forward() => A.GoForward();
     public Pane Active => A;
 
+    // MARK: What a skin that lays out Files itself uses (Skin.Takeover)
+
+    public IReadOnlyList<Pane> Panes => panes;
+    public int ActiveIndex => active;
+    public void Activate(int index) { if (active != index) { active = index; Render(); } }
+    public bool OnPhone => phone != null;
+    /// Set in Takeover: something else was picked, or the folder changed under it. While it's set, messages go to the window.
+    public Action? Picked;
+    public List<Item> PickedItems => A.Items.Where(i => A.Selection.Contains(i.Path)).ToList();
+    public bool PreviewOn => preview;
+    public void RenameThis(string path) => Rename(path);
+    public void CopyThese(List<string> paths) => Copy(paths, false);
+    public void TogglePreview() { preview = !preview; Store.Set("files.preview", preview); Render(); }
+    public void Filter(int index, string words) { panes[index].Filter = words; RefreshList(index); Picked?.Invoke(); }
+    /// "Can I delete this?": how sure Triage is, and why.
+    public static (string level, string words) Verdict(string path) { var (level, _, reasons) = Demo.On ? ("Safe to delete", "good", new[] { "It put the printer software on this PC, and that job is done. The printer keeps working without it." }) : Advisor.Judge(path); return (level, string.Join(" ", reasons)); }
+
     /// Messages show at the foot of the list, with their Undo.
     public override bool Say(string text, string? action, Action? act)
     {
-        if (phone != null || !IsVisible) return false;
+        if (phone != null || !IsVisible || Picked != null) return false;
         said = (text, action, act); quiet?.Stop();
         quiet = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(action != null ? 10 : 6) };
         quiet.Tick += (_, _) => { if (foot.IsMouseOver || foot.IsKeyboardFocusWithin) return; quiet!.Stop(); said = default; Foot(); };
@@ -255,7 +272,7 @@ public sealed class FilesPage : PageBase
 
     protected override UIElement Build()
     {
-        Detach(foot);
+        Detach(foot); Picked = null;
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = Skin.Current.FolderNav ? new GridLength(0) : new GridLength(212 * Math.Max(1, Look.TextScale)) });
         g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -372,12 +389,11 @@ public sealed class FilesPage : PageBase
 
     // MARK: A pane
 
-    static readonly Col[] Cols = { new("", 34), new("Name", 0, "name"), new("Changed", 120, "date"), new("Size", 88, "size", true), new("Kind", 110, "kind") };
-    static Col[] ColsFor(double width) => width is > 0 and < 640 ? Cols[..4] : Cols;
+    static Col[] ColsFor(double width) => width is > 0 and < 640 ? Skin.Current.FileColumns.Where(c => c.SortKey != "kind").ToArray() : Skin.Current.FileColumns;
 
-    void SortBy(Pane p, string k) { if (p.Sort == k) p.Asc = !p.Asc; else { p.Sort = k; p.Asc = k is "name" or "kind"; } Render(); }
+    public void SortBy(Pane p, string k) { if (p.Sort == k) p.Asc = !p.Asc; else { p.Sort = k; p.Asc = k is "name" or "kind"; } Render(); }
 
-    ContextMenu More(Pane p)
+    public ContextMenu More(Pane p)
     {
         var m = new ContextMenu(); MenuItem Tick(string t, bool on, Action a) => Shell.Menu(t, a).Also(i => { i.IsCheckable = true; i.IsChecked = on; });
         m.Items.Add(Shell.Menu("Up to the Folder Around This", p.Up, "Backspace"));
@@ -394,7 +410,7 @@ public sealed class FilesPage : PageBase
         return m;
     }
 
-    void Show(Pane p, string view)
+    public void Show(Pane p, string view)
     {
         if (view != "list" && !Pro.Allow("Icon and column views")) { Render(); return; }
         p.View = view; Store.Set("files.view", view); Render();
@@ -433,7 +449,14 @@ public sealed class FilesPage : PageBase
         var nav = Ui.H(2, Ui.IconBtn("back", p.GoBack, "Back").Also(b => b.IsEnabled = p.Back.Count > 0), Ui.IconBtn("forward", p.GoForward, "Forward").Also(b => b.IsEnabled = p.Forward.Count > 0), Ui.IconBtn("up", p.Up, "Up to the folder around this (Backspace)"));
         var head = Skin.Current.PaneHead(p.Dir.Length <= 3 || p.Dir == "::drives" || !Demo.On ? Folders.Name(p.Dir) : System.IO.Path.GetFileName(p.Dir), pathBar, nav, tools, two, isActive);
         DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
+        dock.Children.Add(PaneBody(index));
+        return dock;
+    }
 
+    /// A folder's list, with its menus, keys, and dropping.
+    public UIElement PaneBody(int index)
+    {
+        var p = panes[index];
         var host = new Border { Child = Listing(index) };
         listHosts[index] = host;
         var body = new Border { Child = host, Background = Brushes.Transparent, AllowDrop = true, Focusable = true, FocusVisualStyle = null };
@@ -443,9 +466,8 @@ public sealed class FilesPage : PageBase
         body.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource == body || e.OriginalSource is ScrollViewer) { p.Selection.Clear(); Selected(p); } body.Focus(); };
         body.ContextMenu = FolderMenu(p);
         body.SizeChanged += (_, e) => { var was = widths.GetValueOrDefault(index); widths[index] = e.NewSize.Width; if (ColsFor(was).Length != ColsFor(e.NewSize.Width).Length) RefreshList(index); };
-        dock.Children.Add(body);
-        if (isActive && !Demo.On) Dispatcher.BeginInvoke(() => { if (Keyboard.FocusedElement is not TextBox) body.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
-        return dock;
+        if (index == active && !Demo.On) Dispatcher.BeginInvoke(() => { if (Keyboard.FocusedElement is not TextBox) body.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
+        return body;
     }
 
     readonly Dictionary<int, double> widths = new();
@@ -460,14 +482,14 @@ public sealed class FilesPage : PageBase
         foreach (var (i, row, name) in rows)
         {
             var on = p.Selection.Contains(i.Path); if (row.On == on) continue;
-            row.On = on; name.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal; name.Foreground = on ? Look.SelectionText : i.Hidden ? Look.Secondary : Look.Text;
+            row.On = on; name.FontWeight = on ? Skin.Current.Weight(FontWeights.SemiBold) : FontWeights.Normal; name.Foreground = on ? Look.SelectionText : i.Hidden ? Look.Secondary : Look.Text;
         }
         if (over != null) over.Child = Preview();
-        fit?.Invoke(); Foot();
+        fit?.Invoke(); Foot(); Picked?.Invoke();
         if (p.Anchor != null && rows.FirstOrDefault(r => r.item.Path == p.Anchor).row is { } at) at.BringIntoView();
     }
 
-    static string Status(Pane p)
+    public static string Status(Pane p)
     {
         if (p.Loading && p.Items.Count == 0) return "Opening";
         if (Demo.On) return "42 things, 8.3 GB. 31 are old, 6.4 GB.";
@@ -476,7 +498,7 @@ public sealed class FilesPage : PageBase
         return sel.Count > 0 ? $"{sel.Count} of {p.Items.Count:N0} picked, {Fmt.Bytes(sel.Sum(i => i.Size))}.{free}" : $"{ToolPages.Plural(p.Items.Count, "thing")}, {Fmt.Bytes(p.Items.Sum(i => i.Size))}.{free}";
     }
 
-    static List<(string, string)> Crumbs(string dir)
+    public static List<(string name, string path)> Crumbs(string dir)
     {
         var l = new List<(string, string)> { ("This PC", "::drives") };
         if (Demo.On) return dir.TrimEnd('\\').Split('\\').Select((n, i) => i == 0 ? ("This PC", "::drives") : (n, dir)).ToList();
@@ -504,18 +526,21 @@ public sealed class FilesPage : PageBase
             return Ui.Scroller(w);
         }
         var list = new StackPanel { Margin = new Thickness(0, 4, 8, 12) }; var cols = ColsFor(widths.GetValueOrDefault(index)); var n = 0; var drives = p.Dir == "::drives";
+        Item? above = null;
         // the first 2,000 are drawn; the filter finds the rest
         foreach (var it in shown.Take(2000))
         {
             var item = it; var on = p.Selection.Contains(it.Path);
             var name = Ui.T(it.Name, 13, on ? FontWeights.SemiBold : null, on ? Look.SelectionText : it.Hidden ? Look.Secondary : null);
-            var row = Table.Row(cols, new UIElement?[]
+            var row = Table.Row(cols, cols.Select(c => (UIElement?)(c.SortKey switch
             {
-                Ui.FileIcon(it.Path, it.Dir), name, Ui.T(drives ? "" : Short(it.Modified), 13, color: Look.Secondary), Ui.T(it.Dir && !drives && it.Size == 0 ? "" : Fmt.Bytes(it.Size), 13), Ui.T(Kinds.Say(it.Kind), 13, color: Look.Secondary),
-            }, on, () => Select(p, item, shown), () => Open(p, item), n++ % 2 == 1);
+                null => Ui.FileIcon(it.Path, it.Dir), "name" => name, "date" => Ui.T(drives ? "" : Skin.Current.FileDate(it.Modified), 13, color: Look.Secondary),
+                "size" => Ui.T(it.Dir && !drives && it.Size == 0 ? "" : Fmt.Bytes(it.Size), 13), _ => Ui.T(Kinds.Say(it.Kind), 13, color: Look.Secondary),
+            })).ToArray(), on, () => Select(p, item, shown), () => Open(p, item), n++ % 2 == 1);
             Drag(row, p, item);
             if (it.Dir) { row.AllowDrop = true; row.Drop += (_, e) => DropInto(item.Path, e); }
             row.ContextMenuOpening += (_, _) => row.ContextMenu = ItemMenu(p, item); row.ContextMenu = later;
+            if (Skin.Current.FileGroup(above, it, p.Sort) is { } group) list.Children.Add(group); above = it;
             rows.Add((it, row, name)); list.Children.Add(row);
         }
         if (shown.Count > 2000) list.Children.Add(Ui.Note($"{shown.Count - 2000:N0} more aren't shown. Filter to narrow it down."));
@@ -654,7 +679,7 @@ public sealed class FilesPage : PageBase
         Selected(p);
     }
 
-    void Open(Pane p, Item it)
+    public void Open(Pane p, Item it)
     {
         if (it.Dir) p.Go(it.Path);
         else if (it.Path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && Store.Bool("files.pdfInTriage")) { PdfEditorPage.Pending = it.Path; Shell.Go("tool:pdf"); }
@@ -837,7 +862,7 @@ public sealed class FilesPage : PageBase
         }, made => { A.Load(); Shell.Toast($"Made {ToolPages.Plural(made.Count, "copy")}.", () => made.ForEach(Platform.Recycle)); });
     }
 
-    void Trash(List<string> paths)
+    public void Trash(List<string> paths)
     {
         var blocked = paths.Where(p => !RemoteApi.Trashable(p) && !p.StartsWith(Places.Home, StringComparison.OrdinalIgnoreCase)).ToList();
         if (blocked.Count > 0 && !Ui.Confirm($"Move {(blocked.Count == 1 ? $"“{System.IO.Path.GetFileName(blocked[0].TrimEnd('\\'))}”" : ToolPages.Plural(blocked.Count, "thing"))} to the Recycle Bin?", $"{(blocked.Count == 1 ? "It's" : "They're")} outside your own folder, so an app may need {(blocked.Count == 1 ? "it" : "them")}. You can undo it.", "Move to Recycle Bin", "Files", danger: true)) return;
@@ -862,7 +887,7 @@ public sealed class FilesPage : PageBase
         catch (Exception e) { Shell.Toast(e.Message); }
     }
 
-    void NewFolder(Pane p)
+    public void NewFolder(Pane p)
     {
         if (p.Dir == "::drives") return;
         var dest = RemoteApi.UniquePath(System.IO.Path.Combine(p.Dir, "New folder"));
@@ -898,7 +923,7 @@ public sealed class FilesPage : PageBase
         }, dest => { A.Load(); Shell.Toast($"Everything inside is in “{System.IO.Path.GetFileName(dest)}”.", () => Platform.Recycle(dest)); });
     }
 
-    void ToggleSplit()
+    public void ToggleSplit()
     {
         if (panes.Count == 1 && !Pro.Allow("Two panes")) return;
         if (panes.Count > 1) { panes.RemoveAt(1); active = 0; }
