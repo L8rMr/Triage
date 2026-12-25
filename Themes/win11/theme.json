@@ -8,7 +8,7 @@
   "pixel": 0,
   "fonts": {"body": "Selawik", "bold": "Selawik", "title": "Selawik", "mono": "system-mono", "number": "Selawik"},
   "sizes": {"body": 14, "small": 12, "title": 28, "h1": 28, "h2": 20, "number": 68},
-  "metrics": {"row": 32, "button": 32, "field": 32, "tab": 32, "radius": 4, "border": 1, "pad": 32, "gap": 12, "sidebar": 280},
+  "metrics": {"row": 32, "button": 32, "field": 32, "tab": 32, "radius": 4, "border": 1, "pad": 32, "gap": 12, "sidebar": 240},
   "light": {"bg": "#F3F3F3", "surface": "#FFFFFF", "sidebar": "#F3F3F3", "ink": "#000000E4", "dim": "#0000009E", "line": "#00000014", "accent": "#005FB8", "accentInk": "#FFFFFF", "good": "#0F7B0F", "busy": "#9D5D00", "warn": "#C42B1C", "selection": "#00000009", "selectionInk": "#000000E4", "field": "#FFFFFF", "button": "#FFFFFFB2", "buttonInk": "#000000E4"},
   "dark": {"bg": "#202020", "surface": "#2B2B2B", "sidebar": "#202020", "ink": "#FFFFFF", "dim": "#FFFFFFC8", "line": "#FFFFFF15", "accent": "#60CDFF", "accentInk": "#000000", "good": "#6CCB5F", "busy": "#FCE100", "warn": "#FF99A4", "selection": "#FFFFFF0F", "selectionInk": "#FFFFFF", "field": "#1E1E1EB2", "button": "#FFFFFF0F", "buttonInk": "#FFFFFF"},
   "pulse": {"width": 1.5, "color": "heart", "grid": "grid", "glow": 0, "gap": 18, "old": 0.45},
@@ -29,6 +29,7 @@
     "type": {"caption": [12, 16, 400], "body": [14, 20, 400], "strong": [14, 20, 600], "large": [18, 24, 400], "subtitle": [20, 28, 600], "title": [28, 36, 600], "display": [68, 72, 600]},
     "radii": {"window": 8, "dialog": 8, "menu": 8, "button": 4, "card": 4, "row": 4, "tooltip": 4, "graph": 4, "phoneCard": 12, "phoneSheet": 16},
     "heights": {"titleBar": 48, "windowButton": [46, 48], "paneRow": 32, "paneRowStep": 37, "folderRow": 28, "commandBar": 48, "iconButton": [36, 32], "card": 68, "cardOneLine": 48, "expanderRow": 44, "tableRow": 32},
+    "pulseStates": {"calm": "heart", "busy": "busy", "hard": "warn"},
     "graphGrid": [10, 4],
     "pulsePlaces": {"titleBar": [28, 2.4, 8], "home": [146, 5.4, 18], "heart": [156, 5.4, 18], "tray": [46, 3.1, 14], "phoneHome": [92, 3.1, 16], "phoneBar": [30, 1.6, 7]},
     "buttonEdgeSide": {"light": "bottom", "dark": "top"}

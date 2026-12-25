@@ -26,6 +26,6 @@
     "pulseStyle": "slides left, newest at the right, no gap",
     "pulseFill": [26, 3],
     "pulsePlaces": {"home": [108, 150], "heart": [128, 150], "phoneHome": [112, 120], "beatBar": [54, 95], "tray": [56, 95]},
-    "busyPulse": "stays orange: only the word changes"
+    "pulseStates": {"calm": "orange", "busy": "orange", "hard": "orange"}
   }
 }

@@ -26,7 +26,7 @@
     "systemMono": {"mac": "SF Mono", "windows": "Cascadia Mono", "ios": "SF Mono", "android": "Roboto Mono"},
     "iconSizes": {"desktop": 18, "tools": 24, "phoneTab": 26},
     "on": ["home", "files", "remote", "tools", "settings"],
-    "busyPulse": "stays green: only the word changes",
+    "pulseStates": {"calm": "good", "busy": "good", "hard": "good"},
     "blur": {"toolbar": 18, "sidebar": 18, "alert": 30},
     "type": {"pageTitle": [26, 32, 700], "result": [32, 38, 600], "bpmHome": [40, 44, 600], "bpmHeart": [56, 58, 600], "section": [17, 22, 700], "vital": [22, 26, 600], "body": [13, 16, 400], "intro": [15, 20, 400], "tableHead": [11, 14, 600]},
     "radii": {"window": 26, "sidebar": 18, "row": 8, "button": 8, "checkbox": 5, "meter": 4, "alert": 26, "group": 26, "sheetTop": 38, "sheetBottom": 47},

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws Themes/<id>/icons/*.png from Tools/themes/svg/<id>/*.svg, and checks the kit.
+"""Draws Themes/<id>/icons/*.png from Tools/themes/svg/<id>/*.svg, and art/ from svg/<id>/art/, and checks the kit.
 
   python3 Tools/themes/build.py              every theme
   python3 Tools/themes/build.py win95 xp     only these
@@ -56,6 +56,20 @@ def build(id):
     for p in out.glob('*.png'):
         if p.name not in want: p.unlink()
 
+def art(id):
+    src = SVG/id/'art'
+    if not src.is_dir(): return
+    out = THEMES/id/'art'; out.mkdir(exist_ok=True); pixel = json.loads((THEMES/id/'theme.json').read_text())['pixel']; want = set()
+    for f in sorted(src.iterdir()):
+        if f.suffix == '.png': im = Image.open(f).convert('RGBA')
+        else:
+            w, h = map(float, re.search(r'viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"', f.read_text()).groups())
+            k = 1 if pixel else (96 if f.stem.startswith(('kind-', 'phone-')) else 216)/max(w, h)
+            im = Image.open(io.BytesIO(subprocess.run(['rsvg-convert', '-w', str(round(w*k)), '-h', str(round(h*k)), f], capture_output=True, check=True).stdout)).convert('RGBA')
+        (out/(f.stem+'.png')).write_bytes(shrink(im)); want.add(f.stem+'.png')
+    for p in out.glob('*.png'):
+        if p.name not in want: p.unlink()
+
 def check(id):
     bad = []; t = json.loads((THEMES/id/'theme.json').read_text()); have = {p.stem for p in (THEMES/id/'icons').glob('*.png')}
     bad += [f'no icon {n}' for n in NAMES['names'] if n not in have]
@@ -67,8 +81,7 @@ def check(id):
     for m in {'both': ('light', 'dark')}.get(t['scheme'], (t['scheme'],)):
         bad += [f'no {m}.{k}' for k in COLORS if k not in t.get(m, {})]
         bad += [f'{m}.{k} is {v}' for k, v in t.get(m, {}).items() if not hexy.match(v)]
-        for k in ('color', 'grid'):
-            v = t['pulse'][k]
+        for k, v in [(k, t['pulse'][k]) for k in ('color', 'grid')]+list(t['more'].get('pulseStates', {'missing': 'pulseStates'}).items()):
             if v and not hexy.match(v) and v not in t[m] and v not in t['more'].get(m, {}): bad.append(f'pulse.{k} {v} is no color of {m}')
     known = {f['family'] for f in json.loads((THEMES/'fonts/fonts.json').read_text()).values()} | {'system', 'system-mono'}
     bad += [f'no font {f}' for f in t['fonts'].values() if f not in known]
@@ -96,7 +109,7 @@ if __name__ == '__main__':
     if '--sheets' in a: i = a.index('--sheets'); to = a[i+1]; del a[i:i+2]
     only = '--check' in a; ids = [x for x in a if x != '--check'] or [x for x in IDS if (THEMES/x/'theme.json').exists()]; fail = False
     for id in ids:
-        if not only: build(id)
+        if not only: build(id); art(id)
         if to: sheet(id, to)
         b = check(id); fail |= bool(b); print(id, 'ok' if not b else '; '.join(b))
     print(f"{sum(p.stat().st_size for p in THEMES.rglob('*') if p.is_file())/1e6:.2f} MB in Themes/"); sys.exit(fail)

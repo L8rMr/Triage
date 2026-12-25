@@ -14,6 +14,7 @@
   },
   "more": {
     "defaultScheme": "dark",
+    "pulseStates": {"calm": "good", "busy": "busy", "hard": "warn"},
     "light": {"ink3": "#5E6C67", "edge": "#75837E", "track": "#D5DBD8", "hover": "#EBEFED", "warnInk": "#FFFFFF", "liveSoft": "#DCEBE5", "shade": "#0A141152", "windowEdge": "#A9B5B0", "lineOnSurface": "#D9DFDC", "trackOnSurface": "#D5DBD8", "shadow": "#0A14113D"},
     "dark": {"ink3": "#8A97B5", "edge": "#6B7AA0", "track": "#26355F", "hover": "#0D1C42", "warnInk": "#051230", "liveSoft": "#0B3347", "shade": "#0105109E", "windowEdge": "#33436F", "lineOnSurface": "#2A3B6B", "trackOnSurface": "#33457A", "shadow": "#00000080"},
     "preferFonts": {"mac": "SF Pro", "windows": "Segoe UI Variable", "ios": "SF Pro", "android": "Roboto"},

@@ -26,13 +26,15 @@
     "handFont": "Mynerve",
     "type": {"bigNumber": [80, 60, 300], "pageTitle": [34, 40, 400], "section": [19, 24, 500], "body": [14, 20, 500], "second": [13, 20, 500], "small": [12, 16, 500], "label": [13, 20, 700], "hand": [21, 20, 400]},
     "radii": {"window": 13, "page": 10, "tab": 9, "button": 8, "check": 4.5, "slip": 6},
+    "flowers": {"camellia": {"size": [76.2, 56.0], "stem": [0.495, 0.393]}, "cornflower": {"size": [36.0, 117.2], "stem": [0.472, 0.989]}, "cosmos": {"size": [55.8, 146.8], "stem": [0.448, 0.991]}, "fern": {"size": [58.8, 122.0], "stem": [0.404, 0.992]}, "ginkgo": {"size": [61.5, 50.2], "stem": [0.508, 0.607]}, "lavender": {"size": [22.0, 112.5], "stem": [0.455, 0.989]}, "olive": {"size": [33.5, 128.2], "stem": [0.41, 0.99]}, "poppy": {"size": [60.2, 107.5], "stem": [0.531, 0.988]}, "primrose": {"size": [48.8, 56.5], "stem": [0.497, 0.969]}},
+    "flowerNote": "size is points at 1x; stem is where the stem meets the ground, as a share of the picture",
     "dots": 20,
     "level": {"dots": 20, "size": 9, "step": 11},
     "pulseSpeed": {"page": 130, "small": 55},
     "pulseWidth": {"heart": 2.1, "phone": 1.9, "small": 1.5},
     "pulseDot": 2.4,
     "pulseFadeIn": 60,
-    "busyPulse": "stays plum: only the word changes",
+    "pulseStates": {"calm": "pulse", "busy": "pulse", "hard": "pulse"},
     "degreeSign": "Zen Maru Gothic has no narrow degree sign: take it from Newsreader"
   }
 }

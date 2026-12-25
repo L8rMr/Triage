@@ -29,6 +29,7 @@
     "pulsePlaces": {"home": [4, 125], "heart": [5, 150], "phoneHome": [4, 105], "strip": [3, 95], "titleBar": [2.5, 95]},
     "pulseFade": [1, 0.72],
     "pulseOld": [0.42, 0.72],
-    "pulseDot": 1.6
+    "pulseDot": 1.6,
+    "pulseStates": {"calm": "accent", "busy": "accent", "hard": "flippedInk"}
   }
 }

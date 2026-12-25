@@ -30,6 +30,6 @@
     "scale": {"from": 40, "to": 180, "perBpm": 4},
     "pulseStyle": "the pen stands still, the paper moves left",
     "paperSpeed": {"home": 100, "heart": 200, "phoneHome": 100, "small": 75},
-    "busyPulse": "the pen never changes color: the needle and the word do"
+    "pulseStates": {"calm": "pen", "busy": "pen", "hard": "pen"}
   }
 }
