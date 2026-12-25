@@ -173,7 +173,7 @@ struct ToolsScreen: View {
     var body: some View {
         Page("Tools", help: "Everything Triage can do on \(Computers.display(link.macName)). Things that delete go to its \(W.trash) first. Touch and hold a tool to see what it does, or to pin it.", plain: true) {
             let m = model
-            Worn { s in if let own = s.tools(m) { own } else { ToolsLayout(m: m, note: link.canEdit ? nil : "This phone can only look. To change things from here, turn on Full control in Triage › \(W.phonePage) on the \(W.mac).") } }
+            Worn { s in if let own = s.tools(m) { own } else { ToolsLayout(m: m, note: m.note) } }
         }
         .navigationDestination(item: $opened) { $0.screen }
         .skinSheet(isPresented: $pinning) { PinSheet(tools: tools, name: name) }
@@ -193,7 +193,8 @@ struct ToolsScreen: View {
             computer: Computers.display(link.macName), pulse: PulseOf<EmptyView>.read(link), query: $query,
             pinned: custom.pinned.compactMap { id in all.first { $0.id == id }.map(item) },
             groups: ToolDef.groups.map { g in ToolsModel.Shelf(name: g, items: all.filter { $0.group == g }.map(item)) }.filter { !$0.items.isEmpty },
-            found: q.isEmpty ? nil : ToolDef.find(q, in: all).map(item), editPins: { pinning = true })
+            found: q.isEmpty ? nil : ToolDef.find(q, in: all).map(item), editPins: { pinning = true },
+            note: link.canEdit ? nil : "This phone can only look. To change things from here, turn on Full control in Triage › \(W.phonePage) on the \(W.mac).")
     }
     private func item(_ t: ToolDef) -> ToolsModel.Item {
         let has = custom.pinned.contains(t.id), now = ["emptytrash", "sleep", "displayoff", "awake"].contains(t.id)

@@ -54,7 +54,7 @@ enum Readable {
 
 extension Text {
     /// A section's heading or note, in the page's own words: the look sets its size and color.
-    func head() -> some View { textCase(nil) }
+    func head() -> some View { self }
 }
 
 /// The big plain sentence a screen opens with, where there's no page header to say it.
@@ -62,7 +62,7 @@ struct Headline: View {
     let text: String, small: Bool
     init(_ text: String, small: Bool = false) { self.text = text; self.small = small }
     var body: some View {
-        Text(text).type(small ? .title : .largeTitle).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        Text(text).type(small ? .title : .largeTitle).foregroundStyle(Skins.tokens.headline).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -71,7 +71,7 @@ struct GroupLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).type(.headline).foregroundStyle(Color.ink).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+        Worn { $0.heading(text) }.accessibilityAddTraits(.isHeader)
     }
 }
 
