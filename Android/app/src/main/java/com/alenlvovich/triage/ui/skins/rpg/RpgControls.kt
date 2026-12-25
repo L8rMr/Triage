@@ -137,7 +137,7 @@ internal fun RpgButton(b: ButtonSpec, modifier: Modifier, content: @Composable R
     Box((if (tall) modifier else modifier.minimumInteractiveComponentSize()).heightIn(min = if (tall) 54.dp else 42.dp).drawBehind { plate(if (!b.enabled) Look.Off else if (down) Look.Down else look, focus) }
         .clickable(touch, null, b.enabled, role = Role.Button, onClick = b.onClick).padding(horizontal = if (b.place == Place.Page) 14.dp else 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
         val row = @Composable { Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { content() } }
-        if (tall) Fit(large = { Inked(said, main().on(), row) }, little = { Inked(said, small().on(), row) }) else Inked(said, small().on(), row)
+        if (tall) Fit(large = { Inked(said, main(1.2f).on(), row) }, little = { Inked(said, small().on(), row) }) else Inked(said, small().on(), row)
     }
 }
 
@@ -146,8 +146,8 @@ internal val LocalPlates = staticCompositionLocalOf { false }
 
 @Composable
 internal fun RpgIconButton(enabled: Boolean, chosen: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
-    if (LocalPlates.current) { Plate(onClick, modifier.size(a(22)), enabled = enabled, on = chosen) { content() }; return }
-    Box(modifier.minimumInteractiveComponentSize().size(44.dp).let { if (chosen) it.drawBehind { band() } else it }.clickable(remember { MutableInteractionSource() }, Banded, enabled, role = Role.Button, onClick = onClick).alpha(if (enabled) 1f else 0.5f), contentAlignment = Alignment.Center) { content() }
+    if (LocalPlates.current) { Plate(onClick, modifier.size(a(22)), enabled = enabled, on = chosen) { CompositionLocalProvider(LocalContentColor provides if (enabled) Sp.ivory else Sp.mist) { content() } }; return }
+    Box(modifier.minimumInteractiveComponentSize().size(44.dp).let { if (chosen) it.drawBehind { band() } else it }.clickable(remember { MutableInteractionSource() }, Banded, enabled, role = Role.Button, onClick = onClick).alpha(if (enabled) 1f else 0.5f), contentAlignment = Alignment.Center) { CompositionLocalProvider(LocalContentColor provides Sp.ivory) { content() } }
 }
 
 /** A picture and its name on a plate: Home's four, side by side. */
@@ -231,7 +231,7 @@ internal fun RpgSlider(s: SliderSpec, modifier: Modifier) {
 }
 
 @Composable
-internal fun RpgField(f: FieldSpec, modifier: Modifier) = BareField(f, modifier, Sp.gold, Sp.blue, Sp.gold, small(), small().copy(color = Sp.ivory), 9.dp) { on, inside ->
+internal fun RpgField(f: FieldSpec, modifier: Modifier) = BareField(f, modifier, Sp.gold, Sp.blue, Sp.gold, small(), small(), 9.dp) { on, inside ->
     Box(Modifier.fillMaxWidth().heightIn(min = 46.dp).well(if (on) Sp.gold else Sp.edge).padding(start = if (f.lead == null) 12.dp else 10.dp, end = if (f.trail == null) 12.dp else 0.dp), contentAlignment = Alignment.CenterStart) { inside() }
 }
 
