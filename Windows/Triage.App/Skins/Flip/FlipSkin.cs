@@ -29,6 +29,7 @@ public sealed partial class FlipSkin : Skin
     internal Color Band => More("titleBar", C(0xECE5FD)); internal Color Mark => More("mark", C(0x8268C0)); internal Color Well => More("well", C(0x1C0E40)); internal Color Speck => More("wellDots", C(0x33206B)); internal Color Glass => More("glassFrame", C(0x150C2C));
     internal Color Thin => More("thinEdge", C(0xDECDFF)); internal Color Deep => More("deepEdge", C(0x462494)); internal Color OnPlastic => More("onPlastic", C(0x22134A)); internal Color Tint { get { var t = T.Sidebar; return Color.FromRgb(t.R, t.G, t.B); } } internal double Strength => T.Sidebar.A / 255.0; internal Color WellDim => More("onWellDim", C(0xC9B9F2));
 
+    internal Color Calm => More("calm", T.Good);
     protected override void Prepare()
     {
         var p = Plate; if (p != "Grape")
@@ -37,7 +38,9 @@ public sealed partial class FlipSkin : Skin
             if (!T.Dark) { T.Bg = G("bg", T.Bg); T.Selection = G("selection", T.Selection); T.Line = G("line", T.Line); T.Ink = T.SelectionInk = T.ButtonInk = G("ink", T.Ink); T.Dim = G("dim", T.Dim); T.More["titleBar"] = G("titleBar", Band); T.More["mark"] = G("mark", Mark); T.More["well"] = well; }
             else { Color S(double k) => Tokens.Blend(well, solid, k); T.Bg = S(0.08); T.Surface = T.Field = Tokens.Blend(well, Colors.Black, 0.06); T.Selection = S(0.42); T.Line = S(0.5); T.Dim = Tokens.Blend(solid, Colors.White, 0.62); T.More["titleBar"] = S(0.21); T.More["mark"] = Tokens.Blend(solid, Colors.White, 0.12); T.More["well"] = Tokens.Blend(well, Colors.Black, 0.28); }
         }
-        T.Edge = T.Ink; T.Faint = T.Dim; T.Hover = Band; T.LineUp = T.Line; T.Track = T.Surface; T.WindowEdge = T.Ink; T.WarnInk = OnPlastic; T.Shade = Colors.Transparent;
+        // the lights are for the dark wells; words on the screen are ink
+        T.More["calm"] = T.Good; T.More["busyLight"] = T.Busy; T.More["hardLight"] = T.Warn; T.Good = T.Busy = T.Warn = T.Ink; T.WarnInk = T.Bg;
+        T.Edge = T.Ink; T.Faint = T.Dim; T.Hover = Band; T.LineUp = T.Line; T.Track = T.Surface; T.WindowEdge = T.Ink; T.Shade = Colors.Transparent;
     }
     public override bool TakesColors => false;
     public override WindowShape Shape => new(Round: false, Corners: new CornerRadius(38, 38, 46, 46));
@@ -156,5 +159,5 @@ public sealed partial class FlipSkin : Skin
     public override void PaintStrip(DrawingContext dc, Rect r, bool on) => Fill(dc, r, on ? Fill6("aqua") : T.Surface, T.Ink, 9, 1.5);
     public override ChartPen Chart(string key) => new(T.Ink, 1.75, key != "app");
     public override Color MapColor(int i, bool folder) => Fill6(caps[i % 5]);
-    public override PulseStyle Pulse(PulseSize size) => new() { Width = size switch { PulseSize.Heart => 3, PulseSize.Big => 2.5, _ => 2 }, Speed = size switch { PulseSize.Heart => 170, PulseSize.Big => 165, _ => 92 }, Gap = size switch { PulseSize.Heart => 32, PulseSize.Big => 26, _ => 14 }, Old = 0.34, Glow = 4.25, Fade = 0, Base = 0.76, Top = size == PulseSize.Tiny ? 0.16 : 0.1, Dot = 1.35, DotColor = Colors.White, Color = b => BpmWord.Level(b) switch { 0 => T.Good, 1 => T.Busy, _ => T.Warn }, Back = size == PulseSize.Panel ? B(Well) : null };
+    public override PulseStyle Pulse(PulseSize size) => new() { Width = size switch { PulseSize.Heart => 3, PulseSize.Big => 2.5, _ => 2 }, Speed = size switch { PulseSize.Heart => 170, PulseSize.Big => 165, _ => 92 }, Gap = size switch { PulseSize.Heart => 32, PulseSize.Big => 26, _ => 14 }, Old = 0.34, Glow = 4.25, Fade = 0, Base = 0.76, Top = size == PulseSize.Tiny ? 0.16 : 0.1, Dot = 1.35, DotColor = Colors.White, Color = b => BpmWord.Level(b) switch { 0 => Calm, 1 => More("busyLight", T.Busy), _ => More("hardLight", T.Warn) }, Back = size == PulseSize.Panel ? B(Well) : null };
 }

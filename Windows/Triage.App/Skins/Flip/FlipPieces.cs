@@ -38,6 +38,7 @@ public sealed partial class FlipSkin
     {
         var p = Ui.H(0, new[] { ("list", "List"), ("icons", "Icons") }.Select((v, i) => (UIElement)new Press(Part.Choice, Icon(v.Item1 == "list" ? "list" : "grid", 12, null), () => pick(v.Item1), v.Item2) { On = now == v.Item1, Partial = i > 0, Width = 34, Height = 27, Padding = default, ToolTip = v.Item2 }).ToArray()); return new Box(Part.ChoiceFrame, new RoundClip(8.5, p)) { Height = 30, VerticalAlignment = VerticalAlignment.Center };
     }
+    public override FrameworkElement IconButton(string icon, Action act, string? tip, double size, bool on) => base.IconButton(icon, act, tip, size, on).Also(b => { if (tip == "Quick fixes and more") b.Height = 24; });
     public override FrameworkElement Switch(bool on, Action<bool> changed, string name) => base.Switch(on, changed, name).Also(s => { s.Width = 46; s.Height = 26; });
     protected override void Check(DrawingContext dc, Rect r, bool partial, Color ink)
     {
