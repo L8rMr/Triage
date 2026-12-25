@@ -260,7 +260,7 @@ data class PulseLook(
     val dotOld: Boolean = false,
     /** With [pixel]: the pen is this many dots square, every column is inked from its lowest to its highest, and [dot] is the round head's radius in dots. 0: one dot, as above. */
     val pen: Int = 0,
-    /** With [pen]: the old line comes back over this much (dp) through an ordered dither, never gray. */
+    /** The old line comes back over this much (dp) after the gap: with [pen], through an ordered dither, never gray. 0: it fades with its age, by [old]. */
     val fade: Float = 0f,
     /** The baseline and the top of the spike, as parts of the height. */
     val base: Float = 0.8f,
@@ -344,7 +344,11 @@ private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
     fun at(px: Float, a: Float) = (px / w).coerceIn(0f, 1f) to (look.on?.let { androidx.compose.ui.graphics.lerp(it, c, a) } ?: c.copy(alpha = c.alpha * a))
     val stops = buildList {
         add(at(0f, if (ends > 0) 0f else alpha(0f))); if (ends > 0) add(at(ends, alpha(ends)))
-        if (s != null && pen > ends + 1 && pen < w - ends - 1) { add(at(pen, 1f)); add(at(pen + 0.5f, look.old)) }
+        if (s != null && pen > ends + 1 && pen < w - ends - 1) { 
+            add(at(pen, 1f))
+            if (look.fade <= 0) add(at(pen + 0.5f, look.old))
+            else { val from = pen + look.gap.dp.toPx(); val to = from + look.fade.dp.toPx(); add(at(pen + 0.5f, 0f)); if (from < w - ends) add(at(from, 0f)); if (to < w - ends) add(at(to, 1f)) }
+        }
         if (ends > 0) add(at(w - ends, alpha(w - ends))); add(at(w, if (ends > 0) 0f else alpha(w)))
     }
     val brush = androidx.compose.ui.graphics.Brush.horizontalGradient(*stops.toTypedArray(), startX = 0f, endX = w)
