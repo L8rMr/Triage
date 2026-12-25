@@ -181,7 +181,7 @@ public sealed partial class RigSkin : Skin
 <ScrollContentPresenter x:Name='PART_ScrollContentPresenter' Margin='{TemplateBinding Padding}' Content='{TemplateBinding Content}' ContentTemplate='{TemplateBinding ContentTemplate}' CanContentScroll='{TemplateBinding CanContentScroll}'/>
 <ScrollBar x:Name='PART_VerticalScrollBar' HorizontalAlignment='Right' Maximum='{TemplateBinding ScrollableHeight}' ViewportSize='{TemplateBinding ViewportHeight}' Value='{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}' Visibility='{TemplateBinding ComputedVerticalScrollBarVisibility}'/>
 <ScrollBar x:Name='PART_HorizontalScrollBar' Orientation='Horizontal' VerticalAlignment='Bottom' Maximum='{TemplateBinding ScrollableWidth}' ViewportSize='{TemplateBinding ViewportWidth}' Value='{Binding HorizontalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}' Visibility='{TemplateBinding ComputedHorizontalScrollBarVisibility}'/>
-</Grid></ControlTemplate></Setter.Value></Setter></Style>";
+</Grid><ControlTemplate.Triggers><Trigger Property='Name' Value='PART_ContentHost'><Setter TargetName='PART_ScrollContentPresenter' Property='Margin' Value='0'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>";
 
     // MARK: Blocks: twenty lamps in a row, with the thin line where Triage speaks up
 
