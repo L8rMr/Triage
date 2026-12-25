@@ -1,0 +1,11 @@
+> Task :app:compileDebugKotlin FAILED
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/components/ProViews.kt:93:77 Unresolved reference 'size'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/mac1bit/MacControls.kt:355:13 The API of this layout is experimental and is likely to change in the future.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/mac1bit/MacControls.kt:424:9 The API of this layout is experimental and is likely to change in the future.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/mac1bit/MacPages.kt:116:23 No value passed for parameter 'p1'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/mac1bit/MacPages.kt:261:9 The API of this layout is experimental and is likely to change in the future.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/mac1bit/MacPages.kt:279:9 The API of this layout is experimental and is likely to change in the future.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/mac1bit/MacPages.kt:284:45 The API of this layout is experimental and is likely to change in the future.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/mac1bit/MacPages.kt:311:13 The API of this layout is experimental and is likely to change in the future.
+BUILD FAILED in 2m 15s
+no app to picture: the build failed
