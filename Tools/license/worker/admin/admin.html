@@ -624,7 +624,7 @@ V.gifts = function () {
   return peopleData().then(function (p) {
     p.gifts = p.gifts.map(function (b) { return Object.assign({}, b, { keys: b.keys.filter(function (k) { return !GONE[k.hash]; }) }); }).filter(function (b) { return b.keys.length; });
     var total = p.gifts.reduce(function (a, b) { return a + b.keys.length; }, 0);
-    var h = '<div class="grid g12"><div class="card"><h3>Make gift keys</h3><p class="mut" style="font-size:13.5px">Triage Pro with every update forever, on up to 3 computers and all their phones. For friends, family, and press.</p>' +
+    var h = '<div class="grid g12"><div class="card"><h3>Make gift keys</h3><p class="mut" style="font-size:13.5px">The full version with every update forever, on up to 3 computers and all their phones. For friends, family, and press.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="g-n" type="number" min="1" max="' + p.giftMax + '" value="5" style="width:90px"><input class="inp" id="g-note" maxlength="80" placeholder="For (Press, Family…)" style="flex:1;min-width:160px"><button class="btn g" id="g-go">Make keys</button></div><div id="g-out"></div></div>' +
       '<div class="card kpi"><div class="lbl">Gift keys made</div><div class="val">' + fmt(total) + '</div><div class="cmp">' + fmt(p.gifts.reduce(function (a, b) { return a + b.keys.filter(function (k) { return keyState(k) === "In use"; }).length; }, 0)) + ' in use</div></div></div><div class="pad"></div>';
     var link = function (k) { return "https://triage.fyi/activate#" + k.key; };

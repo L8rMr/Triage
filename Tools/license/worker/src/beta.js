@@ -243,7 +243,7 @@ async function approve(request, env, url, sendMail) {
 <dl class="facts"><dt>Email</dt><dd>${esc(rec.email)}</dd><dt>Devices</dt><dd>${esc(devices(rec))}</dd><dt>Asked</dt><dd>${esc(fmt(rec.at))}</dd></dl>
 <form method="post" action="/api/beta/approve"><input type="hidden" name="e" value="${esc(rec.email)}"><input type="hidden" name="exp" value="${esc(exp)}"><input type="hidden" name="sig" value="${esc(sig)}">
 <button class="btn pri big" type="submit">Approve and send the key</button></form>
-<p class="mut">Sends one beta key (Pro until ${esc(pretty(betaEnds(env)))}) and the welcome email to ${esc(rec.email)}.</p>`));
+<p class="mut">Sends one beta key (the full version until ${esc(pretty(betaEnds(env)))}) and the welcome email to ${esc(rec.email)}.</p>`));
   }
   const r = await approveOne(env, e, sendMail);
   return html(page(r.title, `<p>${r.text}</p><p class="row"><a class="btn" href="${TRACKER}">Open the tracker</a></p>`), r.status);
@@ -430,7 +430,7 @@ async function giftsTab(env, url) {
   const body = `${tabs}
 <p class="stats"><b>${total}</b> gift keys made · <b>${usedCount}</b> redeemed · separate from the ${Number(env.FOUNDERS_CAP ?? 1000).toLocaleString("en-US")} Founder's Lifetime spots, which stay for buyers</p>
 <section class="launch"><h2>Make gift keys</h2>
-<p>For friends, family, and press. Each key is Triage Pro with every update forever, on up to 3 computers plus all their phones. They don't use founder numbers or show on the site's counter, and every batch stays listed here.</p>
+<p>For friends, family, and press. Each key is the full version with every update forever, on up to 3 computers plus all their phones. They don't use founder numbers or show on the site's counter, and every batch stays listed here.</p>
 <form method="post" action="/api/beta/admin/gift">
 <label>How many <input name="count" type="number" min="1" max="${GIFT_MAX}" value="20" required></label>
 <label>For <input name="note" maxlength="80" placeholder="Friends and family, Press"></label>
@@ -463,7 +463,7 @@ async function gift(request, env, who) {
   const batch = await mintGifts(env, count, o.note, who), { id, keys } = batch;
   // show the keys right here: the tab's list comes from a KV list, which can take a minute to include this batch
   const rows = keys.map(giftRow).join("");
-  return html(page(`${count} gift key${count === 1 ? "" : "s"} made`, `<p>Triage Pro with every update forever${batch.note ? `, for ${esc(batch.note)}` : ""}. Send each person one key or its one-tap link.</p>
+  return html(page(`${count} gift key${count === 1 ? "" : "s"} made`, `<p>The full version with every update forever${batch.note ? `, for ${esc(batch.note)}` : ""}. Send each person one key or its one-tap link.</p>
 <p class="row"><button class="btn pri copy" type="button" data-copy="${esc(copyAll(keys))}">Copy all</button> <a class="btn" href="${TRACKER}?tab=gifts&amp;batch=${id}&amp;format=csv">Download CSV</a> <a class="btn" href="${TRACKER}?tab=gifts">Back to gift keys</a></p>
 <div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th></tr></thead><tbody>${rows}</tbody></table></div>`, true));
 }
@@ -509,7 +509,7 @@ export async function launchTick(env, sendMail, pause = (ms) => new Promise(r =>
 
 export function launchText() {
   return ["Triage is out.", "", "You asked us to tell you, so here it is: Triage for Mac, Windows, iPhone, and Android.", "",
-    "Get it on every device: " + GET_URL, "", "Every computer gets 14 days of full Pro, free. After that the free parts stay free.", "",
+    "Get it on every device: " + GET_URL, "", "Every computer gets 14 days of the full version, free. After that the free parts stay free.", "",
     "That's the one email we promised. You're off the list now."].join("\n");
 }
 export function launchHTML() {
@@ -520,7 +520,7 @@ export function launchHTML() {
 <tr><td style="padding:14px 0 0;${font};font-size:15px;line-height:1.5;color:#33404a">You asked us to tell you, so here it is: Triage for Mac, Windows, iPhone and Android.</td></tr>
 <tr><td style="padding:22px 0 6px"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="border-radius:12px;background:#00b49b">
 <a href="${GET_URL}" style="display:inline-block;padding:16px 34px;${font};font-size:19px;font-weight:700;color:#06163a;text-decoration:none;border-radius:12px">Get Triage</a></td></tr></table></td></tr>
-<tr><td style="padding:14px 0 0;${font};font-size:15px;line-height:1.5;color:#33404a">Every computer gets 14 days of full Pro, free. After that the free parts stay free.</td></tr>
+<tr><td style="padding:14px 0 0;${font};font-size:15px;line-height:1.5;color:#33404a">Every computer gets 14 days of the full version, free. After that the free parts stay free.</td></tr>
 <tr><td style="padding:14px 0 0;${font};font-size:13px;line-height:1.5;color:#5b6670">That's the one email we promised. You're off the list now.</td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -597,7 +597,7 @@ export function betaText(key) {
   return [
     "Welcome to the Triage beta.",
     "",
-    `Your key turns on everything in Triage Pro, on up to ${d.computers} computers and all your phones, until ${ends}.`,
+    `Your key turns on everything in the full version, on up to ${d.computers} computers and all your phones, until ${ends}.`,
     "",
     "1. Get the apps (Mac, Windows, iPhone, Android): " + GET_URL,
     "2. Unlock Triage (one tap, on the computer or phone that has Triage):",
@@ -620,7 +620,7 @@ export function betaHTML(key) {
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
 <tr><td style="${font};font-size:26px;font-weight:700;color:#0c1d3e">Welcome to the Triage beta.</td></tr>
-${p(`Your key turns on everything in Triage Pro, on up to ${d.computers} computers and all your phones, until <b>${esc(ends)}</b>.`)}
+${p(`Your key turns on everything in the full version, on up to ${d.computers} computers and all your phones, until <b>${esc(ends)}</b>.`)}
 ${p(`First, get the apps: <a href="${GET_URL}" style="color:#007a69">triage.fyi/get</a> (Mac, Windows, iPhone, Android).`)}
 <tr><td style="padding:18px 0 6px">
   <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
