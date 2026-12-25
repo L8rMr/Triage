@@ -1,0 +1,34 @@
+{
+  "id": "rig",
+  "name": "Rig",
+  "era": "Now · made for players",
+  "about": "Dark plates, giant numbers, and one light that matches your keyboard.",
+  "scheme": "dark",
+  "tint": true,
+  "pixel": 0,
+  "fonts": {"body": "Sofia Sans Semi Condensed", "bold": "Sofia Sans Semi Condensed", "title": "Sofia Sans Semi Condensed", "mono": "JetBrains Mono", "number": "Sofia Sans Extra Condensed"},
+  "sizes": {"body": 18, "small": 16, "title": 28, "h1": 32, "h2": 20, "number": 176},
+  "metrics": {"row": 40, "button": 36, "field": 36, "tab": 38, "radius": 4, "border": 2, "pad": 24, "gap": 4, "sidebar": 0},
+  "dark": {"bg": "#202327", "surface": "#30343A", "sidebar": "#202327", "ink": "#F6F3EC", "dim": "#CDD1D1", "line": "#5A626A", "accent": "#FFC04A", "accentInk": "#1A1D20", "good": "#F6F3EC", "busy": "#F6F3EC", "warn": "#F6F3EC", "selection": "#444A51", "selectionInk": "#F6F3EC", "field": "#202327", "button": "#444A51", "buttonInk": "#F6F3EC"},
+  "pulse": {"width": 4, "color": "accent", "grid": "line", "glow": 0, "gap": 32, "old": 0.42},
+  "phone": {
+    "sizes": {"body": 18, "small": 15, "title": 30, "h1": 32, "h2": 20, "number": 200},
+    "metrics": {"row": 60, "button": 54, "field": 46, "tab": 48, "radius": 7, "border": 2, "pad": 16, "gap": 8, "sidebar": 0},
+    "pulse": {"width": 3, "gap": 24}
+  },
+  "more": {
+    "dark": {"seam": "#202327", "plate": "#30343A", "raise": "#444A51", "hover": "#393E44", "over": "#4F565E", "press": "#262A2E", "empty": "#5A626A", "edge": "#A0A8AD", "dark": "#1A1D20", "flipped": "#F6F3EC", "flippedInk": "#1A1D20", "flippedDim": "#3C4145", "disabled": "#A9B0B4", "shade": "#0A0C0DB8"},
+    "lights": {"Amber": "#FFC04A", "Coral": "#FF9478", "Pink": "#FF9AC9", "Violet": "#BFAEFF", "Blue": "#86BEFF", "Aqua": "#62D8D2", "Green": "#85DD88", "White": "#F6F3EC"},
+    "firstLight": "Amber",
+    "iconSizes": {"desktop": 20, "tools": 26, "phone": 25},
+    "warnStyle": "the plate flips to light with dark text, no color",
+    "type": {"giant": [176, 118, 800], "giantHeart": [210, 138, 800], "giantNarrow": [140, 96, 800], "giantPhone": [200, 134, 800], "gauge": [52, 44, 800], "listNumber": [38, 40, 800], "pageTitle": [28, 32, 700], "dialogTitle": [32, 36, 700], "plateTitle": [20, 24, 700], "body": [18, 24, 500], "tab": [18, 24, 600], "second": [16, 20, 500], "smallest": [15, 18, 500]},
+    "radii": {"menu": 3, "control": 4, "deck": 6, "phoneGroup": 7, "window": 8, "dialog": 8},
+    "heights": {"button": 36, "rowButton": 32, "plateButton": 28, "dialogButton": 44, "tab": 38, "row": 40, "rowTwoLines": 70, "heading": 32, "menuRow": 34},
+    "focus": {"width": 3, "gap": 3},
+    "pulsePlaces": {"home": [4, 125], "heart": [5, 150], "phoneHome": [4, 105], "strip": [3, 95], "titleBar": [2.5, 95]},
+    "pulseFade": [1, 0.72],
+    "pulseOld": [0.42, 0.72],
+    "pulseDot": 1.6
+  }
+}
