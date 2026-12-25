@@ -5,6 +5,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -204,12 +205,14 @@ internal fun rememberName(): Labels.Name {
 
 /** A box, or one row of a long one. Filled with glass, so what's behind it doesn't show, except where a name sits on its line. */
 @Composable
-internal fun Modifier.titledBox(first: Boolean, last: Boolean, line: Color): Modifier {
+internal fun Modifier.titledBox(first: Boolean, last: Boolean, line: Color, gap: Boolean = true): Modifier {
     if (!first) return drawBehind { drawRect(Glass); edges(line, top = false, bottom = last) }
     val all = LocalLabels.current; val d = LocalDensity.current
     val me = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    var named by remember { mutableStateOf(false) }
     return onGloballyPositioned { me[0] = it }.drawBehind {
         val c = me[0]?.let { all.over(it, d) }          // here, once everything on the page has its place
+        named = c != null
         if (c == null) drawRect(Glass)
         else {
             val under = 13.dp.toPx() * maxOf(1f, d.fontScale)
@@ -217,7 +220,7 @@ internal fun Modifier.titledBox(first: Boolean, last: Boolean, line: Color): Mod
             drawRect(Glass, size = Size(c.first.coerceAtLeast(0f), under)); drawRect(Glass, Offset(c.second, 0f), Size((size.width - c.second).coerceAtLeast(0f), under))
         }
         edges(line, bottom = last, cut = c)
-    }
+    }.padding(top = if (named && gap) 8.dp else 0.dp)                 // the first row clears its name
 }
 
 /** Where a name is, and how far it has come down onto its line. */

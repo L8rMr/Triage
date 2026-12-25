@@ -79,7 +79,7 @@ class PhosphorSkin : ClassicSkin("phosphor") {
         Extra("feel", "Feel the Pulse", "Hold the pulse on any page to feel your computer's heart, one tap for each beat."),
     )
 
-    override fun palette(dark: Boolean): Palette = kit?.palette(true)?.copy(track = Quarter, hint = Half) ?: super.palette(dark)
+    override fun palette(dark: Boolean): Palette = kit?.palette(true)?.copy(track = Quarter, hint = Half, fontScale = 1.7f) ?: super.palette(dark)
 
     /** Capitals for a question's title, which sits on a box's line: the letters change, not the words, so it's still read aloud as a sentence. */
     private val caps by lazy { FontFamily(Font(R.font.vt323_caps)) }
@@ -130,7 +130,7 @@ class PhosphorSkin : ClassicSkin("phosphor") {
     override fun Group(title: String, card: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = CompositionLocalProvider(LocalBoxed provides false) {
         Column(modifier) {
             Box {
-                Column(Modifier.padding(top = if (title.isEmpty()) 0.dp else 12.dp).fillMaxWidth().titledBox(true, true, Half).let { if (card) it.padding(top = if (title.isEmpty()) 0.dp else 12.dp) else it.padding(start = 14.dp, end = 14.dp, top = 15.dp, bottom = 10.dp) }) {
+                Column(Modifier.padding(top = if (title.isEmpty()) 0.dp else 12.dp).fillMaxWidth().titledBox(true, true, Half, gap = false).let { if (card) it.padding(top = if (title.isEmpty()) 0.dp else 12.dp) else it.padding(start = 14.dp, end = 14.dp, top = 15.dp, bottom = 10.dp) }) {
                     CompositionLocalProvider(LocalBoxed provides !card) { content() }
                 }
                 if (title.isNotEmpty()) Label(title, Modifier)

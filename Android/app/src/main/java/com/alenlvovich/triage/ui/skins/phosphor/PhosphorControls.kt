@@ -65,7 +65,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -109,6 +108,7 @@ import com.alenlvovich.triage.ui.skin.Place
 import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.SliderSpec
 import com.alenlvovich.triage.ui.skin.TitleKind
+import com.alenlvovich.triage.ui.skin.pastEdge
 import com.alenlvovich.triage.ui.skin.rememberExtra
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import kotlinx.coroutines.delay
@@ -175,7 +175,7 @@ internal fun Bracket(tap: () -> Unit, modifier: Modifier = Modifier, enabled: Bo
     val fill = if (down) Bold else if (focus) Normal else Color.Transparent
     val half = if (down || focus) Glass else Half
     Row(modifier.minimumInteractiveComponentSize().clickable(touch, null, enabled, role = Role.Button, onClick = tap), Arrangement.Center, Alignment.CenterVertically) {
-        Row(Modifier.background(fill), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 10.dp).background(fill), verticalAlignment = Alignment.CenterVertically) {
             Text("[", Modifier.clearAndSetSemantics {}, color = half, style = MaterialTheme.typography.bodyLarge)
             Box(Modifier.weight(1f, fill = false)) { Inked(if (down || focus) Glass else if (enabled) ink else Half) { Row(verticalAlignment = Alignment.CenterVertically) { content() } } }
             Text("]", Modifier.clearAndSetSemantics {}, color = half, style = MaterialTheme.typography.bodyLarge)
@@ -410,7 +410,7 @@ internal fun PhosphorSheet(close: () -> Unit, content: @Composable ColumnScope.(
         CompositionLocalProvider(LocalScanned provides true, LocalKeys provides Keys.None, LocalBoxed provides false) {
             Cells {
                 Column(Modifier.scanLines(scan).drawBehind { drawRect(Normal, size = Size(size.width, 2.dp.toPx())) }.navigationBarsPadding()) {
-                    Row(Modifier.fillMaxWidth().padding(end = 8.dp), Arrangement.End) { Bracket(close) { Text("Close") } }
+                    Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.End) { Bracket(close) { Text("Close") } }
                     content()
                 }
             }
@@ -421,11 +421,8 @@ internal fun PhosphorSheet(close: () -> Unit, content: @Composable ColumnScope.(
 /** An AI's question takes the whole screen: Not Now, the pulse, and nothing else to press but the two answers. */
 @Composable
 internal fun PhosphorCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(1f, c.close) {
-    // behind the clock and the gesture bar too, where Android keeps a dialog's own drawing out
-    val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-    androidx.compose.runtime.SideEffect { window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Glass.toArgb())) }
     val scan = rememberExtra(SCAN)
-    Box(Modifier.fillMaxSize().background(Glass).scanLines(scan).statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().pastEdge(Glass, top = true).background(Glass).scanLines(scan).statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 15.dp, top = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KeyCap(c.back ?: c.close, Modifier.heightIn(min = 44.dp), edge = Half, side = 13.dp) { if (c.back != null) Text("Back") else Text(c.leave) }

@@ -279,7 +279,7 @@ internal fun PhosphorSpace(s: SpaceState) {
                 }
                 if (s.groups.isNotEmpty()) item(key = "name") { LocalSkin.current.Label("What can go", Modifier) }
                 itemsIndexed(s.groups, key = { _, g -> g.id }) { i, g ->
-                    Column(LocalSkin.current.surface(Modifier.fillMaxWidth(), i == 0, i == s.groups.lastIndex).padding(top = if (i == 0) 12.dp else 0.dp)) { if (i > 0) Rule(Modifier.padding(horizontal = 2.dp)); SpaceGroupRow(s, g) }
+                    Column(LocalSkin.current.surface(Modifier.fillMaxWidth(), i == 0, i == s.groups.lastIndex)) { if (i > 0) Rule(Modifier.padding(horizontal = 2.dp)); SpaceGroupRow(s, g) }
                 }
                 if (s.trash != null) item(key = "trash") { Group(s.words.trash, Modifier.padding(top = 8.dp)) { SpaceTrashRow(s) } }
             }
