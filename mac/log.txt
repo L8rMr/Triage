@@ -2,8 +2,7 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (205.29s)
-2026-12-25 13:43:17.479 Triage[6161:21363] <NSMetadataQuery: 0xa16dbd480> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 13:43:21.673 Triage[6161:21363] <NSMetadataQuery: 0xa1684c500> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 13:43:47.746 Triage[6161:21363] <NSMetadataQuery: 0xa16dbc800> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 13:43:51.400 Triage[6161:21363] <NSMetadataQuery: 0xa17964180> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+Build complete! (268.34s)
+2026-12-25 14:35:13.202 Triage[7573:25877] <NSMetadataQuery: 0xb8a1d6680> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 14:35:15.621 Triage[7573:25877] <NSMetadataQuery: 0xb89894700> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+=== AttributeGraph: cycle detected through attribute 620140 ===
