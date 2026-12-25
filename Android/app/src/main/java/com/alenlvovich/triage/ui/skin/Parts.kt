@@ -36,7 +36,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
@@ -63,6 +65,12 @@ fun Modifier.capHeight(cap: Dp) = layout { m, c ->
     val t = m.measure(Constraints(maxWidth = c.maxWidth)); val h = cap.roundToPx(); val base = t[FirstBaseline]
     layout(t.width, h, mapOf(FirstBaseline to h)) { t.place(0, h - base) }
 }
+
+/** Something that moves draws in a layer of its own, so the page around it isn't drawn again with every frame. */
+fun Modifier.ownLayer() = graphicsLayer { clip = true }
+
+/** Large and still: kept as a picture, not drawn again from its outlines whenever something near it moves. */
+fun Modifier.asPicture() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 
 /** A little wider than the room it's given, on both sides: pages keep 16 at the side, and some eras kept less. */
 fun Modifier.spread(by: Dp) = layout { m, c ->

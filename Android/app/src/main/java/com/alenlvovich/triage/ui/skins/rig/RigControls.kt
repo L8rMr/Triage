@@ -94,6 +94,7 @@ import com.alenlvovich.triage.ui.skin.Over
 import com.alenlvovich.triage.ui.skin.Place
 import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.SliderSpec
+import com.alenlvovich.triage.ui.skin.pastEdge
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import com.alenlvovich.triage.ui.skin.stopTaps
 import com.alenlvovich.triage.ui.theme.LocalPalette
@@ -299,7 +300,7 @@ internal fun RigDialog(d: DialogSpec) = Over(d.close, Rig.SHADE) { wide ->
     val p = Triage.palette; val t = MaterialTheme.typography
     val shape = if (wide) RoundedCornerShape(8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     CompositionLocalProvider(LocalRoom provides Room.Dialog, LocalContentColor provides p.text) {
-        Column((if (wide) Modifier.width(520.dp).shadow(24.dp, shape) else Modifier.padding(top = 40.dp).fillMaxWidth()).clip(shape).drawBehind {
+        Column((if (wide) Modifier.width(520.dp).shadow(24.dp, shape) else Modifier.padding(top = 40.dp).fillMaxWidth().pastEdge(Rig.raise)).clip(shape).drawBehind {
             drawRect(Rig.raise); val w = 2.dp.toPx()
             drawRoundRect(Rig.edge, Offset(w / 2, w / 2), Size(size.width - w, if (wide) size.height - w else size.height + 60.dp.toPx()), CornerRadius(7.dp.toPx()), style = Stroke(w))
         }.stopTaps().let { if (wide) it else it.navigationBarsPadding() }.padding(horizontal = if (wide) 24.dp else 16.dp).padding(top = 22.dp, bottom = if (wide) 24.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -326,7 +327,7 @@ internal fun RigSheet(close: () -> Unit, content: @Composable ColumnScope.() -> 
 internal fun RigCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(c.close, Rig.SHADE) { wide ->
     val p = Triage.palette; val t = MaterialTheme.typography
     val shape = if (wide) RoundedCornerShape(8.dp) else RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-    Column(Modifier.padding(bottom = if (wide) 24.dp else 0.dp).widthIn(max = 640.dp).fillMaxSize().clip(shape).background(if (c.pulse) Rig.plate else Rig.seam).stopTaps().let { if (wide) it else it.navigationBarsPadding() }) {
+    Column(Modifier.padding(bottom = if (wide) 24.dp else 0.dp).widthIn(max = 640.dp).fillMaxSize().let { if (wide) it else it.pastEdge(if (c.pulse) Rig.plate else Rig.seam) }.clip(shape).background(if (c.pulse) Rig.plate else Rig.seam).stopTaps().let { if (wide) it else it.navigationBarsPadding() }) {
         if (c.pulse) {
             val h = rememberHeart()
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp, end = 16.dp, top = 4.dp).semantics { contentDescription = c.title }, verticalAlignment = Alignment.CenterVertically) {
