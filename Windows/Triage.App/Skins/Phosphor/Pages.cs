@@ -94,7 +94,7 @@ static class PhosphorPages
             void Line(int num, string name, double? f, string value, string? go, bool past = false) { if (y > hh - 2 || num == 0 && hh < 9) return; void Open() { if (go != null) Go(go); } if (num > 0) d.Digits[num] = Open; void Fill(Sheet i) { if (num > 0) i.T(2, 0, Bold($"{num}")); i.T(5, 0, num > 0 || past ? Plain((past ? "! " : "") + name) : Half(name)); if (f is double v) i.Bar(bx, 0, bw, v); i.TR(s.Cols - 2, 0, Bold(value)); } if (num > 0) s.Row(box, r + y, 1, rows, $"{name}, {value}", Open, Fill); else { var i = new Sheet(s.Cols, 1); Fill(i); s.At(i, 0, r + y); } y++; }
             Line(2, "Heart", null, $"{beat} bpm, {Vitals.Word}", "heart"); Line(0, "Processor", cpu.Fraction, cpu.Value, null, cpu.Past); Line(0, "Heat", heat.Fraction, heat.Value, null, heat.Past); if (battery != null) Line(0, "Battery", battery.Fraction, $"{battery.Value}, {char.ToLowerInvariant(battery.Who[0])}{battery.Who[1..]}", null, battery.Past);
             if (HomePage.Shown("home.storage")) Line(3, "Storage", disk.Fraction, $"{disk.Value} {disk.Of}", "clean", disk.Past); if (HomePage.Shown("home.memory")) Line(4, "Memory", mem.Fraction, $"{Fmt.Ram(snap.MemUsed).Replace(" GB", "")} of {Fmt.Ram(snap.MemTotal)} used", "apps", mem.Past);
-            if (y <= hh - 2) { s.At(new Press(Part.Link, Glass.Line(1, Bold("PgDn"), Plain(" " + Fit("Screen time, last 24 hours, Downloads, and recent files", s.Cols - 24))), d.Next, "More") { Height = CH, Padding = new Thickness(0) }.Lamp(), 2, r + y); s.TR(s.Cols - 2, r + y, Half("Page 1 of 2")); }
+            if (y <= hh - 2) { s.At(new Press(Part.Link, Glass.Line(1, Bold("PgDn"), Plain(s.Cols >= 80 ? " Screen time, last 24 hours, Downloads, and recent files" : " Screen time, Downloads, and recent files")), d.Next, "More") { Height = CH, Padding = new Thickness(0) }.Lamp(), 2, r + y); s.TR(s.Cols - 2, r + y, Half("Page 1 of 2")); }
             return;
         }
 
@@ -129,7 +129,7 @@ static class PhosphorPages
         if (HomePage.Shown("home.screentime"))
         {
             d.Digits[5] = d.Digits[6] = () => Go("tool:history");
-            parts.Add((30, (x, y, w, hh) => s.Open(x, y, w, hh, new[] { Bold("5"), Half(" SCREEN TIME") }, null, rows, $"Screen time, {Fmt.Span(day.Screen)} in 24 hours", () => Go("tool:history"), i =>
+            parts.Add((28, (x, y, w, hh) => s.Open(x, y, w, hh, new[] { Bold("5"), Half(" SCREEN TIME") }, null, rows, $"Screen time, {Fmt.Span(day.Screen)} in 24 hours", () => Go("tool:history"), i =>
             {
                 i.T(x + 2, 1, Bold(Fmt.Span(day.Screen)), Plain(" in 24 hours")); var most = Math.Max(1, day.Apps.Select(a => a.Secs).DefaultIfEmpty(1).Max()); var names = Math.Min(13, day.Apps.Select(a => a.Name.Length).DefaultIfEmpty(5).Max()); var y0 = hh >= 8 ? 3 : 2;
                 foreach (var (a, n) in day.Apps.Take(hh - 1 - y0).Select((a, n) => (a, n))) { i.T(x + 2, y0 + n, Fit(a.Name, names)); i.Bar(x + 3 + names, y0 + n, Math.Max(2, w - names - 13), a.Secs / most); i.TR(x + w - 2, y0 + n, Bold(Fmt.Span(a.Secs))); }
@@ -150,13 +150,13 @@ static class PhosphorPages
             {
                 if (old is not var (count, bytes) || count == 0) { i.T(x + 2, 1, "Nothing old in here."); i.T(x + 2, 2, Half("Files you haven't")); i.T(x + 2, 3, Half("opened in 90 days")); i.T(x + 2, 4, Half("show up here.")); return; }
                 i.T(x + 2, 1, Bold(Fmt.Gb(bytes)), Plain(w >= 31 ? " you haven't opened" : " not opened")); i.T(x + 2, 2, $"in 90 days, in {count} file{(count == 1 ? "" : "s")}");
-                var l = OldOnes(() => Redraw(s)); if (l.Count == 0) return; var y0 = hh >= 9 ? 4 : 3; i.T(x + 2, y0, Half("The biggest")); foreach (var (f, n) in l.Take(hh - y0 - 2).Select((f, n) => (f, n))) { i.T(x + 2, y0 + 1 + n, Fit(f.name, w - 12)); i.TR(x + w - 2, y0 + 1 + n, Half(Fmt.Bytes(f.size))); }
+                var l = OldOnes(() => Redraw(s)); if (l.Count == 0) return; var y0 = hh >= 9 ? 4 : 3; i.T(x + 2, y0, Half("The biggest")); foreach (var (f, n) in l.Take(hh - y0 - 2).Select((f, n) => (f, n))) { i.T(x + 2, y0 + 1 + n, Fit(f.name, w - 5 - Fmt.Bytes(f.size).Length)); i.TR(x + w - 2, y0 + 1 + n, Half(Fmt.Bytes(f.size))); }
             })));
             parts.Add((31, (x, y, w, hh) => s.Open(x, y, w, hh, new[] { Bold("8"), Half(" RECENT FILES") }, null, rows, "Recent files", () => Go("files"), i =>
             {
                 if (recent.Count == 0) { i.T(x + 2, 1, Bold("None yet.")); i.T(x + 2, 2, Half("Files you open show up")); i.T(x + 2, 3, Half("here.")); return; }
                 int today = recent.Take(4).Count(f => f.When.Contains(':')), yest = recent.Take(4).Count(f => f.When == "Yesterday"); i.T(x + 2, 1, Bold($"{today} today, "), Plain($"{yest} yesterday")); var y0 = hh >= 8 ? 3 : 2;
-                foreach (var (f, n) in recent.Take(Math.Min(5, hh - 1 - y0)).Select((f, n) => (f, n))) { var file = f; var line = new Sheet(w - 3, 1); line.T(1, 0, Fit(f.Name, w - 6 - f.When.Length)); line.TR(w - 3, 0, Half(f.When)); i.At(new LitRow(line, $"{f.Name}, {f.When}", () => h.OpenRecent(file)) { Width = (w - 2) * CW - 6, Height = CH, ToolTip = Platform.Tilde(f.Path), FocusVisualStyle = null }.Also(q => { q.MouseEnter += (_, _) => q.On = true; q.MouseLeave += (_, _) => q.On = false; }), x + 1, y0 + n); }
+                foreach (var (f, n) in recent.Take(Math.Min(5, hh - 1 - y0)).Select((f, n) => (f, n))) { var file = f; var line = new Sheet(w - 3, 1); line.T(1, 0, Fit(f.Name, w - 5 - f.When.Length)); line.TR(w - 3, 0, Half(f.When)); i.At(new LitRow(line, $"{f.Name}, {f.When}", () => h.OpenRecent(file)) { Width = (w - 2) * CW - 6, Height = CH, ToolTip = Platform.Tilde(f.Path), FocusVisualStyle = null }.Also(q => { q.MouseEnter += (_, _) => q.On = true; q.MouseLeave += (_, _) => q.On = false; }), x + 1, y0 + n); }
             })));
         }
         if (parts.Count == 0) return; var room2 = s.Rows - r;
@@ -191,7 +191,7 @@ static class PhosphorPages
         {
             void Open() => l.Open?.Invoke(); d.Digits[i + 1] = Open; var value = l.Id == "mem" || l.Id == "disk" ? $"{l.Fraction * 100:0}%{(l.Id == "disk" ? " full" : "")}" : l.Value; var who = l.Who.EndsWith(" is using the most") ? "Mostly " + l.Who[..^18] : l.Who;
             var note = l.Id == "mem" ? $"{Fmt.Ram(Vitals.Snap.MemUsed).Replace(" GB", "")} of {Fmt.Ram(Vitals.Snap.MemTotal)}. {(l.Who.Split(" is using the most")[0] is { Length: > 0 } n ? "Mostly " + n : "")}" : l.Id == "disk" ? $"{l.Value} {l.Of}" : who;
-            var row = s.Row(box, y, small ? 1 : 2, null, $"{l.Name}, {value}. {note}", Open, p => { p.T(2, 0, Bold($"{i + 1}"), Plain($" {(l.Past ? "!" : "")}{l.Name}")); if (small) { var bw = Math.Max(6, s.Cols - 15 - 12 - 34); p.Bar(15, 0, bw, l.Fraction, mark: l.Mark); p.TR(15 + bw + 11, 0, Bold(value)); p.T(15 + bw + 13, 0, Half(Fit(note, s.Cols - bw - 30))); } else { p.Bar(15, 0, left - 28, l.Fraction, mark: l.Mark); p.TR(left - 3, 0, Bold(value)); p.T(15, 1, Half(Fit(note, left - 18))); } });
+            var row = s.Row(box, y, small ? 1 : 2, null, $"{l.Name}, {value}. {note}", Open, p => { p.T(2, 0, Bold($"{i + 1}"), Plain($" {(l.Past ? "!" : "")}{l.Name}")); if (small) { var bw = Math.Max(6, s.Cols - 15 - 12 - 34); p.Bar(15, 0, bw, l.Fraction, mark: l.Mark); p.TR(15 + bw + 11, 0, Bold(value)); p.T(15 + bw + 13, 0, Half(note.Length <= s.Cols - bw - 30 ? note : Fit(note.Split(". ")[0], s.Cols - bw - 30))); } else { p.Bar(15, 0, left - 28, l.Fraction, mark: l.Mark); p.TR(left - 3, 0, Bold(value)); p.T(15, 1, Half(Fit(note, left - 18))); } });
             row.ToolTip = l.Tip; row.MouseEnter += (_, _) => row.On = true; row.MouseLeave += (_, _) => row.On = false; y += each;
         }
         int ax = small ? 0 : left, aw = small ? s.Cols : s.Cols - left, ay = small ? r + dh : r, ah = Math.Min(apps.Count, small ? Math.Max(1, s.Rows - ay - 3) : 5) + 3; if (small && ay + 4 > s.Rows) return;
@@ -200,7 +200,7 @@ static class PhosphorPages
         {
             var app = a; s.Row(ab, ay + 2 + i, 1, rows, $"{a.Name}, {a.Cpu:0.0}%, {Fmt.Ram(a.Memory)}", () => VitalDetail.Show(h.Shell, "mem"), p =>
             {
-                p.T(ax + 2, 0, Fit(a.Name, aw - 47)); p.TR(end - 35, 0, Plain($"{a.Cpu:0.0}%")); var v = Bucket(a.History, 11); p.Chart(end - 32, 0.05, 0.86, v, 0, Math.Max(10, v.Max())); p.TR(end - 11, 0, Bold(Fmt.Ram(a.Memory)));
+                p.T(ax + 2, 0, Fit(a.Name, aw - 44)); p.TR(end - 35, 0, Plain($"{a.Cpu:0.0}%")); var v = Bucket(a.History, 11); p.Chart(end - 32, 0.05, 0.86, v, 0, Math.Max(10, v.Max())); p.TR(end - 11, 0, Bold(Fmt.Ram(a.Memory)));
                 var b = new Bracket(i == Math.Clamp(d.Cursor, 0, 99) ? "Q" : "", "Quit", () => { d.Cursor = i; Quit(); }, $"Quit {app.Name}"); if (i != d.Cursor) b.NoKey(true); p.At(b, end - b.Width / CW, 0);
             });
         }
@@ -245,10 +245,10 @@ static class PhosphorPages
         foreach (var (t, i) in groups.Skip(start).Take(per).Select((t, i) => (t, i)))
         {
             var g = t; var on = p.IsTicked(t); var m = p.Measured(t); void Flip() { d.Cursor = i; p.Toggle(g); } void Look() { if (g.Parts.Count == 0) { Flip(); return; } d.Inside = g.Id; d.Turn = 0; d.Cursor = 0; Again(); } d.Digits[start + i + 1] = () => { d.Cursor = i; Again(); };
-            var fate = t.Id == "trash" ? "Gone for good. This has no Undo" : t.Safe ? "Deleted now. Apps make it again" : t.Id == "backups" ? "Goes to the Recycle Bin. Look first" : "Goes to the Recycle Bin"; var note = p.IsPartly(t) ? $"{p.Chosen(t).Count()} of {t.Parts.Count} ticked, {Fmt.Gb(p.Bytes(t))}" : t.Detail; var wide = s.Cols - name - 4;
+            var fates = t.Id == "trash" ? new[] { "Gone for good. This has no Undo", "Gone for good. No Undo", "Gone for good" } : t.Safe ? new[] { "Deleted now. Apps make it again", "Deleted now" } : t.Id == "backups" ? new[] { "Goes to the Recycle Bin. Look first", "Goes to the Recycle Bin", "To the Recycle Bin" } : new[] { "Goes to the Recycle Bin", "To the Recycle Bin" }; var fate = fates.FirstOrDefault(x => x.Length <= items - 6 - what) ?? fates[^1]; var note = p.IsPartly(t) ? $"{p.Chosen(t).Count()} of {t.Parts.Count} ticked, {Fmt.Gb(p.Bytes(t))}" : t.Detail; var wide = s.Cols - name - 4;
             var row = s.Row(box, y, 2, rows, $"{t.Title}, {Fmt.Gb(t.Size)}, {(on ? "ticked" : "not ticked")}. {t.Detail} {fate}", Look, q =>
             {
-                q.T(2, 0, Bold($"{start + i + 1}")); var tick = new Press(Part.Tick, null, Flip, $"Tick {g.Title}") { Width = 3 * CW, Height = CH, Focusable = false }; q.At(TickOn(tick, on, p.IsPartly(g)), 4, 0); q.T(name, 0, Bold(Fit(t.Title, (what > 0 ? what : items - 6) - name - 1))); q.T(name, 1, Half(Fit(note, wide)));
+                q.T(2, 0, Bold($"{start + i + 1}")); q.T(4, 0, Half("["), Bold(p.IsPartly(g) ? "-" : on ? "X" : " "), Half("]")); q.At(new Press(Part.Tile, null, Flip, $"Tick {g.Title}") { Width = 3 * CW, Height = CH, Focusable = false }, 4, 0); q.T(name, 0, Bold(Fit(t.Title, (what > 0 ? what : items - 6) - name - 1))); q.T(name, 1, Half(Fit(note, wide)));
                 if (what > 0) q.T(what, 0, Fit(fate, items - 6 - what)); if (t.Count > 0) q.TR(items, 0, Plain($"{t.Count:N0}")); q.TR(size, 0, m ? Bold(Fmt.Gb(t.Size)) : Half("Counting"));
             }, Flip);
             row.ContextMenu = new ContextMenu { Items = { Shell.Menu(t.Id == "trash" ? "Empty the Recycle Bin…" : "Clear Only This…", () => p.Clear(g)), Shell.Menu("Look Again", p.Refresh) } }; y += 2;
@@ -265,8 +265,6 @@ static class PhosphorPages
         s.At(button, 12, top + 3); s.T(12 + button.Width / CW + 3, top + 3, Half("Asks you once more first.")); s.TR(s.Cols - 3, top + 3, Half("Later means once the Recycle Bin is emptied."));
     });
     static UIElement Take(Box from, UIElement inside) { from.Child = null!; return inside; }
-    /// A tick that turns dark with its row.
-    static Press TickOn(Press p, bool on, bool partial) { p.On = on; p.Partial = partial; return p; }
 
     // MARK: Tools
 
@@ -338,8 +336,8 @@ static class PhosphorPages
         var gap = !small && tall >= lines.Count + 2 + Math.Max(facts.Count, wear.Count) + 2 + 2 ? 1 : 0; var show = small ? Math.Min(lines.Count, tall - 2) : lines.Count; var bh = show + 2 + gap; var box = s.Box(0, r, s.Cols, bh, new[] { Half("HOW HARD IT'S WORKING") });
         foreach (var (l, i) in lines.Take(show).Select((l, i) => (l, i)))
         {
-            d.Digits[i + 1] = () => l.Open?.Invoke(); var whoW = small ? 0 : 38; int bar = 16, vx = s.Cols - 2 - whoW - 2, bw = Math.Max(5, vx - 24 - bar);
-            s.Row(box, r + 1 + i, 1, rows, $"{l.Name}, {l.Value} {l.Of}. {l.Who}", () => l.Open?.Invoke(), q => { q.T(2, 0, Bold($"{i + 1}"), Plain($" {(l.Past ? "! " : "")}{l.Name}")); q.Bar(bar, 0, bw, l.Fraction, mark: l.Mark); q.TR(vx, 0, Bold(l.Value), Plain(l.Of.Length > 0 ? " " + l.Of : "")); if (!small) q.T(vx + 3, 0, Half(Fit(l.Who, whoW - 3))); }).ToolTip = l.Tip;
+            d.Digits[i + 1] = () => l.Open?.Invoke(); var whoW = small ? 0 : 42; var who = l.Who.Split(" is using the most") is { Length: 2 } m ? "Mostly " + m[0] : l.Who; int bar = 16, vx = s.Cols - 2 - whoW - 2, bw = Math.Max(5, vx - 24 - bar);
+            s.Row(box, r + 1 + i, 1, rows, $"{l.Name}, {l.Value} {l.Of}. {l.Who}", () => l.Open?.Invoke(), q => { q.T(2, 0, Bold($"{i + 1}"), Plain($" {(l.Past ? "! " : "")}{l.Name}")); q.Bar(bar, 0, bw, l.Fraction, mark: l.Mark); q.TR(vx, 0, Bold(l.Value), Plain(l.Of.Length > 0 ? " " + l.Of : "")); if (!small) q.T(vx + 3, 0, Half(Fit(who, whoW - 3))); }).ToolTip = l.Tip;
         }
         d.Help.Add(($"1-{show}", "What's behind it", null)); d.Help.Add(("T", "Temperatures and Fans", d.Letters["T"])); d.Help.Add(("D", "Drive Health", d.Letters["D"])); d.Help.Add(("N", "Network", Net));
         r += bh; tall = s.Rows - r; if (tall < 4) return; var left = small ? s.Cols : s.Cols / 2;
@@ -362,9 +360,10 @@ static class PhosphorPages
             list.Margin = default;
             foreach (FrameworkElement e in list.Children)
             {
-                if (e is TextBlock t) { t.Margin = new Thickness(CW, CH, 0, 0); continue; }
+                if (e is TextBlock t) { t.Margin = new Thickness(CW, CH, 0, 0); if (t.Text == "This PC") t.Text = "Locations"; else if (t.Text == "Network") t.Visibility = Visibility.Collapsed; continue; }
                 if (e is not Press b) continue; b.Lamp();
                 Panel? Named(object? o) => o is Spaced q ? q : o is DockPanel k ? k.Children.OfType<Spaced>().FirstOrDefault() : null;
+                if (b.Content is DockPanel dp && dp.Children.OfType<TextBlock>().FirstOrDefault() is { } room) { room.Text = room.Text.Replace(" free", ""); room.Margin = new Thickness(CW, 0, 0, 0); }
                 if (Named(b.Content) is { } row && row.Children.Count > 1) { row.Children.RemoveAt(0); ((FrameworkElement)row.Children[0]).Margin = default; }
                 if (b.Content is Spaced add) { b.Content = Line(1, Half("+ Add Folder")); }
             }
@@ -376,12 +375,12 @@ static class PhosphorPages
             middle.ColumnDefinitions.Add(new ColumnDefinition()); var on = !two || tops[i]?.Active == true; var name = (tops[i]?.Title ?? "Files").ToUpperInvariant();
             var b = new BoxPanel(f.Panes[i].list, new[] { on ? Bold(name) : Half(name) }, at: on ? Lit.Normal : Lit.Half, pad: new Thickness(4, CH, 4, CH)) { Margin = new Thickness(i > 0 ? 8 : 0, 0, 0, 0) }; Grid.SetColumn(b, i); middle.Children.Add(b);
         }
-        BoxPanel? seen = null; if (f.Preview is { } pre) { seen = new BoxPanel(pre, new[] { Half("PREVIEW") }, pad: new Thickness(2 * CW, CH, CW, CH)) { Margin = new Thickness(8, 0, 0, 0) }; Grid.SetRow(seen, 1); Grid.SetColumn(seen, 2); g.Children.Add(seen); }
+        BoxPanel? seen = null; if (f.Preview is { } pre) { seen = new BoxPanel(pre, new[] { Half("PREVIEW") }, pad: new Thickness(2 * CW, CH, 0, CH)) { Margin = new Thickness(8, 0, 0, 0) }; Grid.SetRow(seen, 1); Grid.SetColumn(seen, 2); g.Children.Add(seen); }
 
         // the preview's pieces, on the grid
         void Dress()
         {
-            if (f.Preview?.Child is not ScrollViewer { Content: StackPanel v }) return; v.Margin = default;
+            if (f.Preview?.Child is not ScrollViewer { Content: StackPanel v } scroll) return; v.Margin = new Thickness(0, 0, CW, 0); scroll.Margin = new Thickness(0, 0, -4, 0);
             foreach (FrameworkElement e in v.Children)
                 switch (e)
                 {
@@ -405,6 +404,9 @@ static class PhosphorPages
 
     // MARK: A question
 
+    /// "Free Up 9.5 GB", in the middle of a sentence.
+    static string Plainly(string s) => string.Join(" ", s.Split(' ').Select(w => w.Length > 1 && char.IsUpper(w[0]) && w.Skip(1).All(char.IsLower) ? char.ToLowerInvariant(w[0]) + w[1..] : w)).Replace("recycle bin", "Recycle Bin").Replace("windows", "Windows");
+
     /// Double lines, the safe answer lit, and a key for each. RETURN picks the lit one, and ESC goes back.
     public static FrameworkElement Dialog(Question q, Action<string?> done)
     {
@@ -427,7 +429,7 @@ static class PhosphorPages
         var order = asks && !writes ? q.Buttons.OrderBy(b => b.id == "yes" ? 0 : 1).ToList() : q.Buttons; var safe = writes ? "yes" : asks ? "no" : q.Buttons.FirstOrDefault(b => !b.main).id ?? q.Buttons.FirstOrDefault().id;
         foreach (var (id, label, main) in order)
         {
-            var words = asks && !writes ? id == "yes" ? "Yes, " + char.ToLowerInvariant(label[0]) + label[1..].TrimEnd('…') : "No, go back" : label; var key = writes ? id == "yes" ? "RETURN" : "ESC" : ""; if (key.Length == 0) foreach (var c in words.ToUpperInvariant()) if (c is >= 'A' and <= 'Z' && taken.Add(c)) { key = c.ToString(); break; }
+            var words = asks && !writes ? id == "yes" ? "Yes, " + Plainly(label.TrimEnd('…')) : "No, go back" : label; var key = writes ? id == "yes" ? "RETURN" : "ESC" : ""; if (key.Length == 0) foreach (var c in words.ToUpperInvariant()) if (c is >= 'A' and <= 'Z' && taken.Add(c)) { key = c.ToString(); break; }
             var b = new Bracket(key, words, () => done(id)) { Margin = new Thickness(0, 0, 4 * CW, 0) }; if (id == safe) { b.Name = "MainButton"; b.Hot = !writes; } b.GotKeyboardFocus += (_, _) => { foreach (var x in buttons) x.Hot = x == b; }; buttons.Add(b); row.Children.Add(b); keys.Add((key, words, () => done(id)));
         }
         v.Children.Add(row); if (!writes) { if (q.Buttons.Count > 1) keys.Add(("lr", "Move", null)); keys.Add(("RETURN", "Pick the lit one", null)); keys.Add(("ESC", "Go back", () => done(null))); }

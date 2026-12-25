@@ -231,7 +231,7 @@ public sealed class PhosphorSkin : Skin
     // MARK: A page: its headline across the top, and one box
 
     public override double PageWidth => double.PositiveInfinity;
-    public override FrameworkElement PageHead(PageSpec p) => new Headline(p.Sentence ?? p.Name, p.Note, p.Actions as FrameworkElement).Also(h => AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level1));
+    public override FrameworkElement PageHead(PageSpec p) => new Headline(p.Sentence ?? p.Name, p.Note ?? (p.Name == "Settings" ? "Changes happen right away. There is nothing to save." : null), p.Actions as FrameworkElement).Also(h => AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level1));
     /// Marks contents that bring their own boxes.
     internal const string Boxed = "boxed";
     public override UIElement Page(PageSpec p)
@@ -260,7 +260,7 @@ public sealed class PhosphorSkin : Skin
         var v = new StackPanel { Margin = new Thickness(0, CH, 0, 0) };
         if (title.Length > 0) { var d = new DockPanel(); var t = Glass.Line(1, Half(title.ToUpperInvariant() + " ")); DockPanel.SetDock(t, Dock.Left); d.Children.Add(t); d.Children.Add(Rule()); v.Children.Add(d); }
         if (note != null) v.Children.Add(Text(note, 11, FontWeights.Normal, B(half), false, true).Also(t => t.MaxWidth = 90 * CW));
-        if (note != null || kids.Any(k => k?.Uid == "setting")) v.Children.Add(new Border { Height = CH });
+        if ((note != null || kids.Any(k => k?.Uid == "setting")) && kids.FirstOrDefault(k => k != null) is not StackPanel { Margin.Top: > 0 }) v.Children.Add(new Border { Height = CH });
         foreach (var k in kids) if (k != null) v.Children.Add(k);
         return v;
     }
@@ -432,13 +432,14 @@ public sealed class PhosphorSkin : Skin
 
     // MARK: Pages of its own
 
-    internal Deck deck = new(); readonly Dictionary<string, Deck> decks = new();
+    internal Deck deck = new(); readonly System.Runtime.CompilerServices.ConditionalWeakTable<PageBase, Deck> decks = new();
     public override ShellView MakeShell(Shell shell) => new Terminal(shell);
     public override UIElement Home(HomePage h) => PhosphorPages.Home(h, deck);
+    /// Each page keeps the row it was on; its keys are set again as it's drawn.
+    internal Deck Shown(PageBase page) { if (!decks.TryGetValue(page, out var d)) decks.Add(page, d = new Deck()); return deck = d; }
     public override UIElement? Takeover(PageBase page)
     {
-        // each page keeps the row it was on; its keys are set again as it's drawn
-        var id = page.GetType().Name + (page is ReportPage or LockedPage ? page.Shell.Route : ""); if (!decks.TryGetValue(id, out var d)) decks[id] = d = new Deck(); deck = d; d.Clear(); FreshKeys(page is FilesPage ? "DRC" : "");
+        var d = Shown(page); d.Clear(); FreshKeys(page is FilesPage ? "DRC" : "");
         return page switch { CleanPage c => PhosphorPages.Space(c, d), HeartPage h => PhosphorPages.Heart(h, d), ToolsHub t => PhosphorPages.Tools(t, d), AppsPage a => PhosphorPages.Apps(a, d), HardwarePage w => PhosphorPages.Hardware(w, d), _ => base.Takeover(page) };
     }
 }

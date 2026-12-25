@@ -84,11 +84,11 @@ public sealed class Terminal : ShellView
         var now = Vitals.Now; var n = Needs.Count; var title = Nav.TitleOf(route); var date = small ? $"{now:h:mm tt}" : $"{now:ddd MMM d}  {now:h:mm tt}"; var key = $"{title}|{date}|{n}|{Vitals.Computer}|{cols}|{Shell.WindowState}"; if (key == drawnTop) return; drawnTop = key;
         if (top != null) desk.Children.Remove(top); top = new Sheet(cols, 1) { Background = Ink(Lit.Normal) }; Caption.Drag(top, Shell);
         top.T(1, 0, new Word("TRIAGE", Lit.Glass)); top.T(9, 0, new Word(Fit(title, cols / 3 - 9), Lit.Glass));
-        var who = Fit(Vitals.Computer, 20); var pc = Dark($"F12 {who}  ", null, $"{Vitals.Computer}. This PC, and your phones"); pc.Click += (_, _) => Computers(); computer = pc; var c = Math.Round((cols - who.Length - 6) * 0.45); top.At(pc, c, 0); top.Mark((c + who.Length + 5) * CW, 0, CW, CH, (dc, _) => Glass.Sign(dc, "down", 0, 0, Me.Of(Lit.Glass)));
-        double end = cols - 1; foreach (var (what, sign) in new[] { (Caption.Do.Close, "[X]"), (Caption.Do.Maximize, "[+]"), (Caption.Do.Minimize, "[_]") }) { var b = Dark(sign, null, ""); b.Width = 3 * CW; b.Focusable = false; Caption.Wire(b, Shell, what); end -= 3; top.At(b, end, 0); }
+        var who = Fit(Vitals.Computer, 20); var pc = Dark($"F12 {who}  ", null, $"{Vitals.Computer}. This PC, and your phones"); pc.Click += (_, _) => Computers(); computer = pc; var c = Math.Round((cols - who.Length - 6) * 0.45);         double end = cols - 1; foreach (var (what, sign) in new[] { (Caption.Do.Close, "[X]"), (Caption.Do.Maximize, "[+]"), (Caption.Do.Minimize, "[_]") }) { var b = Dark(sign, null, ""); b.Width = 3 * CW; b.Focusable = false; Caption.Wire(b, Shell, what); end -= 3; top.At(b, end, 0); }
         end -= 2; top.TR(end, 0, new Word(date, Lit.Glass)); end -= date.Length + 2;
         if (n > 0) { var words = $"! {n} alert{(n == 1 ? "" : "s")}"; top.At(Dark(words, () => Shell.Go("tool:alerts"), $"Alerts, {n} waiting"), end - words.Length, 0); }
         else top.At(Dark("! Alerts", () => Shell.Go("tool:alerts"), "Alerts"), end - 8, 0);
+        c = Math.Min(c, end - 12 - who.Length - 8); top.At(pc, c, 0); top.Mark((c + who.Length + 5) * CW, 0, CW, CH, (dc, _) => Glass.Sign(dc, "down", 0, 0, Me.Of(Lit.Glass)));
         Put(top, X(0), Y(0), cols * CW, CH);
     }
     FrameworkElement? computer;
@@ -124,23 +124,23 @@ public sealed class Terminal : ShellView
         else
         {
             low.T(0, r, Half("Search or command "), Bold("/")); Search!.Visibility = Visibility.Visible; var wide = small ? 0 : pins.Sum(p => p.Title.Length + 5) + 2;
-            Put(Search, X(20), Y(msg + r), Math.Max(24, cols - 20 - wide - (small ? 0 : 2)) * CW, CH);
+            Put(Search, X(20), Y(msg + r) - Math.Min(6, squeeze), Math.Max(24, cols - 20 - wide - (small ? 0 : 2)) * CW, CH);
             if (!small) Pins(low, cols - wide + 2, r, pins);
         }
-        r += 2; double y = r * CH + (tiny ? 4 : 14) - squeeze;
+        r += 2; var lift = Math.Min(6, squeeze); double y = r * CH + (tiny ? 4 : 14) - squeeze + lift;
         // the page keys: equal, or as wide as their names when there's less room
         var shown = Nav.All.Select((i, k) => (item: i, k)).Append((item: Nav.Settings, k: 7)).Where(i => i.k is 0 or 7 || HomePage.Shown("rail." + i.item.Id)).ToList();
         var equal = Math.Floor((cols * CW - (shown.Count - 1) * 6 - 6) / shown.Count); var even = equal >= 13 * CW + 8; var spare = (cols * CW - (shown.Count - 1) * 6 - shown.Sum(i => pageNames[i.k].Length) * CW) / shown.Count; double x = 0;
         foreach (var (i, k) in shown)
         {
-            var name = pageNames[k]; var on = Nav.IsOn(i.Route, route); var w = even ? equal : i.Id == "settings" ? cols * CW - x : Math.Floor(name.Length * CW + spare); if (even && k == 4) x += 6;
+            var name = pageNames[k]; var on = Nav.IsOn(i.Route, route); var w = even ? equal + (equal < 15 * CW ? k == 3 ? shown.Count - 1 : -1 : 0) : i.Id == "settings" ? cols * CW - x : Math.Floor(name.Length * CW + spare); if (even && k == 4) x += 6;
             var s = new Sheet(20, 2); if (tiny) s.Put(Line(1, Plain(name)), even ? 5 : Math.Floor((w - 4 - name.Length * CW) / 2), 5); else { s.Put(Line(1, Half($"F{k + 1}")), even ? 5 : Math.Min(9, Math.Floor((w - 4 - name.Length * CW) / 2)), 1); s.Put(Line(1, asking ? Half(name) : Plain(name)), even ? 5 : Math.Min(9, Math.Floor((w - 4 - name.Length * CW) / 2)), 1 + CH); }
             var frame = new Border { BorderThickness = new Thickness(2), Child = s, ClipToBounds = true }; var route1 = i.Route;
             var key = new Press(Part.Tile, frame, () => Shell.Go(route1), name) { On = on, IsEnabled = !asking, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
             void Show(State st) { var l = !asking && (st.On || st.Hover || st.Down || st.Focus); frame.BorderBrush = Ink(asking ? Lit.Quarter : l ? st.Down ? Lit.Bold : Lit.Normal : Lit.Half); frame.Background = l ? Ink(st.Down ? Lit.Bold : Lit.Normal) : null; Light(s, l); }
             key.Changed += Show; Show(key.State); low.Put(key, x, y, w, tiny ? CH + 10 : 2 * CH + 8); x += w + 6;
         }
-        Put(low, X(0), Y(msg), cols * CW, (rows - msg) * CH); drawnCan = ""; Can();
+        Put(low, X(0), Y(msg) - lift, cols * CW, (rows - msg) * CH); drawnCan = ""; Can();
     }
     void Pins(Sheet s, double c, int r, List<NavItem> pins)
     {
@@ -172,7 +172,7 @@ public sealed class Terminal : ShellView
             else if (act == null) can.T(c, 0, Bold(k), Plain(" " + what)); else can.At(new Press(Part.Link, Line(1, Bold(k), Plain(" " + what)), act, what) { Height = CH, Padding = new Thickness(0), Focusable = false }.Lamp(), c, 0);
             c += n + gap;
         }
-        Put(can, X(0), Y(rows - 4 + (tiny ? 1 : 0)), cols * CW, CH);
+        Put(can, X(0), Y(rows - 4 + (tiny ? 1 : 0)) - Math.Min(6, squeeze), cols * CW, CH);
     }
     /// The page was drawn again: the keys may be different.
     public void Again() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Can);
@@ -191,6 +191,7 @@ public sealed class Terminal : ShellView
     public override void Moved(string r)
     {
         if (r != route) { said = Demo.On ? default : said; }
+        if (Shell.Page is { } page) Me.Shown(page);
         route = r; var paper = r == "tool:pdf"; scan.Visibility = paper ? Visibility.Collapsed : Visibility.Visible;
         Top(); Low(); Again();
     }

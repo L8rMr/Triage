@@ -116,11 +116,13 @@ public static class Glass
         dc.PushTransform(new TranslateTransform(x + fill, y)); if (w > fill) dc.DrawRectangle(Dots(off), null, new Rect(0, 0, w - fill, h)); dc.Pop();
         if (fill > 0) dc.DrawRectangle(Skin.B(on), null, new Rect(x, y, fill, h));
     }
-    /// Box lines, two units wide.
-    public static void Lines(DrawingContext dc, Rect r, Color c)
+    /// Box lines, two units wide, the top one open where the title stands (so nothing has to cover it).
+    public static void Lines(DrawingContext dc, Rect r, Color c, IEnumerable<(double x, double w)>? gaps = null)
     {
-        var b = Skin.B(c);
-        dc.DrawRectangle(b, null, new Rect(r.X, r.Y, r.Width, 2)); dc.DrawRectangle(b, null, new Rect(r.X, r.Bottom - 2, r.Width, 2)); dc.DrawRectangle(b, null, new Rect(r.X, r.Y, 2, r.Height)); dc.DrawRectangle(b, null, new Rect(r.Right - 2, r.Y, 2, r.Height));
+        var b = Skin.B(c); var from = r.X;
+        foreach (var (x, w) in (gaps ?? Array.Empty<(double, double)>()).OrderBy(g => g.Item1)) { if (x > from) dc.DrawRectangle(b, null, new Rect(from, r.Y, x - from, 2)); from = Math.Max(from, x + w); }
+        if (r.Right > from) dc.DrawRectangle(b, null, new Rect(from, r.Y, r.Right - from, 2));
+        dc.DrawRectangle(b, null, new Rect(r.X, r.Bottom - 2, r.Width, 2)); dc.DrawRectangle(b, null, new Rect(r.X, r.Y, 2, r.Height)); dc.DrawRectangle(b, null, new Rect(r.Right - 2, r.Y, 2, r.Height));
     }
 }
 
@@ -165,7 +167,7 @@ public sealed class LitRow : Press
         Padding = new Thickness(0); HorizontalContentAlignment = HorizontalAlignment.Left; VerticalContentAlignment = VerticalAlignment.Top; Cursor = Cursors.Arrow;
         MouseEnter += (_, _) => In?.To(this); GotKeyboardFocus += (_, _) => In?.To(this);
         if (box == null) Changed += s => Light(Content, s.On || s.Down);
-        else Changed += s => { var on = s.On || s.Down; box.At = on ? Lit.Normal : Lit.Half; if (box.Title is not { } t) return; t.Background = Ink(on ? Lit.Normal : Lit.Glass); Light(t, on); };
+        else Changed += s => { var on = s.On || s.Down; box.At = on ? Lit.Normal : Lit.Half; if (box.Title is not { } t) return; t.Background = on ? Ink(Lit.Normal) : null; Light(t, on); };
     }
 }
 
@@ -219,11 +221,11 @@ public sealed class Sheet : Canvas
         double x = c * CW + (c == 0 ? 0 : 4), x2 = (c + w) * CW - (c + w >= Cols ? 0 : 4);
         var f = new Frame(this, x, r * CH + CH / 2 - 1, x2 - x, (h - 1) * CH + 2, l, twice);
         Put(f.Lines, f.X, f.Y, f.W, f.H);
-        if (title != null) f.Title = Cut(c + 2, r, title);
-        if (right != null) Cut(c + w - 4 - Len(right), r, right);
+        if (title != null) { f.Title = Cut(c + 2, r, title); f.Gaps.Add(((c + 2) * CW - x, (Len(title) + 2) * CW)); }
+        if (right != null) { Cut(c + w - 4 - Len(right), r, right); f.Gaps.Add(((c + w - 4 - Len(right)) * CW - x, (Len(right) + 2) * CW)); }
         return f;
     }
-    TextBlock Cut(double c, double r, Word[] w) { var t = Line(1, w.Prepend(Plain(" ")).Append(Plain(" ")).ToArray()); t.Background = Ink(Lit.Glass); return At(t, c, r); }
+    TextBlock Cut(double c, double r, Word[] w) { return At(Line(1, w.Prepend(Plain(" ")).Append(Plain(" ")).ToArray()), c, r); }
     /// A rule across a box, for under its heads.
     public void Rule(Frame f, double r, Lit l = Lit.Quarter) => Put(new Etch((dc, m) => dc.DrawRectangle(Ink(l), null, new Rect(0, 0, m.Width, 2))), f.X + 2, r * CH + CH / 2 - 1, f.W - 4, 2);
 
@@ -246,12 +248,12 @@ public sealed class Sheet : Canvas
 /// A box's place, for what goes in it.
 public sealed class Frame
 {
-    public readonly double X, Y, W, H; public TextBlock? Title; public readonly Etch Lines; Lit at; readonly bool twice;
+    public readonly double X, Y, W, H; public TextBlock? Title; public readonly Etch Lines; public readonly List<(double x, double w)> Gaps = new(); Lit at; readonly bool twice;
     public Lit At { get => at; set { at = value; Lines.InvalidateVisual(); } }
     public Frame(Sheet s, double x, double y, double w, double h, Lit l, bool twice)
     {
         X = x; Y = y; W = w; H = h; at = l; this.twice = twice;
-        Lines = new Etch((dc, m) => { Glass.Lines(dc, new Rect(0, 0, m.ActualWidth, m.ActualHeight), Me.Of(at)); if (this.twice) Glass.Lines(dc, new Rect(4, 4, m.ActualWidth - 8, m.ActualHeight - 8), Me.Of(at)); });
+        Lines = new Etch((dc, m) => { Glass.Lines(dc, new Rect(0, 0, m.ActualWidth, m.ActualHeight), Me.Of(at), Gaps); if (this.twice) Glass.Lines(dc, new Rect(4, 4, m.ActualWidth - 8, m.ActualHeight - 8), Me.Of(at), Gaps); });
     }
 }
 
@@ -261,9 +263,9 @@ public sealed class BoxPanel : Panel
     readonly Lit at; readonly bool twice; readonly Thickness pad; readonly UIElement inside; readonly TextBlock? title, right;
     public BoxPanel(UIElement inside, Word[]? title = null, Word[]? right = null, Lit at = Lit.Half, bool twice = false, Thickness? pad = null)
     {
-        this.at = at; this.twice = twice; this.inside = inside; this.pad = pad ?? new Thickness(2 * CW, CH, 2 * CW, CH); SnapsToDevicePixels = true; Background = Ink(Lit.Glass);
+        this.at = at; this.twice = twice; this.inside = inside; this.pad = pad ?? new Thickness(2 * CW, CH, 2 * CW, CH); SnapsToDevicePixels = true;
         Children.Add(inside);
-        TextBlock Cut(Word[] w) { var t = Line(1, w.Prepend(Plain(" ")).Append(Plain(" ")).ToArray()); t.Background = Ink(Lit.Glass); Children.Add(t); return t; }
+        TextBlock Cut(Word[] w) { var t = Line(1, w.Prepend(Plain(" ")).Append(Plain(" ")).ToArray()); Children.Add(t); return t; }
         if (title is { Length: > 0 }) this.title = Cut(title); if (right is { Length: > 0 }) this.right = Cut(right);
     }
     static double Up(double v) => Math.Ceiling((v - 0.5) / CH) * CH;
@@ -284,7 +286,8 @@ public sealed class BoxPanel : Panel
     {
         base.OnRender(dc);
         var y = CH / 2 - 1; var r = new Rect(0, y, ActualWidth, Math.Max(4, Math.Floor(ActualHeight / CH) * CH - CH + 2));
-        Glass.Lines(dc, r, Me.Of(at)); if (twice) Glass.Lines(dc, new Rect(4, y + 4, r.Width - 8, r.Height - 8), Me.Of(at));
+        var gaps = new List<(double, double)>(); if (title != null) gaps.Add((2 * CW, Math.Min(title.DesiredSize.Width, Math.Max(0, ActualWidth - 4 * CW)))); if (right != null) gaps.Add((Math.Max(0, ActualWidth - 2 * CW - right.DesiredSize.Width), right.DesiredSize.Width));
+        Glass.Lines(dc, r, Me.Of(at), gaps); if (twice) Glass.Lines(dc, new Rect(4, y + 4, r.Width - 8, r.Height - 8), Me.Of(at), gaps);
     }
 }
 
