@@ -1,4 +1,2 @@
 ** TEST BUILD FAILED **
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/RemoteScreen.swift:440:50: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/RemoteScreen.swift:489:26: error: value of type 'GeometryProxy' has no member 'reservedRegions'
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/RemoteScreen.swift:489:49: error: cannot infer contextual base in reference to member 'division'
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/RemoteScreen.swift:447:50: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
