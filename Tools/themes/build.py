@@ -70,8 +70,8 @@ def check(id):
         for k in ('color', 'grid'):
             v = t['pulse'][k]
             if v and not hexy.match(v) and v not in t[m] and v not in t['more'].get(m, {}): bad.append(f'pulse.{k} {v} is no color of {m}')
-    for f in t['more'].get('files', {}).values():
-        if not (THEMES/'fonts'/f).exists(): bad.append(f'no font file {f}')
+    known = {f['family'] for f in json.loads((THEMES/'fonts/fonts.json').read_text()).values()} | {'system', 'system-mono'}
+    bad += [f'no font {f}' for f in t['fonts'].values() if f not in known]
     return bad
 
 def sheet(id, to):
