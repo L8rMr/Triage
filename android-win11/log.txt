@@ -1,9 +1,1 @@
-BUILD SUCCESSFUL in 3m 45s
-died at daybook-files
-died at daybook-files
-died at daybook-tools
-died at daybook-tools
-died at daybook-tool
-died at daybook-tool
-died at daybook-settings
-gave up
+BUILD SUCCESSFUL in 4m 25s
