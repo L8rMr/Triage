@@ -15,18 +15,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
-import com.alenlvovich.triage.ui.skin.DropdownMenu
-import com.alenlvovich.triage.ui.skin.DropdownMenuItem
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.Switch
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -38,15 +34,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.ui.components.SectionLabel
-import com.alenlvovich.triage.ui.components.TriageCard
-import com.alenlvovich.triage.ui.theme.Palette
-import androidx.compose.foundation.selection.toggleable
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.Switch
+import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Triage
 
 // The pieces Settings is built from: a section (header, card, footer like an iOS Form section), rows, switches,

@@ -20,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import com.alenlvovich.triage.ui.skin.Button
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,8 +37,9 @@ import com.alenlvovich.triage.feature.settings.PickRow
 import com.alenlvovich.triage.feature.settings.Section
 import com.alenlvovich.triage.feature.settings.SwitchRow
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
-import com.alenlvovich.triage.ui.components.TriageCard
 import com.alenlvovich.triage.ui.components.readable
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Triage
 

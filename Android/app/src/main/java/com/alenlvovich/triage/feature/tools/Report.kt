@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import com.alenlvovich.triage.ui.skin.DropdownMenu
-import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.OutlinedButton
-import com.alenlvovich.triage.ui.skin.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +29,10 @@ import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.feature.home.HelpBar
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.Switch
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

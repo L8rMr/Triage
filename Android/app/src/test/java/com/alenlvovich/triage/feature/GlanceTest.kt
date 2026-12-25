@@ -1,16 +1,8 @@
 package com.alenlvovich.triage.feature
 
-import com.alenlvovich.triage.ui.components.UndoOffer
-import com.alenlvovich.triage.ui.theme.Readable
-import com.alenlvovich.triage.ui.theme.Palette
-import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.link.Demo
-import com.alenlvovich.triage.core.pro.ProState
-import com.alenlvovich.triage.core.pro.Plan
-import com.alenlvovich.triage.feature.tools.ToolFind
-import com.alenlvovich.triage.feature.tools.toolGroups
-import com.alenlvovich.triage.feature.tools.allTools
 import com.alenlvovich.triage.core.link.Words
+import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.AppInfo
 import com.alenlvovich.triage.core.models.Battery
 import com.alenlvovich.triage.core.models.Factor
@@ -18,23 +10,29 @@ import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.core.models.Glance
 import com.alenlvovich.triage.core.models.SpaceTarget
 import com.alenlvovich.triage.core.models.Vitals
+import com.alenlvovich.triage.core.models.WireJson
+import com.alenlvovich.triage.core.pro.Plan
+import com.alenlvovich.triage.core.pro.ProState
 import com.alenlvovich.triage.feature.apps.AppOrder
+import com.alenlvovich.triage.feature.files.SpaceLogic
 import com.alenlvovich.triage.feature.heart.EcgEngine
 import com.alenlvovich.triage.feature.heart.HeartHaptics
 import com.alenlvovich.triage.feature.heart.batteryDetail
 import com.alenlvovich.triage.feature.heart.diagnosis
 import com.alenlvovich.triage.feature.home.HomeText
 import com.alenlvovich.triage.feature.home.howTopics
+import com.alenlvovich.triage.feature.tools.Drive
 import com.alenlvovich.triage.feature.tools.DupFile
 import com.alenlvovich.triage.feature.tools.Dupes
 import com.alenlvovich.triage.feature.tools.History
 import com.alenlvovich.triage.feature.tools.Installed
 import com.alenlvovich.triage.feature.tools.Sample
-import com.alenlvovich.triage.feature.files.SpaceLogic
 import com.alenlvovich.triage.feature.tools.Tidy
 import com.alenlvovich.triage.feature.tools.TidyItem
+import com.alenlvovich.triage.feature.tools.ToolFind
 import com.alenlvovich.triage.feature.tools.Treemap
 import com.alenlvovich.triage.feature.tools.Uninstall
+import com.alenlvovich.triage.feature.tools.allTools
 import com.alenlvovich.triage.feature.tools.fileName
 import com.alenlvovich.triage.feature.tools.folderOf
 import com.alenlvovich.triage.feature.tools.hasQuality
@@ -42,18 +40,19 @@ import com.alenlvovich.triage.feature.tools.pickOrder
 import com.alenlvovich.triage.feature.tools.plural
 import com.alenlvovich.triage.feature.tools.rate
 import com.alenlvovich.triage.feature.tools.signalWord
-import com.alenlvovich.triage.core.models.WireJson
-import com.alenlvovich.triage.feature.tools.Drive
+import com.alenlvovich.triage.feature.tools.toolGroups
+import com.alenlvovich.triage.ui.components.UndoOffer
+import com.alenlvovich.triage.ui.theme.Palette
+import com.alenlvovich.triage.ui.theme.Readable
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.math.abs
 import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneOffset
-import kotlin.math.abs
-import kotlin.random.Random
 
 /** Home, Heart, Apps and Tools: the words, numbers and orders they show (the iPhone's rules). */
 class GlanceTest {

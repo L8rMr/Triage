@@ -1,11 +1,11 @@
 package com.alenlvovich.triage.ui.skins.vitalos
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,8 +26,8 @@ import com.alenlvovich.triage.feature.heart.HeartState
 import com.alenlvovich.triage.feature.heart.PulseLook
 import com.alenlvovich.triage.feature.home.HomeState
 import com.alenlvovich.triage.feature.tools.ToolsState
-import com.alenlvovich.triage.ui.skin.ButtonSpec
 import com.alenlvovich.triage.ui.skin.ActionSpec
+import com.alenlvovich.triage.ui.skin.ButtonSpec
 import com.alenlvovich.triage.ui.skin.ClassicSkin
 import com.alenlvovich.triage.ui.skin.CoverSpec
 import com.alenlvovich.triage.ui.skin.Deck

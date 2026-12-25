@@ -46,7 +46,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -255,7 +254,7 @@ internal fun TriageField(f: FieldSpec, modifier: Modifier) {
     val focus by touch.collectIsFocusedAsState()
     val shape = RoundedCornerShape(16.dp)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        f.label?.let { l -> CompositionLocalProvider(LocalContentColor provides p.text) { ProvideTextStyle(MaterialTheme.typography.titleSmall) { l() } } }
+        f.label?.let { l -> CompositionLocalProvider(LocalContentColor provides p.text) { ProvideTextStyle(MaterialTheme.typography.titleMedium) { l() } } }
         BasicTextField(f.value, f.set, Modifier.fillMaxWidth(), enabled = f.enabled, textStyle = MaterialTheme.typography.bodyLarge.merge(f.style).copy(color = if (f.enabled) p.text else p.hint), keyboardOptions = f.options, keyboardActions = f.actions,
             singleLine = f.single, maxLines = f.maxLines, minLines = f.minLines, visualTransformation = f.look, interactionSource = touch, cursorBrush = SolidColor(p.accent)) { inner ->
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(p.card, shape).border(if (focus) 2.dp else 1.dp, if (focus) p.accent else p.edge, shape).padding(start = if (f.lead == null) 16.dp else 12.dp, end = if (f.trail == null) 16.dp else 4.dp),
@@ -309,7 +308,7 @@ internal fun TriageMenuItem(m: MenuSpec, modifier: Modifier) {
 private fun Over(close: () -> Unit, content: @Composable (Boolean) -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val p = Triage.palette
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    SideEffect { window?.setDimAmount(if (p.dark) 0.62f else 0.32f) }
+    SideEffect { window?.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT); window?.setDimAmount(if (p.dark) 0.62f else 0.32f) }
     BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = close)) {
         val wide = maxWidth >= 600.dp
         Box(Modifier.fillMaxSize().statusBarsPadding().imePadding().let { if (wide) it.navigationBarsPadding() else it }, contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) { content(wide) }

@@ -13,11 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
-import com.alenlvovich.triage.ui.skin.Button
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.OutlinedButton
-import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -36,7 +33,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.pro.Buy
-import androidx.compose.ui.platform.LocalContext
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import com.alenlvovich.triage.ui.theme.Triage
 
 /** `ProGate("Remote screen") { RemoteScreen() }`: the screen when unlocked, the calm locked card when not. */

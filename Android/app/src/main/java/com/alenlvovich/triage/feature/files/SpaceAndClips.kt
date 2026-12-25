@@ -12,8 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.alenlvovich.triage.ui.skin.HorizontalDivider
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -39,6 +37,8 @@ import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
 

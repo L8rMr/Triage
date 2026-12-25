@@ -1,11 +1,5 @@
 package com.alenlvovich.triage.feature.tools
 
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.CheckCircle
-import com.alenlvovich.triage.ui.skin.TextButton
-import com.alenlvovich.triage.ui.components.SwipeTint
-import com.alenlvovich.triage.ui.components.SwipeRow
-import com.alenlvovich.triage.ui.components.SwipeAction
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,21 +16,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.CheckCircle
-import com.alenlvovich.triage.ui.skin.DropdownMenu
-import com.alenlvovich.triage.ui.skin.DropdownMenuItem
-import com.alenlvovich.triage.ui.skin.Icon
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.UnfoldMore
-import com.alenlvovich.triage.ui.skin.IconButton
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,15 +43,21 @@ import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.Fmt
+import com.alenlvovich.triage.feature.files.LocalFiles
+import com.alenlvovich.triage.feature.files.fileWords
 import com.alenlvovich.triage.feature.home.HelpBar
-import com.alenlvovich.triage.feature.home.HelpTip
-import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.components.SwipeAction
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import com.alenlvovich.triage.feature.files.LocalFiles
-import com.alenlvovich.triage.feature.files.fileWords
 
 /** A setting with a few choices, opened as a menu (a SwiftUI Picker in a List). */
 @Composable

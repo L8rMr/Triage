@@ -17,32 +17,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.DeveloperBoard
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.DeveloperBoard
-import androidx.compose.material.icons.filled.Info
-import com.alenlvovich.triage.core.link.Computers
-import com.alenlvovich.triage.feature.alerts.AskCenter
-import com.alenlvovich.triage.feature.tools.Confirm
-import com.alenlvovich.triage.feature.tools.ToolChrome
-import com.alenlvovich.triage.feature.tools.canEdit
-import com.alenlvovich.triage.feature.tools.rememberToolState
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.BatteryAlert
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -67,46 +55,52 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.link.Computers
 import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.core.link.Words
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Glance
 import com.alenlvovich.triage.core.models.Vitals
+import com.alenlvovich.triage.feature.alerts.AskCenter
+import com.alenlvovich.triage.feature.tools.Confirm
 import com.alenlvovich.triage.feature.tools.LevelBar
-import com.alenlvovich.triage.feature.tools.openTool
+import com.alenlvovich.triage.feature.tools.ToolChrome
+import com.alenlvovich.triage.feature.tools.canEdit
 import com.alenlvovich.triage.feature.tools.hero
+import com.alenlvovich.triage.feature.tools.openTool
 import com.alenlvovich.triage.feature.tools.redacted
+import com.alenlvovich.triage.feature.tools.rememberToolState
 import com.alenlvovich.triage.feature.tools.words
 import com.alenlvovich.triage.ui.components.ReachVerdict
 import com.alenlvovich.triage.ui.components.pulseColor
 import com.alenlvovich.triage.ui.components.themedCard
-import com.alenlvovich.triage.core.link.Words
 import com.alenlvovich.triage.ui.nav.Routes
 import com.alenlvovich.triage.ui.skin.ActionSpec
 import com.alenlvovich.triage.ui.skin.HeartNow
+import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.IconSpec
 import com.alenlvovich.triage.ui.skin.LevelSpec
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.NeedSpec
 import com.alenlvovich.triage.ui.skin.Tone
 import com.alenlvovich.triage.ui.theme.Triage
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Before the first reading: made-up numbers in the right shapes, drawn redacted, so nothing reads "0 bpm". */
 private val sample = Vitals(t = 0.0, bpm = 72.0, cpu = 12.0, memUsed = 9e9, memTotal = 16e9, swap = 1e9, diskFree = 240e9, diskTotal = 500e9)
@@ -171,7 +165,7 @@ fun HomeScreen(nav: NavHostController) {
     val needs = asks.mapIndexed { i, (c, a) ->
         // never Approve here: the whole request has to be read first
         NeedSpec(a.id, IconSpec(Icons.Outlined.Notifications, "ai"), Tone.Live, a.sentence,
-            listOfNotNull(if (a.kind == "permission") "It's waiting for your answer${a.place?.let { " in $it" } ?: ""}." else null,
+            listOfNotNull(if (a.kind == "permission") "It's waiting for your answer." else null,
                 "On ${nicks[c] ?: Computers.pretty(c)}.".takeIf { Core.links.live.size > 1 }).joinToString(" "), "Review", i == 0) { AskCenter.open.value = AskCenter.Open(a.id, c) }
     } + listOfNotNull(when (attention) {
         is HomeText.Attention.Disk -> NeedSpec("disk", IconSpec(Icons.Outlined.Storage), Tone.Warm, "Storage is almost full", "${Fmt.bytes(vitals?.diskFree ?: 0.0)} free on $name.", "Free Up Space", asks.isEmpty()) { nav.openTool("space") }

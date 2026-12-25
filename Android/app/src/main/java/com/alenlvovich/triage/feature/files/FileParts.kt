@@ -22,18 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.alenlvovich.triage.ui.skin.HorizontalDivider
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.FullSheet
-import com.alenlvovich.triage.ui.skin.ModalBottomSheet
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,18 +45,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.core.models.Fmt
-import com.alenlvovich.triage.ui.components.ThemeBackdrop
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.FullSheet
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.ModalBottomSheet
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
-import kotlinx.serialization.json.JsonPrimitive
 import java.text.DateFormat
 import java.util.Base64
 import java.util.Date
+import kotlinx.serialization.json.JsonPrimitive
 
 /** One thing you can do to a file: the long-press menu, the Info sheet and the swipe all list the same ones. */
 data class FileAction(val title: String, val icon: ImageVector, val destructive: Boolean = false, val run: () -> Unit)

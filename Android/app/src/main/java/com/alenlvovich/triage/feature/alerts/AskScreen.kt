@@ -1,26 +1,30 @@
 package com.alenlvovich.triage.feature.alerts
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import com.alenlvovich.triage.ui.skin.Button
-import com.alenlvovich.triage.ui.skin.Checkbox
-import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.OutlinedButton
-import com.alenlvovich.triage.ui.skin.OutlinedTextField
-import com.alenlvovich.triage.ui.skin.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,36 +37,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.ui.components.ButtonKind
+import com.alenlvovich.triage.ui.components.GroupLabel
 import com.alenlvovich.triage.ui.components.MainButton
 import com.alenlvovich.triage.ui.components.themedCard
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.ui.semantics.Role
-import com.alenlvovich.triage.core.Core
-import com.alenlvovich.triage.ui.components.GroupLabel
+import com.alenlvovich.triage.ui.skin.Checkbox
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import com.alenlvovich.triage.ui.skin.FullSheet
 import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.RadioButton
 import com.alenlvovich.triage.ui.skin.SheetTitle
 import com.alenlvovich.triage.ui.theme.Triage
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -144,7 +135,8 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
                 }
                 OutlinedTextField(other[c.question].orEmpty(), { other[c.question] = it; if (it.isNotEmpty() && !c.many) picked.remove(c.question) }, Modifier.fillMaxWidth(), placeholder = { Text("Something else") })
             }
-            if (a.kind != "choice") OutlinedTextField(words, { words = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text(if (a.kind == "reply") "What should it do next?" else "Why not (if you deny it)") }, placeholder = if (a.kind == "reply") null else ({ Text("Optional") }))
+            if (a.kind != "choice") OutlinedTextField(words, { words = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text(if (a.kind == "reply") androidx.compose.ui.text.AnnotatedString("What should it do next?") else androidx.compose.ui.text.buildAnnotatedString {
+                append("Why not"); pushStyle(androidx.compose.ui.text.SpanStyle(color = p.secondary, fontWeight = FontWeight.Normal)); append(" (if you deny it)"); pop() }) }, placeholder = if (a.kind == "reply") null else ({ Text("Optional") }))
         }
         note?.let { Text(it, color = p.warn, style = MaterialTheme.typography.bodyLarge) }
     }

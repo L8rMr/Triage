@@ -109,10 +109,8 @@ private fun TopRow(s: ShellState, nameHere: Boolean, low: Boolean) {
         } else if (s.computer != null && nameHere) { ComputerName(s.computer); Spacer(Modifier.weight(1f)) }
         else Text(if (low || s.computer == null) s.title else "", Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleMedium, color = p.text)
         s.actions?.invoke(this)
-        if (s.computer != null) {
-            if (s.here != null) AlertsButton(s) { Icon(Icons.Outlined.Notifications, null, tint = p.text) }
-            HelpButton(s) { Icon(Icons.AutoMirrored.Outlined.HelpOutline, null, tint = p.text) }
-        }
+        if (s.computer != null && s.here != null) AlertsButton(s) { Icon(Icons.Outlined.Notifications, null, tint = p.text) }
+        if (s.computer != null || s.help != null) HelpButton(s) { Icon(Icons.AutoMirrored.Outlined.HelpOutline, null, tint = p.text) }
     }
 }
 

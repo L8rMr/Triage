@@ -1,15 +1,17 @@
 package com.alenlvovich.triage.ui
 
 import androidx.compose.ui.graphics.Color
-import com.alenlvovich.triage.feature.home.HomeText
 import com.alenlvovich.triage.feature.heart.EcgEngine
 import com.alenlvovich.triage.feature.heart.Sweep
+import com.alenlvovich.triage.feature.home.HomeText
 import com.alenlvovich.triage.feature.tools.allTools
 import com.alenlvovich.triage.ui.skin.Kit
 import com.alenlvovich.triage.ui.skin.KitNames
 import com.alenlvovich.triage.ui.skin.Skins
 import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Readable
+import java.io.File
+import kotlin.math.abs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -20,8 +22,6 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import kotlin.math.abs
 
 /** The registry of skins, and the kit they draw with. */
 class SkinTest {

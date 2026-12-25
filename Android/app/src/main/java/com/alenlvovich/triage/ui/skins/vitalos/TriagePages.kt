@@ -4,10 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -218,7 +216,7 @@ internal fun TriageTools(s: ToolsState) {
                 }
                 if (s.pins.isEmpty()) Text("Touch and hold a tool to pin it here.", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
                 else Row(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-                    for (t in s.pins) skin.Round(ActionSpec(t.id, s.title(t), IconSpec(t.icon, t.id), s.can(t)) { s.open(t) }, Modifier.weight(1f))
+                    for (t in s.pins) skin.Round(ActionSpec(t.id, s.title(t), IconSpec(t.icon, t.kit), s.can(t)) { s.open(t) }, Modifier.weight(1f))
                     repeat(4 - s.pins.size) { Spacer(Modifier.weight(1f)) }
                 }
                 for ((g, list) in s.groups) {
@@ -240,7 +238,7 @@ internal fun TriageTools(s: ToolsState) {
 private fun Tile(s: ToolsState, t: ToolEntry) {
     val p = Triage.palette
     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 9.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-        Icon(t.icon, null, Modifier.padding(top = 5.dp).size(23.dp), tint = p.accent, name = t.id)
+        Icon(t.icon, null, Modifier.padding(top = 5.dp).size(23.dp), tint = p.accent, name = t.kit)
         Column {
             Text(s.title(t), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, color = p.text, maxLines = 2)
             if (s.brief(t).isNotEmpty()) Text(s.brief(t), style = MaterialTheme.typography.bodySmall, color = if (s.on(t)) p.accent else p.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -15,23 +15,20 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.alenlvovich.triage.ui.skin.AlertDialog
-import com.alenlvovich.triage.ui.skin.Button
-import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -45,22 +42,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.components.MainButton
 import com.alenlvovich.triage.ui.components.SectionLabel
-import com.alenlvovich.triage.ui.skin.LocalSkin
-import com.alenlvovich.triage.ui.skin.Meter
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.TriageCard
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.Meter
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -70,10 +67,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.decodeFromJsonElement
-import com.alenlvovich.triage.core.models.WireJson
 
 // Things every tool screen does (ToolChrome in MacTools.swift): the "Couldn't do that" alert, the little "done" toast,
 // a success tap in the hand, and the grouped-list look of the iPhone's tool screens in the theme's cards.
@@ -206,7 +202,7 @@ fun <T> LazyListScope.rows(
         item(key = k) {
             Column(Modifier.fillMaxWidth().groupRow(i == 0, i == items.lastIndex)) {
                 row(t)
-                if (i != items.lastIndex) HorizontalDivider(Modifier.padding(start = 16.dp))
+                if (i != items.lastIndex) RowDivider()
             }
         }
     }
@@ -220,10 +216,10 @@ fun <T> LazyListScope.rows(
 fun Modifier.groupRow(first: Boolean, last: Boolean): Modifier = LocalSkin.current.surface(this, first, last)
 
 /** A row's padding inside a section. */
-val RowPad = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+val RowPad = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp)
 
 /** A thin divider between rows in a section. */
-@Composable fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp))
+@Composable fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 18.dp))
 
 /** "Measuring…" with a spinner. */
 @Composable

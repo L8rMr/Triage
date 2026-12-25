@@ -113,11 +113,9 @@ import com.alenlvovich.triage.feature.home.HomeState
 import com.alenlvovich.triage.feature.tools.ToolsState
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.components.VitalFill
-import com.alenlvovich.triage.ui.nav.Pane
 import com.alenlvovich.triage.ui.theme.Backdrop
 import com.alenlvovich.triage.ui.theme.CardStyle
 import com.alenlvovich.triage.ui.theme.Palette
-import com.alenlvovich.triage.ui.theme.Readable
 import com.alenlvovich.triage.ui.theme.Triage
 import com.alenlvovich.triage.ui.theme.tabIcon
 
@@ -165,7 +163,7 @@ open class ClassicSkin(final override val id: String) : Skin {
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = PulseLook(color, width = 2f, old = 1f, glow = if (p.glow) 6f else 0f, ends = 0f, base = 0.74f, top = 0.08f,
         grid = if (place == PulsePlace.Monitor) color.copy(alpha = 0.08f) else null, dot = if (place == PulsePlace.Monitor) 1.5f else 0f, ring = p.card)
 
-    override fun deck(p: Palette): Deck = Deck.dark(if (0.2126f * p.accent.red + 0.7152f * p.accent.green + 0.0722f * p.accent.blue < 0.25f) Color.White else p.accent)
+    override fun deck(p: Palette): Deck = Deck(p.bg, p.card, p.stroke, p.card, p.text, p.secondary, p.accent, p.onAccent, minOf(p.radius, 16f))
 
     @Composable override fun Frame(content: @Composable () -> Unit) = content()
 
@@ -200,7 +198,7 @@ open class ClassicSkin(final override val id: String) : Skin {
                         actions = {
                             s.actions?.invoke(this)
                             if (s.here != null && s.computer != null) AlertsButton(s)
-                            if (s.computer != null) HelpButton(s)
+                            if (s.computer != null || s.help != null) HelpButton(s)
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.text, actionIconContentColor = p.text),
                     )

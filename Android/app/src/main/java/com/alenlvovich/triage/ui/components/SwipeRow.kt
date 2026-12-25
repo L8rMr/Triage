@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,10 +42,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.theme.Triage
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** One button behind a row (the iPhone's `.swipeActions`). [tint] is the button's fill. */
 class SwipeAction(val label: String, val tint: Color, val icon: ImageVector? = null, val run: () -> Unit)

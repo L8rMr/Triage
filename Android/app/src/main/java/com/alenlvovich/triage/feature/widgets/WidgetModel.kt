@@ -2,11 +2,11 @@ package com.alenlvovich.triage.feature.widgets
 
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Vitals
-import kotlinx.serialization.Serializable
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import java.util.Locale
+import kotlinx.serialization.Serializable
 
 // What the home-screen widgets show (WidgetSnap.swift and TriageWidgets.swift on the iPhone), the pure half: the saved
 // reading, the readings you can put in each spot, and how each one reads. The Glance views and the Widgets screen

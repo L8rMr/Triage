@@ -2,23 +2,7 @@
 
 package com.alenlvovich.triage.feature.remote
 
-import kotlinx.serialization.json.contentOrNull
-import com.alenlvovich.triage.ui.skin.Choice
-import com.alenlvovich.triage.ui.skin.HeartWord
-import com.alenlvovich.triage.ui.skin.LocalDeck
-import com.alenlvovich.triage.ui.skin.LocalSkin
-import com.alenlvovich.triage.ui.skin.PulseButton
-import com.alenlvovich.triage.ui.skin.rememberHeart
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.semantics.selected
-import com.alenlvovich.triage.core.sound.SoundPlayer
-import androidx.compose.material.icons.filled.SignalCellularAlt
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import android.app.Activity
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.runtime.mutableFloatStateOf
 import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
@@ -47,11 +31,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +53,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
@@ -87,32 +71,28 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardHide
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.ZoomOutMap
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Layers
-import com.alenlvovich.triage.ui.skin.Button
-import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
-import com.alenlvovich.triage.ui.skin.DropdownMenu
-import com.alenlvovich.triage.ui.skin.DropdownMenuItem
-import com.alenlvovich.triage.ui.skin.HorizontalDivider
-import com.alenlvovich.triage.ui.skin.Icon
-import com.alenlvovich.triage.ui.skin.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -131,12 +111,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -153,9 +136,27 @@ import com.alenlvovich.triage.core.link.LinkEvent
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.args
+import com.alenlvovich.triage.core.sound.SoundPlayer
 import com.alenlvovich.triage.ui.components.ProGate
 import com.alenlvovich.triage.ui.nav.TabMemory
 import com.alenlvovich.triage.ui.nav.tab
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Choice
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.HeartWord
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.LocalDeck
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.PulseButton
+import com.alenlvovich.triage.ui.skin.rememberHeart
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -167,12 +168,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
+import kotlinx.serialization.json.put
 
 /** Requests that must finish after the screen is gone (screenStop, clipSync off). */
 private val after = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -1111,7 +1111,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
                 confirmButton = { com.alenlvovich.triage.ui.skin.TextButton(onClick = { replaceCode = null; tookPromptCode(c, true) }) { Text("Use the new code") } },
                 dismissButton = { com.alenlvovich.triage.ui.skin.TextButton(onClick = { replaceCode = null }) { Text("Cancel") } })
         }
-        Status(Modifier.align(if (inShell) Alignment.TopCenter else Alignment.Center).padding(top = if (inShell) 24.dp else 0.dp), error, starting && RemoteFrames.image == null && !RemoteFrames.video, noInput, demo && !inShell,
+        Status(Modifier.align(if (inShell) Alignment.TopCenter else Alignment.Center).padding(top = if (inShell) 24.dp else 0.dp), if (demo && inShell) null else error, !(demo && inShell) && starting && RemoteFrames.image == null && !RemoteFrames.video, noInput, demo && !inShell,
             appName?.let { "Bringing up $it…" } ?: "Connecting to $macName's screen…", mac, { restart() }, exit)
         // a hardware keyboard types into the computer whichever keyboard is picked
         if (hardwareKeys) KeyCapture(!typing && !showApps, { send(it) }, armed)

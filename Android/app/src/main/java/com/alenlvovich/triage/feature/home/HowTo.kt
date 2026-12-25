@@ -1,11 +1,9 @@
 package com.alenlvovich.triage.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Build
@@ -13,18 +11,13 @@ import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
-import com.alenlvovich.triage.ui.skin.DropdownMenu
-import com.alenlvovich.triage.ui.skin.Icon
-import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,21 +33,8 @@ import com.alenlvovich.triage.feature.tools.section
 import com.alenlvovich.triage.feature.tools.words
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.theme.Triage
-
-/** A little question mark that explains whatever it sits next to, in a sentence or two (HelpTip in HowTo.swift). */
-@Composable
-fun HelpTip(text: String) {
-    val p = Triage.palette
-    var shown by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { shown = true }) { Icon(Icons.AutoMirrored.Filled.HelpOutline, "Help", tint = p.secondary) }
-        DropdownMenu(shown, onDismissRequest = { shown = false }) {
-            Text(text, Modifier.widthIn(max = 300.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.bodyMedium, color = p.text)
-        }
-    }
-}
 
 /** A screen's title, and what it does in a sentence, for the shell's Help button (helpTip(_:) on the iPhone). */
 @Composable

@@ -142,8 +142,8 @@ fun HelpButton(s: ShellState, modifier: Modifier = Modifier, icon: @Composable (
         IconButton({ if (s.help == null) s.openHelp() else open = true }, modifier.semantics { contentDescription = "Help" }) { icon() }
         DropdownMenu(open, { open = false }) {
             Text(s.help ?: "", Modifier.widthIn(max = 300.dp).padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
-            HorizontalDivider()
-            DropdownMenuItem(text = { Text("How to use Triage") }, onClick = { open = false; s.openHelp() })
+            if (s.computer != null) HorizontalDivider()
+            if (s.computer != null) DropdownMenuItem(text = { Text("How to use Triage") }, onClick = { open = false; s.openHelp() })
         }
     }
 }

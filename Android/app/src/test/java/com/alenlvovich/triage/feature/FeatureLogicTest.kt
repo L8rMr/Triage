@@ -7,8 +7,8 @@ import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.feature.alerts.AlertHistory
 import com.alenlvovich.triage.feature.alerts.AlertKind
 import com.alenlvovich.triage.feature.alerts.ReceivedAlert
-import com.alenlvovich.triage.feature.settings.Updates
 import com.alenlvovich.triage.feature.settings.UpdateInstaller
+import com.alenlvovich.triage.feature.settings.Updates
 import com.alenlvovich.triage.feature.widgets.CheckPlan
 import com.alenlvovich.triage.feature.widgets.Glyph
 import com.alenlvovich.triage.feature.widgets.Metric

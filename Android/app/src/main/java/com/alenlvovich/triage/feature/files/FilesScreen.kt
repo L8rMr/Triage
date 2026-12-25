@@ -4,62 +4,34 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.FileCopy
-import androidx.compose.material.icons.filled.LaptopMac
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Schedule
-import com.alenlvovich.triage.ui.skin.Button
-import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.RadioButton
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.navigation.compose.currentBackStackEntryAsState
-import com.alenlvovich.triage.core.files.PhoneShare
-import com.alenlvovich.triage.core.files.Sharing
-import com.alenlvovich.triage.core.models.Fmt
-import com.alenlvovich.triage.feature.tools.DuplicatesScreen
-import com.alenlvovich.triage.feature.tools.ForgottenScreen
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import com.alenlvovich.triage.ui.skin.AlertDialog
-import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
-import com.alenlvovich.triage.ui.skin.HorizontalDivider
-import com.alenlvovich.triage.ui.skin.Icon
-import com.alenlvovich.triage.ui.skin.IconButton
-import com.alenlvovich.triage.ui.skin.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.FileCopy
+import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,24 +40,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.files.PhoneShare
+import com.alenlvovich.triage.core.files.Sharing
+import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Place
+import com.alenlvovich.triage.feature.tools.DuplicatesScreen
+import com.alenlvovich.triage.feature.tools.ForgottenScreen
 import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.themedCard
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.alenlvovich.triage.ui.nav.page
+import com.alenlvovich.triage.ui.skin.Button
 import com.alenlvovich.triage.ui.skin.Chip
 import com.alenlvovich.triage.ui.skin.Choice
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.PageTitle
+import com.alenlvovich.triage.ui.skin.RadioButton
 import com.alenlvovich.triage.ui.theme.Triage
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
 /** The Files feature's routes. Tools links to [PDF], [CLIPS] and [SPACE]; Files opens folders with [folderRoute]. */
 object FilesRoutes {
@@ -122,15 +112,6 @@ fun NavGraphBuilder.filesRoutes(nav: NavHostController) {
     page(FilesRoutes.SPACE) { SpaceScreen(nav) }
 }
 
-/** The "?" in a screen's corner: what it does, in one breath (helpTip on the iPhone). */
-@Composable
-fun HelpTip(text: String) {
-    var open by remember { mutableStateOf(false) }
-    IconButton(onClick = { open = true }) { Icon(Icons.AutoMirrored.Filled.HelpOutline, "Help", tint = Triage.palette.accent) }
-    if (open) AlertDialog(onDismissRequest = { open = false }, text = { Text(text) },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("OK") } })
-}
-
 /** Files: this phone or any connected computer, one tap apart. */
 @Composable
 fun FilesScreen(nav: NavHostController, only: Boolean = false) {
@@ -139,6 +120,7 @@ fun FilesScreen(nav: NavHostController, only: Boolean = false) {
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
+            if (!only) PageTitle("Files", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (!only) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WhoseChip("This phone", Icons.Filled.PhoneAndroid, phone) { phone = true; Core.prefs.putBool("files.phone", true) }
                 for (l in Core.links.live) WhoseChip(l.macName.collectAsState().value, if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, !phone && l === active) {
@@ -210,16 +192,14 @@ private fun PlacesList(nav: NavHostController) {
         if (t.isNotEmpty()) nav.navigate(folderRoute(w.home ?: "~", t, global = true, phone = src.phone))
     }
 
+    com.alenlvovich.triage.feature.home.HelpBar(if (nav.previousBackStackEntry == null && src.phone && Core.links.live.isEmpty()) "Files on this phone" else null, if (src.phone) "Browse this phone's folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Send to a computer, Move, Rename, Info, and more." else "Browse your ${w.short}'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Open on ${w.short}, Move, Rename, Info, and more.")
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             item {
                 com.alenlvovich.triage.ui.skin.SearchField(query, { query = it }, "Ask: largest videos in Downloads", Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { ask(query) }
             }
             item {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Ask ${w.whose}", Modifier.weight(1f))
-                    HelpTip(if (src.phone) "Browse this phone's folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Send to a computer, Move, Rename, Info, and more." else "Browse your ${w.short}'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on ${w.short}, Move, Rename, Info, and more.")
-                }
+                SectionLabel("Ask ${w.whose}", Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (s in listOf("largest videos", "big files in Downloads", "screenshots this week", "pdfs from last month", if (src.phone) "apk installers" else "dmg installers")) {
                         Chip(s, { ask(s) })

@@ -11,15 +11,14 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.DocumentsContract
-import android.view.HapticFeedbackConstants
 import android.provider.OpenableColumns
+import android.view.HapticFeedbackConstants
 import android.webkit.MimeTypeMap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -31,13 +30,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
@@ -46,24 +45,18 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Schedule
-import com.alenlvovich.triage.ui.skin.AlertDialog
-import com.alenlvovich.triage.ui.skin.Icon
-import com.alenlvovich.triage.ui.skin.IconButton
-import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -83,9 +76,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
-import kotlinx.coroutines.delay
 import java.io.File
+import kotlinx.coroutines.delay
 
 // Bits every Files screen shares: the error alert and "done" toast (ToolChrome on the iPhone), the progress card,
 // the header with a back arrow, icons for the iPhone's symbol names, and getting files in and out of the phone.
@@ -171,6 +169,7 @@ fun symbolIcon(symbol: String): ImageVector {
         s.startsWith("shippingbox") || s.contains("archive") -> Icons.Filled.Inventory2
         s.contains("chevron.left.forwardslash") -> Icons.Filled.Code
         s.startsWith("house") -> Icons.Filled.Home
+        s.startsWith("menubar") -> Icons.Filled.Computer
         s.contains("arrow.down") || s.contains("download") -> Icons.Filled.Download
         s.contains("desktop") || s.contains("laptop") || s.contains("display") || s.contains("pc") -> Icons.Filled.Computer
         s.contains("externaldrive") || s.contains("internaldrive") || s.contains("server") -> Icons.Filled.Storage

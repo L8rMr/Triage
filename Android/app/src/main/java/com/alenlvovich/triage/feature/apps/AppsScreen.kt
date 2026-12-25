@@ -1,8 +1,5 @@
 package com.alenlvovich.triage.feature.apps
 
-import com.alenlvovich.triage.ui.components.SwipeTint
-import com.alenlvovich.triage.ui.components.SwipeRow
-import com.alenlvovich.triage.ui.components.SwipeAction
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -10,27 +7,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cancel
-import com.alenlvovich.triage.ui.skin.DropdownMenu
-import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.alenlvovich.triage.feature.tools.LevelBar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,6 +42,7 @@ import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.AppInfo
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.feature.tools.Confirm
+import com.alenlvovich.triage.feature.tools.LevelBar
 import com.alenlvovich.triage.feature.tools.ToolChrome
 import com.alenlvovich.triage.feature.tools.ToolList
 import com.alenlvovich.triage.feature.tools.canEdit
@@ -59,7 +50,13 @@ import com.alenlvovich.triage.feature.tools.macName
 import com.alenlvovich.triage.feature.tools.rememberToolState
 import com.alenlvovich.triage.feature.tools.rows
 import com.alenlvovich.triage.feature.tools.words
+import com.alenlvovich.triage.ui.components.SwipeAction
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeTint
 import com.alenlvovich.triage.ui.skin.Choice
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.ModalBottomSheet
 import com.alenlvovich.triage.ui.skin.SheetTitle
 import com.alenlvovich.triage.ui.theme.Triage
@@ -165,11 +162,11 @@ private fun AppRow(a: AppInfo, mem: Boolean, os: String, actions: Boolean, onOpe
             Modifier.fillMaxWidth()
                 .combinedClickable(onClickLabel = "See what's inside", onClick = onOpen,
                     onLongClick = if (actions) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }) else null)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(36.dp).background(p.accent.copy(alpha = 0.14f), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.accent)
+            Box(Modifier.size(36.dp).background(p.pick, CircleShape), contentAlignment = Alignment.Center) {
+                Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.onPick)
             }
             Column(Modifier.weight(1f)) {
                 Text(a.name, style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)

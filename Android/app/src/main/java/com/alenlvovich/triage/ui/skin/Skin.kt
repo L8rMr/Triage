@@ -15,9 +15,9 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.heart.HeartState
 import com.alenlvovich.triage.feature.heart.PulseLook
-import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.home.HomeState
 import com.alenlvovich.triage.feature.tools.ToolsState
 import com.alenlvovich.triage.ui.components.ButtonKind
@@ -136,6 +136,7 @@ class MeterSpec(val fraction: Double, val stress: Double = 0.0, val mark: Double
 class LevelSpec(val id: String, val title: String, val value: String, val fraction: Double, val stress: Double, val mark: Double?, val note: String? = null, val open: (() -> Unit)? = null)
 /** One thing that needs you. [main]: its button is the page's main one. */
 class NeedSpec(val id: String, val icon: IconSpec, val tone: Tone, val title: String, val line: String, val act: String?, val main: Boolean, val run: () -> Unit)
+/** Something to press: Home's four, a pinned tool, a fix. */
 class ActionSpec(val id: String, val title: String, val icon: IconSpec, val enabled: Boolean = true, val square: Boolean = false, val run: () -> Unit)
 
 /** Remote's keys and trackpad: over the page when the shell is there, over black in full screen (then [dark] is used). */

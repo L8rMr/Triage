@@ -178,7 +178,7 @@ fun ClassicTools(s: ToolsState) {
                 }
                 if (s.pins.isEmpty()) Text("Touch and hold a tool to pin it here.", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
                 else Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (t in s.pins) skin.Round(ActionSpec(t.id, s.title(t), IconSpec(t.icon, t.id), s.can(t), square = true) { s.open(t) }, Modifier.weight(1f))
+                    for (t in s.pins) skin.Round(ActionSpec(t.id, s.title(t), IconSpec(t.icon, t.kit), s.can(t), square = true) { s.open(t) }, Modifier.weight(1f))
                     repeat(4 - s.pins.size) { Spacer(Modifier.weight(1f)) }
                 }
                 for ((g, list) in s.groups) {
@@ -201,7 +201,7 @@ fun ClassicTools(s: ToolsState) {
 fun ToolCell(s: ToolsState, t: ToolEntry) {
     val p = Triage.palette
     Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(t.icon, null, Modifier.size(24.dp), tint = p.accent, name = t.id)
+        Icon(t.icon, null, Modifier.size(24.dp), tint = p.accent, name = t.kit)
         Column {
             Text(s.title(t), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = p.text)
             Text(s.brief(t), style = MaterialTheme.typography.bodySmall, color = if (s.on(t)) p.accent else p.secondary)
@@ -218,7 +218,7 @@ fun FoundTools(s: ToolsState, found: List<ToolEntry>) {
         found.forEachIndexed { i, t ->
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
             Row(Modifier.clickable(enabled = s.can(t), role = Role.Button) { s.open(t) }.alpha(if (s.can(t)) 1f else 0.4f).then(RowPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Icon(t.icon, null, Modifier.size(24.dp), tint = p.accent, name = t.id)
+                Icon(t.icon, null, Modifier.size(24.dp), tint = p.accent, name = t.kit)
                 Column(Modifier.weight(1f)) {
                     Text(s.title(t), style = MaterialTheme.typography.bodyLarge, color = p.text)
                     Text(t.what, style = MaterialTheme.typography.bodyMedium, color = p.secondary)

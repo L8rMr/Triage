@@ -2,21 +2,16 @@ package com.alenlvovich.triage.feature.tools
 
 import android.net.Uri
 import android.os.Bundle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -27,7 +22,6 @@ import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Dashboard
@@ -53,12 +47,8 @@ import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Wifi
-import com.alenlvovich.triage.ui.skin.DropdownMenu
-import com.alenlvovich.triage.ui.skin.DropdownMenuItem
-import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,26 +61,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
-import com.alenlvovich.triage.feature.home.HelpBar
 import com.alenlvovich.triage.feature.files.ClipsScreen
 import com.alenlvovich.triage.feature.files.FilesRoutes
 import com.alenlvovich.triage.feature.files.PdfEditorScreen
 import com.alenlvovich.triage.feature.files.SpaceScreen
+import com.alenlvovich.triage.feature.home.HelpBar
 import com.alenlvovich.triage.ui.components.TriageCard
 import com.alenlvovich.triage.ui.nav.Routes
 import com.alenlvovich.triage.ui.skin.Checkbox
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.ModalBottomSheet
 import com.alenlvovich.triage.ui.skin.SheetTitle
@@ -112,7 +102,10 @@ fun NavHostController.openTool(id: String, path: String? = null) =
  * One tool on the list (ToolDef on the iPhone). Its [id] never changes, so hiding or pinning one survives a new title.
  * [also]: words people might type for it that aren't in its title.
  */
-data class ToolEntry(val id: String, val title: String, val icon: ImageVector, val group: String, val also: String = "", val what: String = "", val brief: String = "")
+data class ToolEntry(val id: String, val title: String, val icon: ImageVector, val group: String, val also: String = "", val what: String = "", val brief: String = "") {
+    /** Its picture in the kit: the id, except that this phone's mixer is called Volume. */
+    val kit get() = if (id == "sound") "volume" else id
+}
 
 val toolGroups = listOf("Make room", "Speed up", "Files and PDFs", "This computer")
 
@@ -274,7 +267,7 @@ private fun PinSheet(tools: List<ToolEntry>, title: (ToolEntry) -> String, onClo
                 for (t in tools) {
                     val on = t.id in pinned
                     Row(Modifier.toggleable(on, role = Role.Checkbox) { Core.theme.setPinned(t.id, it) }.then(RowPad).heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Icon(t.icon, null, tint = p.accent, name = t.id)
+                        Icon(t.icon, null, tint = p.accent, name = t.kit)
                         Text(title(t), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
                         Checkbox(on, null)
                     }

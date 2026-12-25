@@ -1,31 +1,27 @@
 package com.alenlvovich.triage.feature.settings
 
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.background
-import com.alenlvovich.triage.ui.skin.Switch
-import com.alenlvovich.triage.core.pro.Buy
-import androidx.compose.ui.platform.LocalView
-import com.alenlvovich.triage.feature.heart.HeartHaptics
-import com.alenlvovich.triage.feature.home.HelpBar
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,33 +29,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Widgets
-import com.alenlvovich.triage.ui.skin.AlertDialog
-import com.alenlvovich.triage.ui.skin.Button
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
-import com.alenlvovich.triage.ui.skin.Icon
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.MaterialTheme
-import com.alenlvovich.triage.ui.skin.OutlinedButton
-import com.alenlvovich.triage.ui.skin.OutlinedTextField
-import com.alenlvovich.triage.ui.skin.Slider
 import androidx.compose.material3.Text
-import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -74,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -89,26 +77,29 @@ import com.alenlvovich.triage.core.link.Computer
 import com.alenlvovich.triage.core.link.LinkException
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.core.pro.Buy
 import com.alenlvovich.triage.feature.alerts.AlertCenter
 import com.alenlvovich.triage.feature.alerts.AlertHistory
+import com.alenlvovich.triage.feature.heart.HeartHaptics
 import com.alenlvovich.triage.feature.widgets.Background
 import com.alenlvovich.triage.ui.components.LicenseField
 import com.alenlvovich.triage.ui.components.ReachVerdict
-import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
-import com.alenlvovich.triage.ui.components.TriageCard
-import com.alenlvovich.triage.ui.components.readable
 import com.alenlvovich.triage.ui.nav.Routes
-import com.alenlvovich.triage.ui.theme.Palette
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.Button
 import com.alenlvovich.triage.ui.skin.Choice
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
 import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import com.alenlvovich.triage.ui.skin.PageTitle
+import com.alenlvovich.triage.ui.skin.Slider
+import com.alenlvovich.triage.ui.skin.Switch
+import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -301,7 +292,7 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
                             Box {
                                 Box(Modifier.border(3.dp, if (on) p.text else Color.Transparent, RoundedCornerShape(14.dp)).padding(3.dp)) { Swatch(Core.theme.palette(t.id, dark, how), big = true) }
                                 // a check too, not just a ring (the ring alone vanishes on some themes)
-                                if (on) Icon(Icons.Filled.CheckCircle, null, Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp), tint = p.accent)
+                                if (on) Icon(Icons.Filled.CheckCircle, null, Modifier.align(Alignment.BottomEnd).padding(7.dp).background(p.card, androidx.compose.foundation.shape.CircleShape).size(20.dp), tint = p.accent)
                             }
                             Text(t.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                         }
