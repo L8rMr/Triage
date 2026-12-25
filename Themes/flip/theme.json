@@ -1,0 +1,36 @@
+{
+  "id": "flip",
+  "name": "Flip",
+  "era": "Clear plastic · about 2000",
+  "about": "See-through plastic, a pearl screen, and keys that light up. Four faceplates.",
+  "scheme": "both",
+  "tint": false,
+  "pixel": 0,
+  "fonts": {"body": "M PLUS Rounded 1c", "bold": "M PLUS Rounded 1c", "title": "M PLUS Rounded 1c", "mono": "M PLUS 1 Code", "number": "M PLUS Rounded 1c"},
+  "sizes": {"body": 14, "small": 13, "title": 19, "h1": 25, "h2": 14, "number": 68},
+  "metrics": {"row": 37, "button": 32, "field": 32, "tab": 42, "radius": 10, "border": 1.5, "pad": 22, "gap": 16, "sidebar": 150},
+  "light": {"bg": "#F8F6FF", "surface": "#FFFFFF", "sidebar": "#8862DE9E", "ink": "#22134A", "dim": "#574782", "line": "#CDC0EE", "accent": "#A5F3E0", "accentInk": "#22134A", "good": "#7FF5DC", "busy": "#FFE27A", "warn": "#FFAE78", "selection": "#D9CBFA", "selectionInk": "#22134A", "field": "#FFFFFF", "button": "#FFFFFF", "buttonInk": "#22134A"},
+  "dark": {"bg": "#24164E", "surface": "#1A0F3C", "sidebar": "#8862DE9E", "ink": "#F3EEFF", "dim": "#C6B8EE", "line": "#54419A", "accent": "#A5F3E0", "accentInk": "#22134A", "good": "#7FF5DC", "busy": "#FFE27A", "warn": "#FFAE78", "selection": "#4A3590", "selectionInk": "#F3EEFF", "field": "#1A0F3C", "button": "#1A0F3C", "buttonInk": "#F3EEFF"},
+  "pulse": {"width": 2.5, "color": "good", "grid": "wellDots", "glow": 4.25, "gap": 26, "old": 0.3},
+  "phone": {
+    "sizes": {"body": 16, "small": 14, "title": 20, "h1": 24, "h2": 15, "number": 46},
+    "metrics": {"row": 54.5, "button": 44, "field": 44, "tab": 50, "radius": 10, "border": 1.5, "pad": 16, "gap": 16, "sidebar": 0}
+  },
+  "more": {
+    "light": {"titleBar": "#ECE5FD", "mark": "#8268C0", "well": "#1C0E40", "wellDots": "#33206B", "onWell": "#FFFFFF", "onWellDim": "#C9B9F2", "needs": "#FFF3C4", "trouble": "#FFE1DC", "badge": "#B3261E", "glassFrame": "#150C2C", "onPlastic": "#22134A", "thinEdge": "#DECDFF", "deepEdge": "#462494", "pearl": "#F1ECF4", "pearlUpper": "#FFFFFF", "pearlLower": "#C8ECF0", "pearlRight": "#FFD6E2", "pearlDown": "#E2DAEA", "shade": "#26125466"},
+    "dark": {"titleBar": "#33226A", "mark": "#9C84E0", "well": "#140A30", "wellDots": "#33206B", "onWell": "#FFFFFF", "onWellDim": "#C9B9F2", "needs": "#4A3B1C", "trouble": "#4A3B1C", "badge": "#B3261E", "glassFrame": "#150C2C", "onPlastic": "#22134A", "thinEdge": "#DECDFF", "deepEdge": "#462494", "pearl": "#F1ECF4", "pearlUpper": "#FFFFFF", "pearlLower": "#C8ECF0", "pearlRight": "#FFD6E2", "pearlDown": "#E2DAEA", "shade": "#26125466"},
+    "faceplates": {"Grape": {"tint": "#8862DE9E", "thinEdge": "#DECDFF", "deepEdge": "#462494", "onPlastic": "#22134A", "bg": "#F8F6FF", "titleBar": "#ECE5FD", "selection": "#D9CBFA", "line": "#CDC0EE", "mark": "#8268C0", "ink": "#22134A", "dim": "#574782", "well": "#1C0E40", "wellDots": "#33206B", "calm": "#7FF5DC", "busy": "#FFE27A", "hard": "#FFAE78", "accent": "#A5F3E0", "board": "#79B8B4"}, "Sea Glass": {"tint": "#5CBEB094", "thinEdge": "#D8FAF0", "deepEdge": "#126864", "onPlastic": "#052C2C", "bg": "#F5FCFA", "titleBar": "#DFF4EE", "selection": "#BFE8DD", "line": "#B7DDD3", "mark": "#3F857C", "ink": "#0B3334", "dim": "#36605F", "well": "#06282B", "wellDots": "#114A4C", "calm": "#D2F77E", "busy": "#FFE27A", "hard": "#FFAE78", "accent": "#DDF79A", "board": "#5FC0A0"}, "Peach Ice": {"tint": "#FFA47C9E", "thinEdge": "#FFEADC", "deepEdge": "#CE5438", "onPlastic": "#4A1710", "bg": "#FFFAF5", "titleBar": "#FFEBDD", "selection": "#FFD6BD", "line": "#F0CDB8", "mark": "#B0664C", "ink": "#3C1812", "dim": "#7C4738", "well": "#35110F", "wellDots": "#5E2A22", "calm": "#FFE08A", "busy": "#FFB76B", "hard": "#FF9480", "accent": "#FFE38F", "board": "#F3BE9E"}, "Clear": {"tint": "#DEE4EE75", "thinEdge": "#FFFFFF", "deepEdge": "#808CA2", "onPlastic": "#1C2536", "bg": "#F8FAFD", "titleBar": "#E6ECF5", "selection": "#CFDAEA", "line": "#C3CEDF", "mark": "#627391", "ink": "#182234", "dim": "#485873", "well": "#141C2C", "wellDots": "#2B3A55", "calm": "#8ADCFF", "busy": "#FFE27A", "hard": "#FFAE78", "accent": "#B4E6FF", "board": "#6CC0A8"}},
+    "pulseStates": {"calm": "good", "busy": "busy", "hard": "warn"},
+    "darkIcons": true,
+    "darkIconsNote": "only on the screen and lit keys: pearl keys and plastic keep the light icons",
+    "iconSizes": {"desktop": 22, "phoneTab": 27, "phoneKey": 34},
+    "iconFills": {"aqua": "#8FE3E8", "lilac": "#CDBBFF", "peach": "#FFC49C", "lemon": "#FFE27A", "leaf": "#A8E39A", "melon": "#FF9A94"},
+    "type": {"bpmHeart": [104, 88, 800], "bpmHome": [68, 62, 800], "figure": [46, 48, 800], "greeting": [25, 26, 800], "titleBar": [19, 26, 800], "heading": [14, 20, 800], "key": [14, 20, 700], "body": [14, 20, 500], "small": [13, 18, 500], "smallest": [12, 16, 500]},
+    "radii": {"screenButton": 10, "field": 10, "box": 7, "litKey": 15, "sideTab": [13, 6], "well": 12, "dialog": 16, "menu": 12},
+    "heights": {"litKey": 48, "pearlKey": 37, "screenButton": 32, "row": 37, "rowHeading": 30, "bar": 14, "menuRow": 31, "settingsTab": 42, "filesTab": 33},
+    "pulseWidth": {"heart": 3, "home": 2.5, "small": 2},
+    "pulseGap": {"heart": 32, "home": 26, "small": 14},
+    "pulseOld": [0.3, 0.66],
+    "pulseGlow": {"width": 2.2, "strength": 0.55, "blur": 1.7}
+  }
+}
