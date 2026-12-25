@@ -29,7 +29,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 ### Things the Store checks, and how they're handled
 
 - **No admin needed.** Triage runs as the signed-in user (`asInvoker`). Two optional buttons still ask Windows for
-  permission (UAC), only when clicked: Settings › iPhone › "Fix" for the firewall/Public network, and toggling another
+  permission (UAC), only when clicked: Settings › Phone › "Fix" for the firewall/Public network, and toggling another
   app's all-users Startup Item. Everything else works without them.
 - **`runFullTrust`** (restricted): it's a Win32/WPF desktop app.
 - **No `unvirtualizedResources`.** Microsoft denied it (Dec 10, 2026), so the Store build runs with normal write
@@ -69,7 +69,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 > rights to work.
 >
 > **Remote access is between the user's own devices only.** Triage can let the user's own iPhone (the Triage iPhone
-> app) see and control this PC. It's off until the user turns it on in Settings › iPhone, and a phone only gets in
+> app) see and control this PC. It's off until the user turns it on in Settings › Phone, and a phone only gets in
 > after the user types a 6-digit code shown on this PC's screen. There's no account and no relay through our servers;
 > the phone connects straight to the PC, encrypted end to end. No one else can connect, and there is no way to reach
 > other people's PCs. The inbound firewall rules (TCP 52384, UDP 52385, UDP 5353 for Bonjour on the local network) exist
@@ -78,7 +78,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 >
 > **How to test:** every feature is unlocked for 14 days on first launch (Pro trial), no key or purchase needed. After
 > the trial, the free parts stay free (Heart, Checkup, Home, Files, safe cleanup). Without an iPhone, you can review
-> Settings › iPhone (pairing code and status) and every other page; remote control needs the Triage iPhone app from the
+> Settings › Phone (pairing code and status) and every other page; remote control needs the Triage iPhone app from the
 > App Store. A license key is not needed for review; if you want one, write to hello@triage.fyi.
 >
 > **Purchases:** The full version is a one-time license ($5, with every update forever) sold on https://triage.fyi through
@@ -86,7 +86,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 > Microsoft Store: the built-in updater of our direct-download version is not in this build. There is no subscription
 > or renewal.
 >
-> Optional buttons that show a Windows permission prompt (UAC), only when the user clicks them: Settings › iPhone ›
+> Optional buttons that show a Windows permission prompt (UAC), only when the user clicks them: Settings › Phone ›
 > "Fix" (marks a Public network Private and opens the firewall for Triage) and changing another app's all-users
 > startup entry in Startup Items.
 
@@ -175,7 +175,7 @@ clipboard history, PDF editor
 | 02-heart.png | The heart monitor |
 | 03-files.png | Files |
 | 04-free-up-space.png | Free Up Space |
-| 05-iphone.png | Settings › iPhone (pairing and remote access) |
+| 05-iphone.png | Settings › Phone (pairing and remote access) |
 | 06-disk-map.png | Disk Map |
 | 07-startup-items.png | Startup Items |
 | 08-pdf-editor.png | PDF Editor |
