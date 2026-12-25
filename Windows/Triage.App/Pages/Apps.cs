@@ -24,7 +24,7 @@ public sealed class AppsPage : PageBase
     public override void Reopen(string route)
     {
         if (Store.Str("apps.sort") is not { } k) return;
-        Store.Set("apps.sort", (string?)null); sortKey = k; asc = false; if (IsLoaded) Render();
+        Store.Set("apps.sort", (string?)null); sortKey = k; asc = false; if (IsLoaded) Render(); else Child = null;
     }
 
     public string SortedBy => sortKey;

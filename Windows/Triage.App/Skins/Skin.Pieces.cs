@@ -52,6 +52,8 @@ public abstract partial class Skin
 
     public virtual string MenuShadow => "False";
     public virtual double KnobWidth => 26;
+    /// How big the tray panel says how the PC is.
+    public virtual double PanelTitle => 16;
     public virtual double BarWidth => 14;
     public virtual double ThumbInset => 4;
     /// More XAML for the resource dictionary, if a skin needs a whole template of its own.

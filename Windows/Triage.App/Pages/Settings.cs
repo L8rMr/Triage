@@ -44,7 +44,7 @@ public sealed class SettingsPage : PageBase
     {
         if (!route.StartsWith("settings:")) return;
         (tab, jump) = Find(route[9..]);
-        if (IsLoaded) Render();
+        if (IsLoaded) Render(); else Child = null;      // drawn when it's shown, not left on the section from last time
     }
     string? jump;
 
