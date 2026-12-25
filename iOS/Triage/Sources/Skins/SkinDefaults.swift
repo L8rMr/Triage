@@ -230,18 +230,18 @@ extension Skin {
         let r = min(t.radius >= 12 ? 100 : t.radius, 100)
         switch b.kind {
         case .text:
-            return AnyView(b.label.type(.body.weight(.semibold)).foregroundStyle(b.destructive ? t.warn : t.accent).opacity(b.enabled ? b.pressed ? 0.6 : 1 : 0.45)
+            return AnyView(b.label.type(.body.weight(.semibold)).foregroundStyle(b.destructive ? Color.coral : Color.phosphor).opacity(b.enabled ? b.pressed ? 0.6 : 1 : 0.45)
                 .frame(minHeight: 44).contentShape(Rectangle()))
         case .small:
-            return AnyView(b.label.type(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(b.destructive ? t.warn : t.buttonInk).opacity(b.enabled ? 1 : 0.45)
+            return AnyView(b.label.type(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(b.destructive ? Color.coral : t.buttonInk).opacity(b.enabled ? 1 : 0.45)
                 .padding(.horizontal, 14).frame(minHeight: 36)
                 .background(b.pressed ? t.selection : t.button, in: RoundedRectangle(cornerRadius: r, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(b.enabled ? t.edge : t.track, lineWidth: max(1, t.border)))
                 .contentShape(Rectangle().inset(by: -4)))
         default:
-            let filled = b.kind != .soft, fill = b.kind == .danger ? t.warn : t.action, ink = b.kind == .danger ? t.warnInk : t.actionInk
+            let filled = b.kind != .soft, fill = b.kind == .danger ? Skins.tokens.danger! : t.action, ink = b.kind == .danger ? Skins.tokens.dangerInk : t.actionInk
             return AnyView(b.label.type(.headline).multilineTextAlignment(.center)
-                .foregroundStyle(!b.enabled ? AnyShapeStyle(t.hint) : filled ? AnyShapeStyle(ReadableOn(fill: fill, ink: ink)) : AnyShapeStyle(b.destructive ? t.warn : t.buttonInk))
+                .foregroundStyle(!b.enabled ? AnyShapeStyle(t.hint) : filled ? AnyShapeStyle(ReadableOn(fill: fill, ink: ink)) : AnyShapeStyle(b.destructive ? Color.coral : t.buttonInk))
                 .padding(.horizontal, 20).padding(.vertical, 12)
                 .frame(maxWidth: b.wide ? .infinity : nil, minHeight: t.buttonHeight)
                 .background(filled ? b.enabled ? fill : t.track : b.pressed ? t.selection : t.button, in: RoundedRectangle(cornerRadius: r, style: .continuous))
@@ -307,7 +307,7 @@ extension Skin {
         }
         .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: t.field_)
         .background(t.surface, in: RoundedRectangle(cornerRadius: r, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(f.trouble ? t.warn : f.focused ? t.accent : t.edge, lineWidth: f.focused ? 2 : max(1, t.border))))
+        .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(f.trouble ? Color.coral : f.focused ? t.accent : t.edge, lineWidth: f.focused ? 2 : max(1, t.border))))
     }
 
     func meter(_ m: Meter) -> AnyView {
@@ -352,7 +352,7 @@ extension Skin {
     func need(_ n: Need) -> AnyView {
         AnyView(card(AnyView(VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Icon(n.icon).type(.body).foregroundStyle(n.warm ? t.busy : t.accent)
+                Icon(n.icon).type(.body).foregroundStyle(n.warm ? Color.amber : Color.phosphor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(n.title).type(.headline)
                     Text(n.line).type(.subheadline).foregroundStyle(t.dim).fixedSize(horizontal: false, vertical: true)
@@ -411,7 +411,7 @@ extension Skin {
 
     func strip(_ s: Strip) -> AnyView {
         AnyView(HStack(spacing: 12) {
-            if let i = s.icon { Icon(i).type(.subheadline).foregroundStyle(s.warm ? t.busy : t.accent) }
+            if let i = s.icon { Icon(i).type(.subheadline).foregroundStyle(s.warm ? Color.amber : Color.phosphor) }
             Text(s.text).type(.subheadline.weight(.medium)).lineLimit(3).multilineTextAlignment(.leading)
             if let a = s.action { Spacer(minLength: 0); Button(a.title, action: a.go).buttonStyle(SkinButton(kind: .text)) }
         }
@@ -508,8 +508,8 @@ struct CountBadge: View {
     init(_ n: Int) { self.n = n }
     var body: some View {
         let t = Skins.tokens
-        Text(n > 9 ? "9+" : "\(n)").font(.system(size: 11, weight: .bold)).foregroundStyle(ReadableOn(fill: t.warn, ink: t.warnInk))
-            .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(t.warn, in: Capsule())
+        Text(n > 9 ? "9+" : "\(n)").font(.system(size: 11, weight: .bold)).foregroundStyle(ReadableOn(fill: t.danger!, ink: t.dangerInk))
+            .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(t.danger!, in: Capsule())
     }
 }
 struct ComputerRow<L: View>: View {

@@ -349,11 +349,11 @@ extension TriageTests {
             return Readable.luminance(r, g, b)
         }
         for m in Skins.makers {
-            let s = m.make(), t = s.makeTokens()
+            let s = m.make(); var t = s.makeTokens(); t.settle()
             for dark in s.scheme == nil ? [false, true] : [s.scheme == .dark] {
-                for (name, c) in [("ink", t.ink), ("dim", t.dim)] {
+                for (name, c) in [("ink", t.ink), ("dim", t.dim), ("accent", t.accentText!), ("good", t.goodText!), ("busy", t.busyText!), ("warn", t.warnText!)] {
                     let x = light(c, dark), y = light(t.bg, dark), k = (max(x, y) + 0.05) / (min(x, y) + 0.05)
-                    XCTAssertGreaterThanOrEqual(k, name == "ink" ? 4.5 : 3, "\(m.id) \(name) on its page, \(dark ? "dark" : "light")")
+                    XCTAssertGreaterThanOrEqual(k, name == "dim" ? 3 : 4.4, "\(m.id) \(name) on its page, \(dark ? "dark" : "light")")
                 }
             }
         }

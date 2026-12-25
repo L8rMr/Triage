@@ -105,16 +105,16 @@ struct FileEntry: Decodable, Identifiable, Hashable {
 
 extension Color {
     // the names are from the first look; each is the worn look's own (Skins/Skins.swift)
-    static var phosphor: Color { Skins.tokens.accent }
+    static var phosphor: Color { Skins.tokens.accentText }
     static var ink: Color { Skins.tokens.ink }
     /// The second voice: captions and values. Dark enough to read on the page and on a card, and never a button's tint.
     static var quiet: Color { Skins.tokens.dim }
     static var hint: Color { Skins.tokens.hint }
     static var edge: Color { Skins.tokens.edge }
     static var folder: Color { Skins.tokens.folder ?? Skins.tokens.accent }
-    static var healthy: Color { Skins.tokens.good }
-    static var amber: Color { Skins.tokens.busy }
-    static var coral: Color { Skins.tokens.warn }
+    static var healthy: Color { Skins.tokens.goodText }
+    static var amber: Color { Skins.tokens.busyText }
+    static var coral: Color { Skins.tokens.warnText }
     static var glass900: Color { Skins.tokens.bg }
     static var glass700: Color { Skins.tokens.surface }
     static var stroke: Color { Skins.tokens.line }

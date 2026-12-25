@@ -22,6 +22,28 @@ enum Readable {
     /// White when it reads at 4.5:1 or better than black does; otherwise near-black.
     static func whiteReads(on l: Double) -> Bool { 1.05 / (l + 0.05) >= 4.5 || 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 }
 
+    /// The first of these colors that can be read on every one of the grounds (4.5:1), light and dark each decided alone.
+    static func first(_ colors: [Color], on grounds: [Color], or ink: Color) -> Color {
+        Color(uiColor: UIColor { mode in
+            func parts(_ c: Color) -> [CGFloat] {
+                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                UIColor(c).resolvedColor(with: mode).getRed(&r, green: &g, blue: &b, alpha: &a)
+                return [r, g, b, a]
+            }
+            /// See-through colors count as what they look like over what's under them.
+            func over(_ c: [CGFloat], _ under: [CGFloat]) -> [CGFloat] {
+                let a = c[3], b = 1 - c[3]
+                return [c[0] * a + under[0] * b, c[1] * a + under[1] * b, c[2] * a + under[2] * b, 1]
+            }
+            func light(_ c: [CGFloat]) -> Double { luminance(Double(c[0]), Double(c[1]), Double(c[2])) }
+            let page = grounds.first.map { over(parts($0), [1, 1, 1, 1]) } ?? [1, 1, 1, 1], under = grounds.map { over(parts($0), page) }
+            let good = colors.first { c in
+                under.allSatisfy { g in let x = light(over(parts(c), g)), y = light(g); return (max(x, y) + 0.05) / (min(x, y) + 0.05) >= 4.5 }
+            }
+            return UIColor(good ?? ink).resolvedColor(with: mode)
+        })
+    }
+
     static func on(_ c: Color, _ scheme: ColorScheme) -> Color {
         let ui = UIColor(c).resolvedColor(with: UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light))
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
