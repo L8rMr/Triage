@@ -147,6 +147,13 @@ internal fun Modifier.ruled(top: Boolean = true, bottom: Boolean = true): Modifi
     return drawWithContent { drawContent(); if (top) drawRect(Ink, size = Size(size.width, u)); if (bottom) drawRect(Ink, Offset(0f, size.height - u), Size(size.width, u)) }
 }
 
+/** Nine dots by five, in the middle of its room. */
+internal fun DrawScope.arrow(u: Float, way: String, c: Color) {
+    val flat = way == "down" || way == "up"
+    val x = Math.round((size.width / u - (if (flat) 9 else 5)) / 2).toFloat(); val y = Math.round((size.height / u - (if (flat) 5 else 9)) / 2).toFloat()
+    for (i in 0..4) { val k = if (way == "up") 4 - i else i; if (flat) box(u, x + i, y + (if (way == "up") 4 - i else i), 9f - 2 * i, 1f, c) else box(u, x + k, y + k, 1f, 9f - 2 * k, c) }
+}
+
 /** White to black and back, for an icon on a black ground. */
 internal val Flip = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(-1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f)))
 

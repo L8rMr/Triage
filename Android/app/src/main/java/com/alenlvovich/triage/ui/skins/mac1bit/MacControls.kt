@@ -372,11 +372,12 @@ internal fun MacSheet(close: () -> Unit, content: @Composable ColumnScope.() -> 
 /** An AI question or a picker: a tall slip, "Not Now" at its top left. */
 @Composable
 internal fun MacCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(c.close) {
+    val side = if (maxWidth < 220.d) 0.dp else 66.d
     Column(Modifier.align(Alignment.Center).padding(start = 3.d, end = 3.d, top = if (maxHeight > 420.d) 20.d else 2.d, bottom = 6.d).widthIn(max = 420.d).fillMaxSize().slip().quiet().padding(4.d)) {
         Row(Modifier.fillMaxWidth().ruled(top = false).padding(bottom = 1.d).heightIn(min = 32.d), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.heightIn(min = 32.d).widthIn(min = 66.d).clickable(role = Role.Button, onClick = c.back ?: c.close).padding(horizontal = 9.d), contentAlignment = Alignment.CenterStart) { Text(if (c.back != null) "Back" else c.leave, style = MaterialTheme.typography.bodyLarge, color = Ink) }
+            Box(Modifier.heightIn(min = 32.d).widthIn(min = side).clickable(role = Role.Button, onClick = c.back ?: c.close).padding(horizontal = 9.d), contentAlignment = Alignment.CenterStart) { Text(if (c.back != null) "Back" else c.leave, style = MaterialTheme.typography.bodyLarge, color = Ink) }
             Text(c.title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.widthIn(min = 66.d), Arrangement.End, Alignment.CenterVertically) { c.actions?.invoke() }
+            Row(Modifier.widthIn(min = if (side == 0.dp) 9.d else side), Arrangement.End, Alignment.CenterVertically) { c.actions?.invoke() }
         }
         Column((if (c.pad) Modifier.padding(start = 9.d, end = 9.d, top = 7.d, bottom = 9.d) else Modifier).weight(1f).fillMaxWidth(), content = content)
     }

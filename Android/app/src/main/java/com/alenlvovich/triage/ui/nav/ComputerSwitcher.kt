@@ -313,12 +313,10 @@ fun ComputerControls(l: MacLink, done: () -> Unit = {}) {
 
 @Composable
 private fun Chip(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    val p = Triage.palette
-    Row(modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(minOf(p.radius, 16f).dp)).background(p.text.copy(alpha = 0.07f)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        Icon(icon, null, Modifier.size(20.dp), tint = p.accent)
+    com.alenlvovich.triage.ui.skin.LocalSkin.current.Button(com.alenlvovich.triage.ui.skin.ButtonSpec(com.alenlvovich.triage.ui.components.ButtonKind.Soft, true, true, com.alenlvovich.triage.ui.skin.Place.Page, onClick), modifier) {
+        Icon(icon, null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1)
+        Text(title, maxLines = 1)
     }
 }
 

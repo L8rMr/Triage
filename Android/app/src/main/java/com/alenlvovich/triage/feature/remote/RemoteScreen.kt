@@ -709,7 +709,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         Box(modifier, contentAlignment = Alignment.Center) {
             val d = LocalDeck.current; val shape = RoundedCornerShape(d.radius.dp)
             Box(Modifier.matchParentSize().background(d.pad, shape).border(1.dp, d.padEdge, shape))
-            Text("Slide to move. Tap to click.\nTwo fingers scroll, or tap for a right-click.", Modifier.padding(horizontal = 12.dp), color = d.dim, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text("Slide to move. Tap to click.\nTwo fingers scroll, or tap for a right-click.", Modifier.padding(horizontal = 12.dp), color = d.dim, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             InputSurface(handler, inputFrames.value, Modifier.matchParentSize().semantics { contentDescription = "Trackpad" })
         }
     }
@@ -840,7 +840,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.TextFields, null, tint = LocalDeck.current.ink); Spacer(Modifier.width(8.dp))
-        Text("Type with the phone keyboard", color = LocalDeck.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("Type with the phone keyboard", color = LocalDeck.current.ink, style = MaterialTheme.typography.titleSmall)
     }
 
     @Composable
@@ -848,7 +848,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         modifier.fillMaxHeight().deckKey(LocalDeck.current)
             .clickable { haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.click(b, takeMods()))) },
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = LocalDeck.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(title, color = LocalDeck.current.ink, style = MaterialTheme.typography.titleSmall) }
 
     /** The keys a phone's own keyboard doesn't have, in one row over the shell. */
     @Composable
@@ -862,7 +862,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
                 haptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (mod != null) { val (a, b) = KeyLayout.tapMod(mod, mods, locked); mods = a; locked = b } else sendKey(k, takeMods())
             }.semantics { contentDescription = when (label) { "←" -> "Left arrow"; "→" -> "Right arrow"; else -> label }; if (mod != null) selected = on }, contentAlignment = Alignment.Center) {
-                Text(label, color = if (on) d.onLit else d.ink, fontSize = 15.sp, maxLines = 1)
+                Text(label, color = if (on) d.onLit else d.ink, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
             }
         }
     }

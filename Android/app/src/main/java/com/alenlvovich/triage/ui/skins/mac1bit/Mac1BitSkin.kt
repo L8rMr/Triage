@@ -71,6 +71,8 @@ import com.alenlvovich.triage.ui.theme.CardStyle
 import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Readable
 
+private val Arrows = setOf("forward", "chevron", "down", "up")
+
 /**
  * Macintosh: a pocket Triage on a one-bit screen, about 1991. Paper, index tabs, drawers, and slips. The pulse is ink on
  * ruled paper. The whole phone is drawn in dots a few pixels wide ([Dot]), and nothing is ever gray.
@@ -153,9 +155,12 @@ class Mac1BitSkin : ClassicSkin("mac1bit") {
         val px = LocalDot.current.px
         val pics = i.name?.let { n -> remember(n) { Kit.picture(id, "icons/$n.png")?.let { it to (Kit.picture(id, "icons/$n-s.png") ?: it) } } }
         if (pics == null) { super.Icon(i, said, modifier, tint); return }
+        val small = i.name in Arrows
         val flip = tint != Color.Unspecified && Readable.luminance(tint) > 0.5
         val spoken = if (said == null) Modifier else Modifier.semantics { contentDescription = said; role = Role.Image }
         Box(modifier.then(spoken).size(16.d).drawBehind {
+            // beside a row, an arrow is a small black triangle; as a button it's the full drawing
+            if (small && size.width < 13.5f * px) { arrow(px.toFloat(), i.name!!, if (flip) Paper else Ink); return@drawBehind }
             val pic = if (minOf(size.width, size.height) < 28 * px) pics.second else pics.first
             val w = pic.width * px; val h = pic.height * px
             drawImage(pic, dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()), dstSize = IntSize(w, h), colorFilter = if (flip) com.alenlvovich.triage.ui.skins.mac1bit.Flip else null, filterQuality = FilterQuality.None)

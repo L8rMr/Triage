@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
@@ -203,7 +204,7 @@ fun DrivesScreen() {
                             Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
                             Text("${Fmt.bytes(d.size)} · ${d.bus} · ${if (d.isInternal) "internal" else "external"}", style = MaterialTheme.typography.bodySmall, color = p.secondary)
                         }
-                        Text(d.summary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color(d.level), textAlign = TextAlign.End)
+                        Text(d.summary, Modifier.widthIn(max = 130.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color(d.level), textAlign = TextAlign.End)
                     }
                     Labeled("SMART status", d.smart)
                     d.percentUsed?.let { Labeled("Wear", "$it% used") }

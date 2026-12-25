@@ -365,9 +365,10 @@ fun AutopilotScreen() {
                 }
                 RowDivider()
                 Row(RowPad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (!r.enabled) "Off" else if (r.waiting == 0) "Nothing waiting" else "${plural(r.waiting, "file")} waiting", style = MaterialTheme.typography.bodySmall, color = p.text)
-                    r.lastRun?.let { Text("· last ran ${Fmt.date(it)} (${r.lastCount})", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
-                    Spacer(Modifier.weight(1f))
+                    Text(androidx.compose.ui.text.buildAnnotatedString {
+                        append(if (!r.enabled) "Off" else if (r.waiting == 0) "Nothing waiting" else "${plural(r.waiting, "file")} waiting")
+                        r.lastRun?.let { pushStyle(androidx.compose.ui.text.SpanStyle(color = p.secondary)); append(" · last ran ${Fmt.date(it)} (${r.lastCount})"); pop() }
+                    }, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = p.text)
                     if (edit) OutlinedButton(onClick = { asking = r }, enabled = r.waiting != 0 && r.enabled) { Text("Run Now", style = MaterialTheme.typography.labelMedium) }
                 }
             }

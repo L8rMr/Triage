@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -36,6 +35,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,6 +45,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -70,9 +72,9 @@ internal fun MacShell(s: ShellState, page: @Composable () -> Unit) {
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
     BoxWithConstraints(Modifier.fillMaxSize().background(Paper)) {
         val side = maxWidth >= 600.dp && s.tabs.isNotEmpty()
-        val across = (constraints.maxWidth / LocalDot.current.px)
+        val room = constraints.maxWidth
         Row(Modifier.fillMaxSize()) {
-            if (side) SideTabs(s)
+            if (side) PlainDots { SideTabs(s) }
             Column(Modifier.weight(1f).fillMaxHeight().imePadding()) {
                 TopStrip(s)
                 if (!s.pulseInPage) MacStrip(s.heart, Modifier, s.openHeart, top = s.back == null)
@@ -86,7 +88,7 @@ internal fun MacShell(s: ShellState, page: @Composable () -> Unit) {
                         MacButton(ButtonSpec(ButtonKind.Other, true, false, Place.Page, b.run), Modifier) { Text(b.act) }
                     }
                 }
-                if (!side && s.tabs.isNotEmpty() && !WindowInsets.isImeVisible) Tabs(s, across)
+                if (!side && s.tabs.isNotEmpty() && !WindowInsets.isImeVisible) PlainDots { Tabs(s, room / LocalDot.current.px) }
             }
         }
     }
@@ -101,8 +103,7 @@ private fun TopStrip(s: ShellState) {
     }
     if (s.back != null) Box(Modifier.statusBarsPadding()) { TitleBar(s.title, "Back", s.back, s.about, right) }
     else Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 10.d, end = 6.d).heightIn(min = 32.d), verticalAlignment = Alignment.CenterVertically) {
-        if (s.computer != null) Machine(s.computer, Modifier.weight(1f, fill = false)) else Text(s.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = Ink)
-        Spacer(Modifier.weight(0.001f))
+        if (s.computer != null) Box(Modifier.weight(1f)) { Machine(s.computer, Modifier) } else Text(s.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Ink)
         right()
     }
 }
@@ -169,7 +170,15 @@ private fun Tabs(s: ShellState, across: Int) {
     }
 }
 
-/** Five names have to fit side by side, so they keep to their tab whatever the text size. */
+/** Five names have to fit side by side, so here the dot stays its plain size whatever the phone's text size. */
+@Composable
+private fun PlainDots(content: @Composable () -> Unit) {
+    val d = LocalDensity.current; val now = LocalDot.current; val plain = Dot.of(d.density, 1f, LocalConfiguration.current.screenWidthDp * d.density)
+    if (plain.px == now.px) { content(); return }
+    val t = MaterialTheme.typography; val size = with(d) { (12f * plain.px).toSp() }
+    MaterialTheme(typography = t.copy(labelSmall = t.labelSmall.copy(fontSize = size, lineHeight = with(d) { (14f * plain.px).toSp() }))) { CompositionLocalProvider(LocalDot provides plain, content = content) }
+}
+
 @Composable
 private fun TabName(t: String, bold: Boolean) = Text(t, style = MaterialTheme.typography.labelSmall, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, color = Ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
 
