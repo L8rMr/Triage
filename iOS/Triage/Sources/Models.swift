@@ -285,7 +285,8 @@ struct VitalFill: View {
 extension Font {
     /// The big numbers (heart rate, free space): the look's own figures, at a size already scaled for Dynamic Type.
     static func hero(_ size: CGFloat, weight: UIFont.Weight = .bold) -> Font {
-        Font((Kit.font(Skins.tokens.fonts.number, size, weight, digits: true) ?? .monospacedDigitSystemFont(ofSize: size, weight: weight)) as CTFont)
+        let c = MainActor.assumeIsolated { Skins.current.cut(Skins.tokens.fonts.number, size, weight) }
+        return Font((Kit.font(c.family, c.points, weight, digits: true) ?? .monospacedDigitSystemFont(ofSize: size, weight: weight)) as CTFont)
     }
 }
 

@@ -29,6 +29,8 @@ extension Skin {
         }
     }
 
+    func cut(_ family: String, _ points: CGFloat, _ weight: UIFont.Weight) -> (family: String, points: CGFloat) { (family, points) }
+
     func icon(_ name: String?, symbol: String, on: Bool, side: CGFloat, dark: Bool) -> AnyView? {
         guard let name else { return nil }
         if !kit.found, palette.pixels, let i = PixelIcons.image(name) { return AnyView(PixelPicture(image: i, side: side)) }
@@ -184,6 +186,9 @@ extension Skin {
         }
         .foregroundStyle(self.t.ink).frame(maxWidth: .infinity, alignment: .leading))
     }
+
+    var railWidth: CGFloat? { nil }
+    func rail(_ r: RailLook) -> AnyView { AnyView(EmptyView()) }
 
     // MARK: The pulse
 

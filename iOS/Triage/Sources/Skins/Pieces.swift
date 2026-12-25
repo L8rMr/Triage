@@ -52,6 +52,7 @@ struct Page: View {
             .frame(maxWidth: 1120).frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.immediately)
+        .modifier(Railed())
         .modifier(PageFrame(title: title, help: help, items: items, foot: foot))
     }
 }
@@ -75,6 +76,47 @@ struct PageHead: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// The pulse for a look that keeps it in its top bar, wired like the one under a page's title: `BarPulse { r, line in … line(30) }`.
+struct BarPulse<V: View>: View {
+    let draw: (PulseReading, @escaping (CGFloat) -> AnyView) -> V
+    init(@ViewBuilder _ draw: @escaping (PulseReading, @escaping (CGFloat) -> AnyView) -> V) { self.draw = draw }
+    @EnvironmentObject private var link: MacLink
+    @Environment(\.openHeart) private var openHeart
+    var body: some View {
+        PulseOf(link.local ? Links.shared.active : link) { r in
+            draw(r) { h in AnyView(PulseLine(reading: r, size: .small, height: h, open: openHeart)) }
+        }
+    }
+}
+
+/// The look's own scroll bar beside a long page (`rail`). Looks without one keep the phone's.
+struct Railed: ViewModifier {
+    final class Place: ObservableObject { @Published var at = RailLook(from: 0, part: 1) }
+    @State private var place = Place()
+    @State private var long = false
+    func body(content: Content) -> some View {
+        Worn { s in
+            if let wide = s.railWidth {
+                content
+                    .scrollIndicators(.hidden)
+                    .contentMargins(.trailing, long ? wide : 0, for: .scrollContent)
+                    .onScrollGeometryChange(for: RailLook.self) { g in
+                        let seen = g.containerSize.height - g.contentInsets.top - g.contentInsets.bottom, all = max(g.contentSize.height, 1)
+                        return RailLook(from: Double(min(max((g.contentOffset.y + g.contentInsets.top) / all, 0), 1)), part: Double(min(max(seen / all, 0), 1)))
+                    } action: { _, now in
+                        place.at = now
+                        if long != (now.part < 0.995) { long = now.part < 0.995 }
+                    }
+                    .overlay(alignment: .trailing) { if long { RailView(place: place).frame(width: wide).allowsHitTesting(false).accessibilityHidden(true) } }
+            } else { content }
+        }
+    }
+    private struct RailView: View {
+        @ObservedObject var place: Place
+        var body: some View { Worn { $0.rail(place.at) } }
     }
 }
 
@@ -103,7 +145,6 @@ struct PageFrame: ViewModifier {
     func body(content: Content) -> some View {
         content
             .buttonStyle(SkinButton(kind: .text))
-            .environment(\.openHeart, { heart = true })
             .safeAreaInset(edge: .top, spacing: 0) { bar }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
@@ -115,6 +156,7 @@ struct PageFrame: ViewModifier {
                     Color.clear.frame(height: under)
                 }
             }
+            .environment(\.openHeart, { heart = true })              // the top bar too: some looks keep the pulse there
             .background { Worn { $0.backdrop() }.ignoresSafeArea() }
             .background { SwipeBack(pushed: $pushed).frame(width: 0, height: 0).accessibilityHidden(true) }
             .navigationTitle(title)
