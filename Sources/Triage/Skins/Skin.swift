@@ -190,6 +190,8 @@ protocol Skin {
     var extras: [Extra] { get }
     /// A folder in a list: its name in the kit.
     var folderIcon: String { get }
+    /// A file's or a folder's picture, by its name in the kit, for a theme that has them in color. nil: the plain icon.
+    @MainActor func fileIcon(_ kind: String, _ size: CGFloat) -> AnyView?
     /// The shell lists the folders itself (in its own sidebar, a tree…), so the Files page doesn't.
     var showsPlaces: Bool { get }
     /// After every reading, about every second and a half: for an extra that keeps count of something. Keep it quick.

@@ -15,6 +15,7 @@ extension Skin {
     var windowButtons: CGPoint? { nil }
     var extras: [Extra] { [] }
     var folderIcon: String { "folder" }
+    @MainActor func fileIcon(_ kind: String, _ size: CGFloat) -> AnyView? { nil }
     var showsPlaces: Bool { false }
     func heard(_ m: SystemMonitor) {}
     func worn(_ on: Bool) {}
