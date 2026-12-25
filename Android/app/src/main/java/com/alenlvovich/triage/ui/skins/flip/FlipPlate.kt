@@ -106,6 +106,10 @@ internal class Coat(val name: String, val dark: Boolean) {
     val lemon = fill(0xFFFFE27A, 0xFFC9A53C); val leaf = fill(0xFFA8E39A, 0xFF5FA85A); val melon = fill(0xFFFF9A94, 0xFFD8645F)
     fun reading(id: String) = when (id) { "storage", "disk" -> lemon; "memory", "mem" -> lilac; "battery" -> leaf; "sensors", "thermal" -> peach; else -> aqua }
     fun light(l: Level) = when (l) { Level.Normal -> calm; Level.Elevated -> busy; Level.Critical -> hard }
+    /** The same three for a number written on the screen: the lights are too pale to read on a bright one. */
+    fun word(l: Level) = if (dark) light(l) else when (l) { Level.Normal -> mark; Level.Elevated -> Color(0xFF9A6200); Level.Critical -> Color(0xFFC2410C) }
+    /** Back to the light, for a line in a dark well. */
+    fun glow(word: Color): Color = Level.entries.firstOrNull { word(it) == word }?.let { light(it) } ?: if (word == soft) onWellDim else word
 }
 
 internal val Glass = Color(0xFF150C2C)

@@ -107,7 +107,9 @@ internal fun FlipShell(s: ShellState, page: @Composable () -> Unit) {
             if (side) SideKeys(s, low)
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 CompositionLocalProvider(LocalOnPlastic provides true) { TopKeys(s, little = low && !s.pulseInPage) }
-                Column((if (bare) Modifier else Modifier.padding(horizontal = 9.dp).let { if (side || typing || s.tabs.isEmpty()) it.navigationBarsPadding().padding(bottom = 9.dp) else it }.screen(c)).weight(1f).fillMaxWidth()) {
+                // with no keys under it, the screen itself stays off the phone's own bar
+                val clear = if (side || typing || s.tabs.isEmpty()) Modifier.navigationBarsPadding().padding(bottom = 9.dp) else Modifier
+                Column((if (bare) clear else Modifier.padding(horizontal = 9.dp).then(clear).screen(c)).weight(1f).fillMaxWidth()) {
                     if (!bare) Band(s)
                     Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars).padding(top = if (bare) 0.dp else 6.dp)) {
                         CompositionLocalProvider(LocalHoused provides true) { page() }
@@ -137,7 +139,7 @@ private fun TopKeys(s: ShellState, little: Boolean) = Row(Modifier.fillMaxWidth(
     if (back != null) Box(Modifier.semantics { contentDescription = "Back" }) { FlipIconButton(true, false, Modifier, back) { Printed("back", 18.dp) } }
     if (face != null) Box(Modifier.weight(1f)) { NameKey(face, back == null || LocalDensity.current.fontScale <= 1.3f) }
     else Text(s.about ?: "", Modifier.weight(1f), color = c.print, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    if (little) Little(s.heart, Modifier.width(210.dp), s.openHeart, 44.dp)
+    if (little) Little(s.heart, Modifier.width(210.dp), s.openHeart)
     if (face != null && s.route != "alerts") AlertsButton(s, badge = { Count(it) }) { Printed("alerts", 25.dp) }
     if (face != null || s.help != null) HelpButton(s) { Printed("help", 25.dp) }
 }
