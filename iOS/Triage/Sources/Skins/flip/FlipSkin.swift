@@ -148,7 +148,7 @@ final class FlipSkin: Skin {
     private func dot(_ icon: String, _ label: String, _ count: Int, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
             PearlIcon(name: icon, side: icon == "back" ? 18 : 25).frame(width: 44, height: 44).background { Pearl(shape: Circle()) }
-                .overlay(alignment: .topTrailing) { if count > 0 { Text(count > 9 ? "9+" : "\(count)").font(Clam.font(12, .heavy)).foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(Color(hex6: 0xB3261E), in: Capsule()).overlay(Capsule().strokeBorder(.white, lineWidth: 1.5).padding(-1)).offset(x: 5, y: -5) } }
+                .overlay(alignment: .topTrailing) { if count > 0 { FlipBadge(n: count).offset(x: 5, y: -5) } }
                 .contentShape(Circle())
         }
         .buttonStyle(PlainPress()).accessibilityLabel(label)

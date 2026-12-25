@@ -33,7 +33,7 @@ import SwiftUI
 
     private static func draw(_ c: CGContext, _ s: CGSize) {
         func fall(_ stops: [(CGFloat, CGColor)], _ from: CGFloat, _ to: CGFloat) {
-            guard let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: stops.map(\.1) as CFArray, locations: stops.map(\.0)) else { return }
+            guard let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: stops.map { $0.1 } as CFArray, locations: stops.map { $0.0 }) else { return }
             c.drawLinearGradient(g, start: CGPoint(x: 0, y: from), end: CGPoint(x: 0, y: to), options: [])
         }
         func box(_ r: CGRect, _ corner: CGFloat, _ fill: CGColor, _ edge: CGColor? = nil) {
@@ -131,7 +131,7 @@ struct ScreenEnd: View {
         }
         .frame(height: 22).allowsHitTesting(false).accessibilityHidden(true)
     }
-    static func pane(_ r: CGRect, _ side: CGFloat, _ end: CGFloat, _ corner: CGFloat, top: Bool) -> Path {
+    nonisolated static func pane(_ r: CGRect, _ side: CGFloat, _ end: CGFloat, _ corner: CGFloat, top: Bool) -> Path {
         let body = CGRect(x: r.minX + side, y: top ? r.minY + end : r.minY - 40, width: r.width - side * 2, height: r.height + 40 - end)
         return Path(roundedRect: body, cornerRadii: top ? RectangleCornerRadii(topLeading: corner, topTrailing: corner) : RectangleCornerRadii(bottomLeading: corner, bottomTrailing: corner), style: .continuous)
     }
@@ -284,4 +284,13 @@ struct FlipLevel: View {
     private var name: some View { Text(title).type(.body.weight(.bold)).lineLimit(1).fixedSize() }
     private var amount: some View { Text(value).type(.body).lineLimit(1).fixedSize() }
     private var arrow: some View { Icon("forward").type(.caption2) }
+}
+
+/// Red, with a white ring, on the plastic.
+struct FlipBadge: View {
+    let n: Int
+    var body: some View {
+        Text(n > 9 ? "9+" : "\(n)").font(Clam.font(12, .heavy)).foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19)
+            .background(Color(hex6: 0xB3261E), in: Capsule()).overlay(Capsule().strokeBorder(.white, lineWidth: 1.5).padding(-1))
+    }
 }
