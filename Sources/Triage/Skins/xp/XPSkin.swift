@@ -50,6 +50,7 @@ struct XPSkin: Skin {
         switch r {
         case .heart: return AnyView(XPHeartPage())
         case .files, .place: return AnyView(XPFilesPage())
+        case .apps: return AnyView(XPAppsPage())
         default: return nil
         }
     }
@@ -72,16 +73,16 @@ struct XPSkin: Skin {
     @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView {
         switch p.kind {
         case .table: return AnyView(content.padding(.horizontal, -p.inset).overlay(alignment: .top) { XP.rowLine.frame(height: 1) })
-        case .pane: return AnyView(content.padding(1).background(Color.white).overlay { Rectangle().strokeBorder(XP.field, lineWidth: 1) })
+        case .pane: return AnyView(content.padding(1).background { Color.white }.overlay { Rectangle().strokeBorder(XP.field, lineWidth: 1) })
         case .row: return AnyView(content.overlay(alignment: .bottom) { XP.rowLine.frame(height: 1) })
         case .group, .tile: return AnyView(content.padding(.horizontal, -p.inset))
-        case .cell: return AnyView(content.background(XP.side).overlay { Rectangle().strokeBorder(XP.faceLine, lineWidth: 1) })
-        case .need: return AnyView(content.background(XP.note).overlay { Rectangle().strokeBorder(XP.noteEdge, lineWidth: 1) })
-        case .float: return AnyView(content.background(XP.face).overlay { Rectangle().strokeBorder(XP.faceLow, lineWidth: 1) })
+        case .cell: return AnyView(content.background { XP.side }.overlay { Rectangle().strokeBorder(XP.faceLine, lineWidth: 1) })
+        case .need: return AnyView(content.background { XP.note }.overlay { Rectangle().strokeBorder(XP.noteEdge, lineWidth: 1) })
+        case .float: return AnyView(content.background { XP.face }.overlay { Rectangle().strokeBorder(XP.faceLow, lineWidth: 1) })
         }
     }
     @MainActor func row(_ content: AnyView, _ p: RowParts) -> AnyView {
-        AnyView(content.background(p.selected ? XP.soft : p.hover ? XP.picked : .clear).overlay { if p.selected { Rectangle().strokeBorder(XP.select, lineWidth: 1) } })
+        AnyView(content.background { p.selected ? XP.soft : p.hover ? XP.picked : .clear }.overlay { if p.selected { Rectangle().strokeBorder(XP.select, lineWidth: 1) } })
     }
     @MainActor func column(_ p: ColumnParts) -> AnyView {
         AnyView(HStack(spacing: 6) {
@@ -151,7 +152,7 @@ struct XPSkin: Skin {
         .frame(height: 23).opacity(p.enabled ? 1 : 0.5))
     }
     @MainActor func field(_ content: AnyView, focused: Bool) -> AnyView {
-        AnyView(content.padding(.horizontal, 5).frame(minHeight: 21 + XP.grow).background(Color.white).overlay { Rectangle().strokeBorder(focused ? XP.select : XP.field, lineWidth: 1) })
+        AnyView(content.padding(.horizontal, 5).frame(minHeight: 21 + XP.grow).background { Color.white }.overlay { Rectangle().strokeBorder(focused ? XP.select : XP.field, lineWidth: 1) })
     }
     @MainActor func meter(_ p: MeterParts) -> AnyView { AnyView(XPBlocks(value: p.value, mark: p.mark, hot: p.tone == .heat || p.tone == .strain)) }
     @MainActor func reading(_ r: Reading) -> AnyView { AnyView(XPReadingRow(r: r)) }
@@ -268,7 +269,7 @@ struct XPReadingRow: View {
             Spacer(minLength: 6)
             Text(Self.way(r.id)).font(XP.font()).foregroundStyle(XP.link).underline(hover).lineLimit(1).fixedSize()
         }
-        .foregroundStyle(Color.black).padding(.horizontal, 6).frame(minHeight: 42 + XP.grow).background(hover ? XP.picked : .clear)
+        .foregroundStyle(Color.black).padding(.horizontal, 6).frame(minHeight: 42 + XP.grow).background { hover ? XP.picked : .clear }
         .overlay(alignment: .bottom) { XP.rowLine.frame(height: 1) }.onHover { hover = $0 }
     }
 }
@@ -300,7 +301,7 @@ struct XPDialog: View {
                         if !q.text.isEmpty { Text(q.text).font(XP.font(12)).fixedSize(horizontal: false, vertical: true) }
                         if !q.list.isEmpty {
                             ScrollView { Text(q.list).padding(5).frame(maxWidth: .infinity, alignment: .leading) }
-                                .frame(height: min(96, CGFloat(q.list.split(separator: "\n").count) * (15 + XP.grow) + 12)).background(Color.white).overlay { Rectangle().strokeBorder(XP.field, lineWidth: 1) }
+                                .frame(height: min(96, CGFloat(q.list.split(separator: "\n").count) * (15 + XP.grow) + 12)).background { Color.white }.overlay { Rectangle().strokeBorder(XP.field, lineWidth: 1) }
                         }
                     }
                 }
@@ -315,7 +316,7 @@ struct XPDialog: View {
                 }
                 .padding(.top, 18)
             }
-            .font(XP.font()).foregroundStyle(Color.black).padding(14).background(XP.face).padding(.horizontal, 3).padding(.bottom, 3)
+            .font(XP.font()).foregroundStyle(Color.black).padding(14).background { XP.face }.padding(.horizontal, 3).padding(.bottom, 3)
         }
         .background(alignment: .top) { ZStack(alignment: .top) { XP.c(0x0C4FD8); XP.bar.frame(height: 28) } }
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8)).frame(width: 440 + XP.grow * 12)

@@ -351,7 +351,7 @@ struct W11ReadingRow: View {
             }
             Spacer(minLength: 8)
             W11Trend(values: W11Say.past(r, monitor), color: W11.hue(r.id)).equatable().frame(width: narrow ? 90 : 140, height: 30)
-            Text(r.amount + (r.past.map { ", \($0)" } ?? "")).font(W11.font()).monospacedDigit().foregroundStyle(r.past == nil ? Theme.ink : Theme.warn).lineLimit(1).frame(width: 104, alignment: .trailing)
+            Text(r.short + (r.past.map { ", \($0)" } ?? "")).font(W11.font()).monospacedDigit().foregroundStyle(r.past == nil ? Theme.ink : Theme.warn).lineLimit(1).frame(width: 104, alignment: .trailing)
             Icon("chevron.right", size: 12).foregroundStyle(Theme.ink2)
         }
         .frame(minHeight: 60.d).background { if hover { W11.rowDown.padding(.horizontal, -16) } }.overlay(alignment: .bottom) { W11.line.frame(height: 1).padding(.horizontal, -16) }.onHover { hover = $0 }

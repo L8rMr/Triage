@@ -37,7 +37,7 @@ struct W95Home: View {
 
     private var date: some View {
         TimelineView(.everyMinute) { _ in
-            Text("\(Clock.now.formatted(.dateTime.weekday(.wide).month(.wide).day())), \(Clock.now.formatted(date: .omitted, time: .shortened))").font(W95.font()).foregroundStyle(Color.black).lineLimit(1).fixedSize()
+            Text("\(Clock.now.formatted(.dateTime.weekday(.wide).month(.wide).day())), \(Clock.time(Clock.now))").font(W95.font()).foregroundStyle(Color.black).lineLimit(1).fixedSize()
         }
         .frame(height: 32, alignment: .top)
     }
@@ -93,7 +93,7 @@ private struct W95Needs: View {
                         Spacer(minLength: 0)
                     }
                 }
-                .frame(minHeight: 52 + W95.grow * 2)
+                .frame(height: max(52 + W95.grow * 2, 24 + W95.grow + CGFloat(min(l.count, 4)) * (17 + W95.grow)))
                 if let now {
                     VStack(spacing: 6) {
                         if !now.button.isEmpty { Button { needs.act(now, model, monitor) } label: { Text(now.button == "Review" ? "Review…" : now.button).frame(minWidth: 84) }.buttonStyle(.main) }
@@ -243,7 +243,7 @@ private struct W95HeartDay: View {
                 HStack(spacing: 4) {
                     w95Bold("", "Average") + w95Bold(" \(Int(d.average.rounded()))")
                     Spacer(minLength: 4)
-                    w95Bold("", "Highest") + w95Bold(" \(Int(d.peak.rounded()))") + w95Bold("", d.peakAt.map { "at " + $0.formatted(date: .omitted, time: .shortened) } ?? "")
+                    w95Bold("", "Highest") + w95Bold(" \(Int(d.peak.rounded()))") + w95Bold("", d.peakAt.map { "at " + Clock.time($0) } ?? "")
                 }
                 .lineLimit(1).minimumScaleFactor(0.9).foregroundStyle(Color.black)
             }
@@ -255,7 +255,7 @@ private struct W95HeartDay: View {
 private struct W95ShortList: View {
     let items: [(name: String, url: URL, note: String)]
     let open: (URL) -> Void
-    private let cols = [W95Col(title: ""), W95Col(title: "", width: 62, right: true)]
+    private let cols = [W95Col(title: ""), W95Col(title: "", width: 72 + W95.grow * 5, right: true)]
     var body: some View {
         W95Well {
             VStack(spacing: 0) {
@@ -515,9 +515,9 @@ struct W95FilesPage: View {
     }
     var body: some View {
         WinFilesPage(look: look, rule: W95.shadow) {
-            VStack(spacing: 0) { W95Etch(); W95Narrow(pane: model.active) }.background(W95.face)
+            VStack(spacing: 0) { W95Etch(); W95Narrow(pane: model.active) }.background { W95.face }
         }
-        .background(Color.white)
+        .background { Color.white }
     }
 }
 
@@ -578,7 +578,7 @@ struct W95DiskMap: View {
                         .font(W95.font()).frame(height: 13 + W95.grow)
                     }
                 }
-                .frame(height: 160 + W95.grow)
+                .frame(height: 142 + W95.grow)
             }
             .foregroundStyle(Color.black)
         }
@@ -632,7 +632,7 @@ struct W95PanelHead: View {
                 Text("Triage - \(Clock.computer)").font(W95.font(bold: true)).foregroundStyle(Color.white).lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 3).frame(height: 18 + W95.grow).background(W95.navy).padding(3)
+            .padding(.horizontal, 3).frame(height: 18 + W95.grow).background { W95.navy }.padding(3)
             VStack(spacing: 3) {
                 W95Scope(place: .panel).frame(height: 66)
                 HStack(spacing: 3) {

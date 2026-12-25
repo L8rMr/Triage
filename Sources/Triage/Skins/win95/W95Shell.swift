@@ -25,7 +25,7 @@ struct W95Shell: View {
         VStack(spacing: 0) {
             WinActive { on in if let d = dialogs { W95Lit(center: d, on: on) } else { W95TitleBar(on: on) } }.frame(height: store.chromeOn ? 18 + g : 28)
             WinMenuBar(state: menus) { t, open, _ in
-                AnyView(Text(t).font(W95.font()).foregroundStyle(open ? Color.white : Color.black).padding(.horizontal, 7).frame(height: 18 + g).background(open ? W95.navy : .clear))
+                AnyView(Text(t).font(W95.font()).foregroundStyle(open ? Color.white : Color.black).padding(.horizontal, 7).frame(height: 18 + g).background { open ? W95.navy : .clear })
             }
             .frame(maxWidth: .infinity, alignment: .leading).frame(height: 20 + g)
             W95Etch()
@@ -182,7 +182,7 @@ private struct W95Status: View {
             W95Cell("Macintosh HD: \(Fmt.gb(monitor.snap.diskFree)) free").frame(width: 170 + W95.grow * 10)
             Button { model.route = .heart } label: {
                 HStack(spacing: 6) {
-                    PulseLine(bpm: monitor.bpm, color: W95.lime, place: .strip).frame(width: 140).background(Color.black).padding(1)
+                    PulseLine(bpm: monitor.bpm, color: W95.lime, place: .strip).frame(width: 140).background { Color.black }.padding(1)
                     w95Bold("\(Int(monitor.bpm.rounded())) bpm", Beats.word(monitor.bpm)).foregroundStyle(Color.black).fixedSize()
                 }
                 .padding(.trailing, 8).frame(maxHeight: .infinity).background { W95Bevel(.status) }.contentShape(Rectangle())
@@ -250,7 +250,7 @@ private struct W95Tree: View {
                     HStack(spacing: 4) { W95Pix("computer"); Text(Clock.computer).font(W95.font()).foregroundStyle(Color.black).lineLimit(1) }.frame(height: h)
                     ForEach(main) { i in
                         NavButton(item: i) { on, _ in
-                            face(i.title, i.icon, on: on && !(i.id == "files" && open.contains("files")), above: [], last: false, box: i.id == "files" || i.id == "tools" ? i.id : nil)
+                            face(i.title, i.icon, on: on && !(i.id == "files" && open.contains("files")) && !(i.id == "tools" && toolShows), above: [], last: false, box: i.id == "files" || i.id == "tools" ? i.id : nil)
                         }
                         .overlay(alignment: .leading) { if i.id == "files" || i.id == "tools" { twist(i.id, 0) } }
                         if i.id == "files", open.contains("files") { folders }
@@ -273,6 +273,12 @@ private struct W95Tree: View {
         .takesTools()
         .onAppear { if model.isInBrowser { browsing(true) } }
         .onChange(of: model.isInBrowser) { _, now in browsing(now) }
+    }
+
+    /// The tool that's open has a lit line of its own below.
+    private var toolShows: Bool {
+        guard open.contains("tools"), let r = model.route, r != .utilities else { return false }
+        return ToolGroup.all.contains { g in open.contains(g.title) && g.items.contains { $0.route == r } }
     }
 
     /// The folders open with Files, and the groups of tools fold so what's pinned stays in view.

@@ -52,7 +52,7 @@ struct Win95Skin: Skin {
         case .heart: return AnyView(W95HeartPage())
         case .files, .place: return AnyView(W95FilesPage())
         case .apps: return AnyView(W95AppsPage())
-        case .utilities: return AnyView(UtilitiesView().background(Color.white))
+        case .utilities: return AnyView(UtilitiesView().background { Color.white })
         default: return nil
         }
     }
@@ -78,6 +78,11 @@ struct Win95Skin: Skin {
     @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView {
         let side: CGFloat = p.inset == 0 ? 8 : 0
         switch p.kind {
+        case .table where p.inset == 16:
+            // a table with headings of its own: they stand on one raised strip
+            return AnyView(content.environment(\.onRaised, true).padding(2).background {
+                ZStack(alignment: .top) { W95Bevel(.field, fill: .white); W95Bevel(.button).frame(height: 30 + W95.grow).padding(2) }
+            })
         case .table, .pane: return AnyView(content.environment(\.onRaised, true).padding(.horizontal, side).padding(2).background { W95Bevel(.field, fill: .white) })
         case .row: return AnyView(content.overlay(alignment: .bottom) { W95.face.frame(height: 1) })
         case .float: return AnyView(content.padding(2).background { W95Bevel(.button) })
@@ -92,7 +97,7 @@ struct Win95Skin: Skin {
             Text(p.title).lineLimit(1)
             if p.sorted { W95Glyph(p.ascending ? .up : .down).drawn(W95.shadow) }
         }
-        .font(W95.font()).foregroundStyle(Color.black).padding(.horizontal, 6).frame(height: 18 + W95.grow).background { W95Bevel(.button) })
+        .font(W95.font()).foregroundStyle(Color.black).frame(height: 18 + W95.grow))
     }
 
     @MainActor func button(_ p: ButtonParts) -> AnyView {
@@ -179,7 +184,7 @@ struct Win95Skin: Skin {
             Text(p.text)
             if let u = p.undo { Button("Undo", action: u).buttonStyle(W95Press(pad: 10)).frame(height: 20) }
         }
-        .font(W95.font()).foregroundStyle(Color.black).padding(.horizontal, 8).frame(minHeight: 26 + W95.grow).background(W95.tip).overlay { Rectangle().strokeBorder(Color.black, lineWidth: 1) })
+        .font(W95.font()).foregroundStyle(Color.black).padding(.horizontal, 8).frame(minHeight: 26 + W95.grow).background { W95.tip }.overlay { Rectangle().strokeBorder(Color.black, lineWidth: 1) })
     }
 }
 
@@ -275,7 +280,7 @@ struct W95Dialog: View {
                 Spacer(minLength: 0)
                 W95Caption(which: .close, help: q.cancel, run: close).padding(.trailing, 2)
             }
-            .frame(height: 18 + W95.grow).background(W95.navy)
+            .frame(height: 18 + W95.grow).background { W95.navy }
             HStack(alignment: .top, spacing: 14) {
                 W95Pix(danger ? "warning" : "info", 32)
                 VStack(alignment: .leading, spacing: 9) {

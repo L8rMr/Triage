@@ -21,7 +21,7 @@ struct XPShell: View {
                         VStack(spacing: 0) {
                             HStack(spacing: 0) {
                                 WinMenuBar(state: menus) { t, open, hover in
-                                    AnyView(Text(t).font(XP.font()).foregroundStyle(open || hover ? Color.white : Color.black).padding(.horizontal, 7).frame(height: 18 + g).background(open || hover ? XP.select : .clear))
+                                    AnyView(Text(t).font(XP.font()).foregroundStyle(open || hover ? Color.white : Color.black).padding(.horizontal, 7).frame(height: 18 + g).background { open || hover ? XP.select : .clear })
                                 }
                                 .fixedSize()
                                 Spacer(minLength: 8)
@@ -29,7 +29,7 @@ struct XPShell: View {
                             }
                             .padding(.horizontal, 2).frame(height: 21 + g)
                             XP.c(0xD2CDB8).frame(height: 1); Color.white.frame(height: 1)
-                            XPToolbar().frame(maxHeight: .infinity).background(XP.toolbar)
+                            XPToolbar().frame(maxHeight: .infinity).background { XP.toolbar }
                         }
                         XPCorner().frame(width: (slim ? 180 : 222) + g * 6)
                     }
@@ -40,12 +40,12 @@ struct XPShell: View {
                 if model.isInBrowser { XPGroove(); XPFileBar(pane: model.active).frame(height: 26 + g) }
                 HStack(spacing: 0) {
                     XPPane().frame(width: 212 + g * 6)
-                    parts.page.clipped().background(Color.white)
+                    parts.page.clipped().background { Color.white }
                 }
                 XPGroove()
                 XPStatus().frame(height: 21 + g)
             }
-            .background(XP.face)
+            .background { XP.face }
             .padding(.horizontal, 4).padding(.bottom, 4)
         }
         .background { XPFrame() }
@@ -56,7 +56,7 @@ struct XPShell: View {
 
     static var menu: WinMenuStyle {
         WinMenuStyle(font: XP.font(), row: 20 + XP.grow, gutter: 26, icons: true, ink: .black, off: XP.off, pick: XP.select, pickInk: .white, rule: XP.c(0xD5D2C3)) { c in
-            AnyView(c.padding(3).background(Color.white).overlay { Rectangle().strokeBorder(XP.c(0x808080), lineWidth: 1) }.compositingGroup().shadow(color: .black.opacity(0.35), radius: 1.5, x: 2, y: 2))
+            AnyView(c.padding(3).background { Color.white }.overlay { Rectangle().strokeBorder(XP.c(0x808080), lineWidth: 1) }.compositingGroup().shadow(color: .black.opacity(0.35), radius: 1.5, x: 2, y: 2))
         }
     }
 }
@@ -194,7 +194,7 @@ private struct XPCorner: View {
                 }
                 .padding(.trailing, 8).accessibilityHidden(true)
             }
-            .padding(.leading, 5).padding(.trailing, 3).padding(.vertical, 3).background(Color.white)
+            .padding(.leading, 5).padding(.trailing, 3).padding(.vertical, 3).background { Color.white }
         }
         .buttonStyle(.plain).help("Opens Heart, to show what is driving it")
         .overlay(alignment: .leading) { XP.faceLine.frame(width: 1) }
@@ -221,7 +221,7 @@ private struct XPAddress: View {
                     Spacer(minLength: 4)
                     XPDropArrow()
                 }
-                .foregroundStyle(Color.black).padding(.leading, 5).padding(.trailing, 2).frame(maxWidth: .infinity).frame(height: 21 + XP.grow).background(Color.white).overlay { Rectangle().strokeBorder(XP.field, lineWidth: 1) }.contentShape(Rectangle())
+                .foregroundStyle(Color.black).padding(.leading, 5).padding(.trailing, 2).frame(maxWidth: .infinity).frame(height: 21 + XP.grow).background { Color.white }.overlay { Rectangle().strokeBorder(XP.field, lineWidth: 1) }.contentShape(Rectangle())
             }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).accessibilityLabel("Address, \(now.title)").help("Every page and tool")
             XPGrip().padding(.leading, 5)
@@ -342,7 +342,7 @@ private struct XPPane: View {
             }
             .padding(12)
         }
-        .background(XP.pane)
+        .background { XP.pane }
         .takesTools()
     }
 }
@@ -369,7 +369,7 @@ private struct XPBox<C: View>: View {
             .overlay(alignment: .bottomLeading) { if let icon { XPPix(icon, 32).padding(.leading, 5).allowsHitTesting(false) } }
             if !closed {
                 VStack(alignment: .leading, spacing: 5) { content }.padding(.leading, 11).padding(.trailing, 8).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(first ? XP.firstBody : XP.groupBody)
+                    .background { first ? XP.firstBody : XP.groupBody }
                     .overlay(alignment: .leading) { Color.white.frame(width: 1) }.overlay(alignment: .trailing) { Color.white.frame(width: 1) }.overlay(alignment: .bottom) { Color.white.frame(height: 1) }
             }
         }
@@ -436,7 +436,7 @@ private struct XPTasks: View {
                 if home.day.average > 0 {
                     XPDetail("Last 24 hours:").padding(.top, 5)
                     XPDetail("Average \(Int(home.day.average.rounded())) bpm")
-                    XPDetail("Highest \(Int(home.day.peak.rounded()))\(home.day.peakAt.map { ", at " + $0.formatted(date: .omitted, time: .shortened) } ?? "")")
+                    XPDetail("Highest \(Int(home.day.peak.rounded()))\(home.day.peakAt.map { ", at " + Clock.time($0) } ?? "")")
                 }
             }
         case .clean:

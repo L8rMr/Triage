@@ -261,7 +261,7 @@ private struct ThemeTile: View {
             }
             .frame(height: 74).clipped()
             VStack(alignment: .leading, spacing: 1) {
-                Text(theme.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
+                Text(theme.name).font(.ui(size: 12, weight: .semibold)).foregroundStyle(selected ? Theme.selectionText : Theme.ink).lineLimit(1)
                 Text(theme.era).font(.ui(size: 11)).foregroundStyle(selected ? Theme.selectionText.opacity(0.85) : Theme.ink2).lineLimit(2, reservesSpace: true)
             }
             .padding(8)

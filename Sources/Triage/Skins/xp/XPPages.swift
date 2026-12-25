@@ -62,7 +62,7 @@ struct XPHome: View {
             if case .quit = n.what { Button("See in Apps") { model.route = .apps } }
             if !n.button.isEmpty { Button(n.button) { needs.act(n, model, monitor) }.buttonStyle(.main) }
         }
-        .padding(.horizontal, 12).padding(.vertical, 9).background(XP.note).overlay { Rectangle().strokeBorder(XP.noteEdge, lineWidth: 1) }
+        .padding(.horizontal, 12).padding(.vertical, 9).background { XP.note }.overlay { Rectangle().strokeBorder(XP.noteEdge, lineWidth: 1) }
     }
 
     private var screen: some View {
@@ -135,7 +135,7 @@ struct XPHome: View {
             }
             glance("heart", "Heart, last 24 hours", .tool(.history)) {
                 XPTrend(points: WinDay.beats(d, 50, 116)).equatable().frame(height: 34)
-                Text(d.beats.count > 2 ? "Average \(Int(d.average.rounded())), highest \(Int(d.peak.rounded()))\(d.peakAt.map { " at " + $0.formatted(date: .omitted, time: .shortened) } ?? "")" : "It fills in as the day goes on.").foregroundStyle(XP.ink2).fixedSize(horizontal: false, vertical: true)
+                Text(d.beats.count > 2 ? "Average \(Int(d.average.rounded())), highest \(Int(d.peak.rounded()))\(d.peakAt.map { " at " + Clock.time($0) } ?? "")" : "It fills in as the day goes on.").foregroundStyle(XP.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
         if store.shown("home.downloads") {
@@ -197,7 +197,7 @@ struct XPHeartPage: View {
                         XPTrend(points: WinDay.line(past, 50, 120)).equatable()
                         VStack(alignment: .trailing, spacing: 1) { Text("Last 90 seconds"); Text("\(lo) to \(hi) bpm") }.font(XP.font()).foregroundStyle(XP.words).padding(.trailing, 18).frame(width: side, alignment: .trailing)
                     }
-                    .frame(height: 46).background(XP.screen)
+                    .frame(height: 46).background { XP.screen }
                 }
                 .padding(.top, 12)
                 XPHead("What is driving it").padding(.top, 14)
@@ -217,22 +217,125 @@ struct XPHeartPage: View {
     }
 }
 
+// MARK: - Apps
+
+struct XPAppsPage: View {
+    @EnvironmentObject var monitor: SystemMonitor
+    @EnvironmentObject var model: AppModel
+    @Environment(\.narrow) private var narrow
+    @State private var key = "memory"
+    @State private var up = false
+    @State private var filter = ""
+    @State private var open: String?
+    @State private var confirm: AppUsage?
+
+    private var list: [AppUsage] {
+        let l = monitor.apps.filter { a in filter.isEmpty || TextFilter.matches(a.name, filter) || a.processes.contains { TextFilter.matches($0.name, filter) } }
+        let s: [AppUsage]
+        switch key {
+        case "name": s = l.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case "cpu": s = l.sorted { $0.cpu == $1.cpu ? $0.memory < $1.memory : $0.cpu < $1.cpu }
+        default: s = l.sorted { $0.memory < $1.memory }
+        }
+        return up ? s : s.reversed()
+    }
+    private var note: String {
+        guard let top = monitor.apps.filter({ !$0.isSystem }).max(by: { $0.cpu < $1.cpu }), top.cpu >= 2 else { return "Every app is taking it easy. Click a name to see what's inside it." }
+        return "\(top.name) is the busiest. Click a name to see what's inside it."
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            XPTitle(name: "Apps", title: "Which apps are busy?", note: note, trailing: AnyView(FilterField(hint: "Show names with", text: $filter).frame(width: 170)))
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    head("Name", "name", nil); head("Processor", "cpu", 88); head("Memory", "memory", 88)
+                    if !narrow { XPHeadCell(title: "Last 90 seconds").frame(width: 110) }
+                    XPHeadCell(title: "").frame(width: 62)
+                }
+                .frame(height: 20 + XP.grow)
+                ScrollView { LazyVStack(spacing: 0) { ForEach(list) { a in row(a) } } }
+            }
+            .padding(1).background { Color.white }.overlay { Rectangle().strokeBorder(XP.field, lineWidth: 1) }
+            Text("Quit asks an app to close the normal way, so you can save first.").font(XP.font()).foregroundStyle(XP.ink2)
+        }
+        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
+        .onAppear { SystemMonitor.liveApps = true }
+        .onDisappear { SystemMonitor.liveApps = false }
+        .question($confirm) { a in
+            Question(title: "Quit \(a.name)?", text: "It isn't an app with windows, so it can't ask you to save first. Work in it may be lost.", answers: [.init(label: "Quit") { monitor.quit(a) }])
+        }
+    }
+    private func head(_ title: String, _ k: String, _ width: CGFloat?) -> some View {
+        Button { if key == k { up.toggle() } else { key = k; up = k == "name" } } label: { XPHeadCell(title: title, sorted: key == k, up: up, right: k != "name").contentShape(Rectangle()) }
+            .buttonStyle(.plain).frame(width: width).frame(maxWidth: width == nil ? .infinity : nil)
+    }
+    private func row(_ a: AppUsage) -> some View {
+        VStack(spacing: 0) {
+            WinHover { hover in
+                HStack(spacing: 0) {
+                    HStack(spacing: 8) { AppIcon(app: a, size: 20); Text(a.name).lineLimit(1); Spacer(minLength: 4) }.padding(.leading, 6).frame(maxWidth: .infinity)
+                    Text("\(Int(a.cpu.rounded()))%").foregroundStyle(a.cpu > 80 ? Theme.warn : Color.black).padding(.trailing, 8).frame(width: 88, alignment: .trailing)
+                    Text(Fmt.gb(a.memory, 1)).padding(.trailing, 8).frame(width: 88, alignment: .trailing)
+                    if !narrow { XPTrend(points: WinDay.line(a.history, 0, max(20, a.history.max() ?? 0))).equatable().frame(width: 94, height: 18).frame(width: 110) }
+                    XPLink("Quit") { quit(a) }.disabled(!a.canQuit).opacity(a.canQuit ? 1 : 0.4).help(a.canQuit ? "Ask \(a.name) to close" : "macOS needs this one").frame(width: 62)
+                }
+                .frame(height: 28 + XP.grow).background { if hover || open == a.id { XP.picked } }
+            }
+            .contentShape(Rectangle()).onTapGesture { open = open == a.id ? nil : a.id }
+            .accessibilityElement(children: .contain).accessibilityAction(named: "Show what's inside") { open = open == a.id ? nil : a.id }
+            if open == a.id {
+                VStack(spacing: 2) {
+                    ForEach(a.processes.prefix(12)) { p in
+                        HStack(spacing: 0) {
+                            Text(p.name).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 34)
+                            Text(Fmt.pct(p.cpu)).padding(.trailing, 8).frame(width: 88, alignment: .trailing)
+                            Text(Fmt.gb(p.memory, 1)).padding(.trailing, 8).frame(width: 88, alignment: .trailing)
+                            Color.clear.frame(width: narrow ? 62 : 172, height: 1)
+                        }
+                    }
+                    if a.processes.count > 12 { Text("And \(a.processes.count - 12) more").padding(.leading, 34).frame(maxWidth: .infinity, alignment: .leading) }
+                }
+                .foregroundStyle(XP.ink2).padding(.vertical, 4)
+            }
+            XP.rowLine.frame(height: 1)
+        }
+        .font(XP.font()).monospacedDigit().foregroundStyle(Color.black)
+        .contextMenu {
+            if let p = a.bundlePath {
+                Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }
+            }
+            Button("Copy Name") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(a.name, forType: .string) }
+            if a.canQuit { Button("Quit \(a.name)") { quit(a) } }
+        }
+    }
+    private func quit(_ a: AppUsage) { if a.bundlePath == nil { confirm = a } else { monitor.quit(a); UndoCenter.shared.show("Asked \(a.name) to quit") } }
+}
+
+/// A list's heading: a button across its whole column.
+struct XPHeadCell: View {
+    let title: String
+    var sorted = false, up = true, right = false
+    var body: some View {
+        HStack(spacing: 6) {
+            if right { Spacer(minLength: 0) }
+            Text(title).lineLimit(1)
+            if sorted { XPSortArrow(up: up) }
+            if !right { Spacer(minLength: 0) }
+        }
+        .font(XP.font()).foregroundStyle(Color.black).padding(.horizontal, 8).frame(maxHeight: .infinity).background { XP.head }
+        .overlay(alignment: .bottom) { XP.c(0xC7C3AC).frame(height: 1) }
+        .overlay(alignment: .trailing) { HStack(spacing: 0) { XP.c(0xC7C5B2).frame(width: 1); Color.white.frame(width: 1) }.padding(.vertical, 3) }
+    }
+}
+
 // MARK: - Files
 
 struct XPFilesPage: View {
     private var look: WinFiles.Look {
         WinFiles.Look(order: [.name, .size, .kind, .date], height: 18 + XP.grow, headHeight: 20 + XP.grow, words: XP.font(), ink2: .black, icon: 16, date: 132 + XP.grow * 8, dateName: "Date Modified",
-                      head: { t, on, up, right in
-                          AnyView(HStack(spacing: 6) {
-                              if right { Spacer(minLength: 0) }
-                              Text(t).lineLimit(1)
-                              if on { XPSortArrow(up: up) }
-                              if !right { Spacer(minLength: 0) }
-                          }
-                          .font(XP.font()).foregroundStyle(Color.black).padding(.horizontal, 8).frame(maxHeight: .infinity).background(XP.head)
-                          .overlay(alignment: .bottom) { XP.c(0xC7C3AC).frame(height: 1) }
-                          .overlay(alignment: .trailing) { HStack(spacing: 0) { XP.c(0xC7C5B2).frame(width: 1); Color.white.frame(width: 1) }.padding(.vertical, 3) })
-                      },
+                      head: { t, on, up, right in AnyView(XPHeadCell(title: t, sorted: on, up: up, right: right)) },
                       row: { c, _, _ in AnyView(c.foregroundStyle(Color.black)) }, sorted: XP.c(0xF5F5F0))
     }
     var body: some View { WinFilesPage(look: look, rule: XP.faceLine) { EmptyView() } }
@@ -259,7 +362,7 @@ struct XPDisk: View {
             }
             Spacer(minLength: 0)
         }
-        .font(XP.font()).foregroundStyle(Color.black).padding(.horizontal, 14).padding(.vertical, 10).background(XP.side).overlay { Rectangle().strokeBorder(XP.faceLine, lineWidth: 1) }
+        .font(XP.font()).foregroundStyle(Color.black).padding(.horizontal, 14).padding(.vertical, 10).background { XP.side }.overlay { Rectangle().strokeBorder(XP.faceLine, lineWidth: 1) }
     }
     private func part(_ v: Double, _ c: UInt32) -> WinPie.Part {
         func dark(_ s: UInt32) -> UInt32 { UInt32(Double(c >> s & 255) * 0.72) << s }
@@ -281,7 +384,7 @@ struct XPPanelHead: View {
                 XPPix("appmark"); Text("Triage - \(Clock.computer)").font(XP.caption).foregroundStyle(Color.white).lineLimit(1).shadow(color: XP.c(0x0A1F83), radius: 0, x: 1, y: 1)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 8).frame(height: 28).background(XP.bar)
+            .padding(.horizontal, 8).frame(height: 28).background { XP.bar }
             XPScreen(place: .panel, side: 84) {
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("\(Int(monitor.bpm.rounded()))").font(XP.font(26, bold: true))

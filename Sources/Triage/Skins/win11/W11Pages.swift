@@ -53,7 +53,7 @@ struct W11Home: View {
     @ViewBuilder private var cards: some View {
         if store.shown("home.day") { W11ScreenTime(); W11HeartDay() }
         if store.shown("home.downloads") { W11Downloads() }
-        if store.shown("home.recent") { W11Recent() }
+        if store.shown("home.recent") { W11Recent().frame(width: narrow ? nil : 276 * Face.scale) }
     }
 }
 
@@ -97,7 +97,7 @@ private struct W11Vitals: View {
         Button { seen = id } label: {
             WinHover { hover in
                 HStack(spacing: 12) {
-                    picture.frame(width: 60, height: 36).background(W11.plot).clipShape(RoundedRectangle(cornerRadius: 2)).overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(c, lineWidth: 1) }
+                    picture.frame(width: 60, height: 36).background { W11.plot }.clipShape(RoundedRectangle(cornerRadius: 2)).overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(c, lineWidth: 1) }
                     VStack(alignment: .leading, spacing: 0) {
                         Text(name).font(W11.font()).foregroundStyle(Theme.ink)
                         Text(under).font(W11.font(12)).monospacedDigit().foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.85)
@@ -205,8 +205,8 @@ private struct W11HeartDay: View {
             (Text("\(Int(d.average.rounded())) bpm ").font(W11.font(20, bold: true)).foregroundStyle(Theme.ink) + Text("on average").font(W11.font(12)).foregroundStyle(Theme.ink2)).lineLimit(1)
             W11Trend(values: points, color: W11.heart).equatable().frame(height: 50)
             VStack(alignment: .leading, spacing: 0) {
-                HStack { Text(d.from.formatted(date: .omitted, time: .shortened)); Spacer(); Text("Now") }
-                if let at = d.peakAt { Text("Highest: \(Int(d.peak.rounded())) at \(at.formatted(date: .omitted, time: .shortened))") }
+                HStack { Text(Clock.time(d.from)); Spacer(); Text("Now") }
+                if let at = d.peakAt { Text("Highest: \(Int(d.peak.rounded())) at \(Clock.time(at))") }
             }
             .font(W11.font(12)).foregroundStyle(Theme.ink2)
         }
@@ -345,7 +345,7 @@ struct W11HeartPage: View {
     }
     private func top(_ byMemory: Bool) -> [AppUsage] { Array(monitor.apps.filter { !$0.isSystem }.sorted { a, b in byMemory ? a.memory > b.memory : a.cpu > b.cpu }.prefix(3)) }
     private func line<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        HStack(spacing: 10) { content() }.font(W11.font()).foregroundStyle(Theme.ink).padding(.leading, 52).padding(.trailing, 14).frame(maxWidth: .infinity, minHeight: 48.d).background(W11.card2).overlay(alignment: .top) { W11.cardLine.frame(height: 1) }
+        HStack(spacing: 10) { content() }.font(W11.font()).foregroundStyle(Theme.ink).padding(.leading, 52).padding(.trailing, 14).frame(maxWidth: .infinity, minHeight: 48.d).background { W11.card2 }.overlay(alignment: .top) { W11.cardLine.frame(height: 1) }
     }
 }
 
@@ -401,7 +401,6 @@ private struct W11FileBar: View {
             HStack(spacing: 2) {
                 W11Icon(icon: "add", symbol: "plus", words: "New folder", side: 36, tall: 32, help: "New Folder (⇧⌘N)") { model.newFolder() }
                 bar
-                W11Icon(icon: "preview", symbol: "eye", side: 36, tall: 32, help: "Quick Look (Space)") { model.peek = pane.selection.first }.disabled(pane.selection.isEmpty)
                 W11Icon(icon: "trash", symbol: "trash", side: 36, tall: 32, help: "Move to Trash (⌘⌫)") { model.trash(Array(pane.selection)) }.disabled(pane.selection.isEmpty)
                 bar
                 Menu {
@@ -472,15 +471,15 @@ struct W11Disk: View {
             GeometryReader { g in
                 HStack(spacing: 1) {
                     W11.hue("processor").frame(width: g.size.width * Double(used) / all)
-                    Theme.button.frame(width: p.ticked > 0 ? max(4, g.size.width * Double(p.ticked) / all) : 0)
-                    W11.hue("storage").frame(width: p.untouched > 0 ? max(4, g.size.width * Double(p.untouched) / all) : 0)
+                    W11.hue("heat").frame(width: p.ticked > 0 ? max(4, g.size.width * Double(p.ticked) / all) : 0)
+                    W11.hue("memory").frame(width: p.untouched > 0 ? max(4, g.size.width * Double(p.untouched) / all) : 0)
                     W11.track
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .frame(height: 8)
             HStack(spacing: 20) {
-                key(W11.hue("processor"), "Staying, \(Fmt.gb(used, 1))"); key(Theme.button, "Ticked, \(Fmt.gb(p.ticked, 1))"); key(W11.hue("storage"), "Could also go, \(Fmt.gb(p.untouched, 1))"); key(W11.track, "Free, \(Fmt.gb(p.free, 1))")
+                key(W11.hue("processor"), "Staying, \(Fmt.gb(used, 1))"); key(W11.hue("heat"), "Ticked, \(Fmt.gb(p.ticked, 1))"); key(W11.hue("memory"), "Could also go, \(Fmt.gb(p.untouched, 1))"); key(W11.track, "Free, \(Fmt.gb(p.free, 1))")
             }
         }
         .padding(16).background { W11Card() }

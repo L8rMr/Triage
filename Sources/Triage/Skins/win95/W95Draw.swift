@@ -150,7 +150,12 @@ struct W95Pix: View {
     private var own: NSImage? { name == "w95.pin" ? W95Art.pin : name == "w95.terminal" ? W95Art.terminal : name == "w95.delete" ? W95Art.delete : nil }
     var body: some View {
         Group {
-            if let i = own ?? Kit.of("win95").icon(name, small: side < 25) { Image(nsImage: i).resizable().interpolation(.none).saturation(on ? 1 : 0).opacity(on ? 1 : 0.45) } else { Color.clear }
+            if let i = own ?? Kit.of("win95").icon(name, small: side < 25) {
+                if on { Image(nsImage: i).resizable().interpolation(.none) } else {
+                    let shape = Image(nsImage: i).resizable().renderingMode(.template).interpolation(.none)
+                    ZStack { shape.foregroundStyle(Color.white).offset(x: 1, y: 1); shape.foregroundStyle(W95.shadow) }
+                }
+            } else { Color.clear }
         }
         .frame(width: side, height: side).accessibilityHidden(true)
     }
@@ -233,10 +238,12 @@ struct W95Group<C: View>: View {
     init(_ name: String = "", pad: EdgeInsets = EdgeInsets(top: 9, leading: 9, bottom: 9, trailing: 9), @ViewBuilder content: () -> C) { self.name = name; self.pad = pad; self.content = content() }
     var body: some View {
         content.padding(pad).padding(.top, name.isEmpty ? 0 : 10 + W95.grow).frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(alignment: .topLeading) {
-                W95Etched().padding(.top, name.isEmpty ? 0 : 6 + (W95.grow / 2).rounded(.down))
-                if !name.isEmpty {
-                    Text(name).font(W95.font()).foregroundStyle(Color.black).lineLimit(1).padding(.horizontal, 3).background(W95.face).padding(.leading, 7).accessibilityAddTraits(.isHeader)
+            .background {
+                ZStack(alignment: .topLeading) {
+                    W95Etched().padding(.top, name.isEmpty ? 0 : 6 + (W95.grow / 2).rounded(.down))
+                    if !name.isEmpty {
+                        Text(name).font(W95.font()).foregroundStyle(Color.black).lineLimit(1).padding(.horizontal, 3).background { W95.face }.padding(.leading, 7).accessibilityAddTraits(.isHeader)
+                    }
                 }
             }
     }

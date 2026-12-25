@@ -16,7 +16,7 @@ struct W11Shell: View {
                 HStack(spacing: 0) {
                     W11Pane(slim: slim) { over = false }.frame(width: slim ? 48 : 240 + (Face.scale - 1) * 100)
                     parts.page
-                        .background(W11.sheet)
+                        .background { W11.sheet }
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8))
                         .overlay(alignment: .topLeading) { W11SheetEdge().stroke(W11.cardLine, lineWidth: 1).allowsHitTesting(false) }
                 }
@@ -25,7 +25,7 @@ struct W11Shell: View {
                         ZStack(alignment: .topLeading) {
                             Color.black.opacity(0.001).contentShape(Rectangle()).onTapGesture { over = false }.accessibilityHidden(true)
                             Button("") { over = false }.keyboardShortcut(.cancelAction).buttonStyle(.plain).opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
-                            W11Pane(slim: false) { over = false }.frame(width: 240 + (Face.scale - 1) * 100).background(W11.flyout)
+                            W11Pane(slim: false) { over = false }.frame(width: 240 + (Face.scale - 1) * 100).background { W11.flyout }
                                 .clipShape(UnevenRoundedRectangle(topTrailingRadius: 8)).overlay { UnevenRoundedRectangle(topTrailingRadius: 8).strokeBorder(Skins.current.palette.windowEdge, lineWidth: 1) }
                         }
                     }
@@ -122,7 +122,7 @@ private struct W11Caption: View {
                 else { p.move(to: CGPoint(x: c.x - 5, y: c.y - 5)); p.addLine(to: CGPoint(x: c.x + 5, y: c.y + 5)); p.move(to: CGPoint(x: c.x + 5, y: c.y - 5)); p.addLine(to: CGPoint(x: c.x - 5, y: c.y + 5)) }
                 g.stroke(p, with: .color(hover && which == 2 ? .white : Theme.ink), lineWidth: 1)
             }
-            .frame(width: 46, height: 48).background(hover ? (which == 2 ? Color(hex6: 0xC42B1C) : W11.row) : .clear).contentShape(Rectangle())
+            .frame(width: 46, height: 48).background { hover ? (which == 2 ? Color(hex6: 0xC42B1C) : W11.row) : .clear }.contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { hover = $0 }.iconHelp(help)
     }
@@ -146,6 +146,7 @@ private struct W11Pane: View {
         let mine = Nav.pinned(pinned), spots = folders ? WinSpot.all(model) : [], here = spots.contains { $0.on }
         VStack(spacing: 0) {
             // the folders scroll in what's left, so what's pinned never leaves
+            GeometryReader { geo in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Nav.main) { i in
@@ -158,13 +159,15 @@ private struct W11Pane: View {
                                 }
                             }
                         if i.id == "files", folders {
-                            VStack(spacing: 1) {
+                            let others = CGFloat(Nav.main.count + mine.count) * (32.d + 4) + (mine.isEmpty ? 12 : 46), all = CGFloat(spots.count + 1) * (28.d + 1)
+                            ScrollView { VStack(spacing: 1) {
                                 ForEach(spots) { s in
                                     Button { s.go(); done() } label: { WinHover { hover in W11NavFace(icon: s.icon, symbol: "folder", title: s.name, on: s.on, hover: hover, slim: false, child: true) } }
                                         .buttonStyle(.plain).help(s.note.map { "\(s.name), \($0)" } ?? s.name).modifier(WinSpotWays(spot: s))
                                 }
                                 WinAddPlace { W11NavFace(icon: "add", symbol: "plus", title: "Add a folder", on: false, hover: false, slim: false, child: true) }
-                            }
+                            } }
+                            .frame(height: min(all, max(90, geo.size.height - others)))
                         }
                     }
                     if !mine.isEmpty {
@@ -174,6 +177,7 @@ private struct W11Pane: View {
                     }
                 }
                 .padding(.top, 4)
+            }
             }
             W11.line.frame(height: 1)
             VStack(spacing: 2) {

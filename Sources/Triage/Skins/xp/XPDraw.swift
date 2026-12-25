@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import CoreImage
 
 // The gradients, edges, and small drawings of 2001.
 
@@ -50,13 +51,29 @@ enum XP {
     }
 }
 
+/// The same pictures without their color, each made once.
+enum XPGray {
+    private static var made: [String: NSImage] = [:]
+    static func of(_ name: String) -> NSImage? {
+        if let i = made[name] { return i }
+        guard let i = Kit.of("xp").icon(name) else { return nil }
+        var gray = i
+        if let data = i.tiffRepresentation, let c = CIImage(data: data) {
+            let rep = NSCIImageRep(ciImage: c.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0]))
+            gray = NSImage(size: i.size); gray.addRepresentation(rep)
+        }
+        made[name] = gray
+        return gray
+    }
+}
+
 /// A kit picture, gray when what it's on isn't ready.
 struct XPPix: View {
     let name: String, side: CGFloat
     init(_ name: String, _ side: CGFloat = 16) { self.name = name; self.side = side }
     @Environment(\.isEnabled) private var on
     var body: some View {
-        Group { if let i = Kit.of("xp").icon(name) { Image(nsImage: i).resizable().interpolation(.high).scaledToFit().saturation(on ? 1 : 0).opacity(on ? 1 : 0.45) } else { Color.clear } }
+        Group { if let i = on ? Kit.of("xp").icon(name) : XPGray.of(name) { Image(nsImage: i).resizable().interpolation(.high).scaledToFit().opacity(on ? 1 : 0.5) } else { Color.clear } }
             .frame(width: side, height: side).accessibilityHidden(true)
     }
 }
