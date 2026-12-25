@@ -100,6 +100,8 @@ class KitTheme(val id: String, private val json: JsonObject) {
     val tint = (json["tint"] as? JsonPrimitive)?.booleanOrNull ?: false
     val pixel = (json["pixel"] as? JsonPrimitive)?.intOrNull ?: 0
     private val on = (more["on"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
+    /** more.darkIcons: `true` when every icon that has a dark version uses it, or a list of the ones that do. */
+    private val allDark = (more["darkIcons"] as? JsonPrimitive)?.booleanOrNull ?: false
     private val darkIcons = (more["darkIcons"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
 
     /** A number from a group: metric("radius"), size("h1"). */
@@ -134,9 +136,11 @@ class KitTheme(val id: String, private val json: JsonObject) {
     fun fontName(k: String): String? = (part("fonts", k) as? JsonPrimitive)?.contentOrNull
 
     fun hasOn(icon: String) = icon in on
+    /** The picture to look for first; an icon without that version falls back to its plain one. */
+    fun iconFile(name: String, chosen: Boolean = false, dark: Boolean = false) = if (chosen && name in on) "$name-on" else if (dark && (allDark || name in darkIcons)) "$name-dark" else name
     /** An icon to draw; null when the theme doesn't have it. */
     fun icon(name: String, chosen: Boolean = false, dark: Boolean = false): Painter? {
-        val file = if (chosen && name in on) "$name-on" else if (dark && name in darkIcons) "$name-dark" else name
+        val file = iconFile(name, chosen, dark)
         val big = Kit.picture(id, "icons/$file.png") ?: Kit.picture(id, "icons/$name.png") ?: return null
         return if (pixel > 0) PixelPainter(big, Kit.picture(id, "icons/$file-s.png") ?: Kit.picture(id, "icons/$name-s.png")) else SmoothPainter(big)
     }

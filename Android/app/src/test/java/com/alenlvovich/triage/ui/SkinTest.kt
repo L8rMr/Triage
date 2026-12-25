@@ -8,6 +8,7 @@ import com.alenlvovich.triage.feature.home.HomeText
 import com.alenlvovich.triage.feature.tools.allTools
 import com.alenlvovich.triage.ui.skin.Kit
 import com.alenlvovich.triage.ui.skin.KitNames
+import com.alenlvovich.triage.ui.skin.KitTheme
 import com.alenlvovich.triage.ui.skin.Skins
 import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Readable
@@ -90,6 +91,15 @@ class SkinTest {
         assertEquals(emptySet<String>(), allTools.map { it.id }.toSet() - names)  // tools ask by their id
         assertEquals("back", KitNames.named("AutoMirrored.Filled.ArrowBack")); assertEquals("folder", KitNames.named("Filled.Folder")); assertNull(KitNames.named("Filled.Mic"))
         for (id in Skins.ids) for (n in names) assertNotNull("$id $n", Kit.read("$id/icons/$n.png"))
+    }
+
+    @Test fun darkIcons() {
+        // `true` in theme.json is every icon; a list is only those
+        val all = Kit.theme("daybook")!!
+        assertEquals("folder-dark", all.iconFile("folder", dark = true)); assertEquals("folder", all.iconFile("folder")); assertNotNull(Kit.read("daybook/icons/folder-dark.png"))
+        val some = KitTheme("some", Json.parseToJsonElement("""{"more": {"darkIcons": ["ai"], "on": ["home"]}}""") as JsonObject)
+        assertEquals(listOf("ai-dark", "folder", "home-on"), listOf(some.iconFile("ai", dark = true), some.iconFile("folder", dark = true), some.iconFile("home", chosen = true, dark = true)))
+        assertEquals("folder", Kit.theme("rpg")!!.iconFile("folder", dark = true))
     }
 
     @Test fun threeWords() {
