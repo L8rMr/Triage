@@ -171,6 +171,7 @@ public sealed partial class RigSkin : Skin
         Part.Main or Part.Other or Part.Link => small ? 32 : 36, Part.Icon or Part.Field or Part.ChoiceFrame => 36, Part.Choice or Part.Chip => 32, Part.Nav => 38, Part.NavChild => 30, Part.Row => 40, Part.Line => 55, Part.MenuItem => 34, Part.Head => 32,
         Part.Tick or Part.Radio or Part.Switch or Part.Knob => 24 / Grow, Part.Badge => 18, Part.Tag => 24, Part.Toast => 48, _ => double.NaN,
     });
+    public override bool WholeRows => true;
     public override double KnobWidth => 12;
     public override double BarWidth => 12;
     public override double ThumbInset => 3;
@@ -393,8 +394,8 @@ public sealed partial class RigSkin : Skin
         return new Box(Part.Need, d) { Padding = new Thickness(16, 0, 9, 0) };
     }
 
-    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) => base.TableHead(cols, sortKey, ascending, sort).Also(h => { if (h is Border b) { b.Background = B(Plate); b.BorderThickness = default; b.CornerRadius = new CornerRadius(6, 6, 0, 0); } });
-    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(cols, cells, on, false).Also(r => r.Margin = new Thickness(0, 2, 0, 0));
+    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) => base.TableHead(cols, sortKey, ascending, sort).Also(h => { if (h is Border b) { b.Background = B(Plate); b.BorderThickness = default; b.CornerRadius = new CornerRadius(6, 6, 0, 0); Table.NamesFirst((Grid)b.Child, cols, 140); } });
+    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(cols, cells, on, false).Also(r => { r.Margin = new Thickness(0, 2, 0, 0); Table.NamesFirst((Grid)r.Child, cols, 140); });
 
     // MARK: Floating things
 

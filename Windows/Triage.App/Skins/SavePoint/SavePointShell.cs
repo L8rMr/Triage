@@ -89,8 +89,8 @@ sealed class SavePointShell : ShellView
     /// A small window: the clock and the message fold away, and notes appear beside the pointer instead.
     void Fold()
     {
-        var w = ActualWidth > 0 ? ActualWidth : Shell.Width; var h = ActualHeight > 0 ? ActualHeight : Shell.Height; small = w < 1000 || h < 660; saveRow.Height = new GridLength(K > 1 ? (small ? 102 : 136) : small ? 96 : 112); clockRow.Height = messageRow.Height = new GridLength(small ? 0 : K > 1 ? 102 : 80); drawn = ""; Menu(); foreach (var l in labels) l.Visibility = w < 1040 ? Visibility.Collapsed : Visibility.Visible;
-        if (Search?.Children.OfType<TextBox>().FirstOrDefault() is { } box) Aid.SetHint(box, w < 1000 ? "Find" : "Find a file, or say what you want done"); lit = null; Save();
+        var w = ActualWidth > 0 ? ActualWidth : Shell.Width; var h = ActualHeight > 0 ? ActualHeight : Shell.Height; small = w < 1000 || h < 660; saveRow.Height = new GridLength(K > 1 ? (small ? 102 : 172) : small ? 96 : 134); clockRow.Height = new GridLength(small || K > 1 && h < 900 ? 0 : K > 1 ? 102 : 80); messageRow.Height = new GridLength(small ? 0 : K > 1 ? 136 : 80); line2.TextWrapping = K > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap; line2.MaxHeight = K > 1 ? 66 : 22; drawn = ""; Menu(); foreach (var l in labels) l.Visibility = w < 1040 ? Visibility.Collapsed : Visibility.Visible;
+        if (Search?.Children.OfType<TextBox>().FirstOrDefault() is { } box) Aid.SetHint(box, w < 1000 ? "Find" : K > 1 && w < 1500 ? "Find a file" : "Find a file, or say what you want done"); lit = null; Save();
     }
 
     void Menu()
@@ -108,7 +108,7 @@ sealed class SavePointShell : ShellView
 
     void Save()
     {
-        var on = Shell.CanUndo; if (on == lit) return; lit = on; var words = Ui.V(-2, Say("Save point", Gold), Say(on ? moved.Length > 0 ? moved : "Something changed" : "Nothing to undo", on ? Ivory : Blue).Also(t => t.ToolTip = on && moved.Length > 0 ? moved : null)); var undo = k.Plate("Undo", Shell.Undo, false, on ? "undo" : null, !small, 34); undo.IsEnabled = on; undo.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var on = Shell.CanUndo; if (on == lit) return; lit = on; var words = Ui.V(-2, Say("Save point", Gold), Say(on ? moved.Length > 0 ? moved : "Can be undone" : "Nothing to undo", on ? Ivory : Blue, true).Also(t => { t.MaxHeight = (small ? 22 : 44) * K; if (small) t.TextWrapping = TextWrapping.NoWrap; }).Also(t => t.ToolTip = on && moved.Length > 0 ? moved : null)); var undo = k.Plate("Undo", Shell.Undo, false, on ? "undo" : null, !small, 34); undo.IsEnabled = on; undo.HorizontalAlignment = HorizontalAlignment.Stretch;
         var d = new DockPanel(); var lamp = Sprite(on ? "art/lantern.png" : "art/lantern-off.png", 32, 32); lamp.VerticalAlignment = VerticalAlignment.Top; lamp.Margin = new Thickness(-2, 0, 6, 0); DockPanel.SetDock(lamp, Dock.Left); d.Children.Add(lamp);
         if (small) { DockPanel.SetDock(undo, Dock.Right); undo.VerticalAlignment = VerticalAlignment.Center; undo.Padding = new Thickness(8, 0, 8, 0); d.Children.Add(undo); } else { DockPanel.SetDock(undo, Dock.Bottom); d.Children.Add(undo); } d.Children.Add(words); save.Child = d;
     }
@@ -150,7 +150,7 @@ sealed class SavePointShell : ShellView
 
     public override void Moved(string r)
     {
-        route = r; Menu(); extra.Child = k.Beside(Shell.Page); told = null; hand.Point(null); Default(); Clock(); Beat();
+        route = r; Menu(); extra.Child = K > 1 && Shell.Page is HomePage && ActualWidth < 1300 ? null : k.Beside(Shell.Page); told = null; hand.Point(null); Default(); Clock(); Beat();
         if (Demo.On) Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () => { if (Ui.Find<Press>(Host, p => p.Uid == "hand") is { } p) hand.Point(p); else if (Ui.Find<RowBox>(Host, b => b.On) is { } row) hand.Point(row); });
     }
     public override void Beat()

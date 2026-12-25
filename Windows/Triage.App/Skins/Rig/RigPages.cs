@@ -459,7 +459,7 @@ public sealed partial class RigSkin
         At(deck, middle, 1); if (f.Preview is { } p)
         {
             p.Width = 316 * Math.Min(1.15, Grow); p.Background = B(Plate); p.Margin = new Thickness(2, 0, 0, 0); At(deck, p, 2);
-            void Fit() { var narrow = deck.ActualWidth is > 0 and < 1010; Grid.SetColumn(p, narrow ? 1 : 2); p.HorizontalAlignment = HorizontalAlignment.Right; p.Visibility = narrow && !f.Picked() ? Visibility.Collapsed : Visibility.Visible; } f.Refit = Fit; deck.SizeChanged += (_, _) => Fit(); Fit();
+            void Fit() { var narrow = deck.ActualWidth is > 0 and < 1010; Grid.SetColumn(p, narrow ? 1 : 2); p.HorizontalAlignment = HorizontalAlignment.Right; p.Visibility = two && deck.ActualWidth < 1300 * Grow || narrow && !f.Picked() ? Visibility.Collapsed : Visibility.Visible; } f.Refit = Fit; deck.SizeChanged += (_, _) => Fit(); Fit();
         }
         var clip = new RoundClip(6, deck); Grid.SetRow(clip, 1); g.Children.Add(clip); return g;
     }

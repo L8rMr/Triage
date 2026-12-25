@@ -210,6 +210,7 @@ public sealed partial class DaybookSkin : Skin
     {
         Part.Main or Part.Other => (small ? 28 : 32) * Grow, Part.Chip => 28 * Grow, Part.Link => 24 * Grow, Part.Icon => 30, Part.ChoiceFrame or Part.Field => 30 * Grow, Part.Choice => 27.6 * Grow, Part.Nav => 30 * Grow, Part.Row => 38 * Grow, Part.Line => 52 * Grow, Part.MenuItem => 32 * Grow, Part.Head => 26 * Grow, Part.Tick or Part.Radio => 20, Part.Switch => 24, Part.Badge => 16, Part.Tag => 20 * Grow, Part.Toast => 48 * Grow, Part.Knob => 22, _ => base.HeightOf(p, small),
     };
+    public override bool WholeRows => true;
     public override double KnobWidth => 20;
     public override double BarWidth => 11;
     public override double ThumbInset => 3;

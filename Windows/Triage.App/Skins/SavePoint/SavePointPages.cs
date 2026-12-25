@@ -36,7 +36,7 @@ public sealed partial class SavePointSkin
 
     // MARK: Home: the party screen
 
-    public override UIElement Home(HomePage h) => new Adapt(narrow => Party(h, narrow), 720);
+    public override UIElement Home(HomePage h) => new Adapt(narrow => Party(h, narrow), Wide);
 
     UIElement Party(HomePage h, bool narrow)
     {
@@ -61,8 +61,8 @@ public sealed partial class SavePointSkin
         }); Grid.SetRow(me, 2); a.Children.Add(me); var cut = Line2(0, 0); Grid.SetRow(cut, 3); a.Children.Add(cut);
         var apps = new Live(() =>
         {
-            var all = Vitals.RealApps.OrderByDescending(x => x.Memory).Take(narrow ? 2 : 4).ToList(); var most = Math.Max(1.0, all.Select(x => (double)x.Memory).DefaultIfEmpty(1).Max()); var v = new StackPanel(); v.Children.Add(Ui.Row(Say("Busiest apps", Gold), Say("by memory", Blue)).Also(r => r.Margin = new Thickness(0, 6, 0, 0))); var u = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) };
-            foreach (var x in all) { var g = Cols(84, -1); g.Height = 80; At(g, Portrait(x).Also(p => p.HorizontalAlignment = HorizontalAlignment.Left), 0); At(g, Ui.V(0, Ui.Lbl(x.Name, x.Name.Length > 11 ? 13 : 16).Also(t => t.Height = x.Name.Length > 11 ? 28 : 32), new Bar16("mem", x.Memory / most), Say($"{Fmt.Ram(x.Memory)} memory", Blue)).Also(s => s.VerticalAlignment = VerticalAlignment.Center), 1); u.Children.Add(new Press(Part.Act, g, () => { Store.Set("apps.sort", "memory"); h.Shell.Go("apps"); }, $"{x.Name}. {Fmt.Ram(x.Memory)} of memory, {x.Cpu:0}% of the processor.") { Padding = new Thickness(6, 2, 8, 2), HorizontalContentAlignment = HorizontalAlignment.Stretch }); } v.Children.Add(u); return v;
+            var all = Vitals.RealApps.OrderByDescending(x => x.Memory).Take(narrow ? 2 : 4).ToList(); var most = Math.Max(1.0, all.Select(x => (double)x.Memory).DefaultIfEmpty(1).Max()); var v = new StackPanel(); v.Children.Add(Ui.Row(Say("Busiest apps", Gold), Say("by memory", Blue)).Also(r => r.Margin = new Thickness(0, 6, 0, 0))); var u = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) }; var style = Style(all.Select(x => x.Name), narrow ? 170 : 146);
+            foreach (var x in all) { var g = Cols(84, -1); g.Height = 80; At(g, Portrait(x).Also(p => p.HorizontalAlignment = HorizontalAlignment.Left), 0); At(g, Ui.V(0, Ui.Lbl(x.Name, style).Also(t => t.Height = style == 13 ? 28 * K : 32), new Bar16("mem", x.Memory / most), Say($"{Fmt.Ram(x.Memory)} memory", Blue)).Also(s => s.VerticalAlignment = VerticalAlignment.Center), 1); u.Children.Add(new Press(Part.Act, g, () => { Store.Set("apps.sort", "memory"); h.Shell.Go("apps"); }, $"{x.Name}. {Fmt.Ram(x.Memory)} of memory, {x.Cpu:0}% of the processor.") { Padding = new Thickness(6, 2, 8, 2), HorizontalContentAlignment = HorizontalAlignment.Stretch }); } v.Children.Add(u); return v;
         }); Grid.SetRow(apps, 4); a.Children.Add(apps);
         FrameworkElement one = new Pane16(a).Also(p => p.Over.Children.Add(line)), two = new Pane16(Day16(h)); if (Slot("home", h) is FrameworkElement extra) parts.Add((new Pane16(extra), 0));
         if (narrow) { parts.Add((one, 0)); parts.Add((two, 0)); parts.Add((new Pane16(Beside(h)!), 0)); return Roll(parts.ToArray()); }
@@ -95,21 +95,21 @@ public sealed partial class SavePointSkin
 
     UIElement Heart(HeartPage h)
     {
-        var (well, line) = Trace(PulseSize.Heart, 156, () => 0, 26); var top = new Grid(); top.RowDefinitions.Add(new RowDefinition { Height = new GridLength(26) }); top.RowDefinitions.Add(new RowDefinition { Height = new GridLength(158) });
-        top.Children.Add(new Live(() => Ui.H(14, Say("Heart", Gold), Say(HeartPage.Sentence, Blue)))); var g = Cols(-1, 188); At(g, well, 0); g.ToolTip = null;
+        var (well, line) = Trace(PulseSize.Heart, K > 1 ? 204 : 156, () => 0, 26); var top = new Grid(); top.RowDefinitions.Add(new RowDefinition { Height = new GridLength(26) }); top.RowDefinitions.Add(new RowDefinition { Height = new GridLength(K > 1 ? 206 : 158) });
+        top.Children.Add(new Live(() => Ui.H(14, Say("Heart", Gold), Say(HeartPage.Sentence, Blue)))); var g = Cols(-1, K > 1 ? 270 : 188); At(g, well, 0); g.ToolTip = null;
         At(g, new Live(() =>
         {
             var d = HomePage.Day(); var v = new StackPanel { Margin = new Thickness(18, 0, 0, 0) }; v.Children.Add(Ui.H(10, new Digits($"{Vitals.Bpm:0}"), Ui.V(-8, Name("bpm", Blue), Vitals.Word.Length > 5 ? Say(Vitals.Word, Beat(Vitals.Bpm)) : Name(Vitals.Word, Beat(Vitals.Bpm))))); v.Children.Add(Line2(6, 4)); void F(string a, string b) => v.Children.Add(Ui.Row(Say(a, Gold), Say(b)));
             F("Health", $"{HeartPage.Health} of 100"); F("Average", $"{d.Average:0}"); F("Highest", $"{d.High:0}"); if (d.HighAt is DateTime t) v.Children.Add(Say($"{(t.Date == Vitals.Now.Date ? "today" : "yesterday")}, {t:h:mm tt}", Blue)); var (lo, hi) = HeartPage.Lately90; v.ToolTip = $"{lo} to {hi} bpm in the last 90 seconds. {HeartPage.OnFor}, {char.ToLowerInvariant(HeartPage.Since[0])}{HeartPage.Since[1..]}."; return v;
-        }), 1); Grid.SetRow(g, 1); top.Children.Add(g); var pane = new Pane16(top); pane.Over.Children.Add(line); pane.MinHeight = 220;
+        }), 1); Grid.SetRow(g, 1); top.Children.Add(g); var pane = new Pane16(top); pane.Over.Children.Add(line); pane.MinHeight = K > 1 ? 268 : 220;
         var drive = new Live(() => { var v = new StackPanel(); v.Children.Add(Say("What's driving it", Gold)); foreach (var (r, i) in h.Lines.Select((r, i) => (r, i))) v.Children.Add(Line(r).Also(e => { if (i == 0) e.Uid = "hand"; })); v.Children.Add(Say("The white mark is where Triage speaks up.", Blue).Also(t => t.Margin = new Thickness(0, 6, 0, 0))); if (h.Tips is { Count: > 0 } tips) v.Children.Add(Section("Try this", null, Rows(tips.Select(t => (UIElement?)Item(Icon(t.Symbol, 14, null), t.Title, t.Detail, t.ActionLabel != null ? Plate(t.ActionLabel, () => t.Action?.Invoke()) : null, null, "plain"))))); return v; });
         var who = new Live(() =>
         {
             var v = new StackPanel(); v.Children.Add(Say("Processor: apps using the most", Gold).Also(t => t.Margin = new Thickness(0, 0, 0, 4))); var apps = Vitals.RealApps.OrderByDescending(a => a.Cpu).Take(3).ToList(); var most = Math.Max(1, apps.Select(a => a.Cpu).DefaultIfEmpty(1).Max());
-            foreach (var a in apps) { var app = a; var row = Cols(84, -1, 0); row.Height = 73; At(row, Portrait(a).Also(p => p.HorizontalAlignment = HorizontalAlignment.Left), 0); At(row, Ui.V(0, a.Name.Length > 11 ? Say(a.Name) : Name(a.Name), new Bar16("cpu", a.Cpu / most), Say($"{a.Cpu:0.#}% processor", Blue)).Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.Margin = new Thickness(0, 0, 12, 0); }), 1); At(row, Plate("Quit", () => { if (!Demo.On) { Monitor.Shared.Quit(app); h.Shell.Toast($"Asked {app.Name} to quit"); } }, big: true, h: 38, tip: $"Asks {a.Name} to close the normal way, so it can offer to save."), 2); v.Children.Add(row); }
+            var style = Style(apps.Select(a => a.Name), 160); foreach (var a in apps) { var app = a; var row = Cols(84, -1, 0); row.Height = 73; At(row, Portrait(a).Also(p => p.HorizontalAlignment = HorizontalAlignment.Left), 0); At(row, Ui.V(0, style == 13 ? Say(a.Name) : Name(a.Name), new Bar16("cpu", a.Cpu / most), Say($"{a.Cpu:0.#}% processor", Blue)).Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.Margin = new Thickness(0, 0, 12, 0); }), 1); At(row, Plate("Quit", () => { if (!Demo.On) { Monitor.Shared.Quit(app); h.Shell.Toast($"Asked {app.Name} to quit"); } }, big: true, h: 38, tip: $"Asks {a.Name} to close the normal way, so it can offer to save."), 2); v.Children.Add(row); }
             v.Children.Add(Line2(6, 6)); var b = Cols(-1, 8, -1.15); At(b, Plate("Apps", () => h.Shell.Go("apps"), icon: "apps", big: true).Also(p => p.HorizontalAlignment = HorizontalAlignment.Stretch), 0); At(b, Plate("Hardware", () => h.Shell.Go("hardware"), icon: "hardware", big: true).Also(p => p.HorizontalAlignment = HorizontalAlignment.Stretch), 2); v.Children.Add(b); if (Slot("heart.foot", h) is FrameworkElement x) v.Children.Add(x); return v;
         });
-        return new Adapt(narrow => { foreach (var e in new FrameworkElement[] { pane, drive, who }) Loose(e); if (narrow) return Roll((pane, 0), (new Pane16(drive), 0), (new Pane16(who), 1)); var both = Cols(-1.2, -1); At(both, new Pane16(drive), 0); At(both, new Pane16(who), 1); return Roll((pane, 0), (both, 1)); }, 720);
+        return new Adapt(narrow => { foreach (var e in new FrameworkElement[] { pane, drive, who }) Loose(e); if (narrow) return Roll((pane, 0), (new Pane16(drive), 0), (new Pane16(who), 1)); var both = Cols(-1.2, -1); At(both, new Pane16(drive), 0); At(both, new Pane16(who), 1); return Roll((pane, 0), (both, 1)); }, Wide);
     }
     static void Loose(FrameworkElement e) { if (e.Parent is Panel p) p.Children.Remove(e); else if (e.Parent is Decorator d) d.Child = null; else if (e.Parent is ContentControl c) c.Content = null; }
 
@@ -133,7 +133,7 @@ public sealed partial class SavePointSkin
         if (Slot("clean.done", c) is FrameworkElement extra) v.Children.Add(extra); var go = Plate(c.ButtonText, c.ClearPicked, true, big: c.ButtonText.Length < 16, h: 44); go.IsEnabled = c.CanClear; go.MinWidth = 264;
         var foot = Ui.V(4, Line2(4, 4), Ui.Row(Ui.H(16, Name("Ticked"), Name(Fmt.Gb(c.PickedBytes), Gold)).Also(x => x.VerticalAlignment = VerticalAlignment.Center), go), Say("Your own files go to the Recycle Bin first, and you can undo that. The space comes back when the bin is emptied. Caches are deleted now, and your apps make new ones.", Blue, true).Also(t => t.Margin = new Thickness(0, 6, 0, 0)));
         var main = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); main.Children.Add(foot); main.Children.Add(Ui.Scroller(v)); if (narrow) return new Pane16(main); var both = Cols(-1, 320 * (K > 1 ? 1.15 : 1)); At(both, new Pane16(main), 0); At(both, new Pane16(Drive(c)), 1); return both;
-    }, 720);
+    }, Wide);
     static FrameworkElement Drive(CleanPage c)
     {
         var s = Vitals.Snap; var total = Math.Max(1, s.DiskTotal); var v = new StackPanel(); v.Children.Add(Ui.Row(Say("This PC's drive", Gold), Say(Fmt.Gb(s.DiskTotal), Blue))); v.Children.Add(new Squares(s.DiskUsedFraction, c.Total / (double)total) { Height = 200, Width = 280, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 6) }); v.Children.Add(Say($"Each square is about {total / 1e11:0} GB.", Blue)); v.Children.Add(new Border { Height = 8 });
@@ -159,12 +159,13 @@ public sealed partial class SavePointSkin
     }
     UIElement Crew(AppsPage a, bool narrow)
     {
-        double[] w = narrow ? new[] { 84, -1, 130, 120, 0.001, 108.0 } : new[] { 84, -1, 210, 144, 108, 108.0 }; var v = new StackPanel(); var all = a.Shown; var most = Math.Max(1.0, all.Where(x => !x.IsSystem).Select(x => (double)x.Memory).DefaultIfEmpty(1).Max());
+        narrow |= K > 1;
+        double[] w = narrow || K > 1 ? new[] { 84, -1, 130 * K, 120 * K, 0.001, 108.0 } : new[] { 84, -1, 210, 144, 108, 108.0 }; var v = new StackPanel(); var all = a.Shown; var most = Math.Max(1.0, all.Where(x => !x.IsSystem).Select(x => (double)x.Memory).DefaultIfEmpty(1).Max());
         FrameworkElement Head(string t, string key) { var row = Ui.H(0, Ui.Lbl(t, 13)); if (a.SortedBy == key) row.Children.Add(Icon("down", 9, null)); return new Press(Part.Head, row, () => a.Sort(key), $"Sort by {t}") { HorizontalAlignment = HorizontalAlignment.Left, Height = 22 * K }; }
-        var h = Cols(w); At(h, Head("App", "name"), 1); At(h, Head("Memory", "memory"), 2); At(h, Head("Processor", "cpu"), 3); if (!narrow) At(h, Say("90 seconds", Gold), 4); v.Children.Add(h); v.Children.Add(Line2(0, 2)); var first = true;
+        var h = Cols(w); At(h, Head("App", "name"), 1); At(h, Head("Memory", "memory"), 2); At(h, Head("Processor", "cpu"), 3); if (!narrow) At(h, Say("90 seconds", Gold), 4); v.Children.Add(h); v.Children.Add(Line2(0, 2)); var first = true; var style = Style(all.Select(x => x.IsSystem ? "Windows" : x.Name), narrow ? 130 : 224);
         foreach (var x in all)
         {
-            var app = x; var g = Cols(w); g.Height = 78; void Mid(FrameworkElement e, int c) { e.VerticalAlignment = VerticalAlignment.Center; At(g, e, c); } Mid((x.IsSystem ? Framed(Sprite("icons/computer.png", 64, 64), 64) : Portrait(x)).Also(p => p.HorizontalAlignment = HorizontalAlignment.Left), 0); var name = x.IsSystem ? "Windows" : x.Name; Mid(Ui.V(2, Ui.Lbl(name, name.Length > (narrow ? 8 : 14) ? 13 : 16), Say(x.IsSystem ? "Keeps the lights on" : KindOf(x.Name), Blue)), 1);
+            var app = x; var g = Cols(w); g.Height = 78; void Mid(FrameworkElement e, int c) { e.VerticalAlignment = VerticalAlignment.Center; At(g, e, c); } Mid((x.IsSystem ? Framed(Sprite("icons/computer.png", 64, 64), 64) : Portrait(x)).Also(p => p.HorizontalAlignment = HorizontalAlignment.Left), 0); var name = x.IsSystem ? "Windows" : x.Name; Mid(Ui.V(2, Ui.Lbl(name, style), Say(x.IsSystem ? "Keeps the lights on" : KindOf(x.Name), Blue)), 1);
             Mid(Ui.V(2, Say(Fmt.Ram(x.Memory)), new Bar16("mem", x.Memory / most) { Margin = new Thickness(0, 0, 18, 0) }), 2); Mid(Ui.V(2, Say($"{x.Cpu:0.#}%"), new Bar16("cpu", x.Cpu / 25, past: x.Cpu > 50) { Margin = new Thickness(0, 0, 18, 0) }), 3); if (!narrow) Mid(new Land(x.History, 0, Math.Max(20, x.History.DefaultIfEmpty(0).Max() * 1.1)) { Width = 92, Height = 60, HorizontalAlignment = HorizontalAlignment.Left }, 4);
             if (!x.IsSystem) Mid(Plate("Quit", () => a.Quit(app), big: true, h: 40, tip: $"Asks {x.Name} to close the normal way, so it can offer to save your work.").Also(b => b.HorizontalAlignment = HorizontalAlignment.Right), 5);
             var row = new Press(Part.Line, g, () => a.Open(app), $"{name}. {Fmt.Ram(x.Memory)} of memory, {x.Cpu:0.#}% of the processor.") { Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(-6, 0, -6, 2), Uid = first ? "hand" : "", ContextMenu = a.MenuFor(x) }; first = false; v.Children.Add(row); if (!a.IsOpen(x)) continue;
@@ -211,7 +212,8 @@ public sealed partial class SavePointSkin
     public override bool FilesSays => false;
     public override FrameworkElement PaneHead(string title, UIElement path, UIElement nav, UIElement tools, bool two, bool active)
     {
-        var t = Name(title, two && !active ? Blue : Ivory); t.VerticalAlignment = VerticalAlignment.Center; t.ToolTip = title; AutomationProperties.SetHeadingLevel(t, AutomationHeadingLevel.Level1); if (two) return Ui.V(4, Ui.H(8, nav, t), tools).Also(v => v.Margin = new Thickness(0, 0, 0, 6));
+        var t = Name(title, two && !active ? Blue : Ivory); t.VerticalAlignment = VerticalAlignment.Center; t.ToolTip = title; AutomationProperties.SetHeadingLevel(t, AutomationHeadingLevel.Level1); if (two && tools is Panel all) foreach (var w in all.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Press>())) if (w.Content is Panel { Children.Count: 2 } pair) { pair.Children[1].Visibility = Visibility.Collapsed; w.Padding = new Thickness(4, 0, 4, 0); w.ToolTip = AutomationProperties.GetName(w); }
+        if (two) return Ui.V(4, Ui.H(8, nav, t), tools).Also(v => v.Margin = new Thickness(0, 0, 0, 6));
         var d = new DockPanel(); ((FrameworkElement)tools).VerticalAlignment = VerticalAlignment.Center; ((FrameworkElement)tools).Margin = new Thickness(10, 0, 0, 0); DockPanel.SetDock(tools, Dock.Right); d.Children.Add(tools); DockPanel.SetDock(nav, Dock.Left); d.Children.Add(nav); t.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(t, Dock.Left); d.Children.Add(t); ((FrameworkElement)path).Margin = new Thickness(14, 0, 0, 0); ((FrameworkElement)path).VerticalAlignment = VerticalAlignment.Center; d.Children.Add(path); d.SizeChanged += (_, e) => ((FrameworkElement)path).Visibility = e.NewSize.Width < 1000 ? Visibility.Collapsed : Visibility.Visible; return d;
     }
     public override FrameworkElement? FilesLayout(FilesSpec f)
@@ -229,7 +231,7 @@ public sealed partial class SavePointSkin
         var b = new StackPanel { Margin = new Thickness(0, 8, 0, 0) }; void Add(string t, Action act, bool main, string? icon) => b.Children.Add(Plate(t, act, main, icon, h: 36).Also(x => { x.HorizontalAlignment = HorizontalAlignment.Stretch; x.Margin = new Thickness(0, 0, 0, 6); x.Padding = new Thickness(4, 0, 4, 0); })); if (p.Level != "Don't touch") Add("Move to Recycle Bin", p.Trash, p.Level is "Safe to delete" or "Probably safe", "trash"); Add("Open", p.Open, false, null); FrameworkElement more = null!; more = Plate("More", () => Nav.Open(more, p.Menu()), h: 36).Also(x => x.HorizontalAlignment = HorizontalAlignment.Stretch); b.Children.Add(more);
         var d = new DockPanel(); DockPanel.SetDock(b, Dock.Bottom); d.Children.Add(b); d.Children.Add(Ui.Scroller(v)); return d;
     }
-    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(Fit(cols), cells, on, false);
+    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(Fit(cols), cells, on, false).Also(r => Table.NamesFirst((Grid)r.Child, Fit(cols), 130));
     /// Dots are narrow: a column takes what its name and its values need, and the names get the rest.
     static Col[] Fit(Col[] cols) => cols.Select(c => c.Width <= 0 || c.Title.Length == 0 ? c : c with { Width = c.SortKey == "date" ? K > 1 ? 88 : 96 : c.SortKey == "size" && c.Width < 96 ? K > 1 ? 74 : 78 : Math.Max(c.Width, c.Title.Length * 9 + 22) }).ToArray();
 }

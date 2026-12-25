@@ -171,8 +171,8 @@ public sealed partial class DaybookSkin
         Press p = null!; p = new Press(Part.Act, Ui.V(5, new Grid { Children = { under, disc }, HorizontalAlignment = HorizontalAlignment.Center }, Say(a.Title, 13).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)), () => a.Act(p), $"{a.Title}. {a.Caption}") { ToolTip = a.Caption }; p.Changed += s => disc.Background = B(s.Down ? High : s.Hover ? High2 : T.Surface); return p;
     }
     static Col[] Narrower(Col[] cols) => cols.Select(c => c.SortKey == "date" ? c with { Width = 98 } : c.SortKey == "size" && c.Width < 96 ? c with { Width = 78 } : c).ToArray();
-    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) { var h = base.TableHead(Narrower(cols), sortKey, ascending, sort); if (h is Border b) { b.BorderBrush = B(Edge); b.BorderThickness = new Thickness(0, 0, 0, 1.2); b.Margin = new Thickness(8, 0, 8, 0); b.Padding = default; ((Grid)b.Child).Margin = new Thickness(-6, 0, -6, 0); } return h; }
-    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(Narrower(cols), cells, on, false);
+    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) { var h = base.TableHead(Narrower(cols), sortKey, ascending, sort); if (h is Border b) { b.BorderBrush = B(Edge); b.BorderThickness = new Thickness(0, 0, 0, 1.2); b.Margin = new Thickness(8, 0, 8, 0); b.Padding = default; ((Grid)b.Child).Margin = new Thickness(-6, 0, -6, 0); Table.NamesFirst((Grid)b.Child, Narrower(cols), 150); } return h; }
+    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(Narrower(cols), cells, on, false).Also(r => Table.NamesFirst((Grid)r.Child, Narrower(cols), 150));
 
     // MARK: Slips
 

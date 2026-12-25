@@ -74,14 +74,14 @@ public sealed partial class DaybookSkin
         readonly DaybookSkin k; readonly List<AppSpan> apps; public Flowers(DaybookSkin k, List<AppSpan> apps) { this.k = k; this.apps = apps; RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality); AutomationProperties.SetName(this, "Screen time: " + string.Join(", ", apps.Select(a => $"{a.Name} {Fmt.Span(a.Secs)}"))); }
         protected override void OnRender(DrawingContext dc)
         {
-            double w = ActualWidth, h = ActualHeight, left = 26 * Grow, ground = h - 44 * Grow; if (w < 60 || ground < 60) return; var most = Math.Max(600, apps.Select(a => a.Secs).DefaultIfEmpty(0).Max()); var per = (ground - 30) / most; per = Math.Min(per, 54.0 / 3600 * (ground - 30) / 170 * 1.02 + (most < 9000 ? 1 : 0));
+            double w = ActualWidth, h = ActualHeight, left = 26 * Grow, ground = h - (apps.Any(a => Letters(a.Name, 12, k.T.Ink, true).Width > (w - 26 * Grow) / Math.Max(4, apps.Count) - 2) ? 60 : 44) * Grow; if (w < 60 || ground < 60) return; var most = Math.Max(600, apps.Select(a => a.Secs).DefaultIfEmpty(0).Max()); var per = (ground - 30) / most; per = Math.Min(per, 54.0 / 3600 * (ground - 30) / 170 * 1.02 + (most < 9000 ? 1 : 0));
             var step = new[] { 900.0, 1800, 3600, 7200, 14400 }.FirstOrDefault(s => most / s <= 3.9, 21600); var dots = new Pen(B(k.Edge, 0.75), 1) { DashStyle = new DashStyle(new double[] { 1, 5 }, 0), DashCap = PenLineCap.Round }; dots.Freeze();
             for (var at = step; at * per < ground - 8; at += step) { var y = Math.Round(ground - at * per) + 0.5; dc.DrawLine(dots, new Point(left, y), new Point(w, y)); var t = Letters(step < 3600 ? $"{at / 60:0}m" : $"{at / 3600:0.#}h", 12, k.T.Dim); dc.DrawText(t, new Point(0, y - t.Height / 2)); }
             var each = (w - left) / Math.Max(4, apps.Count);
             for (var i = 0; i < apps.Count; i++)
             {
                 var x = left + each * (i + 0.5); var (art, bloom, sx, sy) = plants[i % 4]; if (Art(art) is { } p) { var tall = Math.Max(26, apps[i].Secs * per / (sy - bloom)); var wide = tall * p.Width / p.Height; dc.DrawImage(p, new Rect(x - wide * sx, ground - tall * sy, wide, tall)); }
-                var n = Letters(apps[i].Name, 12, k.T.Ink, true); n.MaxTextWidth = each - 2; n.MaxLineCount = 1; n.Trimming = TextTrimming.CharacterEllipsis; n.TextAlignment = TextAlignment.Center; dc.DrawText(n, new Point(x - each / 2 + 1, ground + 8)); var s = Letters(Fmt.Span(apps[i].Secs), 12, k.T.Dim); dc.DrawText(s, new Point(x - s.Width / 2, ground + 8 + 16 * Look.TextScale));
+                var n = Letters(apps[i].Name, 12, k.T.Ink, true); n.MaxTextWidth = each - 2; n.MaxLineCount = 2; n.Trimming = TextTrimming.CharacterEllipsis; n.TextAlignment = TextAlignment.Center; dc.DrawText(n, new Point(x - each / 2 + 1, ground + 8)); var s = Letters(Fmt.Span(apps[i].Secs), 12, k.T.Dim); dc.DrawText(s, new Point(x - s.Width / 2, ground + h - ground - 18 * Look.TextScale));
             }
             dc.DrawLine(Ink(k.Edge, 1.2), new Point(left, ground), new Point(w, ground));
         }

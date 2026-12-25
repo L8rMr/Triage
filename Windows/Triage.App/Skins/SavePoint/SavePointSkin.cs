@@ -254,6 +254,11 @@ public sealed partial class SavePointSkin : Skin
     {
         Part.Main or Part.Other or Part.Icon => 36 * (K > 1 ? 1.2 : 1), Part.Link => 28 * K, Part.Choice or Part.ChoiceFrame or Part.Field or Part.Chip => 34 * (K > 1 ? 1.2 : 1), Part.Nav => 32, Part.NavChild => 26, Part.Row => 34 * (K > 1 ? 1.2 : 1), Part.Line => 50, Part.MenuItem => 32 * (K > 1 ? 1.2 : 1), Part.Head => 24 * K, Part.Tick => 26, Part.Radio => 22, Part.Switch => 32, Part.Badge => 22, Part.Tag => 24 * K, Part.Knob => 30, _ => double.NaN,
     };
+    /// Under this a page stacks its windows.
+    static double Wide => K > 1 ? 940 : 720;
+    public override bool WholeRows => true;
+    /// Names in one list wear one style: the big letters when every one of them fits, else the small.
+    static double Style(IEnumerable<string> names, double room) => K <= 1 && names.All(n => n.Length * 16 <= room) ? 16 : 13;
     public override double PanelTitle => 13;
     public override double KnobWidth => 18;
     public override double BarWidth => 20;
