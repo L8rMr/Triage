@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -160,7 +161,7 @@ internal fun GnomeButton(b: ButtonSpec, modifier: Modifier, content: @Composable
     val ink = when { b.kind == ButtonKind.Danger || b.kind == ButtonKind.TextDanger -> p.warn; main && !flat -> onSuggested; else -> p.text }
     val press = Modifier.clickable(touch, null, b.enabled, role = Role.Button, onClick = b.onClick)
     Row((if (pill || answer) modifier else modifier.minimumInteractiveComponentSize()).ring(focus, shape).heightIn(min = if (pill) 50.dp else if (answer) 48.dp else 44.dp).alpha(if (b.enabled) 1f else 0.5f).clip(shape).background(fill).then(press)
-        .padding(horizontal = if (flat) 12.dp else if (pill) 24.dp else 17.dp, vertical = 8.dp), Arrangement.Center, Alignment.CenterVertically) {
+        .padding(horizontal = if (flat) 12.dp else if (pill) 24.dp else if (answer) 8.dp else 17.dp, vertical = 8.dp), Arrangement.Center, Alignment.CenterVertically) {
         CompositionLocalProvider(LocalContentColor provides ink) { ProvideTextStyle(MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center)) { content() } }
     }
 }
@@ -334,7 +335,7 @@ internal fun GnomeSheet(close: () -> Unit, content: @Composable ColumnScope.() -
 @Composable
 internal fun GnomeCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val p = Triage.palette; val k = adwaita; val t = MaterialTheme.typography; val shape = RoundedCornerShape(15.dp, 15.dp, 0.dp, 0.dp)
-    EveryEdge(if (p.dark) 0.5f else 0.24f)
+    EveryEdge(if (p.dark) 0.5f else 0.24f, light = !p.dark, low = true)
     Box(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize().pastEdge(if (c.pulse) k.bar else k.dialog).clip(shape).background(k.dialog)) {
             Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
@@ -359,7 +360,7 @@ internal fun GnomeLevel(l: LevelSpec, modifier: Modifier) {
     Row(modifier.fillMaxWidth().background(if (down) k.gray else Color.Transparent).then(press).semantics(mergeDescendants = true) {}.heightIn(min = 60.dp).padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Glyph(if (l.id == "sensors") "sensors" else l.id, 20.dp, c)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row { Text(l.title, Modifier.weight(1f), color = p.text, style = t.bodyLarge); Text(l.value, color = if (l.stress >= 0.75) p.warn else if (l.stress >= 0.6) p.heat else p.secondary, style = t.bodyLarge, textAlign = TextAlign.End) }
+            Row { Text(l.title, color = p.text, style = t.bodyLarge, softWrap = false); Spacer(Modifier.width(8.dp)); Text(l.value, Modifier.weight(1f), color = if (l.stress >= 0.75) p.warn else if (l.stress >= 0.6) p.heat else p.secondary, style = t.bodyLarge, textAlign = TextAlign.End) }
             GnomeBar(l.fraction.toFloat(), c, Modifier)
             l.note?.let { Text(it, color = p.secondary, style = t.bodySmall) }
         }

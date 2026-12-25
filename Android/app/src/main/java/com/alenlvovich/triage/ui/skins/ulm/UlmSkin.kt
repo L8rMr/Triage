@@ -80,7 +80,7 @@ class UlmSkin : ClassicSkin("braun") {
         )
     }
     override fun number(p: Palette, size: Float) = TextStyle(fontFamily = kit?.font("body"), fontSize = size.sp, lineHeight = (size * 1.12f).sp, letterSpacing = (-size * 0.02f).sp, fontFeatureSettings = "tnum")
-    @Composable override fun code(style: TextStyle) = style.copy(fontFamily = kit?.font("mono"), fontWeight = FontWeight.Bold, color = Triage.palette.text)
+    @Composable override fun code(style: TextStyle) = style.copy(fontFamily = kit?.font("mono"), fontWeight = FontWeight.Bold, color = if (LocalRoll.current) case.pen else Triage.palette.text)
 
     override fun pulseInk(p: Palette, level: Level) = Case(p.dark).pen
     /** Paper at 25 mm a second: a wide square is five of them. The pen stands still, 14 from the edge. */
