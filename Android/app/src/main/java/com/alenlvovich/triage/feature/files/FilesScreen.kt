@@ -71,6 +71,7 @@ import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.PageTitle
 import com.alenlvovich.triage.ui.skin.RadioButton
+import com.alenlvovich.triage.ui.skin.Scrolled
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -194,7 +195,8 @@ private fun PlacesList(nav: NavHostController) {
 
     com.alenlvovich.triage.feature.home.HelpBar(if (nav.previousBackStackEntry == null && src.phone && Core.links.live.isEmpty()) "Files on this phone" else null, if (src.phone) "Browse this phone's folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Send to a computer, Move, Rename, Info, and more." else "Browse your ${w.short}'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Open on ${w.short}, Move, Rename, Info, and more.")
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+        val far = androidx.compose.foundation.lazy.rememberLazyListState()
+        Scrolled(far) { LazyColumn(Modifier.fillMaxSize(), far, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             item {
                 com.alenlvovich.triage.ui.skin.SearchField(query, { query = it }, "Ask: largest videos in Downloads", Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { ask(query) }
             }
@@ -222,7 +224,7 @@ private fun PlacesList(nav: NavHostController) {
                 }
             }
             if (src.phone) { item { PhoneRoom() }; item { PhoneTools(nav) }; item { PhoneSharing() } }
-        }
+        } }
     }
 }
 

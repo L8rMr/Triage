@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -548,11 +547,11 @@ fun RenameScreen() {
             if (files.isNotEmpty()) {
                 section("New name", footer = "{n} numbers the files in the order shown. {date} is the date modified.", key = "pattern") {
                     OutlinedTextField(pattern, { pattern = it }, RowPad, label = { Text("Pattern") }, singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                        textStyle = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodyLarge),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false))
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (t in listOf("{name}", "{n}", "{date}", "{created}", "{folder}"))
-                            OutlinedButton(onClick = { pattern += t }) { Text(t, style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace)) }
+                            OutlinedButton(onClick = { pattern += t }) { Text(t, style = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.labelMedium)) }
                     }
                     Stepper("Numbers start at $start", start, 0..9999) { start = it }
                     RowDivider()

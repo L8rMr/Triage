@@ -65,7 +65,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -98,6 +97,7 @@ import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.OutlinedButton
 import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import com.alenlvovich.triage.ui.skin.PageTitle
+import com.alenlvovich.triage.ui.skin.Scrolled
 import com.alenlvovich.triage.ui.skin.Slider
 import com.alenlvovich.triage.ui.skin.Switch
 import com.alenlvovich.triage.ui.skin.TextButton
@@ -138,8 +138,8 @@ fun SettingsScreen(nav: NavHostController) {
 
     ThemeBackdrop {
         // each page of Settings starts at its own top
-        androidx.compose.runtime.key(at) { Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 40.dp),
+        androidx.compose.runtime.key(at) { val far = rememberScrollState(); Scrolled(far) { Column(
+            Modifier.fillMaxSize().verticalScroll(far).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -185,7 +185,7 @@ fun SettingsScreen(nav: NavHostController) {
                     "updates" -> UpdatesSection()
                 }
             }
-        } }
+        } } }
         note?.let {
             Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 LocalSkin.current.Note(it, null, Modifier) {}
@@ -248,7 +248,7 @@ fun LicenseSection() {
         val key = Core.pro.key
         if (key != null) {
             Text("Your key for Macs and PCs", style = MaterialTheme.typography.bodySmall, color = p.secondary)
-            Text(key, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = p.text)
+            Text(key, style = LocalSkin.current.code(MaterialTheme.typography.bodySmall), color = p.text)
             OutlinedButton(onClick = { clip.setText(AnnotatedString(key)) }, Modifier.fillMaxWidth()) { Text("Copy Key") }
             if (phase == Phase.Ready && link.supports("license") && (!linkPro || link.needsKey)) {
                 OutlinedButton(onClick = { scope.launch { Core.pro.unlock(link) } }, Modifier.fillMaxWidth()) { Text("Unlock $name Too") }

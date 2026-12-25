@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -158,7 +157,7 @@ fun StartupScreen() {
                                     Dot(si.running)
                                     Text(si.vendor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
                                 }
-                                Text(si.label, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = Triage.palette.secondary,
+                                Text(si.label, style = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodySmall), color = Triage.palette.secondary,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (si.canToggle && edit) Switch(si.enabled, onCheckedChange = { on ->

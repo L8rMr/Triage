@@ -26,6 +26,9 @@ Folders: vitalos (Triage, done: the reference), apple, aqua, win95, xp, win11, m
 | `surface(modifier, first, last)` | a card, or one row of a long card (only the ends rounded) | returns a Modifier; must clip or fill, never add padding |
 | `Title(text, kind)` | Page, Sentence, or Sheet | `semantics { heading() }` |
 | `Label(text)` | a group's name | heading too |
+| `Group(title, card)` | a name and what's under it (Settings, tools, the AI question). `card` false: on the page itself | call `content` once |
+| `Scrolled(at)` | around a page that scrolls: draw a scroll bar beside `content` if your era had one | call `content` once |
+| `code(style)` | the type for commands, paths, and keys | |
 | `Divider`, `Icon`, `Spinner`, `Progress(fraction or null)`, `Empty(title, line)` | | |
 | `Facts(rows)` | what Triage can see in an AI's request: a picture and a sentence each | |
 | `Strip(h, modifier, open)` | the pulse and its word in one line, where Remote puts it | it opens Heart |
@@ -43,7 +46,7 @@ Folders: vitalos (Triage, done: the reference), apple, aqua, win95, xp, win11, m
 | `Sheet(close)`, `Cover(CoverSpec)` | Cover is a full page over the app (AI question, file picker): `leave` word or `back`, title, `actions`, `pulse`, `pad` | |
 | `pulseInk(p, level)` | the line's color when Calm, Busy, and Working hard: `kit?.pulseState(level, p.dark) ?: super.pulseInk(p, level)` follows the kit | |
 | `pulse(p, place, color)` | returns a `PulseLook`: `width old gap grid glow dot ring pixel dotOld base top speed ends on`. `on`: fade by mixing into this color instead of going see-through. Page = Home, Monitor = Heart, Small = everywhere else. `pixel = 2f` draws square dots, `dotOld` fades by dropping dots (one-bit) | never draw your own trace: the engine owns the beats |
-| `deck(p)` | Remote's keys and pad in the shell | in full screen it's always dark |
+| `deck(p)` | Remote's keys and pad in the shell. `face` and `well` draw a key and the pad yourself (a bevel), `words` is the type on keys | in full screen it's always dark |
 | `Frame(content)` | around the whole app, for your own CompositionLocals | call content once |
 
 Signatures have no default values (Compose can't override those); copy the line from `Skin.kt`.

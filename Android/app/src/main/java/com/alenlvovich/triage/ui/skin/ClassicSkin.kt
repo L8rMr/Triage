@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -309,6 +310,18 @@ open class ClassicSkin(final override val id: String) : Skin {
 
     @Composable
     override fun Label(text: String, modifier: Modifier) = Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.secondary)
+
+    @Composable
+    override fun Group(title: String, card: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+        if (!card) { Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { Label(title, Modifier); content() }; return }
+        Column(modifier) {
+            if (title.isNotEmpty()) Label(title, Modifier.padding(bottom = 8.dp))
+            Column(surface(Modifier.fillMaxWidth(), first = true, last = true), content = content)
+        }
+    }
+
+    @Composable override fun Scrolled(at: ScrollableState, modifier: Modifier, content: @Composable () -> Unit) = content()
+    @Composable override fun code(style: TextStyle): TextStyle = style.copy(fontFamily = FontFamily.Monospace)
 
     @Composable
     override fun Divider(modifier: Modifier) = androidx.compose.material3.HorizontalDivider(modifier, color = Triage.palette.stroke.copy(alpha = 0.5f))
