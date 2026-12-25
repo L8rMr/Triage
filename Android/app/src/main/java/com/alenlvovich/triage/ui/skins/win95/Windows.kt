@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
@@ -43,10 +47,12 @@ internal object Desk {
 /** A sheet's own first line becomes its window's title. Null: draw it on the page. */
 internal val LocalCaption = staticCompositionLocalOf<MutableState<String?>?> { null }
 
-/** Room for one window over the whole screen, [dim] behind it; a tap outside closes it. */
+/** Room for one window over the whole screen, [dim] behind it; a tap outside closes it. [darkClock]: the phone's own clock, which still shows above it, in dark letters. */
 @Composable
-internal fun Over(close: () -> Unit, dim: Float = 0f, content: @Composable BoxScope.() -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+internal fun Over(close: () -> Unit, dim: Float = 0f, darkClock: Boolean = true, content: @Composable BoxScope.() -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     EveryEdge(dim)
+    val view = LocalView.current
+    (view.parent as? DialogWindowProvider)?.window?.let { w -> SideEffect { WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = darkClock; isAppearanceLightNavigationBars = true } } }
     DisposableEffect(Unit) { Desk.over++; onDispose { Desk.over-- } }
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = close), content = content)
 }

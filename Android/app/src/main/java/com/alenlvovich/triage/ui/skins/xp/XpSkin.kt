@@ -160,10 +160,10 @@ class XpSkin : ClassicSkin("xp") {
     @Composable
     override fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color) {
         val turn = when (i.vector.name.substringAfterLast('.')) {
-            "KeyboardArrowRight", "ChevronRight" -> 0f; "ExpandMore", "ArrowDropDown", "KeyboardArrowDown", "UnfoldMore" -> 90f; "ExpandLess", "KeyboardArrowUp" -> -90f; else -> null
+            "KeyboardArrowRight", "ChevronRight" -> 0f; "ExpandMore", "ArrowDropDown", "KeyboardArrowDown", "UnfoldMore" -> 90f; "ExpandLess", "KeyboardArrowUp" -> -90f; "ArrowUpward" -> if (said == "up") -90f else null; "ArrowDownward" -> 90f; else -> null
         }
         if (turn == null) { super.Icon(i, said, modifier, tint); return }
-        Box((if (said == null) modifier else modifier.semantics { contentDescription = said; role = Role.Image }).size(24.dp), contentAlignment = Alignment.Center) { XpArrow(turn = turn) }
+        Box((if (said == null) modifier else modifier.semantics { contentDescription = said; role = Role.Image }).size(24.dp), contentAlignment = Alignment.Center) { XpArrow(color = if (tint == Color.Unspecified || tint == Color.Black) X.arrow else tint, turn = turn) }
     }
 
     @Composable override fun Need(n: NeedSpec, modifier: Modifier) = XpNeed(n, modifier)
@@ -186,7 +186,7 @@ class XpSkin : ClassicSkin("xp") {
     @Composable override fun Button(b: ButtonSpec, modifier: Modifier, content: @Composable RowScope.() -> Unit) = XpButton(b, modifier, content)
     @Composable override fun IconButton(enabled: Boolean, chosen: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) = XpIconButton(enabled, chosen, modifier, onClick, content)
     @Composable override fun Round(a: ActionSpec, modifier: Modifier) = XpRound(a, modifier)
-    @Composable override fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?) = XpCheck(ToggleableState(on), enabled, modifier, change?.let { c -> { c(!on) } }, Role.Switch)
+    @Composable override fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?) = XpCheck(ToggleableState(on), enabled, if (change == null) modifier.padding(end = 8.dp) else modifier, change?.let { c -> { c(!on) } }, Role.Switch)
     @Composable override fun Check(state: ToggleableState, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?) = XpCheck(state, enabled, modifier, tap)
     @Composable override fun Radio(on: Boolean, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?) = XpRadio(on, enabled, modifier, tap)
     @Composable override fun Choice(options: List<String>, picked: Int, enabled: Boolean, modifier: Modifier, pick: (Int) -> Unit) = XpChoice(options, picked, enabled, modifier, pick)

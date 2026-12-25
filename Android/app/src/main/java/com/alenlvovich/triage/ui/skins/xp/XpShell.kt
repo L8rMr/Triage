@@ -44,7 +44,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,7 +68,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -81,7 +79,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogWindowProvider
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.skin.AlertsButton
 import com.alenlvovich.triage.ui.skin.ButtonSpec
@@ -239,13 +236,6 @@ private fun PaneGroup(title: String, first: Boolean, content: @Composable Column
 
 // MARK: Windows over the page
 
-/** The phone's clock stays white: the blue bar shows above a window. */
-@Composable
-private fun WhiteClock() {
-    val view = LocalView.current; val w = (view.parent as? DialogWindowProvider)?.window ?: return
-    SideEffect { androidx.core.view.WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = false }
-}
-
 /** A window's red X. */
 @Composable
 private fun CloseX(word: String, close: () -> Unit) {
@@ -282,8 +272,7 @@ private fun Frame(title: String, leave: String, close: () -> Unit, modifier: Mod
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun XpDialog(d: DialogSpec) = Over(d.close) {
-    WhiteClock()
+internal fun XpDialog(d: DialogSpec) = Over(d.close, darkClock = false) {
     val grave = remember { Grave() }
     Frame("Triage", "Close", d.close, Modifier.align(Alignment.Center).statusBarsPadding().navigationBarsPadding().imePadding().padding(14.dp).widthIn(max = 420.dp)) {
         CompositionLocalProvider(LocalGrave provides grave) {
@@ -303,8 +292,7 @@ internal fun XpDialog(d: DialogSpec) = Over(d.close) {
 }
 
 @Composable
-internal fun XpSheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Over(close) {
-    WhiteClock()
+internal fun XpSheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Over(close, darkClock = false) {
     val caption = remember { mutableStateOf<String?>(null) }
     Frame(caption.value ?: "Triage", "Close", close, Modifier.align(Alignment.Center).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 6.dp, vertical = 12.dp).widthIn(max = 480.dp)) {
         CompositionLocalProvider(LocalCaption provides caption) { Column(Modifier.fillMaxWidth().consumeWindowInsets(WindowInsets.systemBars).padding(top = 12.dp), content = content) }
@@ -313,8 +301,7 @@ internal fun XpSheet(close: () -> Unit, content: @Composable ColumnScope.() -> U
 
 /** Picking a file: a window that fills the screen. */
 @Composable
-internal fun XpCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(c.close) {
-    WhiteClock()
+internal fun XpCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(c.close, darkClock = false) {
     Frame(c.title, c.leave, c.close, Modifier.align(Alignment.Center).statusBarsPadding().navigationBarsPadding().imePadding().padding(6.dp).widthIn(max = 640.dp).fillMaxHeight()) {
         CompositionLocalProvider(LocalCaption provides null) {
             if (c.back != null || c.actions != null) Row(Modifier.fillMaxWidth().padding(6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
@@ -329,8 +316,7 @@ internal fun XpCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) 
 /** An AI's question: a balloon from the bell. The title bar and its pulse stay in sight above it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun XpBalloon(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(c.close) {
-    WhiteClock()
+internal fun XpBalloon(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(c.close, darkClock = false) {
     val typing = WindowInsets.isImeVisible
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().imePadding().let { if (typing) it else it.navigationBarsPadding() }) {
         val wide = maxWidth >= 600.dp

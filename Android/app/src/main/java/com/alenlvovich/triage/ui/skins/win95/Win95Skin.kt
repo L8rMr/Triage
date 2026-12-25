@@ -153,7 +153,7 @@ class Win95Skin : ClassicSkin("win95") {
 
     @Composable
     override fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        rows.forEachIndexed { i, (icon, text) -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, Modifier.size(LocalDensity.current.dots(16)), Color.Black); Text(text, style = type(16, i == 0), color = Color.Black) } }
+        rows.forEachIndexed { i, (icon, text) -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (icon.name == "play") IconSpec(icon.vector, "settings") else icon, null, Modifier.size(LocalDensity.current.dots(16)), Color.Black); Text(text, style = type(16, i == 0), color = Color.Black) } }
     }
 
     @Composable override fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit) = Scope(h, 34.dp, PulsePlace.Small, modifier.padding(horizontal = 8.dp, vertical = 6.dp), side = true, open = open)
@@ -164,6 +164,7 @@ class Win95Skin : ClassicSkin("win95") {
         val spoken = if (said == null) modifier else modifier.semantics { contentDescription = said; role = Role.Image }
         val glyph = when (i.vector.name.substringAfterLast('.')) {
             "KeyboardArrowRight", "ChevronRight" -> Pic.right; "ExpandMore", "ArrowDropDown", "KeyboardArrowDown", "UnfoldMore" -> Pic.down; "ExpandLess", "KeyboardArrowUp" -> Pic.up
+            "ArrowUpward" -> if (said == "up") Pic.up else null     // sent, not a folder up
             "Check" -> Pic.tick; "Close", "Clear" -> Pic.cross; else -> null
         }
         if (LocalGround.current == Ground.Menu && glyph !== Pic.tick) return
@@ -192,7 +193,7 @@ class Win95Skin : ClassicSkin("win95") {
     @Composable override fun Button(b: ButtonSpec, modifier: Modifier, content: @Composable RowScope.() -> Unit) = W95Button(b, modifier, content)
     @Composable override fun IconButton(enabled: Boolean, chosen: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) = W95IconButton(enabled, chosen, modifier, onClick, content)
     @Composable override fun Round(a: ActionSpec, modifier: Modifier) = W95Round(a, modifier)
-    @Composable override fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?) = W95Check(ToggleableState(on), enabled, modifier, change?.let { c -> { c(!on) } }, Role.Switch)
+    @Composable override fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?) = W95Check(ToggleableState(on), enabled, if (change == null) modifier.padding(end = 8.dp) else modifier, change?.let { c -> { c(!on) } }, Role.Switch)
     @Composable override fun Check(state: ToggleableState, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?) = W95Check(state, enabled, modifier, tap)
     @Composable override fun Radio(on: Boolean, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?) = W95Radio(on, enabled, modifier, tap)
     @Composable override fun Choice(options: List<String>, picked: Int, enabled: Boolean, modifier: Modifier, pick: (Int) -> Unit) = W95Choice(options, picked, enabled, modifier, pick)
