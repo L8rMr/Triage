@@ -32,6 +32,8 @@ final class Kit {
 
     /// False until the kit has this theme: the skin then falls back to SF Symbols and its own colors.
     var exists: Bool { !json.isEmpty }
+    /// Every icon has a `-dark` drawing beside it.
+    lazy var darkIcons: Bool = value("more", "darkIcons") as? Bool ?? false
     var tinted: Bool { json["tint"] as? Bool ?? true }
     /// Above 0: true pixels, scaled only by whole numbers and never smoothed.
     var pixel: Int { (json["pixel"] as? NSNumber)?.intValue ?? 0 }
@@ -68,8 +70,9 @@ final class Kit {
     // MARK: Pictures
 
     /// `on`: the chosen look, when the theme has one. `small`: the 16-pixel drawing of a pixel theme.
-    func icon(_ name: String, on: Bool = false, small: Bool = false) -> NSImage? {
-        let tries = [on ? name + "-on" : nil, small && pixel > 0 ? name + "-s" : nil, name].compactMap { $0 }
+    /// `dark`: the drawing for dark mode, in the themes that have one.
+    func icon(_ name: String, on: Bool = false, small: Bool = false, dark: Bool = false) -> NSImage? {
+        let tries = [on ? name + "-on" : nil, dark && darkIcons ? name + "-dark" : nil, small && pixel > 0 ? name + "-s" : nil, name].compactMap { $0 }
         for t in tries { if let i = picture("icons/\(t).png", template: tinted && name != "appmark") { return i } }
         return nil
     }
@@ -116,7 +119,7 @@ enum KitNames {
         "wrench.and.screwdriver": "tools", "gearshape": "settings", "bell": "alerts", "bell.badge": "alerts", "questionmark.circle": "help", "questionmark": "help",
         "magnifyingglass": "search", "sparkle.magnifyingglass": "search", "square.grid.3x3.square": "diskmap", "doc.on.doc": "dupes", "clock.badge.questionmark": "forgotten",
         "trash.square": "uninstall", "globe": "browsers", "safari": "browsers", "power": "startup", "network": "network", "arrow.up.arrow.down": "network",
-        "chart.xyaxis.line": "history", "clock.arrow.circlepath": "history", "clock": "forgotten", "doc.richtext": "pdf", "arrow.triangle.2.circlepath": "convert",
+        "chart.xyaxis.line": "history", "clock.arrow.circlepath": "history", "clock": "forgotten", "doc.richtext": "pdf", "arrow.triangle.2.circlepath": "convert", "arrow.down.doc": "convert",
         "character.cursor.ibeam": "rename", "doc.on.clipboard": "clips", "tray.and.arrow.down": "tidy", "wand.and.stars": "autopilot", "slider.vertical.3": "sound",
         "wifi": "wifi", "fan": "sensors", "thermometer.medium": "sensors", "stethoscope": "drives", "server.rack": "ports", "video": "privacy", "exclamationmark.triangle": "warning",
         "moon.zzz": "sleep", "memorychip": "memory", "battery.100": "battery", "battery.25": "battery", "battery.100.bolt": "battery", "powerplug": "battery",

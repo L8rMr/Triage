@@ -98,6 +98,7 @@ struct AppsView: View {
                 }
                 .padding(.bottom, 30)
             }
+            .modifier(WholeRows(row: Skins.current.metrics.appRow.d, above: 29))
         }
         .pagePad()
         .onAppear { SystemMonitor.liveApps = true }
@@ -146,7 +147,7 @@ struct AppRow: View {
                     .help(app.canQuit ? "Ask \(app.name) to close" : "macOS needs this one").accessibilityLabel("Quit \(app.name)")
             }
             .font(.ui(size: 14)).monospacedDigit()
-            .frame(minHeight: 48.d)
+            .frame(minHeight: Skins.current.metrics.appRow.d)
             .contentShape(Rectangle())
             .onTapGesture(perform: onToggle)
             .accessibilityElement(children: .contain).accessibilityAction(named: expanded ? "Hide processes" : "Show processes", onToggle)
@@ -217,7 +218,7 @@ struct HardwareView: View {
             VStack(alignment: .leading, spacing: 20) {
                 PageHead(kicker: "Hardware", title: "\(Clock.computer), with \(chip).", note: "\(Fmt.gb(s.memTotal)) of memory, \(Fmt.gb(s.diskTotal)) of storage, and \(MacFacts.macOS)")
                 ReadingList(readings: Readings.heart(monitor, home, heat.celsius)) { detail = Readings.detail($0.id) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Skins.current.metrics.factBox), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
                     split
                     network
                     facts
@@ -270,7 +271,7 @@ struct HardwareView: View {
                 Trend(values: monitor.netInHistory, color: Theme.series(0)).frame(height: 28)
                 FactRow("Going out", Fmt.rate(monitor.snap.netOut))
                 Trend(values: monitor.netOutHistory, color: Theme.series(1)).frame(height: 28)
-                Text(probe.summary).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                Text(probe.summary).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(Skins.current.leastScale < 1 ? 1 : nil)
             }
             .padding(14).glass(12, .tile).contentShape(Rectangle())
         }
@@ -389,17 +390,7 @@ struct MenuPanel: View {
         let pad = min(16, Skins.current.metrics.pad)
         return VStack(alignment: .leading, spacing: 12) {
             Button { openMain(.heart) } label: {
-                VStack(spacing: 8) {
-                    HStack(alignment: .bottom, spacing: 6) {
-                        Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
-                        Spacer(minLength: 4)
-                        Text("\(Int(monitor.bpm.rounded()))").font(.ui(size: 30, weight: .medium)).monospacedDigit().fixedSize()
-                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
-                    }
-                    .padding(.horizontal, pad)
-                    PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
-                }
-                .contentShape(Rectangle())
+                Group { if let own = Skins.current.panelHead() { own } else { panelTop(pad) } }.contentShape(Rectangle())
             }
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
             Group {
@@ -441,11 +432,24 @@ struct MenuPanel: View {
         .frame(width: 340)
     }
 
+    private func panelTop(_ pad: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 6) {
+                Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
+                Spacer(minLength: 4)
+                Text("\(Int(monitor.bpm.rounded()))").font(.ui(size: 30, weight: .medium)).monospacedDigit().fixedSize()
+                Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
+            }
+            .padding(.horizontal, pad)
+            PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58).background(Skins.current.pulse(.panel).back ?? .clear)
+        }
+    }
+
     private var readings: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Readings.panel(monitor, home, heat.celsius)) { r in
                 HStack(spacing: 14) {
-                    Text(r.name).frame(width: 76, alignment: .leading)
+                    Text(r.name).frame(width: Skins.current.metrics.panelName, alignment: .leading)
                     Meter(value: r.value, mark: r.mark, tone: r.tone)
                     Text(r.short + (r.past.map { ", \($0)" } ?? "")).monospacedDigit().foregroundStyle(r.past == nil ? Theme.ink2 : Theme.ink).lineLimit(1).minimumScaleFactor(0.8).frame(width: 96, alignment: .trailing)
                 }
@@ -709,8 +713,8 @@ struct MenuPanel: View {
     private func tool(_ t: String, _ sub: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 1) {
-                Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1)
-                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(min(0.7, Skins.current.leastScale))
+                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(min(0.7, Skins.current.leastScale))
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(Skins.current.palette.hover, in: RoundedRectangle(cornerRadius: min(9, Skins.current.metrics.radius), style: .continuous))

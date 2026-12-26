@@ -92,7 +92,7 @@ extension AppTheme {
                  swatch: (Color(hex6: 0x5A9BE8), Color(hex6: 0xECE9D8), Color(hex6: 0x0058E6), Color(hex6: 0x3C9A3C))),
         AppTheme(id: "win11", name: "Windows 11", era: "2021 · Fluent",
                  about: "Soft Mica, rounded corners, and window buttons on the right.",
-                 chrome: .win11, scheme: .light,
+                 chrome: .win11, scheme: nil,
                  bg: Color(hex6: 0xF3F3F3), sidebar: Color(hex6: 0xEDEDED), card: Color(hex6: 0xFBFBFB), stroke: Color(hex6: 0xE0E0E0),
                  accent: Color(hex6: 0x0067C0), good: Color(hex6: 0x0F7B0F), heart: Color(hex6: 0x0067C0), cpu: Color(hex6: 0x0067C0),
                  mem: Color(hex6: 0x8764B8), net: Color(hex6: 0xCA5010), heat: Color(hex6: 0xC19C00), warn: Color(hex6: 0xC42B1C),
@@ -108,8 +108,8 @@ extension AppTheme {
                  font: "Geneva", boldFont: nil, mono: "Monaco", radius: 0, cardStyle: .oneBit,
                  swatch: (Color(hex6: 0x808080), .white, .white, .black)),
         AppTheme(id: "gnome", name: "Linux", era: "Ubuntu · GNOME",
-                 about: "GNOME header bars, the round close button, Ubuntu orange, and the Ubuntu typeface.",
-                 chrome: .gnome, scheme: .light,
+                 about: "Header bars, boxed lists, one orange button a page, and the Ubuntu typeface. Light and dark.",
+                 chrome: .gnome, scheme: nil,
                  bg: Color(hex6: 0xFAFAFA), sidebar: Color(hex6: 0xF0F0F0), card: .white, stroke: Color(hex6: 0xD5D5D5),
                  accent: Color(hex6: 0xE95420), good: Color(hex6: 0x26A269), heart: Color(hex6: 0xE95420), cpu: Color(hex6: 0x3584E4),
                  mem: Color(hex6: 0x9141AC), net: Color(hex6: 0xE66100), heat: Color(hex6: 0xE5A50A), warn: Color(hex6: 0xC01C28),
@@ -117,16 +117,16 @@ extension AppTheme {
                  font: "Ubuntu", boldFont: "Ubuntu-Bold", mono: "Menlo", radius: 12, cardStyle: .flat,
                  swatch: (Color(hex6: 0x77216F), Color(hex6: 0xFAFAFA), Color(hex6: 0xEBEBEB), Color(hex6: 0xE95420))),
         AppTheme(id: "braun", name: "Ulm", era: "After the Ulm school · about 1970",
-                 about: "After the radios and calculators of about 1970: warm off-white, charcoal, one orange control, and a strict grid.",
-                 chrome: .braun, scheme: .light,
+                 about: "After the radios and calculators of about 1970: square keys, round keys, a paper recorder, and one orange needle. Light and dark.",
+                 chrome: .braun, scheme: nil,
                  bg: Color(hex6: 0xEDEAE3), sidebar: Color(hex6: 0xE3DFD5), card: Color(hex6: 0xF6F4EF), stroke: Color(hex6: 0xCFC9BC),
                  accent: Color(hex6: 0xF25C05), good: Color(hex6: 0x3B7D3A), heart: Color(hex6: 0x3B7D3A), cpu: Color(hex6: 0x2B2B2B),
                  mem: Color(hex6: 0x5A5A5A), net: Color(hex6: 0xF25C05), heat: Color(hex6: 0xC98A1A), warn: Color(hex6: 0xC8401A),
                  selection: Color(hex6: 0x2B2B2B), selectionText: Color(hex6: 0xEDEAE3),
                  font: "Space Grotesk", boldFont: nil, mono: "Space Grotesk", radius: 6, cardStyle: .flat,
                  swatch: (Color(hex6: 0xD9D4C7), Color(hex6: 0xEDEAE3), Color(hex6: 0x2B2B2B), Color(hex6: 0xF25C05))),
-        AppTheme(id: "phosphor", name: "Phosphor", era: "Surprise · CRT terminal",
-                 about: "A green CRT terminal with scanlines and a soft phosphor glow.",
+        AppTheme(id: "phosphor", name: "Phosphor", era: "Green screen · 1987",
+                 about: "A green terminal from 1987. Everything has a key, and the heart line is the only curve.",
                  chrome: .terminal, scheme: .dark,
                  bg: Color(hex6: 0x030703), sidebar: Color(hex6: 0x041004), card: Color(hex6: 0x041004), stroke: Color(hex6: 0x1E9A3E),
                  accent: Color(hex6: 0x33FF66), good: Color(hex6: 0x33FF66), heart: Color(hex6: 0x33FF66), cpu: Color(hex6: 0x33FF66),
@@ -136,41 +136,41 @@ extension AppTheme {
                  glow: Color(hex6: 0x33FF66),
                  swatch: (Color(hex6: 0x020402), Color(hex6: 0x030703), Color(hex6: 0x062006), Color(hex6: 0x33FF66))),
         AppTheme(id: "rpg", name: "Save Point", era: "Role-playing games · about 1994",
-                 about: "A blue-windowed adventure from the cartridge years, where your Mac is the party.",
+                 about: "Your Mac as the party. Blue windows, a gold hand, and a save point before anything goes.",
                  chrome: .vitalos, scheme: .dark,
-                 bg: Color(hex6: 0x10183C), sidebar: Color(hex6: 0x0B1130), card: Color(hex6: 0x1B2A6B), stroke: Color(hex6: 0x5C6FBF),
-                 accent: Color(hex6: 0xFFD75E), good: Color(hex6: 0x7BE07B), heart: Color(hex6: 0x7BE07B), cpu: Color(hex6: 0x8FB8FF),
-                 mem: Color(hex6: 0xD6A8FF), net: Color(hex6: 0xFFB35C), heat: Color(hex6: 0xFFB35C), warn: Color(hex6: 0xFF7A7A),
-                 selection: Color(hex6: 0x2F459C), selectionText: .white,
-                 font: nil, boldFont: nil, mono: nil, radius: 6, cardStyle: .flat,
-                 swatch: (Color(hex6: 0x2B6B4A), Color(hex6: 0x10183C), Color(hex6: 0x1B2A6B), Color(hex6: 0xFFD75E))),
+                 bg: Color(hex6: 0x100829), sidebar: Color(hex6: 0x4A39A5), card: Color(hex6: 0x4A39A5), stroke: Color(hex6: 0x6B63BD),
+                 accent: Color(hex6: 0xFFCE52), good: Color(hex6: 0x73FFCE), heart: Color(hex6: 0x73FFCE), cpu: Color(hex6: 0x94D6FF),
+                 mem: Color(hex6: 0xA573F7), net: Color(hex6: 0xFFB531), heat: Color(hex6: 0xFFB531), warn: Color(hex6: 0xFFBDCE),
+                 selection: Color(hex6: 0x4A4AA5), selectionText: Color(hex6: 0xFFCE52),
+                 font: nil, boldFont: nil, mono: nil, radius: 0, cardStyle: .flat,
+                 swatch: (Color(hex6: 0x18294A), Color(hex6: 0x39319C), Color(hex6: 0xD69429), Color(hex6: 0xFFCE52))),
         AppTheme(id: "rig", name: "Rig", era: "Gaming PC · now",
-                 about: "A tuned machine's own dashboard: near black, sharp numbers, and one hot color.",
+                 about: "Dark plates, giant numbers, and one light. Pick its color under All buttons.",
                  chrome: .vitalos, scheme: .dark,
-                 bg: Color(hex6: 0x0E0F12), sidebar: Color(hex6: 0x090A0C), card: Color(hex6: 0x17191E), stroke: Color(hex6: 0x2C3038),
-                 accent: Color(hex6: 0x9BE22D), good: Color(hex6: 0x9BE22D), heart: Color(hex6: 0x9BE22D), cpu: Color(hex6: 0x5CC8FF),
-                 mem: Color(hex6: 0xC59BFF), net: Color(hex6: 0xFFB02E), heat: Color(hex6: 0xFFB02E), warn: Color(hex6: 0xFF6259),
-                 selection: Color(hex6: 0x262B33), selectionText: .white,
+                 bg: Color(hex6: 0x202327), sidebar: Color(hex6: 0x30343A), card: Color(hex6: 0x30343A), stroke: Color(hex6: 0x5A626A),
+                 accent: Color(hex6: 0xFFC04A), good: Color(hex6: 0xF6F3EC), heart: Color(hex6: 0xFFC04A), cpu: Color(hex6: 0xF6F3EC),
+                 mem: Color(hex6: 0xCDD1D1), net: Color(hex6: 0xF6F3EC), heat: Color(hex6: 0xF6F3EC), warn: Color(hex6: 0xF6F3EC),
+                 selection: Color(hex6: 0x444A51), selectionText: .white,
                  font: nil, boldFont: nil, mono: nil, radius: 4, cardStyle: .flat,
-                 swatch: (Color(hex6: 0x1D2026), Color(hex6: 0x0E0F12), Color(hex6: 0x17191E), Color(hex6: 0x9BE22D))),
+                 swatch: (Color(hex6: 0x5A4420), Color(hex6: 0x202327), Color(hex6: 0x30343A), Color(hex6: 0xFFC04A))),
         AppTheme(id: "daybook", name: "Daybook", era: "A paper planner",
-                 about: "Your Mac's day in a well-kept planner: cream pages, soft ink, and stickers.",
-                 chrome: .vitalos, scheme: .light,
-                 bg: Color(hex6: 0xFBF6EE), sidebar: Color(hex6: 0xF3E8E1), card: Color(hex6: 0xFFFDF9), stroke: Color(hex6: 0xE0D0C6),
-                 accent: Color(hex6: 0xA8456B), good: Color(hex6: 0x3F7A58), heart: Color(hex6: 0xA8456B), cpu: Color(hex6: 0x4F6D9A),
-                 mem: Color(hex6: 0x7D5A96), net: Color(hex6: 0xA65A1E), heat: Color(hex6: 0xA65A1E), warn: Color(hex6: 0xB23A3A),
-                 selection: Color(hex6: 0xF2D9E0), selectionText: Color(hex6: 0x3A2A30),
-                 font: nil, boldFont: nil, mono: nil, radius: 12, cardStyle: .flat,
-                 swatch: (Color(hex6: 0xE7C9D0), Color(hex6: 0xFBF6EE), Color(hex6: 0xF3E8E1), Color(hex6: 0xA8456B))),
-        AppTheme(id: "flip", name: "Flip", era: "Flip phones · about 2003",
-                 about: "Shiny, small, and cheerful, like the best phone in the class of 2003.",
-                 chrome: .vitalos, scheme: .light,
-                 bg: Color(hex6: 0xF6F2FB), sidebar: Color(hex6: 0xE8DDF5), card: .white, stroke: Color(hex6: 0xCDBBE3),
-                 accent: Color(hex6: 0xB5268C), good: Color(hex6: 0x1F7A5A), heart: Color(hex6: 0xB5268C), cpu: Color(hex6: 0x3A66C4),
-                 mem: Color(hex6: 0x7A48B8), net: Color(hex6: 0xA8560F), heat: Color(hex6: 0xA8560F), warn: Color(hex6: 0xBE2F45),
-                 selection: Color(hex6: 0xEBD3F0), selectionText: Color(hex6: 0x33203D),
-                 font: nil, boldFont: nil, mono: nil, radius: 12, cardStyle: .flat,
-                 swatch: (Color(hex6: 0xBFD0F2), Color(hex6: 0xF6F2FB), Color(hex6: 0xE8DDF5), Color(hex6: 0xB5268C))),
+                 about: "Cream paper, a cloth cover, washi tape, and two inks. Evening turns it blue.",
+                 chrome: .vitalos, scheme: nil,
+                 bg: Color(hex6: 0xFBF6EA), sidebar: Color(hex6: 0xDFC6D2), card: Color(hex6: 0xFFFDF6), stroke: Color(hex6: 0xE3D8C2),
+                 accent: Color(hex6: 0xB1451B), good: Color(hex6: 0x7A3B5E), heart: Color(hex6: 0x7A3B5E), cpu: Color(hex6: 0x7A3B5E),
+                 mem: Color(hex6: 0x2B4C7E), net: Color(hex6: 0xD9622B), heat: Color(hex6: 0xD9622B), warn: Color(hex6: 0xB1451B),
+                 selection: Color(hex6: 0xF6DFA0), selectionText: Color(hex6: 0x34302B),
+                 font: nil, boldFont: nil, mono: nil, radius: 8, cardStyle: .flat,
+                 swatch: (Color(hex6: 0xCDC0AF), Color(hex6: 0xFBF6EA), Color(hex6: 0x5B3148), Color(hex6: 0xB1451B))),
+        AppTheme(id: "flip", name: "Flip", era: "Clear plastic · about 2000",
+                 about: "See-through plastic, a pearl screen, and keys that light up. Four faceplates. Light and dark.",
+                 chrome: .vitalos, scheme: nil,
+                 bg: Color(hex6: 0xF8F6FF), sidebar: Color(hex6: 0xECE5FD), card: .white, stroke: Color(hex6: 0xCDC0EE),
+                 accent: Color(hex6: 0xA5F3E0), good: Color(hex6: 0x7FF5DC), heart: Color(hex6: 0x7FF5DC), cpu: Color(hex6: 0x8FE3E8),
+                 mem: Color(hex6: 0xCDBBFF), net: Color(hex6: 0xFFC49C), heat: Color(hex6: 0xFFC49C), warn: Color(hex6: 0xB3261E),
+                 selection: Color(hex6: 0xD9CBFA), selectionText: Color(hex6: 0x22134A),
+                 font: nil, boldFont: nil, mono: nil, radius: 10, cardStyle: .flat,
+                 swatch: (Color(hex6: 0xD5EBE4), Color(hex6: 0xF8F6FF), Color(hex6: 0x9B7BE0), Color(hex6: 0xA5F3E0))),
     ]
 }
 
@@ -203,6 +203,8 @@ final class ThemeStore: ObservableObject {
         if let w = wearing, w != now { Skins.of(w).worn(false) }
         wearing = now; Skins.of(now).worn(true)
     }
+    /// Counted up when a skin's own choice (its `choices()`) changes what's drawn.
+    @Published var looks = 0
     @Published var chromeOn: Bool { didSet { d.set(chromeOn, forKey: "theme.chrome") } }
     @Published var glowOn: Bool { didSet { d.set(glowOn, forKey: "theme.glow") } }
 
@@ -248,7 +250,7 @@ final class ThemeStore: ObservableObject {
         return mode == "light" ? .light : mode == "dark" ? .dark : nil
     }
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
-    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)|\(contrast)" }
+    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)|\(contrast)|\(looks)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
     /// The theme's own color for buttons, unless you picked one.
     var ownButtons: Bool { buttonHex.isEmpty && accentHex.isEmpty }
@@ -291,7 +293,7 @@ struct Themed: ViewModifier {
             .preferredColorScheme(store.scheme)
             .modifier(ForceScheme(scheme: store.scheme))
             .controlSize(skin.native ? (store.density == "compact" ? .small : store.density == "touch" ? .large : .regular) : .regular)
-            .background(skin.backdrop().ignoresSafeArea())
+            .background { if !skin.ownShape { skin.backdrop().ignoresSafeArea() } }
             .overlay(alignment: .top) { if skin.native && store.usesCustomChrome { WindowChrome(theme: t).ignoresSafeArea(edges: .top) } }
             .overlay { if let v = skin.veil() { v.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
             .modifier(Glow(color: skin.native && store.glowOn ? t.glow : nil))

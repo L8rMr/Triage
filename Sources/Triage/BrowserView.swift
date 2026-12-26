@@ -45,22 +45,34 @@ struct FilesHead: View {
 
     var body: some View {
         let m = Skins.current.metrics
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(Places.name(pane.url)).font(.ui(size: 22, weight: .semibold)).lineLimit(1).accessibilityAddTraits(.isHeader)
-                Crumbs(pane: pane)
+        Group {
+            if m.tallFilesHead {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .center, spacing: 6) { title; Spacer(minLength: 8); tools }
+                    HStack(alignment: .center, spacing: 8) { Crumbs(pane: pane); Spacer(minLength: 8); filter }
+                }
+            } else {
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) { title; Crumbs(pane: pane) }
+                    Spacer(minLength: 8)
+                    filter
+                    tools
+                }
             }
-            Spacer(minLength: 8)
-            FilterField(hint: "Filter", text: $pane.filterText).frame(width: narrow ? 104 : 132)
-            tool("folder.badge.plus", kit: "add", "New Folder (⇧⌘N)") { model.newFolder() }
-            ThemeSegments(selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } }),
-                          options: [("list", "List", "list.bullet"), ("grid", "Grid", "square.grid.2x2")], iconOnly: true).frame(width: 80)
-            tool("rectangle.split.2x1", on: model.panes.count > 1, model.panes.count > 1 ? "Close the second folder (⌘D)" : "Show two folders side by side (⌘D)") { model.toggleSplit() }
-            tool("sidebar.right", on: showInspector, "Preview, and “Can I delete this?” (⌥⌘I)") { showInspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
-            more
         }
         .padding(.leading, m.pad).padding(.trailing, 14).padding(.top, 14).padding(.bottom, 8)
         .background { keys }
+    }
+
+    private var title: some View { Text(Places.name(pane.url)).font(.ui(size: 22, weight: .semibold)).lineLimit(1).accessibilityAddTraits(.isHeader) }
+    private var filter: some View { FilterField(hint: "Filter", text: $pane.filterText).frame(width: narrow ? 104 : 132) }
+    @ViewBuilder private var tools: some View {
+        tool("folder.badge.plus", kit: "add", "New Folder (⇧⌘N)") { model.newFolder() }
+        ThemeSegments(selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } }),
+                      options: [("list", "List", "list.bullet"), ("grid", "Grid", "square.grid.2x2")], iconOnly: true).frame(width: 80)
+        tool("rectangle.split.2x1", on: model.panes.count > 1, model.panes.count > 1 ? "Close the second folder (⌘D)" : "Show two folders side by side (⌘D)") { model.toggleSplit() }
+        tool("sidebar.right", on: showInspector, "Preview, and “Can I delete this?” (⌥⌘I)") { showInspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
+        more
     }
 
     private func tool(_ symbol: String, kit: String? = nil, on: Bool = false, _ help: String, _ run: @escaping () -> Void) -> some View {
@@ -113,7 +125,7 @@ struct ToolGlyph: View {
     var body: some View {
         let p = Skins.current.palette, shape = RoundedRectangle(cornerRadius: Skins.current.metrics.buttonRadius, style: .circular)
         Group { if let kit { Icon(kit: kit, symbol, size: 20) } else { Icon(symbol, size: 20) } }
-            .foregroundStyle(on ? Theme.accent : p.ink).opacity(enabled ? 1 : 0.4)
+            .foregroundStyle(on ? Theme.on(true, Theme.accent) : p.ink).opacity(enabled ? 1 : 0.4)
             .frame(width: 32, height: 32).background(on ? p.pick : hover && enabled ? p.hover : .clear, in: shape).contentShape(Rectangle())
             .onHover { hover = $0 }
     }
@@ -124,17 +136,28 @@ struct Crumbs: View {
     @ObservedObject var pane: Pane
     var body: some View {
         HStack(spacing: 4) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(pane.crumbs, id: \.self) { u in
-                        Button(u.path == "/" ? "This Mac" : Places.name(u)) { pane.go(u) }.buttonStyle(.plain)
-                        if u.path != pane.url.standardizedFileURL.path { Text("›").accessibilityHidden(true) }
-                    }
+            if Skins.current.leastScale < 1 {
+                // Whole names only: the first folders go before the last one is cut.
+                let all = pane.crumbs
+                ViewThatFits(in: .horizontal) {
+                    ForEach(0..<max(1, all.count), id: \.self) { n in parts(Array(all.dropFirst(n)), cut: n > 0).fixedSize() }
+                    parts(Array(all.suffix(1)), cut: false).lineLimit(1).truncationMode(.middle)
                 }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) { parts(pane.crumbs, cut: false) }
             }
             if let b = pane.gitBranch { Text("on \(b)").font(.ui(size: 11, design: .monospaced)).lineLimit(1).help("The project's branch in Git") }
         }
         .font(.ui(size: 12)).foregroundStyle(Theme.ink2).frame(height: 20)
+    }
+    private func parts(_ list: [URL], cut: Bool) -> some View {
+        HStack(spacing: 4) {
+            if cut { Text("… ›").accessibilityHidden(true) }
+            ForEach(list, id: \.self) { u in
+                Button(u.path == "/" ? "This Mac" : Places.name(u)) { pane.go(u) }.buttonStyle(.plain)
+                if u.path != pane.url.standardizedFileURL.path { Text("›").accessibilityHidden(true) }
+            }
+        }
     }
 }
 
@@ -296,10 +319,13 @@ struct FileListView: View {
 
     @Environment(\.narrow) private var narrow
     @AppStorage("inspector") private var showInspector = true
-    private let wKind: CGFloat = 100, wSize: CGFloat = 104, wDate: CGFloat = 128
+    private var wKind: CGFloat { Skins.current.metrics.fileKind }
+    private var wSize: CGFloat { Skins.current.metrics.fileSize }
+    private var wDate: CGFloat { Skins.current.metrics.fileDate }
     /// The preview says whether a file is safe to delete; without it, the list does.
     private var safe: Bool { !showInspector && !narrow }
-    private var tight: Bool { narrow || model.panes.count > 1 }
+    /// No room for the kind, or a theme that leaves it out (a width of 0).
+    private var tight: Bool { narrow || model.panes.count > 1 || wKind == 0 }
 
     private var sortBinding: Binding<ColumnSort> {
         Binding(get: { ColumnSort(key: pane.sortKey, ascending: pane.sortAscending) },
@@ -334,6 +360,7 @@ struct FileListView: View {
                 }
                 .padding(.vertical, 4).padding(.leading, pad - 10).padding(.trailing, 6)
             }
+            .modifier(WholeRows(row: Skins.current.metrics.fileRow.d, above: 4))
             .background(Color.clear.contentShape(Rectangle()).onTapGesture { pane.selection = [] })
         }
     }
@@ -342,12 +369,12 @@ struct FileListView: View {
         let selected = pane.selection.contains(item.url)
         return HStack(spacing: 12) {
             FileIcon(url: item.url, folder: item.isDir, size: 18).frame(width: 20)
-            Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle)
+            Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle).nameLook(selected)
                 .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
-            Text(Clock.short(item.modified)).foregroundStyle(Theme.ink2).lineLimit(1)
+            Text(Clock.short(item.modified)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1)
                 .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
             Text(item.isDir ? "" : Fmt.gb(item.size, 1)).monospacedDigit().frame(width: wSize, alignment: .trailing)
-            if !tight { Text(FileWords.kind(item.url.pathExtension, folder: item.isDir)).foregroundStyle(Theme.ink2).lineLimit(1).frame(width: wKind, alignment: .leading) }
+            if !tight { Text(FileWords.kind(item.url.pathExtension, folder: item.isDir)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1).frame(width: wKind, alignment: .leading) }
             if safe { SafetyBadge(url: item.url).frame(width: 74, alignment: .leading) }
         }
         .font(.ui(size: 12))
@@ -435,11 +462,11 @@ struct FileCard: View {
             Text(item.name)
                 .font(.ui(size: 12, weight: .medium))
                 .lineLimit(2).truncationMode(.middle)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(.center).nameLook(selected)
             Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.gb(item.size, 1))
-                .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
+                .font(.ui(size: 11)).foregroundStyle(Theme.on(selected, Theme.ink2))
             Text(FileCard.when(item.modified))
-                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(Theme.ink3).lineLimit(1)
+                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(Theme.on(selected, Theme.ink3)).lineLimit(1)
                 .help("Modified \(item.modified.formatted(date: .complete, time: .shortened))")
         }
         .padding(10)

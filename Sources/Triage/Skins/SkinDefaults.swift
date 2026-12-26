@@ -12,10 +12,13 @@ extension Skin {
     var systemFrame: Bool { true }
     var ownFrame: Bool { false }
     var glows: Bool { false }
+    var solidPick: Bool { false }
     var windowButtons: CGPoint? { nil }
+    var ownShape: Bool { false }
     var extras: [Extra] { [] }
     var folderIcon: String { "folder" }
     var showsPlaces: Bool { false }
+    var leastScale: CGFloat { 1 }
     func heard(_ m: SystemMonitor) {}
     func worn(_ on: Bool) {}
     var homeParts: [HomePart] {
@@ -40,12 +43,23 @@ extension Skin {
         return s
     }
 
+    func beat(_ bpm: Double) -> Color { let b = Int(bpm.rounded()); return b < 100 ? palette.good : b < 140 ? palette.heat : palette.strain }
+
     // MARK: The window
 
     @MainActor func shell(_ s: ShellParts) -> AnyView { AnyView(PlainShell(parts: s)) }
     @MainActor func home() -> AnyView { AnyView(WorkbenchHome()) }
     @MainActor func page(_ r: Route) -> AnyView? { nil }
+    @MainActor func spaceFacts(_ p: SpaceFacts) -> AnyView? { nil }
+    @MainActor func settings(_ p: SettingsParts) -> AnyView? { nil }
+    @MainActor func choices() -> AnyView? { nil }
     @MainActor func panel() -> AnyView? { nil }
+    @MainActor func panelHead() -> AnyView? { nil }
+    @MainActor func space(_ p: SpaceParts) -> AnyView? { nil }
+    @MainActor func disk(_ p: DiskParts) -> AnyView? { nil }
+    @MainActor func picked(_ name: AnyView, _ on: Bool) -> AnyView { name }
+    @MainActor func place(_ p: PlaceParts) -> AnyView? { nil }
+    @MainActor func fileIcon(_ kind: String, size: CGFloat) -> AnyView? { nil }
     @MainActor func extra(_ place: ExtraPlace) -> AnyView? { nil }
     @MainActor func backdrop() -> AnyView { AnyView(palette.bg) }
     @MainActor func veil() -> AnyView? { nil }

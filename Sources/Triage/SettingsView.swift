@@ -43,9 +43,22 @@ struct SettingsView: View {
     @Environment(\.narrow) private var narrow
 
     var body: some View {
-        let m = Skins.current.metrics, now = Section.of(section)
-        VStack(alignment: .leading, spacing: 10) {
+        let now = Section.of(section)
+        if embedded, let own = Skins.current.settings(parts(now)) { own } else { both(now) }
+    }
+
+    private func parts(_ now: Section) -> SettingsParts {
+        let lines = Section.allCases.map { s in
+            SettingsParts.Line(id: s.rawValue, title: s.title, icon: s.icon.kit, symbol: s.icon.symbol, on: s == now, pick: { section = s.rawValue })
+        }
+        return SettingsParts(lines: lines, title: now.title, page: AnyView(VStack(alignment: .leading, spacing: 18) { page(now) }.frame(maxWidth: .infinity, alignment: .leading)))
+    }
+
+    private func both(_ now: Section) -> some View {
+        let m = Skins.current.metrics
+        return VStack(alignment: .leading, spacing: 10) {
             PageHead(title: "Settings")
+            if m.settingsTabs { tabbed(now) } else {
             HStack(alignment: .top, spacing: narrow ? 20 : 32) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 2) { ForEach(Section.allCases) { s in line(s, on: s == now) } }
@@ -58,6 +71,7 @@ struct SettingsView: View {
                 }
                 .id(now)
             }
+            }
         }
         .padding(.horizontal, m.pad).padding(.top, m.top)
         .frame(maxWidth: m.widest == .infinity ? .infinity : m.widest + m.pad * 2, alignment: .topLeading)
@@ -65,10 +79,25 @@ struct SettingsView: View {
         .frame(maxWidth: embedded ? .infinity : nil, maxHeight: embedded ? .infinity : nil, alignment: .topLeading)
     }
 
+    /// One sheet with its sections along the top.
+    private func tabbed(_ now: Section) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Skins.current.choice(ChoiceParts(options: Section.allCases.enumerated().map { i, s in
+                ChoiceParts.Option(id: i, label: s.title, symbol: nil, on: s == now) { section = s.rawValue }
+            }, iconOnly: false)).zIndex(1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) { page(now) }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .id(now).glass(0, .float)
+        }
+        .padding(.bottom, m0.pad)
+    }
+    private var m0: Metrics { Skins.current.metrics }
+
     private func line(_ s: Section, on: Bool) -> some View {
         Button { section = s.rawValue } label: {
             HStack(spacing: 10) {
-                Icon(kit: s.icon.kit, s.icon.symbol, on: on, size: 20).foregroundStyle(on ? Theme.accent : Theme.ink2)
+                Icon(kit: s.icon.kit, s.icon.symbol, on: on, size: 20).foregroundStyle(Theme.on(on, on ? Theme.accent : Theme.ink2))
                 Text(s.title).font(.ui(size: 13, weight: on ? .semibold : .regular)).foregroundStyle(on ? Theme.selectionText : Theme.ink).lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -166,6 +195,7 @@ private struct AppearancePage: View {
         }
         Text(store.current.about).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
         if !Pro.allowsTheme(store.themeID) { ProLocked(feature: "Every theme", compact: true) }
+        if let own = Skins.current.choices() { own }
 
         Group_(title: "Look") {
             Row(title: "Light and dark", hint: store.current.scheme == nil ? "Auto follows your Mac" : "This theme comes in one") {
@@ -244,7 +274,7 @@ private struct ThemeTile: View {
             }
             .frame(height: 74).clipped()
             VStack(alignment: .leading, spacing: 1) {
-                Text(theme.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
+                Text(theme.name).font(.ui(size: 12, weight: .semibold)).foregroundStyle(selected ? Theme.selectionText : Theme.ink).lineLimit(1)
                 Text(theme.era).font(.ui(size: 11)).foregroundStyle(selected ? Theme.selectionText.opacity(0.85) : Theme.ink2).lineLimit(2, reservesSpace: true)
             }
             .padding(8)

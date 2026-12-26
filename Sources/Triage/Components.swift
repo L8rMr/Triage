@@ -14,7 +14,7 @@ enum Theme {
     static var ink3: Color { p.ink3 }
     static var accent: Color { ThemeStore.shared.accent }
     /// What a main button is filled with, and the words on it. A color you picked gets black or white, whichever reads.
-    static var button: Color { ThemeStore.shared.ownButtons ? p.accent : ThemeStore.shared.buttonTint }
+    static var button: Color { ThemeStore.shared.ownButtons ? p.fill ?? p.accent : ThemeStore.shared.buttonTint }
     static var onButton: Color { ThemeStore.shared.ownButtons ? p.onAccent : readable(on: ThemeStore.shared.buttonTint) }
     static var good: Color { p.good }
     static var heart: Color { p.good }
@@ -27,6 +27,8 @@ enum Theme {
     static func series(_ i: Int) -> Color { p.series[i % p.series.count] }
     static var selection: Color { p.pick }
     static var selectionText: Color { p.pickInk }
+    /// A color for words in a line that may be the chosen one.
+    static func on(_ picked: Bool, _ c: Color) -> Color { picked && Skins.current.solidPick ? p.pickInk : c }
 
     /// A color of Home's own (the purple of screen time, say), except in looks with a strict palette.
     static func own(_ c: Color, _ themed: Color) -> Color {

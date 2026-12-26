@@ -19,10 +19,12 @@ struct Icon: View {
     /// By its name in the kit, with a symbol for the looks that have no kit.
     init(kit: String, _ symbol: String, on: Bool = false, size: CGFloat? = nil) { self.kit = kit; self.symbol = symbol; self.on = on; self.size = size }
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        if let name = skin.native ? nil : (kit ?? KitNames.of(symbol)), let img = Kit.of(skin.id).icon(name, on: on, small: (size ?? 16) < 28) {
+        if let name = skin.native ? nil : (kit ?? KitNames.of(symbol)), let img = Kit.of(skin.id).icon(name, on: on, small: (size ?? 16) < 28, dark: scheme == .dark) {
             if Kit.of(skin.id).pixel > 0 {
-                let px: CGFloat = (size ?? 16) < 28 ? 16 : 32
+                let px: CGFloat = (size ?? 16) < 28 ? 16 : size == skin.metrics.drawn ? size ?? 32 : 32
                 Image(nsImage: img).resizable().interpolation(.none).frame(width: px, height: px)
             } else if let size {
                 Image(nsImage: img).resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
@@ -33,9 +35,9 @@ struct Icon: View {
                 }
             }
         } else if let size {
-            Image(systemName: symbol).font(.system(size: size * 0.8)).frame(width: size, height: size)
+            Image(systemName: symbol).symbolRenderingMode(skin.native ? nil : .monochrome).font(.system(size: size * 0.8)).frame(width: size, height: size)
         } else {
-            Image(systemName: symbol)
+            Image(systemName: symbol).symbolRenderingMode(skin.native ? nil : .monochrome)
         }
     }
 }
@@ -93,7 +95,7 @@ struct RootControls: ViewModifier {
         else {
             content.buttonStyle(DrawnButton(kind: .normal)).menuStyle(.button).toggleStyle(SkinSwitch())
                 .foregroundStyle(Theme.ink, Theme.ink2, Theme.ink3)
-                .font(skin.font(13, .regular, .default))
+                .font(skin.font(13, .regular, .default)).environment(\.minimumScaleFactor, skin.leastScale)
         }
     }
 }
@@ -232,11 +234,15 @@ struct Choose<T: Hashable>: View {
                     Icon("chevron.down").font(.system(size: 9))
                 }
             }
-            .menuIndicator(.hidden).fixedSize()
+            .menuIndicator(.hidden).fixedSize().environment(\.opensList, true)
             .accessibilityLabel(title)
         }
     }
 }
+
+/// Set around a button that opens a list of choices, for a skin that draws those another way.
+private struct OpensListKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var opensList: Bool { get { self[OpensListKey.self] } set { self[OpensListKey.self] = newValue } } }
 
 /// Around a text field or anything typed into. `focused` draws the ring.
 struct FieldLook: ViewModifier {
@@ -293,11 +299,25 @@ extension View {
     /// A line in a list you can choose.
     func rowLook(_ selected: Bool = false, odd: Bool = false, inset: CGFloat = 10) -> some View { modifier(RowLook(selected: selected, odd: odd, inset: inset)) }
 }
+extension View {
+    /// The name in a row that can be chosen.
+    func nameLook(_ on: Bool) -> some View { skin.picked(AnyView(self), on) }
+}
 private struct RowLook: ViewModifier {
     let selected: Bool, odd: Bool, inset: CGFloat
     @State private var hover = false
     func body(content: Content) -> some View {
         skin.row(AnyView(content), RowParts(selected: selected, hover: hover, odd: odd, inset: inset)).onHover { hover = $0 }
+    }
+}
+
+/// Around a list that scrolls, `row` high each, with `above` over the first: no row is cut at the foot, in a theme that asks for it.
+struct WholeRows: ViewModifier {
+    let row: CGFloat, above: CGFloat
+    func body(content: Content) -> some View {
+        if skin.metrics.wholeRows {
+            GeometryReader { g in content.frame(height: max(row, ((g.size.height - above) / row).rounded(.down) * row + above), alignment: .top) }
+        } else { content }
     }
 }
 
@@ -512,7 +532,8 @@ struct FileIcon: View {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             let dir = folder ?? (url.pathExtension.isEmpty && FS.isFolder(url))
-            Icon(kit: dir ? Skins.current.folderIcon : FileWords.icon(url.pathExtension), dir ? "folder.fill" : "doc", size: size + 2).foregroundStyle(dir ? Theme.accent : Theme.ink2).accessibilityHidden(true)
+            if let own = Skins.current.fileIcon(dir ? "folder" : FileWords.icon(url.pathExtension), size: size) { own.accessibilityHidden(true) }
+            else { Icon(kit: dir ? Skins.current.folderIcon : FileWords.icon(url.pathExtension), dir ? "folder.fill" : "doc", size: size + 2).foregroundStyle(dir ? Skins.current.palette.folder ?? Theme.accent : Theme.ink2).accessibilityHidden(true) }
         }
     }
 }

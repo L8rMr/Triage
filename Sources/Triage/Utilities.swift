@@ -139,6 +139,8 @@ struct UtilitiesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PageHead(title: "Tools") { FilterField(hint: "Find a tool", text: $query, search: true).frame(width: 220) }
+                if Skins.current.metrics.toolTile > 0 { down }
+                else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 24, alignment: .top), count: narrow ? 2 : 4), alignment: .leading, spacing: 20) {
                     ForEach(ToolGroup.all) { g in
                         let items = g.items.filter { query.isEmpty || TextFilter.matches($0.title + " " + $0.text + " " + ($0.tool?.blurb ?? ""), query) }
@@ -151,6 +153,7 @@ struct UtilitiesView: View {
                         }
                     }
                 }
+                }
                 if !query.isEmpty, !ToolGroup.all.contains(where: { $0.items.contains { TextFilter.matches($0.title + " " + $0.text + " " + ($0.tool?.blurb ?? ""), query) } }) {
                     Note(.empty, icon: "magnifyingglass", "No tool like that.", text: "Try another word, or search your whole Mac with Command+K.")
                 }
@@ -158,10 +161,23 @@ struct UtilitiesView: View {
             .pagePad()
         }
     }
+
+    /// The groups one under another, each in tiles across.
+    private var down: some View {
+        ForEach(ToolGroup.all) { g in
+            let items = g.items.filter { query.isEmpty || TextFilter.matches($0.title + " " + $0.text + " " + ($0.tool?.blurb ?? ""), query) }
+            if !items.isEmpty {
+                Heading(g.title)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Skins.current.metrics.toolTile), spacing: Skins.current.metrics.gap, alignment: .top)], alignment: .leading, spacing: 6) {
+                    ForEach(items) { ToolTile(item: $0) }
+                }
+            }
+        }
+    }
 }
 
 /// One tool: press it to open, drag it to the sidebar (or use its pin) to keep it there.
-private struct ToolTile: View {
+struct ToolTile: View {
     let item: ToolGroup.Item
     @EnvironmentObject var model: AppModel
     @AppStorage("utilities.pinned") private var pinnedRaw = "clean,tidy,clipboard,pdf"
