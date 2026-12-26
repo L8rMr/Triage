@@ -1,219 +1,335 @@
 Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
      0s screen 0 1920 1080 26100
-     6s == win95 up in 6.2 s
-    11s    at the start 82 MB private, 9.0% cpu, 814 handles, 42 user, 74 gdi
-    26s    pages: 15 s, 16 looks took 7 s
-    30s ?? Settings: no Tray
-    31s ?? Settings: no AI
-    31s ?? Settings: no Privacy
-    32s ?? Settings: no Advanced
-    32s ?? Settings: no Plan
-    33s ?? Settings: no Appearance
-    33s    sections: 6 s, 10 looks took 4 s
-    34s    maximize True (-8, -8, 1928, 1040)
-    42s    drag by the title: moved 60,40
-    45s    caps: 12 s, 6 looks took 3 s
-    51s !! win95: resize from the top edge: pointer we, moved (0, 0, 0, 0)
-    52s !! win95: resize from the bottom right corner: pointer we, moved (0, 30, 80, 60)
-    54s    smallest 900x600
-    60s !! EXCEPTION [win95] at win95 smallest clean
-2026-12-26T16:05:49 System.InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-   at System.Windows.FrameworkElement.ChangeLogicalParent(DependencyObject newParent)
-   at System.Windows.FrameworkElement.AddLogicalChild(Object child)
-   at Triage.App.Win95Skin.List(FrameworkElement head, UIElement rows, Double height) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Win95\Pieces95.cs:line 196
-   at Triage.App.Win95Skin.<>c__DisplayClass37_0.<Space>b__7(Boolean slim) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Win95\Pages95.cs:line 266
-   at Triage.App.Adapt.MeasureOverride(Size a) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Skin.Pieces.cs:line 592
-   at System.Windows.FrameworkElement.MeasureCore(Size availableSize)
-   at System.Windows.UIElement.Measure(Size availableSize)
-   at System.Windows.Controls.Grid.MeasureCell(Int32 cell, Boolean forceInfinityV)
-   at System.Windows.Controls.Grid.MeasureCellsGroup(Int32 cellsHead, Size referenceSize, Boolean ignoreDesiredSizeU, Boolean forceInfinityV, Boolean& hasDesiredSizeUChanged)
-   at System.Windows.Controls.Grid.MeasureOverride(Size constraint)
-   at System.Windows.FrameworkElement.MeasureCore(Size availableSize)
-   at System.Windows.UIElement.Measure(Size availableSize)
-   at Triage.App.Tall.Fit.MeasureOverride(Size a) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Win95\Parts95.cs:line 221
-    74s    resize: 29 s, 18 looks took 7 s
-    80s    rename [True, False]
-    82s    new folder [True]
-    85s    copy ['table 2.csv', 'table.csv']
-    88s    recycle: gone=False undone=True
-    88s !! win95: delete and undo: still there True, back True
-    93s ?? no Size heading
-    94s ?? no Name heading
-    96s    files: 22 s, 12 looks took 4 s
-   100s    pinned menu 1
-   109s    help ['Help']
-   116s    question from Free Up 660 MB asked
-   116s !! same exception again at win95 menus: System.InvalidOperationException: Specified element is already the logical child of anothe
-   116s    menus: 20 s, 9 looks took 4 s
-   118s !! win95: the panel runs off the screen on Connectivity: (1616, 599, 1916, 1130)
-   119s !! win95: the panel runs off the screen on Sound: (1616, 599, 1916, 1130)
-   121s    more: 0 menu panel
-   121s    tray: 5 s, 4 looks took 0 s
-   176s ?? no Settings in the navigation
-   196s    switching: before 242 MB private, 0.7% cpu, 946 handles, 53 user, 83 gdi | after 203 MB private, 1.4% cpu, 986 handles, 54 user, 93 gdi
-   196s    switch: 75 s, 43 looks took 19 s
-   200s !! win95 drop-down "Where to look" on Disk Map: pressing it opens nothing
-   208s    win95 drop-down "Not opened in" on Forgotten Files: [] -> [] (chose 'A year')
-   212s    win95 drop-down "Size" on Forgotten Files: [] -> [] (chose 'Over 50 MB')
-   250s    win95 drop-down "Kind of file" on Folder Autopilot: [] -> [] (chose 'a picture')
-   253s ?? combo"Kind of file"(0, 0, 0, 0) is under list "Desktop" SysListView32 at win95 drop-down "Kind of file" on Folder Autopilot
-   253s !! win95 drop-down "Kind of file" on Folder Autopilot: pressing it opens nothing
-   268s    win95 drop-down "" on Health History: [] -> [] (chose 'Day')
-   283s !! win95 drop-down "Play sound through" on Sound Mixer: pressing it opens nothing
-   289s    win95 drop-down "Spot" on Game Overlay: [] -> [] (chose 'Top center')
-   292s ?? combo""(0, 0, 0, 0) is under list "Desktop" SysListView32 at win95 drop-down "" on Game Overlay
-   292s !! win95 drop-down "" on Game Overlay: pressing it opens nothing
-   296s    tools: 100 s, 116 looks took 40 s
-   304s ?? text"Paint"(0, 0, 0, 0) is under list "Desktop" SysListView32 at win95 apps
-   305s ?? text"Paint"(0, 0, 0, 0) is under list "Desktop" SysListView32 at win95 apps
-   307s ?? no Quit beside it
-   307s    apps: 11 s, 5 looks took 2 s
-   314s    Alt+Space ['Search']
-   315s !! EXCEPTION [win95] at win95 search
-2026-12-26T16:10:04 System.InvalidOperationException: Cannot set Visibility to Visible or call Show, ShowDialog, Close, or WindowInteropHelper.EnsureHandle while a Window is closing.
-   at System.Windows.Window.VerifyNotClosing()
-   at System.Windows.Window.InternalClose(Boolean shutdown, Boolean ignoreCancel)
-   at Triage.App.QuickSearch.<.ctor>b__6_4(Object _, EventArgs _) in D:\a\Triage\Triage\Windows\Triage.App\Pages\Quick.cs:line 189
-   at System.Windows.Window.WmActivate(IntPtr wParam)
-   at System.Windows.Window.WindowFilterMessage(IntPtr hwnd, Int32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)
-   at System.Windows.Interop.HwndSource.PublicHooksFilterMessage(IntPtr hwnd, Int32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)
-   at MS.Win32.HwndWrapper.WndProc(IntPtr hwnd, Int32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)
-   at System.Windows.Threading.ExceptionWrapper.InternalRealCall(Delegate callback, Object args, Int32 numArgs)
-   at System.Windows.Threading.ExceptionWrapper.TryCatchWhen(Object source, Delegate callback, Object args, Int32 numArgs, Delegate catchHandler)
-   315s    search: 8 s, 1 looks took 0 s
-   319s    Tab reaches 26 different things
-   319s    keyboard: 4 s, 1 looks took 0 s
-   322s    one look only
-   322s    modes: 3 s, 3 looks took 1 s
-   335s    text size back at 1.1
-   335s    sizes: 13 s, 8 looks took 3 s
-   336s ?? no Files in the navigation
-   369s    closed and opened 8 times: 214 -> 223 MB
-   369s    reopen: 35 s, 28 looks took 7 s
-   395s ?? no Free Up Space in the navigation
-   401s    21 pages in 25 s: before 217 MB private, 2.4% cpu, 1034 handles, 58 user, 95 gdi | after 235 MB private, 3.6% cpu, 1035 handles, 58 user, 95 gdi
-   401s    soak: 32 s, 21 looks took 5 s
-   402s    real tray icon "Triage - 1 running window": panel DOES NOT open
-   403s    icon: 2 s, 1 looks took 0 s
-   406s    at the end 221 MB private, 0.5% cpu, 1035 handles, 57 user, 95 gdi
-   407s == rpg up in 1.0 s
-   412s    at the start 77 MB private, 2.4% cpu, 803 handles, 42 user, 75 gdi
-   425s    pages: 13 s, 16 looks took 6 s
-   429s ?? Settings: no Tray
-   431s ?? Settings: no AI
-   431s ?? Settings: no Privacy
-   432s ?? Settings: no Advanced
-   432s ?? Settings: no Plan
-   432s ?? Settings: no Appearance
-   432s    sections: 7 s, 10 looks took 4 s
-   434s    maximize True (-8, -8, 1928, 1040)
-   437s ?? no Settings in the navigation
-   443s    drag by the title: moved 60,40
-   446s    caps: 13 s, 6 looks took 3 s
-   455s    smallest 900x600
-   474s    resize: 28 s, 18 looks took 6 s
-   481s    rename [True, False]
-   483s    new folder [True]
-   485s    copy ['table 2.csv', 'table.csv']
-   489s    recycle: gone=False undone=True
-   489s !! rpg: delete and undo: still there True, back True
-   494s ?? no Size heading
-   495s ?? no Name heading
-   497s    files: 23 s, 10 looks took 6 s
-   501s    pinned menu 1
-   503s    help ['Help']
-   511s    question from Free Up 661 MB nothing asked
-   512s    menus: 14 s, 10 looks took 5 s
-   516s    more: 0 menu panel
-   516s    tray: 5 s, 4 looks took 0 s
-   589s ?? no Home in the navigation
-   593s    switching: before 148 MB private, 0.9% cpu, 948 handles, 56 user, 83 gdi | after 180 MB private, 1.1% cpu, 979 handles, 53 user, 97 gdi
-   593s    switch: 76 s, 43 looks took 18 s
-   597s    rpg drop-down "Where to look" on Disk Map: [] -> [] (chose 'Your folder')
-   607s    rpg drop-down "Not opened in" on Forgotten Files: [] -> [] (chose 'A year')
-   610s    rpg drop-down "Size" on Forgotten Files: [] -> [] (chose 'Over 50 MB')
-   644s    rpg drop-down "Kind of file" on Folder Autopilot: [] -> [] (chose 'a picture')
-   647s ?? combo"Kind of file"(0, 0, 0, 0) is under list "Desktop" SysListView32 at rpg drop-down "Kind of file" on Folder Autopilot
-   647s !! rpg drop-down "Kind of file" on Folder Autopilot: pressing it opens nothing
-   669s ?? rpg drop-down "Play sound through" on Sound Mixer: 0 choices
-   676s    rpg drop-down "Spot" on Game Overlay: [] -> [] (chose 'Top center')
-   681s    tools: 88 s, 115 looks took 28 s
-   690s ?? button"Paint. 11 MB of memory, 0% of the processor."(0, 0, 0, 0) is under list "Desktop" SysListView32 at rpg apps
-   691s ?? button"Paint. 11 MB of memory, 0% of the processor."(0, 0, 0, 0) is under list "Desktop" SysListView32 at rpg apps
-   695s    Quit mspaint.exe: gone=False
-   695s !! rpg: Quit left mspaint.exe running
-   697s    apps: 16 s, 9 looks took 3 s
-   704s    Alt+Space ['Search']
-   706s !! same exception again at rpg search: System.InvalidOperationException: Cannot set Visibility to Visible or call Show, ShowDialo
-   706s    search: 8 s, 1 looks took 0 s
-   710s    Tab reaches 26 different things
-   710s    keyboard: 4 s, 1 looks took 0 s
-   712s    one look only
-   712s    modes: 3 s, 3 looks took 1 s
-   726s    text size back at 1.1
-   726s    sizes: 14 s, 9 looks took 3 s
-   763s    closed and opened 8 times: 199 -> 207 MB
-   763s    reopen: 37 s, 29 looks took 9 s
-   795s    19 pages in 25 s: before 204 MB private, 1.3% cpu, 1039 handles, 56 user, 91 gdi | after 210 MB private, 0.2% cpu, 1052 handles, 57 user, 91 gdi
-   795s    soak: 31 s, 19 looks took 7 s
-   798s    at the end 210 MB private, 0.4% cpu, 1052 handles, 57 user, 91 gdi
-   799s == flip up in 1.0 s
-   804s    at the start 84 MB private, 3.2% cpu, 730 handles, 41 user, 45 gdi
-   816s    pages: 13 s, 16 looks took 5 s
-   820s ?? Settings: no Tray
-   822s ?? Settings: no AI
-   822s ?? Settings: no Privacy
-   822s ?? Settings: no Advanced
-   823s ?? Settings: no Plan
-   823s ?? Settings: no Appearance
-   823s    sections: 7 s, 10 looks took 4 s
-   824s    maximize True (-8, -8, 1928, 1040)
-   833s    drag by the title: moved 60,40
-   835s    caps: 12 s, 6 looks took 2 s
-   842s !! flip: resize from the bottom right corner: pointer arrow, moved (0, 0, 0, 0)
-   843s !! flip: resize from the bottom left corner: pointer arrow, moved (0, 0, 0, 0)
-   844s    smallest 1100x666
-   863s    resize: 28 s, 18 looks took 5 s
-   869s    rename [True, False]
-   871s    new folder [True]
-   874s    copy ['table 2.csv', 'table.csv']
-   877s    recycle: gone=False undone=True
-   877s !! flip: delete and undo: still there True, back True
-   882s ?? no Size heading
-   883s ?? no Name heading
-   885s    files: 22 s, 12 looks took 4 s
-   889s    pinned menu 1
-   890s    help ['Help']
-   897s    question from Free Up 661 MB asked
-   897s    menus: 12 s, 9 looks took 3 s
-   902s    more: 0 menu panel
-   902s    tray: 5 s, 4 looks took 0 s
-   979s    switching: before 172 MB private, 0.2% cpu, 959 handles, 57 user, 143 gdi | after 181 MB private, 0.2% cpu, 980 handles, 55 user, 166 gdi
-   979s    switch: 77 s, 43 looks took 17 s
-   984s    flip drop-down "Where to look" on Disk Map: [] -> [] (chose 'Your folder')
-   993s    flip drop-down "Not opened in" on Forgotten Files: [] -> [] (chose 'A year')
-   996s    flip drop-down "Size" on Forgotten Files: [] -> [] (chose 'Over 50 MB')
-  1030s    flip drop-down "Kind of file" on Folder Autopilot: [] -> [] (chose 'a picture')
-  1032s ?? the script tripped at flip drop-down "Kind of file" on Folder Autopilot: COMError(-2147220991, 'An event was unable to invoke any of the subscribers', (None, None, None, 0, None)) b = e.e.CurrentBoundingRectangle; new = (b.left, b.top, b.right, b.bottom)
-  1032s    tools: 53 s, 69 looks took 17 s
-  1041s ?? button"Paint. 11 MB of memory, 0% of the processor."(0, 0, 0, 0) is under list "Desktop" SysListView32 at flip apps
-  1042s ?? button"Paint. 11 MB of memory, 0% of the processor."(0, 0, 0, 0) is under list "Desktop" SysListView32 at flip apps
-  1045s    Quit mspaint.exe: gone=True
-  1047s    apps: 15 s, 8 looks took 3 s
-  1054s    Alt+Space ['Search']
-  1055s !! same exception again at flip search: System.InvalidOperationException: Cannot set Visibility to Visible or call Show, ShowDialo
-  1055s    search: 8 s, 1 looks took 0 s
-  1059s    Tab reaches 26 different things
-  1059s    keyboard: 4 s, 1 looks took 0 s
-  1085s    modes: 26 s, 17 looks took 6 s
-  1096s    text size back at 1.1
-  1096s    sizes: 11 s, 8 looks took 3 s
-  1132s    closed and opened 8 times: 195 -> 238 MB
-  1132s    reopen: 35 s, 28 looks took 8 s
-  1163s    20 pages in 25 s: before 232 MB private, 1.6% cpu, 1036 handles, 57 user, 216 gdi | after 246 MB private, 0.9% cpu, 1042 handles, 57 user, 216 gdi
-  1163s    soak: 31 s, 20 looks took 6 s
-  1166s    at the end 246 MB private, 0.4% cpu, 1042 handles, 57 user, 216 gdi
-  1166s all done
+     5s == win95 up in 5.2 s
+    10s    at the start 81 MB private, 5.3% cpu, 825 handles, 42 user, 74 gdi
+    16s !! win95: resize from the top edge: pointer we, moved (0, 0, 0, 0)
+    17s !! win95: resize from the bottom right corner: pointer ns, moved (0, 30, 80, 60)
+    19s    smallest 900x600
+    37s    resize: 26 s, 18 looks took 4 s
+    42s    rename [True, False]
+    44s    new folder [True]
+    46s    copy ['table 2.csv', 'table.csv']
+    51s    recycle: gone=True undone=True
+    57s    files More: opens
+    59s    files: 22 s, 12 looks took 3 s
+    66s    the … menu: opens  panel
+    67s    tray: 8 s, 5 looks took 0 s
+    74s    text "Paint" was drawn again before the press at win95 apps
+    74s    text "Paint" was drawn again before the press at win95 apps
+    79s    Quit mspaint.exe: first press=True gone=True
+    85s    focus in the list: ('View', 113) -> ('View', 113)
+    86s    apps: 20 s, 12 looks took 2 s
+    93s    Alt+Space ['Search']
+    94s    search: 8 s, 1 looks took 0 s
+   119s    closed and opened 6 times: 224 -> 202 MB
+   119s    reopen: 25 s, 21 looks took 4 s
+   121s    real tray icon "Triage 1 thing needs you. 73 bpm, Calm": panel opens
+   122s    icon: 3 s, 3 looks took 0 s
+   125s    at the end 196 MB private, 0.4% cpu, 1081 handles, 60 user, 97 gdi
+   126s == rpg up in 0.8 s
+   131s    at the start 79 MB private, 3.1% cpu, 837 handles, 46 user, 75 gdi
+   141s    pages: 10 s, 16 looks took 3 s
+   150s    smallest 900x600
+   167s    resize: 26 s, 18 looks took 3 s
+   172s    rename [True, False]
+   174s    new folder [True]
+   177s    copy ['table 2.csv', 'table.csv']
+   181s    recycle: gone=True undone=True
+   187s    files More: opens
+   189s    files: 23 s, 12 looks took 3 s
+   196s    the … menu: opens  panel
+   197s    tray: 8 s, 5 looks took 0 s
+   205s    button "Paint. 10 MB of memory, 0% of " was drawn again before the press at rpg apps
+   205s    button "Paint. 10 MB of memory, 0% of " was drawn again before the press at rpg apps
+   209s    Quit mspaint.exe: first press=True gone=True
+   215s    focus in the list: ('Quit', 253) -> ('Quit', 253)
+   216s    apps: 19 s, 10 looks took 2 s
+   219s    at the end 157 MB private, 0.2% cpu, 1055 handles, 59 user, 96 gdi
+   220s == flip up in 0.8 s
+   225s    at the start 97 MB private, 1.8% cpu, 766 handles, 44 user, 46 gdi
+   233s    bottom right corner, on the curve: pointer nwse, moved (0, 0, 80, 60)
+   236s    bottom left corner, on the curve: pointer nesw, moved (-30, 0, 0, 30)
+   237s    smallest 900x600
+   254s    resize: 29 s, 18 looks took 3 s
+   259s    rename [True, False]
+   261s    new folder [True]
+   263s    copy ['table 2.csv', 'table.csv']
+   268s    recycle: gone=True undone=True
+   274s    files More: opens
+   276s    files: 22 s, 12 looks took 2 s
+   283s    the … menu: opens  panel
+   284s    tray: 8 s, 5 looks took 0 s
+   308s    closed and opened 6 times: 172 -> 183 MB
+   308s    reopen: 24 s, 21 looks took 3 s
+   311s    at the end 176 MB private, 0.8% cpu, 1063 handles, 61 user, 173 gdi
+   312s == xp up in 1.0 s
+   317s    at the start 86 MB private, 4.4% cpu, 767 handles, 45 user, 40 gdi
+   328s    pages: 11 s, 16 looks took 3 s
+   333s ?? Settings: no AI
+   337s    sections: 8 s, 12 looks took 2 s
+   338s    maximize True (-8, -8, 1928, 1040)
+   345s ?? xp: nowhere to drag the window by
+   345s    caps: 8 s, 6 looks took 1 s
+   354s    smallest 900x600
+   371s    resize: 26 s, 18 looks took 4 s
+   376s    rename [True, False]
+   379s    new folder [True]
+   381s    copy ['table 2.csv', 'table.csv']
+   385s    recycle: gone=True undone=True
+   391s    files More: opens
+   393s    files: 23 s, 12 looks took 3 s
+   395s ?? no computer button
+   396s    pinned menu 0
+   404s    help ['Help']
+   410s    question from Free Up 661 MB asked
+   411s    menus: 17 s, 9 looks took 2 s
+   418s    the … menu: opens  panel
+   419s    tray: 8 s, 5 looks took 0 s
+   455s    switching: before 147 MB private, 0.4% cpu, 1039 handles, 60 user, 152 gdi | after 169 MB private, 0.4% cpu, 1065 handles, 60 user, 163 gdi
+   456s    switch: 37 s, 23 looks took 5 s
+   460s    xp drop-down "Where to look" on Disk Map: '?' -> '?'  !! chose 'Your folder'
+   462s    back with the keys: '?'
+   469s    xp drop-down "Not opened in" on Forgotten Files: '?' -> '?'  !! chose 'A year'
+   470s    back with the keys: '?'
+   472s    xp drop-down "Size" on Forgotten Files: '?' -> '?'  !! chose 'Over 50 MB'
+   474s    back with the keys: '?'
+   502s    xp drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+   503s    back with the keys: '?'
+   506s    xp drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+   507s    back with the keys: '?'
+   514s ?? Tools: no Temperatures and Fans
+   518s    xp drop-down "" on Health History: '?' -> '?'  !! chose 'Day'
+   520s    back with the keys: '?'
+   534s !! xp drop-down "Play sound through" on Sound Mixer: pressing it opens nothing
+   535s ?? Tools: no Game Overlay
+   537s    tools: 81 s, 126 looks took 20 s
+   545s    text "Paint" was drawn again before the press at xp apps
+   545s    text "Paint" was drawn again before the press at xp apps
+   550s    Quit mspaint.exe: first press=True gone=True
+   556s    focus in the list: ('Uninstall an app', 290) -> ('Uninstall an app', 290)
+   558s    apps: 20 s, 12 looks took 3 s
+   564s    Alt+Space ['Search', '']
+   566s    search: 9 s, 1 looks took 0 s
+   570s    Tab reaches 26 different things
+   570s    keyboard: 4 s, 1 looks took 0 s
+   570s ?? the step before left the theme at phosphor
+   575s    one look only
+   575s    modes: 5 s, 6 looks took 1 s
+   586s    text size back at 1.1
+   586s    sizes: 11 s, 8 looks took 2 s
+   611s    closed and opened 6 times: 178 -> 184 MB
+   611s    reopen: 25 s, 21 looks took 4 s
+   629s ?? button"Free Up Space"(1324, 77, 1424, 101) is under list "Desktop" SysListView32 at xp soak
+   632s    13 pages in 15 s: before 170 MB private, 0.5% cpu, 1096 handles, 59 user, 191 gdi | after 178 MB private, 0.7% cpu, 1109 handles, 60 user, 191 gdi
+   633s    soak: 22 s, 13 looks took 3 s
+   636s    at the end 178 MB private, 0.4% cpu, 1105 handles, 58 user, 191 gdi
+   637s == rig up in 0.8 s
+   642s    at the start 78 MB private, 3.8% cpu, 815 handles, 47 user, 38 gdi
+   652s    pages: 10 s, 16 looks took 3 s
+   658s ?? combo"When a long task finishes"(1360, 1172, 1530, 1208) is under pane "Desktop 1" #32769 at rig drop-down "When a long task finishes" on Settings AI
+   661s ?? combo"When a long task finishes"(1360, 1172, 1530, 1208) is under pane "Desktop 1" #32769 at rig drop-down "When a long task finishes" on Settings AI
+   661s !! rig drop-down "When a long task finishes" on Settings AI: pressing it opens nothing
+   663s    sections: 11 s, 14 looks took 2 s
+   665s    maximize True (-8, -8, 1928, 1040)
+   672s    drag by the title: moved 60,40
+   675s    caps: 11 s, 6 looks took 1 s
+   683s    smallest 900x600
+   699s    resize: 25 s, 18 looks took 3 s
+   705s    rename [True, False]
+   707s    new folder [True]
+   709s    copy ['table 2.csv', 'table.csv']
+   713s    recycle: gone=True undone=True
+   720s    files More: opens
+   722s    files: 22 s, 12 looks took 2 s
+   725s    pinned menu 1
+   726s    help ['Help']
+   732s    question from Free Up 661 MB asked
+   733s    menus: 11 s, 10 looks took 1 s
+   739s    the … menu: opens  panel
+   741s    tray: 8 s, 5 looks took 0 s
+   778s    switching: before 151 MB private, 0.5% cpu, 1080 handles, 59 user, 94 gdi | after 166 MB private, 0.2% cpu, 1084 handles, 60 user, 97 gdi
+   778s    switch: 37 s, 22 looks took 5 s
+   782s    rig drop-down "Where to look" on Disk Map: '?' -> '?'  !! chose 'Your folder'
+   783s    back with the keys: '?'
+   789s    rig drop-down "Not opened in" on Forgotten Files: '?' -> '?'  !! chose 'A year'
+   791s    back with the keys: '?'
+   793s    rig drop-down "Size" on Forgotten Files: '?' -> '?'  !! chose 'Over 50 MB'
+   794s    back with the keys: '?'
+   819s    rig drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+   821s    back with the keys: '?'
+   823s    rig drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+   824s    back with the keys: '?'
+   842s    rig drop-down "Play sound through" on Sound Mixer: 0 choices
+   846s ?? combo"Spot"(1190, 1213, 1370, 1249) is under pane "Desktop 1" #32769 at rig drop-down "Spot" on Game Overlay
+   849s ?? combo"Spot"(1190, 1213, 1370, 1249) is under pane "Desktop 1" #32769 at rig drop-down "Spot" on Game Overlay
+   849s !! rig drop-down "Spot" on Game Overlay: pressing it opens nothing
+   851s    tools: 74 s, 126 looks took 13 s
+   860s    button "Paint, 0% of the processor, 10" was drawn again before the press at rig apps
+   864s    Quit mspaint.exe: first press=True gone=True
+   870s    focus in the list: ('Sort by Memory', 242) -> ('Sort by Memory', 242)
+   871s    apps: 19 s, 10 looks took 1 s
+   877s    Alt+Space ['Search']
+   879s    search: 8 s, 1 looks took 0 s
+   882s    Tab reaches 26 different things
+   882s    keyboard: 4 s, 1 looks took 0 s
+   882s ?? the step before left the theme at flip
+   888s    one look only
+   888s    modes: 6 s, 6 looks took 1 s
+   900s    text size back at 1.1
+   900s    sizes: 12 s, 8 looks took 2 s
+   924s    closed and opened 6 times: 202 -> 207 MB
+   924s    reopen: 23 s, 21 looks took 3 s
+   945s    14 pages in 15 s: before 189 MB private, 1.0% cpu, 1104 handles, 57 user, 110 gdi | after 201 MB private, 0.7% cpu, 1108 handles, 60 user, 114 gdi
+   945s    soak: 21 s, 14 looks took 2 s
+   948s    at the end 201 MB private, 0.7% cpu, 1104 handles, 59 user, 114 gdi
+   949s == win11 up in 0.8 s
+   954s    at the start 80 MB private, 3.6% cpu, 768 handles, 45 user, 37 gdi
+   964s    pages: 10 s, 16 looks took 2 s
+   966s ?? Settings: no Alerts
+   967s ?? Settings: no Tray
+   968s ?? Settings: no Files
+   969s ?? Settings: no AI
+   970s ?? Settings: no Privacy
+   971s ?? Settings: no Advanced
+   972s ?? Settings: no Plan
+   973s ?? Settings: no Appearance
+   974s    sections: 11 s, 19 looks took 2 s
+   976s    maximize True (-8, -8, 1928, 1040)
+   982s    drag by the title: moved 60,40
+   985s    caps: 11 s, 6 looks took 1 s
+   994s    smallest 900x600
+  1009s    resize: 24 s, 18 looks took 2 s
+  1012s ?? button"Test files"(204, 457, 424, 485) is under text "Free Up Space" TextBlock at win11 files
+  1014s ?? not found: ~^notes\.txt ('item', 'button', 'text', 'custom', 'treeitem') at win11 files
+  1017s    rename [False, True]
+  1017s !! win11: F2 rename did not rename
+  1019s    new folder [False]
+  1019s !! win11: new folder not made ['A very long file name that goes on and on so a column has to cut it somewhere sensible, 2026 final version 3.txt', 'Alpha folder', 'Box', 'letter.docx', 'notes.txt', 'old.zip', 'picture.png', 'song.mp3', 'table.csv']
+  1022s ?? not found: ~^table\.csv ('item', 'button', 'text', 'custom', 'treeitem') at win11 files
+  1023s    copy ['table.csv']
+  1023s !! win11: copy and paste made no copy
+  1025s ?? not found: ~^song\.mp3 ('item', 'button', 'text', 'custom', 'treeitem') at win11 files
+  1027s ?? not found: ~(?i)^(yes, )?move to (the )?recycle bin ('button',) at win11 files
+  1028s    recycle: gone=False undone=True
+  1028s !! win11: delete and undo: still there True, back True
+  1030s ?? not found: ~^picture\.png ('item', 'button', 'text', 'custom', 'treeitem') at win11 files
+  1030s !! win11: no right-click menu on a file
+  1033s ?? not found: ~^Alpha\ folder ('item', 'button', 'text', 'custom', 'treeitem') at win11 files
+  1037s    files More: opens
+  1039s ?? not found: ~^old\.zip ('item', 'button', 'text', 'custom', 'treeitem') at win11 files
+  1040s    files: 31 s, 42 looks took 9 s
+  1041s ?? no computer button
+  1042s    pinned menu 1
+  1043s    help ['Help']
+  1049s    question from Free up 661 MB asked
+  1050s    menus: 10 s, 10 looks took 2 s
+  1057s    the … menu: opens  panel
+  1058s    tray: 8 s, 5 looks took 0 s
+  1065s ?? not found: ~^Windows XP\.   at win11 -> xp
+  1069s ?? not found: ~^Rig\.   at win11 -> rig
+  1073s ?? not found: ~^Triage\.   at win11 -> vitalos
+  1079s    switching: before 127 MB private, 0.5% cpu, 935 handles, 54 user, 83 gdi | after 127 MB private, 0.4% cpu, 930 handles, 53 user, 83 gdi
+  1079s    switch: 21 s, 28 looks took 4 s
+  1083s    win11 drop-down "Where to look" on Disk Map: '?' -> '?'  !! chose 'Your folder'
+  1084s    back with the keys: '?'
+  1090s    win11 drop-down "Not opened in" on Forgotten Files: '?' -> '?'  !! chose 'A year'
+  1092s    back with the keys: '?'
+  1094s    win11 drop-down "Size" on Forgotten Files: '?' -> '?'  !! chose 'Over 50 MB'
+  1095s    back with the keys: '?'
+  1120s    win11 drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+  1121s    back with the keys: '?'
+  1123s    win11 drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+  1125s    back with the keys: '?'
+  1136s    win11 drop-down "" on Health History: '?' -> '?'  !! chose 'Day'
+  1137s    back with the keys: '?'
+  1147s    win11 drop-down "Play sound through" on Sound Mixer: 0 choices
+  1150s ?? combo"Spot"(1168, 1062, 1348, 1094) is under pane "" Taskbar.TaskbarFrameAutomationPeer at win11 drop-down "Spot" on Game Overlay
+  1153s ?? combo"Spot"(1168, 1062, 1348, 1094) is under pane "" Taskbar.TaskbarFrameAutomationPeer at win11 drop-down "Spot" on Game Overlay
+  1153s !! win11 drop-down "Spot" on Game Overlay: pressing it opens nothing
+  1155s    tools: 77 s, 132 looks took 13 s
+  1163s    text "Paint" was drawn again before the press at win11 apps
+  1163s    text "Paint" was drawn again before the press at win11 apps
+  1167s    Quit mspaint.exe: first press=True gone=True
+  1173s    focus in the list: ('Quit', 324) -> ('Quit', 324)
+  1174s    apps: 19 s, 12 looks took 1 s
+  1181s    Alt+Space ['Search']
+  1182s    search: 8 s, 1 looks took 0 s
+  1186s    Tab reaches 26 different things
+  1186s    keyboard: 4 s, 1 looks took 0 s
+  1186s ?? button"Settings"(465, -421, 571, -385) is under pane "Desktop 1" #32769 at win11 modes
+  1188s ?? not found: Light ('radio', 'button') at win11 modes
+  1188s    one look only
+  1188s    modes: 2 s, 7 looks took 1 s
+  1189s ?? button"Settings"(465, -421, 571, -385) is under pane "Desktop 1" #32769 at win11 sizes
+  1191s ?? not found: Text size ('slider',) at win11 sizes
+  1191s    sizes: 2 s, 7 looks took 1 s
+  1214s    closed and opened 6 times: 144 -> 155 MB
+  1214s    reopen: 24 s, 21 looks took 3 s
+  1231s ?? button"Free Up Space"(1324, 13, 1433, 45) is under list "Desktop" SysListView32 at win11 soak
+  1235s    14 pages in 15 s: before 145 MB private, 0.7% cpu, 974 handles, 53 user, 85 gdi | after 162 MB private, 1.1% cpu, 996 handles, 55 user, 87 gdi
+  1236s    soak: 22 s, 14 looks took 2 s
+  1239s    at the end 159 MB private, 1.4% cpu, 992 handles, 53 user, 87 gdi
+  1240s == vitalos up in 0.8 s
+  1245s    at the start 72 MB private, 2.4% cpu, 773 handles, 45 user, 37 gdi
+  1255s    pages: 10 s, 16 looks took 2 s
+  1260s ?? combo"When a long task finishes"(1332, 1105, 1502, 1137) is under pane "Desktop 1" #32769 at vitalos drop-down "When a long task finishes" on Settings AI
+  1263s ?? combo"When a long task finishes"(1332, 1105, 1502, 1137) is under pane "Desktop 1" #32769 at vitalos drop-down "When a long task finishes" on Settings AI
+  1263s !! vitalos drop-down "When a long task finishes" on Settings AI: pressing it opens nothing
+  1266s    sections: 11 s, 14 looks took 2 s
+  1267s    maximize True (-8, -8, 1928, 1040)
+  1275s    drag by the title: moved 60,40
+  1277s    caps: 11 s, 6 looks took 1 s
+  1286s    smallest 900x600
+  1302s    resize: 25 s, 18 looks took 3 s
+  1308s    rename [True, False]
+  1310s    new folder [True]
+  1312s    copy ['table 2.csv', 'table.csv']
+  1316s    recycle: gone=True undone=True
+  1322s    files More: opens
+  1324s    files: 22 s, 12 looks took 2 s
+  1327s    pinned menu 1
+  1329s    help ['Help']
+  1334s    question from Free Up 661 MB asked
+  1335s    menus: 11 s, 10 looks took 1 s
+  1342s    the … menu: opens  panel
+  1343s    tray: 8 s, 5 looks took 0 s
+  1380s    switching: before 142 MB private, 0.2% cpu, 1051 handles, 62 user, 92 gdi | after 160 MB private, 0.8% cpu, 1077 handles, 59 user, 97 gdi
+  1380s    switch: 37 s, 22 looks took 5 s
+  1384s    vitalos drop-down "Where to look" on Disk Map: '?' -> '?'  !! chose 'Your folder'
+  1386s    back with the keys: '?'
+  1392s    vitalos drop-down "Not opened in" on Forgotten Files: '?' -> '?'  !! chose 'A year'
+  1393s    back with the keys: '?'
+  1395s    vitalos drop-down "Size" on Forgotten Files: '?' -> '?'  !! chose 'Over 50 MB'
+  1397s    back with the keys: '?'
+  1422s    vitalos drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+  1423s    back with the keys: '?'
+  1425s    vitalos drop-down "Kind of file" on Folder Autopilot: '?' -> '?'  !! chose 'a picture'
+  1427s    back with the keys: '?'
+  1447s !! vitalos drop-down "Play sound through" on Sound Mixer: pressing it opens nothing
+  1450s ?? combo"Spot"(1174, 1186, 1354, 1218) is under pane "Desktop 1" #32769 at vitalos drop-down "Spot" on Game Overlay
+  1453s ?? combo"Spot"(1174, 1186, 1354, 1218) is under pane "Desktop 1" #32769 at vitalos drop-down "Spot" on Game Overlay
+  1453s !! vitalos drop-down "Spot" on Game Overlay: pressing it opens nothing
+  1455s    tools: 75 s, 126 looks took 13 s
+  1463s    text "Paint" was drawn again before the press at vitalos apps
+  1463s    text "Paint" was drawn again before the press at vitalos apps
+  1467s    Quit mspaint.exe: first press=True gone=True
+  1473s    focus in the list: ('Sort by Memory', 267) -> ('Sort by Memory', 267)
+  1474s    apps: 19 s, 10 looks took 1 s
+  1481s    Alt+Space ['Search']
+  1482s    search: 8 s, 1 looks took 0 s
+  1486s    Tab reaches 26 different things
+  1486s    keyboard: 4 s, 1 looks took 0 s
+  1486s ?? the step before left the theme at mac1bit
+  1513s    modes: 27 s, 20 looks took 4 s
+  1523s    text size back at 0.9
+  1523s    sizes: 10 s, 8 looks took 2 s
+  1547s    closed and opened 6 times: 190 -> 191 MB
+  1547s    reopen: 24 s, 21 looks took 3 s
+  1564s ?? button"Free Up Space"(1380, 80, 1498, 112) is under list "Desktop" SysListView32 at vitalos soak
+  1568s    14 pages in 15 s: before 183 MB private, 0.8% cpu, 1100 handles, 60 user, 97 gdi | after 181 MB private, 0.2% cpu, 1095 handles, 58 user, 97 gdi
+  1568s    soak: 21 s, 14 looks took 2 s
+  1571s    at the end 182 MB private, 0.5% cpu, 1095 handles, 58 user, 97 gdi
+  1572s all done
 ERROR: The process "python.exe" not found.
 ERROR: The process "Triage.exe" not found.
 ERROR: The process "mspaint.exe" not found.
