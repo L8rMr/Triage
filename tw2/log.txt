@@ -1,145 +1,193 @@
      0 -         themes {'vitalos': 'Triage', 'apple': 'Apple Pro', 'aqua': 'Aqua', 'win95': 'Windows 95', 'xp': 'Windows XP', 'win11': 'Windows 11', 'mac1bit': 'Macintosh', 'gnome': 'Linux', 'braun': 'Ulm', 'phosphor': 'Phosphor', 'rpg': 'Save Point', 'rig': 'Rig', 'daybook': 'Daybook', 'flip': 'Flip'}
      2 -         screen (1920, 1080) asked 0 Windows 26100
-    11 phosphor  ## at the start: processor 56% of one core, private 98 MB, working 215 MB, handles 744, gdi 39, threads 28
-    20 phosphor     title bar held at 230 15
-    26 phosphor     snapped to (0, 0, 960, 1032)
-    33 phosphor  -- window 21s, handles 775
-    43 phosphor  -- apps 11s, handles 771
-    47 phosphor     Tab goes: Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Good to know about Triage > Triage > Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Good to know about Triage > Heart, 78 bpm, Calm > Storage, 29.4 GB free of 1 > Memory, 3.7 GB used of 16  > Screen time, 0m in 24 hour > Screen time starts countin > Downloads. Open Tidy Downl > Recent files > Find a file, or say what y > Alerts
-    58 phosphor  -- keyboard 14s, handles 862
-    66 phosphor     Return on Home opened home
-    66 phosphor     Esc went to home
-    68 phosphor     4 on Home opened apps
-    71 phosphor     search, Return opened tool:diskhealth
-   103 phosphor     caught up 0.5 s after 60 keys
-   103 phosphor  -- phos 45s, handles 998
-   103 phosphor  !! [tour] couldn't get to Settings: [], at clean
-   104 phosphor  !! [tour] no settings tab Tray
-   106 phosphor  !! [tour] nothing to click called 'Take the Tour'
-   107 phosphor  !! [tour] the tour closed at 0
-   107 phosphor  -- tour 4s, handles 994
-   107 phosphor  !! [text] couldn't get to Settings: [], at clean
-   108 phosphor  !! [text] no settings tab Appearance
-   113 phosphor  !! [text] no Text size
-   113 phosphor  -- text 6s, handles 994
-   134 phosphor     27 clicks
-   134 phosphor  -- clicks 21s, handles 987
-   140 phosphor  ## before switching: processor 6% of one core, private 166 MB, working 309 MB, handles 987, gdi 94, threads 30
-   180 phosphor  ## after 26 switches: processor 9% of one core, private 206 MB, working 363 MB, handles 985, gdi 107, threads 30
-   182 phosphor  -- switch 48s, handles 992
-   185 phosphor  ## at the end: processor 11% of one core, private 223 MB, working 372 MB, handles 991, gdi 107, threads 32
-   191 aqua      ## at the start: processor 8% of one core, private 78 MB, working 196 MB, handles 777, gdi 40, threads 30
-   200 aqua         title bar held at 616 10
-   207 aqua         snapped to (0, 0, 960, 1032)
-   213 aqua      -- window 22s, handles 814
-   224 aqua      -- apps 11s, handles 898
-   228 aqua         Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Open Heart > Search > runnervm8z2it. This PC, an > Help > Alerts > Speed Up. See what's slowi > Volume. Louder, softer, or > Sleep. Rest until you're b
-   239 aqua      -- keyboard 15s, handles 955
-   239 aqua      -- phos 0s, handles 955
-   252 aqua      -- tour 13s, handles 953
-   260 aqua         text size 1.3
-   272 aqua         smallest with big letters
-   279 aqua      -- text 27s, handles 728
-   300 aqua         22 clicks
-   300 aqua      -- clicks 21s, handles 910
-   306 aqua      ## before switching: processor 17% of one core, private 128 MB, working 266 MB, handles 910, gdi 85, threads 31
-   341 aqua      ## after 26 switches: processor 14% of one core, private 186 MB, working 340 MB, handles 916, gdi 135, threads 30
-   343 aqua      -- switch 43s, handles 916
-   346 aqua      ## at the end: processor 4% of one core, private 178 MB, working 332 MB, handles 910, gdi 135, threads 29
-   352 mac1bit   ## at the start: processor 2% of one core, private 81 MB, working 187 MB, handles 768, gdi 37, threads 28
-   360 mac1bit      title bar held at 604 10
-   367 mac1bit      snapped to (0, 0, 960, 1032)
-   375 mac1bit   -- window 23s, handles 805
-   385 mac1bit   -- apps 11s, handles 802
-   388 mac1bit      Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Recycle Bin > Quit Windows Explorer > All Apps > Windows Explorer, 45 MB, 0 > .NET Host, 44 MB, 0% > Runner.Listener, 18 MB, 0% > Console Window and PTY Hos > runnervm8z2it. This PC, an
-   399 mac1bit      no Volume on Home
-   399 mac1bit   -- keyboard 13s, handles 860
-   399 mac1bit   -- phos 0s, handles 860
-   410 mac1bit   -- tour 11s, handles 859
-   417 mac1bit      text size 1.3
-   429 mac1bit      smallest with big letters
-   436 mac1bit   -- text 26s, handles 724
-   457 mac1bit      25 clicks
-   457 mac1bit   -- clicks 21s, handles 775
-   463 mac1bit   ## before switching: processor 4% of one core, private 105 MB, working 227 MB, handles 768, gdi 45, threads 31
-   500 mac1bit   ## after 26 switches: processor 4% of one core, private 155 MB, working 295 MB, handles 787, gdi 62, threads 31
-   503 mac1bit   -- switch 45s, handles 828
-   506 mac1bit   ## at the end: processor 5% of one core, private 162 MB, working 306 MB, handles 824, gdi 62, threads 35
-   512 braun     ## at the start: processor 6% of one core, private 84 MB, working 200 MB, handles 783, gdi 38, threads 27
-   520 braun        title bar held at 408 24
-   527 braun        snapped to (0, 0, 960, 1032)
-   533 braun     -- window 21s, handles 824
-   544 braun     -- apps 11s, handles 898
-   547 braun        Tab goes: Help > Alerts > runnervm8z2it. This PC, an > Find a file, or say what y > Heart, 67 beats per minute > Processor, 10%. Nothing is > Heat, Not shared. This PC  > Speed Up > Sleep > Triage > Volume, mute, and each app > See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android
-   558 braun     -- keyboard 14s, handles 958
-   558 braun     -- phos 0s, handles 958
-   570 braun     -- tour 11s, handles 955
-   576 braun        text size 1.3
-   588 braun        smallest with big letters
-   595 braun     -- text 25s, handles 718
-   616 braun        28 clicks
-   617 braun     -- clicks 22s, handles 901
-   622 braun     ## before switching: processor 14% of one core, private 126 MB, working 264 MB, handles 899, gdi 81, threads 32
-   656 braun     ## after 26 switches: processor 7% of one core, private 182 MB, working 331 MB, handles 897, gdi 98, threads 29
-   658 braun     -- switch 41s, handles 897
-   661 braun     ## at the end: processor 3% of one core, private 165 MB, working 315 MB, handles 897, gdi 96, threads 29
-   667 daybook   ## at the start: processor 9% of one core, private 88 MB, working 203 MB, handles 778, gdi 41, threads 28
-   675 daybook      title bar held at 264 23
-   682 daybook      snapped to (0, 0, 960, 1032)
-   688 daybook   -- window 21s, handles 818
-   701 daybook   !! [apps] Notepad isn't in Apps
-   701 daybook   -- apps 12s, handles 900
-   704 daybook      Tab goes: Help (F1) > Alerts > Heart > Back (Alt+Left) > runnervm8z2it. This PC, an > Find a file, or say what y > Heart > Files > Free Up Space > Apps > Hardware > Tools > Home > Tidy Downloads > Clipboard > PDF Editor > Settings > See Settings
-   715 daybook   -- keyboard 14s, handles 960
-   715 daybook   -- phos 0s, handles 960
-   726 daybook   -- tour 11s, handles 961
-   737 daybook      text size 1.3
-   748 daybook      smallest with big letters
-   755 daybook   -- text 29s, handles 728
-   776 daybook      25 clicks
-   777 daybook   -- clicks 21s, handles 910
-   783 daybook   ## before switching: processor 24% of one core, private 138 MB, working 273 MB, handles 910, gdi 85, threads 31
-   817 daybook   ## after 26 switches: processor 17% of one core, private 183 MB, working 332 MB, handles 917, gdi 99, threads 30
-   819 daybook   -- switch 42s, handles 912
-   822 daybook   ## at the end: processor 6% of one core, private 178 MB, working 327 MB, handles 914, gdi 100, threads 29
-   828 gnome     ## at the start: processor 4% of one core, private 88 MB, working 197 MB, handles 768, gdi 37, threads 28
-   836 gnome        title bar held at 656 23
-   842 gnome        snapped to (0, 0, 960, 1032)
-   849 gnome     -- window 21s, handles 804
-   859 gnome     -- apps 10s, handles 885
-   862 gnome        Tab goes: Search (Ctrl+K) > Main menu > runnervm8z2it. This PC, an > Home > Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Alerts > Help > Settings > See Settings > Hide this
-   872 gnome        no Volume on Home
-   872 gnome     -- keyboard 13s, handles 922
-   872 gnome     -- phos 0s, handles 922
-   884 gnome     -- tour 11s, handles 934
-   892 gnome        text size 1.3
-   903 gnome        smallest with big letters
-   910 gnome     -- text 26s, handles 715
-   931 gnome        28 clicks
-   931 gnome     -- clicks 22s, handles 895
-   937 gnome     ## before switching: processor 9% of one core, private 124 MB, working 262 MB, handles 893, gdi 83, threads 31
-   972 gnome     ## after 26 switches: processor 2% of one core, private 181 MB, working 331 MB, handles 893, gdi 100, threads 27
-   974 gnome     -- switch 43s, handles 893
-   977 gnome     ## at the end: processor 1% of one core, private 162 MB, working 311 MB, handles 893, gdi 100, threads 28
-   984 apple     ## at the start: processor 3% of one core, private 88 MB, working 196 MB, handles 778, gdi 37, threads 27
-   991 apple        title bar held at 454 26
-   998 apple        snapped to (0, 0, 960, 1032)
-  1004 apple     -- window 21s, handles 813
-  1014 apple     -- apps 10s, handles 889
-  1018 apple        Tab goes: See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android > Free Up Space > See Apps > See Apps > Tidy Downloads > Nothing old is waiting the > See All > Back (Alt+Left) > Find a file, or say what y > Alerts > Speed Up. See what's slowi > Volume. Louder, softer, or
-  1026 apple     !! [volume] couldn't get to Home: [], at hardware
-  1027 apple        no Volume on Home
-  1027 apple     -- keyboard 12s, handles 930
-  1027 apple     -- phos 0s, handles 930
-  1038 apple     -- tour 11s, handles 939
-  1046 apple        text size 1.3
-  1054 apple     !! [big Apps] couldn't get to Apps: [Button'Apps'(78, 272, 339, 308)], at home
-  1060 apple        smallest with big letters
-  1066 apple     -- text 28s, handles 715
-  1088 apple        28 clicks
-  1088 apple     -- clicks 22s, handles 887
-  1095 apple     ## before switching: processor 23% of one core, private 121 MB, working 258 MB, handles 891, gdi 84, threads 33
-  1130 apple     ## after 26 switches: processor 19% of one core, private 168 MB, working 318 MB, handles 894, gdi 98, threads 31
-  1132 apple     -- switch 44s, handles 894
-  1135 apple     ## at the end: processor 3% of one core, private 164 MB, working 314 MB, handles 894, gdi 98, threads 31
+    11 phosphor  ## at the start: processor 16% of one core, private 95 MB, working 207 MB, handles 743, gdi 39, threads 31
+    18 phosphor     title bar held at 230 15
+    25 phosphor     snapped to (0, 0, 960, 1032)
+    31 phosphor  -- window 20s, handles 774
+    32 phosphor     panel (1448, 516, 1916, 1028)
+    39 phosphor  -- tray 8s, handles 824
+    57 phosphor  !! [row menu] no row photo.png
+    57 phosphor  !! [row menu] a right click opened no menu
+    58 phosphor  !! [enter and back] no row Sub folder
+    59 phosphor  !! [enter and back] Enter didn't open the folder
+    61 phosphor  -- files 22s, handles 965
+    71 phosphor  -- apps 10s, handles 967
+    74 phosphor     Tab goes: Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Clear some disk space. Onl > Good to know about Triage > Heart, 73 bpm, Calm > Storage, 26.4 GB free of 1 > Memory, 3.8 GB used of 16  > Screen time, 0m in 24 hour > Triage > Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Clear some disk space. Onl > Good to know about Triage > Heart, 75 bpm, Calm > Storage, 26.4 GB free of 1 > Memory, 3.6 GB used of 16 
+    84 phosphor  -- keyboard 14s, handles 1013
+    93 phosphor     Return on Home opened home
+    93 phosphor     Esc went to home
+    94 phosphor     4 on Home opened apps
+    97 phosphor     search, Return opened tool:diskhealth
+   127 phosphor     caught up 0.5 s after 60 keys
+   127 phosphor  -- phos 43s, handles 1025
+   131 phosphor  !! [tour] the tour closed at 0
+   131 phosphor  -- tour 4s, handles 1026
+   135 phosphor     a press answers in 0.00 s on average, 0.00 at worst
+   139 phosphor     with the processor full, 0.00 s on average, 0.00 at worst
+   145 phosphor  -- speed 14s, handles 1013
+   165 phosphor     35 clicks
+   166 phosphor  -- clicks 21s, handles 1018
+   171 phosphor  ## before switching: processor 2% of one core, private 170 MB, working 318 MB, handles 1018, gdi 96, threads 35
+   205 phosphor  ## after 26 switches: processor 4% of one core, private 219 MB, working 355 MB, handles 1004, gdi 107, threads 30
+   207 phosphor  -- switch 41s, handles 1004
+   210 phosphor  ## at the end: processor 8% of one core, private 230 MB, working 359 MB, handles 1004, gdi 107, threads 30
+   215 aqua      ## at the start: processor 6% of one core, private 83 MB, working 199 MB, handles 760, gdi 40, threads 29
+   223 aqua         title bar held at 616 10
+   229 aqua         snapped to (0, 0, 960, 1032)
+   235 aqua      -- window 20s, handles 799
+   236 aqua         panel (1584, 583, 1916, 1028)
+   243 aqua      -- tray 8s, handles 825
+   269 aqua      -- files 25s, handles 963
+   279 aqua      -- apps 10s, handles 997
+   282 aqua         Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Open Heart > Search > runnervm8z2it. This PC, an > Help > Alerts, 1 waiting > Speed Up. See what's slowi > Volume. Louder, softer, or > Sleep. Rest until you're b
+   293 aqua      -- keyboard 14s, handles 1043
+   293 aqua      -- phos 0s, handles 1043
+   303 aqua      -- tour 11s, handles 1038
+   307 aqua         a press answers in 0.00 s on average, 0.00 at worst
+   311 aqua         with the processor full, 0.00 s on average, 0.00 at worst
+   317 aqua      -- speed 13s, handles 1033
+   337 aqua         32 clicks
+   337 aqua      -- clicks 21s, handles 1035
+   342 aqua      ## before switching: processor 6% of one core, private 174 MB, working 322 MB, handles 1030, gdi 152, threads 33
+   371 aqua      ## after 26 switches: processor 7% of one core, private 230 MB, working 385 MB, handles 1033, gdi 201, threads 34
+   373 aqua      -- switch 36s, handles 1033
+   376 aqua      ## at the end: processor 2% of one core, private 224 MB, working 379 MB, handles 1026, gdi 201, threads 33
+   382 mac1bit   ## at the start: processor 3% of one core, private 75 MB, working 190 MB, handles 769, gdi 37, threads 28
+   389 mac1bit      title bar held at 596 10
+   395 mac1bit      snapped to (0, 0, 960, 1032)
+   402 mac1bit   -- window 21s, handles 811
+   403 mac1bit      panel (1592, 553, 1916, 1028)
+   410 mac1bit   -- tray 8s, handles 825
+   434 mac1bit   -- files 24s, handles 991
+   444 mac1bit   -- apps 10s, handles 993
+   447 mac1bit      Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Recycle Bin > Quit Windows Explorer > All Apps > Windows Explorer, 44 MB, 0 > .NET Host, 44 MB, 0% > Console Window and PTY Hos > Runner.Listener, 14 MB, 0% > runnervm8z2it. This PC, an
+   457 mac1bit      no Volume on Home
+   457 mac1bit   -- keyboard 13s, handles 1014
+   457 mac1bit   -- phos 0s, handles 1014
+   467 mac1bit   -- tour 10s, handles 1018
+   470 mac1bit      a press answers in 0.00 s on average, 0.00 at worst
+   474 mac1bit      with the processor full, 0.00 s on average, 0.00 at worst
+   480 mac1bit   -- speed 13s, handles 1019
+   501 mac1bit      33 clicks
+   501 mac1bit   -- clicks 21s, handles 1019
+   501 mac1bit   !! [switch] couldn't get to Settings: [], at home
+   506 mac1bit   ## before switching: processor 4% of one core, private 137 MB, working 297 MB, handles 1019, gdi 95, threads 37
+   534 mac1bit   ## after 26 switches: processor 2% of one core, private 190 MB, working 353 MB, handles 1019, gdi 107, threads 37
+   536 mac1bit   -- switch 35s, handles 1019
+   539 mac1bit   ## at the end: processor 1% of one core, private 191 MB, working 351 MB, handles 1019, gdi 107, threads 37
+   544 braun     ## at the start: processor 2% of one core, private 77 MB, working 193 MB, handles 772, gdi 37, threads 28
+   552 braun        title bar held at 408 24
+   558 braun        snapped to (0, 0, 960, 1032)
+   564 braun     -- window 20s, handles 814
+   565 braun        panel (1556, 488, 1916, 1028)
+   572 braun     -- tray 8s, handles 829
+   590 braun     !! [row menu] no row photo.png
+   590 braun     !! [row menu] a right click opened no menu
+   591 braun     !! [enter and back] no row Sub folder
+   592 braun     !! [enter and back] Enter didn't open the folder
+   593 braun     -- files 21s, handles 973
+   603 braun     -- apps 10s, handles 1011
+   606 braun        Tab goes: Help > Alerts, 1 waiting > runnervm8z2it. This PC, an > Find a file, or say what y > Heart, 73 beats per minute > Speed Up > Sleep > Triage > Volume, mute, and each app > See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android > Free Up Space > Apps
+   617 braun     -- keyboard 14s, handles 1034
+   617 braun     -- phos 0s, handles 1034
+   627 braun     -- tour 10s, handles 1029
+   630 braun        STACK idle Free Up Space 
+Thread (0x1F4):
+[Native Frames]
+WindowsBase!System.Windows.Threading.Dispatcher.GetMessage(value class System.Windows.Interop.MSG&,int,int32,int32)
+WindowsBase!System.Windows.Threading.Dispatcher.PushFrameImpl(class System.Windows.Threading.DispatcherFrame)
+PresentationFramework!System.Windows.Application.RunDispatcher(class System.Object)
+PresentationFramework!System.Windows.Application.RunInternal(class System.Windows.Window)
+Triage!Triage.App.Program.Main(class System.String[])
+   638 braun     !! [speed] idle Free Up Space never opened
+   640 braun        a press answers in 1.00 s on average, 10.04 at worst
+   646 braun        STACK busy Free Up Space 
+Thread (0x1F4):
+[Native Frames]
+WindowsBase!System.Windows.Threading.Dispatcher.GetMessage(value class System.Windows.Interop.MSG&,int,int32,int32)
+WindowsBase!System.Windows.Threading.Dispatcher.PushFrameImpl(class System.Windows.Threading.DispatcherFrame)
+PresentationFramework!System.Windows.Application.RunDispatcher(class System.Object)
+PresentationFramework!System.Windows.Application.RunInternal(class System.Windows.Window)
+Triage!Triage.App.Program.Main(class System.String[])
+   654 braun     !! [speed] busy Free Up Space never opened
+   655 braun        with the processor full, 1.81 s on average, 10.85 at worst
+   655 braun     -- speed 28s, handles 1030
+   675 braun        35 clicks
+   676 braun     -- clicks 21s, handles 1031
+   681 braun     ## before switching: processor 5% of one core, private 174 MB, working 326 MB, handles 1031, gdi 94, threads 32
+   709 braun     ## after 26 switches: processor 3% of one core, private 224 MB, working 387 MB, handles 1031, gdi 107, threads 32
+   710 braun     -- switch 35s, handles 1031
+   713 braun     ## at the end: processor 5% of one core, private 215 MB, working 374 MB, handles 1028, gdi 107, threads 31
+   719 daybook   ## at the start: processor 6% of one core, private 79 MB, working 196 MB, handles 769, gdi 43, threads 28
+   726 daybook      title bar held at 264 23
+   732 daybook      snapped to (0, 0, 960, 1032)
+   739 daybook   -- window 19s, handles 804
+   739 daybook      panel (1540, 472, 1916, 1028)
+   747 daybook   -- tray 8s, handles 825
+   770 daybook   -- files 23s, handles 966
+   779 daybook   !! [apps] Notepad isn't in Apps
+   779 daybook   -- apps 10s, handles 1007
+   782 daybook      Tab goes: Help (F1) > Alerts, 1 waiting > Heart > Back (Alt+Left) > runnervm8z2it. This PC, an > Find a file, or say what y > Heart > Files > Free Up Space > Apps > Hardware > Tools > Home > Tidy Downloads > Clipboard > PDF Editor > Settings > Clear some disk space
+   793 daybook   -- keyboard 14s, handles 1043
+   793 daybook   -- phos 0s, handles 1043
+   803 daybook   -- tour 10s, handles 1032
+   806 daybook      a press answers in 0.00 s on average, 0.01 at worst
+   810 daybook      with the processor full, 0.00 s on average, 0.00 at worst
+   816 daybook   -- speed 13s, handles 1030
+   837 daybook      35 clicks
+   837 daybook   -- clicks 21s, handles 1023
+   842 daybook   ## before switching: processor 6% of one core, private 175 MB, working 336 MB, handles 1023, gdi 96, threads 31
+   871 daybook   ## after 26 switches: processor 10% of one core, private 204 MB, working 362 MB, handles 1022, gdi 106, threads 32
+   872 daybook   -- switch 35s, handles 1022
+   875 daybook   ## at the end: processor 2% of one core, private 222 MB, working 381 MB, handles 1022, gdi 107, threads 32
+   881 gnome     ## at the start: processor 4% of one core, private 79 MB, working 195 MB, handles 771, gdi 37, threads 26
+   888 gnome        title bar held at 656 23
+   894 gnome        snapped to (0, 0, 960, 1032)
+   900 gnome     -- window 19s, handles 808
+   901 gnome        panel (1570, 449, 1916, 1028)
+   908 gnome     -- tray 8s, handles 825
+   926 gnome     !! [row menu] no row photo.png
+   926 gnome     !! [row menu] a right click opened no menu
+   927 gnome     !! [enter and back] no row Sub folder
+   928 gnome     !! [enter and back] Enter didn't open the folder
+   928 gnome     -- files 20s, handles 965
+   938 gnome     -- apps 10s, handles 999
+   941 gnome        Tab goes: Search (Ctrl+K) > Main menu > runnervm8z2it. This PC, an > Home > Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Alerts, 1 waiting > Help > Settings > Not Now > Free Up Space
+   951 gnome        no Volume on Home
+   951 gnome     -- keyboard 12s, handles 1031
+   951 gnome     -- phos 0s, handles 1031
+   961 gnome     -- tour 10s, handles 1028
+   964 gnome        a press answers in 0.00 s on average, 0.00 at worst
+   968 gnome        with the processor full, 0.00 s on average, 0.00 at worst
+   974 gnome     -- speed 13s, handles 1023
+   995 gnome        36 clicks
+   995 gnome     -- clicks 21s, handles 1022
+  1000 gnome     ## before switching: processor 9% of one core, private 147 MB, working 302 MB, handles 1022, gdi 96, threads 29
+  1029 gnome     ## after 26 switches: processor 3% of one core, private 195 MB, working 352 MB, handles 1024, gdi 109, threads 29
+  1030 gnome     -- switch 36s, handles 1022
+  1033 gnome     ## at the end: processor 1% of one core, private 187 MB, working 345 MB, handles 1022, gdi 109, threads 29
+  1039 apple     ## at the start: processor 3% of one core, private 82 MB, working 197 MB, handles 768, gdi 37, threads 28
+  1046 apple        title bar held at 454 26
+  1052 apple        snapped to (0, 0, 960, 1032)
+  1058 apple     -- window 19s, handles 808
+  1059 apple        panel (1560, 506, 1916, 1028)
+  1064 apple     -- tray 5s, handles 824
+  1081 apple     !! [row menu] no row photo.png
+  1082 apple     !! [row menu] a right click opened no menu
+  1086 apple     -- files 22s, handles 966
+  1096 apple     -- apps 10s, handles 998
+  1099 apple        Tab goes: Not Now > Free Up Space > See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android > Free Up Space > See Apps > See Apps > Tidy Downloads > Nothing old is waiting the > See All > Back (Alt+Left) > Find a file, or say what y > Alerts, 1 waiting
+  1110 apple     -- keyboard 14s, handles 1023
+  1110 apple     -- phos 0s, handles 1023
+  1120 apple     -- tour 10s, handles 1026
+  1123 apple        a press answers in 0.00 s on average, 0.00 at worst
+  1127 apple        with the processor full, 0.00 s on average, 0.00 at worst
+  1133 apple     -- speed 13s, handles 1022
+  1143 apple     !! [clicking about] couldn't get to Apps: [], at home
+  1154 apple        37 clicks
+  1155 apple     -- clicks 22s, handles 1023
+  1160 apple     ## before switching: processor 10% of one core, private 165 MB, working 321 MB, handles 1025, gdi 94, threads 33
+  1189 apple     ## after 26 switches: processor 11% of one core, private 215 MB, working 372 MB, handles 1017, gdi 107, threads 32
+  1191 apple     -- switch 36s, handles 1023
+  1194 apple     ## at the end: processor 3% of one core, private 194 MB, working 352 MB, handles 1017, gdi 105, threads 32
 driver ended 0
