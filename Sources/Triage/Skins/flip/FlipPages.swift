@@ -282,7 +282,7 @@ struct FlipApps: View {
                     .frame(height: 30.d).overlay(alignment: .bottom) { Rectangle().fill(Clam.now.ink).frame(height: 1.5) }
                 }
                 .padding(.horizontal, 22).padding(.top, 10)
-                WholeRows(row: 44.d + 2) {
+                WholeRowList(row: 44.d + 2) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(list) { a in row(a, a.id == me) }
                         if list.isEmpty { Note(.empty, icon: "magnifyingglass", "No app like that.", text: "Try another word.") }

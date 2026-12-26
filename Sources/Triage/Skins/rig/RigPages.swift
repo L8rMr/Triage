@@ -463,7 +463,7 @@ struct RigApps: View {
             .padding(.leading, 2).frame(minHeight: 40.d)
             VStack(spacing: 2) {
                 heads.padding(.horizontal, 14).frame(height: 32.d).background(Rig.plate).environment(\.onRaised, true)
-                WholeRows(row: 58.d, gap: 2) {
+                WholeRowList(row: 58.d, gap: 2) {
                     LazyVStack(spacing: 2) {
                         ForEach(list) { a in row(a, most) }
                         if list.isEmpty { Note(.empty, icon: "magnifyingglass", "No app like that.", text: "Try another word.").padding(.horizontal, 14).background(Rig.plate) }

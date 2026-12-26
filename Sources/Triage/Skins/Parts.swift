@@ -441,7 +441,7 @@ struct PanesRow: View {
 }
 
 /// A list that stops after a whole row, whatever the window's height. `gap`: what's between rows, and not after the last.
-struct WholeRows<C: View>: View {
+struct WholeRowList<C: View>: View {
     let row: CGFloat
     var gap: CGFloat = 0
     @ViewBuilder let content: C

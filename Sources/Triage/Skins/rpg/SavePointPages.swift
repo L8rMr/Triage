@@ -389,7 +389,7 @@ struct SPApps: View {
                 }
                 .frame(height: 26)
                 SPLine()
-                WholeRows(row: 84) { LazyVStack(spacing: 0) { ForEach(list) { a in row(a, mem, slim) } } }
+                WholeRowList(row: 84) { LazyVStack(spacing: 0) { ForEach(list) { a in row(a, mem, slim) } } }
                 SPLine()
                 HStack(spacing: 10) {
                     SPText("\(monitor.apps.filter { !$0.isSystem }.count) apps open. \(desk.sentence(monitor))", SP.blue).lineLimit(2).fixedSize(horizontal: false, vertical: true)
