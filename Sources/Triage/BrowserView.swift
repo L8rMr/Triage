@@ -456,7 +456,7 @@ struct FileCard: View {
     var body: some View {
         VStack(spacing: 7) {
             Group {
-                if item.isDir { if Skins.current.native { FolderGlyph().frame(width: 64, height: 56) } else { FileIcon(url: item.url, folder: true, size: 54) } } else { Thumb(url: item.url, size: 96) }
+                if item.isDir { if Skins.current.asBefore { FolderGlyph().frame(width: 64, height: 56) } else { FileIcon(url: item.url, folder: true, size: 54) } } else { Thumb(url: item.url, size: 96) }
             }
             .frame(height: 82)
             Text(item.name)

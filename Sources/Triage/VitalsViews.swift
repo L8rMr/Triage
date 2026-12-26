@@ -194,7 +194,7 @@ struct AppIcon: View {
     let app: AppUsage
     var size: CGFloat = 28
     var body: some View {
-        if app.bundlePath == nil, !app.isSystem, !Skins.current.native {
+        if app.bundlePath == nil, !app.isSystem, !Skins.current.asBefore {
             Text(app.name.prefix(1).uppercased()).font(.ui(size: size * 0.46, weight: .semibold)).foregroundStyle(Theme.ink2).frame(width: size, height: size)
                 .overlay(Circle().strokeBorder(Skins.current.palette.edge, lineWidth: 1)).accessibilityHidden(true)
         } else { Image(nsImage: Icons.icon(for: app)).resizable().frame(width: size, height: size).accessibilityHidden(true) }
@@ -379,8 +379,8 @@ struct MenuPanel: View {
     @ObservedObject private var needs = Needs.shared
 
     var body: some View {
-        Group { if Skins.current.native { earlier } else { drawn } }
-            .onAppear { bt.start(); micMuted = Mic.muted; heat.start(); home.load(); if Skins.current.native { measureCaches() } }
+        Group { if Skins.current.asBefore { earlier } else { drawn } }
+            .onAppear { bt.start(); micMuted = Mic.muted; heat.start(); home.load(); if Skins.current.asBefore { measureCaches() } }
             .onDisappear { bt.stop(); heat.stop() }
     }
 
@@ -471,7 +471,7 @@ struct MenuPanel: View {
         }
     }
 
-    // MARK: The looks from before skins
+    // MARK: The panel from before skins, for the looks that keep it
 
     private var earlier: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -512,22 +512,35 @@ struct MenuPanel: View {
         let s = monitor.snap
         let color = Beats.color(monitor.bpm)
         return VStack(alignment: .leading, spacing: 8) {
-            Button { openMain() } label: {
+            Button { openMain(.heart) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(Int(monitor.bpm.rounded()))")
                             .font(.ui(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(color)
-                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
+                        Text("bpm · \(Skins.current.beatWord(monitor.bpm))").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                     }
                     .fixedSize()
-                    PulseLine(bpm: monitor.bpm, color: color).frame(height: 36)
+                    PulseLine(bpm: monitor.bpm, color: color, place: .panel).frame(height: 36)
                 }
                 .padding(8)
-                .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Skins.current.pulse(.panel).back ?? Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Your Mac's heartbeat. Click for the full monitor.")
+            .help("Your Mac's heart rate. Click for more.")
+
+            if !needs.list.isEmpty {
+                Button { openMain(.home) } label: {
+                    HStack(spacing: 8) {
+                        Icon("bell.fill").font(.ui(size: 11)).foregroundStyle(Theme.accent)
+                        Text(Needs.sentence(needs.list.count)).font(.ui(size: 12, weight: .semibold))
+                        Spacer(minLength: 4)
+                        Icon("chevron.right").font(.ui(size: 9, weight: .bold)).foregroundStyle(Theme.ink2)
+                    }
+                    .padding(.horizontal, 8).frame(minHeight: 26).background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous)).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help("See what it is, and answer it")
+            }
 
             HStack(spacing: 6) {
                 stat("CPU", Fmt.pct(s.cpu), Theme.cpu)
@@ -601,8 +614,8 @@ struct MenuPanel: View {
                 Text(sub).font(.ui(size: 9)).opacity(0.75).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 38)
-            .background(enabled ? Theme.accent.opacity(0.9) : Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .foregroundStyle(enabled ? Color.white : Theme.ink2)
+            .background(enabled ? Theme.button : Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .foregroundStyle(enabled ? Theme.onButton : Theme.ink2)
         }
         .buttonStyle(.plain).disabled(!enabled).iconHelp(help)
     }
@@ -790,6 +803,8 @@ struct MenuPanel: View {
                 .iconHelp("Smart Search (⌥Space)")
             Button { OpenSettings.section(nil) } label: { Icon("gearshape") }
                 .iconHelp("Settings")
+            Button { openMain(.clean) } label: { Icon("internaldrive") }
+                .iconHelp("Free Up Space")
             Button("Open Triage") { openMain() }
             Spacer()
             TrialChip()
@@ -804,6 +819,7 @@ struct MenuPanel: View {
         switch to {
         case .heart: SearchCommands.go("heart")
         case .clean: SearchCommands.go("clean")
+        case .home: SearchCommands.go("home")
         default: break
         }
     }

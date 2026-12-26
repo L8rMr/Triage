@@ -258,8 +258,13 @@ protocol Skin {
     func pulse(_ place: PulseStyle.Place) -> PulseStyle
     /// The color of the heart: by default it follows the word. An era with one ink, or one light, says so here.
     func beat(_ bpm: Double) -> Color
+    /// Its word, where the skin draws it itself. By default the one every app of ours says.
+    func beatWord(_ bpm: Double) -> String
     /// Controls drawn by macOS (the looks from before skins). Skins draw their own.
     var native: Bool { get }
+    /// The ways from before skins where no piece says otherwise: SF Symbols for icons, each file's own icon, column filters always in
+    /// sight, and the menu bar panel with its tabs on top.
+    var asBefore: Bool { get }
     /// macOS's own three window buttons stay. False: the shell draws the window's frame and its buttons.
     var systemFrame: Bool { get }
     /// It can draw its own window frame, so Settings offers to turn that off (`ThemeStore.shared.chromeOn`: honor it in `systemFrame`).

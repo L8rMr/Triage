@@ -22,7 +22,7 @@ struct Icon: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if let name = skin.native ? nil : (kit ?? KitNames.of(symbol)), let img = Kit.of(skin.id).icon(name, on: on, small: (size ?? 16) < 28, dark: scheme == .dark) {
+        if let name = skin.asBefore ? nil : (kit ?? KitNames.of(symbol)), let img = Kit.of(skin.id).icon(name, on: on, small: (size ?? 16) < 28, dark: scheme == .dark) {
             if Kit.of(skin.id).pixel > 0 {
                 let px: CGFloat = (size ?? 16) < 28 ? 16 : size == skin.metrics.drawn ? size ?? 32 : 32
                 Image(nsImage: img).resizable().interpolation(.none).frame(width: px, height: px)
@@ -537,7 +537,7 @@ struct FileIcon: View {
     var folder: Bool? = nil
     var size: CGFloat = 18
     var body: some View {
-        if Skins.current.native || url.pathExtension == "app" {
+        if Skins.current.asBefore || url.pathExtension == "app" {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             let dir = folder ?? (url.pathExtension.isEmpty && FS.isFolder(url))

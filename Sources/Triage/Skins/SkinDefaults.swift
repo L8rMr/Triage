@@ -9,6 +9,7 @@ extension Skin {
     var palette: Palette { ThemeStore.shared.contrast ? kit.sharp : kit.palette }
     var metrics: Metrics { kit.metrics }
     var native: Bool { false }
+    var asBefore: Bool { native }
     var systemFrame: Bool { true }
     var ownFrame: Bool { false }
     var glows: Bool { false }
@@ -44,6 +45,8 @@ extension Skin {
     }
 
     func beat(_ bpm: Double) -> Color { let b = Int(bpm.rounded()); return b < 100 ? palette.good : b < 140 ? palette.heat : palette.strain }
+
+    func beatWord(_ bpm: Double) -> String { Beats.word(bpm) }
 
     // MARK: The window
 
