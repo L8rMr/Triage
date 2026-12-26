@@ -37,6 +37,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -86,6 +87,7 @@ import com.alenlvovich.triage.ui.skin.MenuSpec
 import com.alenlvovich.triage.ui.skin.MeterSpec
 import com.alenlvovich.triage.ui.skin.NeedSpec
 import com.alenlvovich.triage.ui.skin.Place
+import com.alenlvovich.triage.ui.skin.SliderSpec
 import com.alenlvovich.triage.ui.skin.pastEdge
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import com.alenlvovich.triage.ui.theme.Palette
@@ -224,6 +226,18 @@ internal fun TcChip(text: String, icon: IconSpec?, on: Boolean?, modifier: Modif
     }
 }
 
+/** The old slider: a thin line and a round knob, both in the accent. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TcSlider(s: SliderSpec, modifier: Modifier) {
+    val p = Triage.palette; val live = if (s.enabled) MaterialTheme.colorScheme.primary else p.hint
+    Slider(s.value, s.set, modifier, enabled = s.enabled, valueRange = s.range, onValueChangeFinished = s.done, thumb = { Box(Modifier.size(20.dp).background(live, Pill)) },
+        track = { at ->
+            val part = ((at.value - s.range.start) / (s.range.endInclusive - s.range.start)).coerceIn(0f, 1f); val rest = p.track
+            Canvas(Modifier.fillMaxWidth().height(4.dp)) { val r = CornerRadius(size.height / 2); drawRoundRect(rest, cornerRadius = r); drawRoundRect(live, size = Size(size.width * part, size.height), cornerRadius = r) }
+        })
+}
+
 @Composable
 internal fun TcField(f: FieldSpec, modifier: Modifier) {
     val p = Triage.palette
@@ -267,7 +281,7 @@ internal fun TcSheet(close: () -> Unit, content: @Composable ColumnScope.() -> U
 internal fun TcCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) {
     val p = Triage.palette; val skin = LocalSkin.current
     Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        EveryEdge()
+        EveryEdge(0f, light = !p.dark)      // it covers everything, so nothing to dim, and the clock reads against it
         skin.Backdrop(Modifier.pastEdge(p.bg, top = true)) {
             Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                 CoverBar(c)

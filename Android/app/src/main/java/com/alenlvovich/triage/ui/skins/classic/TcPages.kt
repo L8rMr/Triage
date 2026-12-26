@@ -241,7 +241,7 @@ internal fun TcTools(s: ToolsState) {
     val p = Triage.palette; val skin = LocalSkin.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val across = if (maxWidth > 700.dp && !large()) 2 else 1; val side = if (maxWidth > 700.dp) 24.dp else 16.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = side).padding(top = if (across == 2) 16.dp else 0.dp, bottom = 32.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = side).padding(top = if (across == 2) 8.dp else 0.dp, bottom = 32.dp)) {
             SearchField(s.query, s.search, "Find a tool", Modifier.widthIn(max = 560.dp))
             val found = s.found
             if (found != null) { Spacer(Modifier.height(18.dp)); FoundTools(s, found) }

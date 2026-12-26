@@ -87,7 +87,7 @@ internal fun TcShell(s: ShellState, page: @Composable () -> Unit) {
                 if (rail) Hair(color = p.line)
                 else if (!s.pulseInPage) Under(s)
                 Box(Modifier.weight(1f).fillMaxWidth().let { if (rail || s.tabs.isEmpty()) it else it.consumeWindowInsets(WindowInsets.navigationBars) }) {
-                    Box(Modifier.fillMaxHeight().widthIn(max = 1120.dp).fillMaxWidth()) { page() }
+                    Box(Modifier.fillMaxHeight().widthIn(max = 1120.dp).fillMaxWidth().padding(top = if (rail && !s.pulseInPage) 8.dp else 0.dp)) { page() }
                     StatusPill(s.status, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
                 }
                 s.banner?.let { b ->

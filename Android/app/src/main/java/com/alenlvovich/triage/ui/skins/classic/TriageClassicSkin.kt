@@ -6,14 +6,23 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +46,7 @@ import com.alenlvovich.triage.ui.skin.MeterSpec
 import com.alenlvovich.triage.ui.skin.NeedSpec
 import com.alenlvovich.triage.ui.skin.PulsePlace
 import com.alenlvovich.triage.ui.skin.ShellState
+import com.alenlvovich.triage.ui.skin.SliderSpec
 import com.alenlvovich.triage.ui.skin.TitleKind
 import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Triage
@@ -51,6 +61,15 @@ class TriageClassicSkin : ClassicSkin("classic") {
     override val iconsFromKit get() = true
     /** Night blue is its look; Light in Settings gives the light one. */
     override val darkOnAuto get() = true
+
+    /** Material's own sizes, as the old app had, set a little closer. */
+    override fun type(p: Palette): Typography = super.type(p).run {
+        fun TextStyle.near(by: Float) = copy(letterSpacing = by.sp)
+        copy(bodyLarge = bodyLarge.near(0.1f), bodyMedium = bodyMedium.near(0.1f), bodySmall = bodySmall.near(0.1f), titleMedium = titleMedium.near(0f), titleSmall = titleSmall.near(0f), labelLarge = labelLarge.near(0f), labelMedium = labelMedium.near(0.1f), labelSmall = labelSmall.near(0.1f))
+    }
+
+    /** An icon or a word with no color of its own (a page's buttons in the bar) is the theme's ink, not black. */
+    @Composable override fun Frame(content: @Composable () -> Unit) = CompositionLocalProvider(LocalContentColor provides Triage.palette.text, content = content)
 
     /** The old line: one strength from end to end, and a ring for the pen. */
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = when (place) {
@@ -71,9 +90,14 @@ class TriageClassicSkin : ClassicSkin("classic") {
     override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier {
         val p = Triage.palette; val r = p.radius.dp
         val shape = RoundedCornerShape(if (first) r else 0.dp, if (first) r else 0.dp, if (last) r else 0.dp, if (last) r else 0.dp)
-        val card = modifier.clip(shape).background(p.card)
-        // one row of a long card has no edge of its own: a line around each would cut the card in pieces
-        return if (first && last) card.border(1.dp, p.stroke, shape) else card
+        val card = modifier.clip(shape).background(p.card); val edge = p.stroke
+        if (first && last) return card.border(1.dp, edge, shape)
+        // one row of a long card: the card's edge runs past this row, above and below, so only its sides show between the ends
+        return card.drawWithContent {
+            drawContent()
+            val w = 1.dp.toPx(); val c = r.toPx(); val top = if (first) w / 2 else -c * 2; val foot = if (last) size.height - w / 2 else size.height + c * 2
+            drawRoundRect(edge, Offset(w / 2, top), Size(size.width - w, foot - top), CornerRadius(c - w / 2), style = Stroke(w))
+        }
     }
 
     @Composable
@@ -101,6 +125,7 @@ class TriageClassicSkin : ClassicSkin("classic") {
     @Composable override fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?) = TcSwitch(on, enabled, modifier, change)
     @Composable override fun Choice(options: List<String>, picked: Int, enabled: Boolean, modifier: Modifier, pick: (Int) -> Unit) = TcChoice(options, picked, enabled, modifier, pick)
     @Composable override fun Chip(text: String, icon: IconSpec?, on: Boolean?, modifier: Modifier, tap: () -> Unit) = TcChip(text, icon, on, modifier, tap)
+    @Composable override fun Slider(s: SliderSpec, modifier: Modifier) = TcSlider(s, modifier)
     @Composable override fun Field(f: FieldSpec, modifier: Modifier) = TcField(f, modifier)
     @Composable override fun Search(text: String, hint: String, modifier: Modifier, set: (String) -> Unit, go: () -> Unit) =
         super.Search(text, hint, modifier.border(1.dp, Triage.palette.quietEdge, RoundedCornerShape(16.dp)), set, go)
