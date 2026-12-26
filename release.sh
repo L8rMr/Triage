@@ -113,7 +113,12 @@ ditto "$APP" "$STAGE/$NAME.app"
 ln -s /Applications "$STAGE/Applications"
 DMG="dist/$NAME-$VERSION.dmg"
 rm -f "$DMG"
-hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+# macOS sometimes says the disk image is busy (Spotlight or its malware check is looking at it); a moment later it works
+for try in 1 2 3 4 5; do
+  hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null && break
+  [ "$try" = 5 ] && exit 1
+  sleep $((try * 5))
+done
 rm -rf "$STAGE" "$ICONSET"
 
 echo ""
