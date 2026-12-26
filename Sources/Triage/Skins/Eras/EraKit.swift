@@ -273,7 +273,7 @@ struct EraTool<Look: View>: View {
             .draggable(FavoriteDrag.card(item.tool ?? .clean)) { Text(item.title).padding(8) }
             .help(item.tool?.blurb ?? item.text)
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction { model.route = item.route }
-            .contextMenu {
+            .rightClick {
                 Button("Open \(item.title)") { model.route = item.route }
                 if let t = item.tool, t != .clean {
                     let on = raw.split(separator: ",").contains(Substring(t.rawValue))

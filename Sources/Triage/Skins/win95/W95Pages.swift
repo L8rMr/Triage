@@ -492,7 +492,7 @@ struct W95AppsPage: View {
             .onTapGesture { picked = a.id }
             .accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityAction { picked = a.id }
             .help(a.processes.prefix(8).map { "\($0.name), \(Fmt.pct($0.cpu))" }.joined(separator: "\n"))
-            .contextMenu {
+            .rightClick {
                 if let p = a.bundlePath {
                     Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }

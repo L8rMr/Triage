@@ -265,7 +265,7 @@ struct DiskHealthView: View {
                             .font(.ui(size: 12)).monospacedDigit()
                             .padding(.horizontal, 16).padding(.vertical, 6)
                             .contentShape(Rectangle())
-                            .contextMenu {
+                            .rightClick {
                                 Button("Open") { NSWorkspace.shared.open(v.url) }
                                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([v.url]) }
                                 if v.url.path.hasPrefix("/Volumes/") {
@@ -379,7 +379,7 @@ struct DiskHealthView: View {
         .padding(14)
         .glass(12)
         .contentShape(Rectangle())
-        .contextMenu {
+        .rightClick {
             Button("Open Disk Utility") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Disk Utility.app")) }
             Button("Copy Health Report") {
                 var lines = ["\(d.name) (\(d.id))", "Health: \(h.1)", "SMART: \(d.smart)"]

@@ -63,7 +63,7 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 2) { ForEach(Section.allCases) { s in line(s, on: s == now) } }
                 }
-                .frame(width: narrow ? 140 : 168)
+                .frame(width: narrow ? 154 : 168)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) { page(now) }
                         .padding(.bottom, 30).padding(.trailing, 2)

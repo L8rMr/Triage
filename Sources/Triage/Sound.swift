@@ -340,7 +340,7 @@ struct MixerPanel: View {
                             .buttonStyle(.quiet)
                             .iconHelp(mixer.level(a) == 0 ? "Unmute" : "Mute")
                         }
-                        .contextMenu {
+                        .rightClick {
                             Button("Mute") { mixer.setLevel(a, 0) }
                             Button("50%") { mixer.setLevel(a, 0.5) }
                             Button("Full Volume") { mixer.setLevel(a, 1) }

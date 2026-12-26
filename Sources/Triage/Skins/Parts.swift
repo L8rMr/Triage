@@ -142,7 +142,7 @@ struct ToolSpot<L: View>: View {
             .draggable(FavoriteDrag.card(item.tool ?? .clean)) { Text(item.title).padding(8) }
             .help(item.tool?.blurb ?? item.text)
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction { model.route = item.route }
-            .contextMenu {
+            .rightClick {
                 Button("Open \(item.title)") { model.route = item.route }
                 if let t = item.tool, t != .clean { Button(pinned ? "Take Off the Sidebar" : "Keep in the Sidebar") { if pinned { Favorites.remove(t.rawValue) } else { Favorites.add(t.rawValue) } } }
             }
@@ -214,7 +214,7 @@ extension View {
     func appsDesk() -> some View { modifier(DeskHost()) }
     /// A row's right-click menu on Apps.
     func appMenu(_ a: AppUsage, _ m: SystemMonitor) -> some View {
-        contextMenu {
+        rightClick {
             Button(AppsDesk.shared.open.contains(a.id) ? "Hide Processes" : "Show Processes") { AppsDesk.shared.flip(a) }
             if let p = a.bundlePath {
                 Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
@@ -290,7 +290,7 @@ struct PlacesList<L: View>: View {
         ForEach(places.servers.filter(away)) { s in
             Button { places.connect(s) } label: { PlaceSpot(name: s.name, symbol: "network", note: s.proto, on: false, eject: nil, look: look) }
                 .buttonStyle(.plain).help("Click to connect to \(s.url)")
-                .contextMenu {
+                .rightClick {
                     Button("Connect") { places.connect(s) }
                     Button("Copy Address") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s.url, forType: .string) }
                     Divider()
@@ -312,7 +312,7 @@ struct PlacesList<L: View>: View {
             PlaceSpot(name: u.path == "/" ? "This Mac" : Places.name(u), symbol: symbol ?? Self.symbol(u), note: note, on: here(u), eject: eject, look: look)
         }
         .buttonStyle(.plain)
-        .contextMenu {
+        .rightClick {
             Button("Open") { model.route = .files; model.active.go(u) }
             Button("Open in Second Pane") {
                 model.route = .files
@@ -406,7 +406,7 @@ enum HeartWords {
 /// A menu for a recent file on Home.
 extension View {
     func recentMenu(_ f: FileItem, _ model: AppModel) -> some View {
-        contextMenu {
+        rightClick {
             Button("Open") { NSWorkspace.shared.open(f.url) }
             Button("Show in Files") { model.active.go(f.url.deletingLastPathComponent()); model.active.selection = [f.url]; model.route = .files }
         }

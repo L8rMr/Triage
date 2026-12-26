@@ -88,6 +88,15 @@ struct DrawnButton: ButtonStyle {
 }
 
 /// What a plain Button looks like with nothing said about it: set once, at the root of every window.
+extension View {
+    /// Every right-click menu. It's macOS's own menu, so its lines get macOS's own button: a theme's button in there made every line
+    /// read "[" (Phosphor) or stand behind a giant arrow (Ulm).
+    func rightClick<Items: View>(@ViewBuilder _ items: () -> Items) -> some View {
+        let lines = items()
+        return contextMenu { Group { lines }.buttonStyle(.automatic).toggleStyle(.automatic) }
+    }
+}
+
 struct RootControls: ViewModifier {
     func body(content: Content) -> some View {
         let t = ThemeStore.shared.current
@@ -464,7 +473,7 @@ struct NavButton<Look: View>: View {
             }
         }
         .onHover { hover = $0 }
-        .contextMenu {
+        .rightClick {
             Button("Open \(item.title)") { model.route = item.route }
             if item.id == "files" { Button("Open in Two Panes") { model.route = .files; if model.panes.count < 2 { model.toggleSplit() } } }
             if let tool { Button("Take Off the Sidebar") { Favorites.remove(tool.rawValue) } }

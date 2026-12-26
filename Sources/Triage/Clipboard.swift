@@ -290,7 +290,7 @@ struct ClipboardView: View {
                                 // the double tap first, or SwiftUI hands every tap to the single one and it never fires
                                 .onTapGesture(count: 2) { store.copy(c); UndoCenter.shared.show("Copied") }
                                 .onTapGesture { selected = c.id; draft = c.text ?? "" }
-                                .contextMenu {
+                                .rightClick {
                                     Button("Copy") { store.copy(c) }
                                     Button(c.pinned ? "Unpin" : "Pin") { store.togglePin(c) }
                                     Button("Delete", role: .destructive) { store.delete(c) }

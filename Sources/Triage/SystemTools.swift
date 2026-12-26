@@ -192,7 +192,7 @@ struct StartupView: View {
                     }
                     .font(.ui(size: 12))
                     .padding(.horizontal, 16).padding(.vertical, 5)
-                    .contextMenu {
+                    .rightClick {
                         Button("Show plist in Finder") { NSWorkspace.shared.activateFileViewerSelecting([i.plist]) }
                         if !i.program.isEmpty { Button("Show program in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: i.program)]) } }
                     }
@@ -315,7 +315,7 @@ struct NetworkView: View {
                         .font(.ui(size: 12)).monospacedDigit()
                         .padding(.horizontal, 16).padding(.vertical, 5)
                         .contentShape(Rectangle())
-                        .contextMenu {
+                        .rightClick {
                             Button("Copy App Name") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(u.name, forType: .string) }
                             Button("Only Show \(u.name)") { fName = u.name }
                             if let app = NSWorkspace.shared.runningApplications.first(where: { $0.localizedName == u.name }) {
@@ -464,7 +464,7 @@ struct PortsView: View {
                     }
                     .padding(.horizontal, 16).padding(.vertical, 5)
                     .contentShape(Rectangle())
-                    .contextMenu {
+                    .rightClick {
                         Button("Open in Browser") { NSWorkspace.shared.open(URL(string: "http://localhost:\(l.port)")!) }
                         Button("Copy Process ID \(l.pid)") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString("\(l.pid)", forType: .string) }
                         Button("Stop Process…") { confirm = l }
@@ -497,7 +497,7 @@ struct PortsView: View {
                         }
                         .controlSize(.small)
                         .contentShape(Rectangle())
-                        .contextMenu {
+                        .rightClick {
                             if c.running {
                                 Button("Restart") { m.dockerRun("restart", c) }
                                 Button("Stop") { m.dockerRun("stop", c) }
@@ -670,7 +670,7 @@ struct HealthHistoryView: View {
                                 }
                                 .font(.ui(size: 12))
                                 .contentShape(Rectangle())
-                                .contextMenu {
+                                .rightClick {
                                     Button("Copy Details") {
                                         NSPasteboard.general.clearContents()
                                         NSPasteboard.general.setString("\(sp.start.formatted()) · \(Int(sp.peak)) bpm peak · \(sp.top ?? "")", forType: .string)

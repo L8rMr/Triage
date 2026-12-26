@@ -338,7 +338,7 @@ private struct W95Tree: View {
         let raw = t.tool?.rawValue ?? "", kept = pinned.split(separator: ",").contains(Substring(raw))
         Button { model.route = t.route } label: { face(t.title, t.icon, on: model.route == t.route && !kept, above: above, last: last) }
             .buttonStyle(.plain).help(t.text)
-            .contextMenu {
+            .rightClick {
                 Button("Open \(t.title)") { model.route = t.route }
                 Button(kept ? "Unpin" : "Pin") { if kept { Favorites.remove(raw) } else { Favorites.add(raw) } }
             }

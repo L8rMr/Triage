@@ -216,7 +216,7 @@ struct ColumnHeader: View {
         .frame(minWidth: width ?? 140, maxWidth: width ?? .infinity, alignment: right ? .trailing : .leading)
         .contentShape(Rectangle())
         .onHover { hover = $0 }
-        .contextMenu { if filterable { Button("Filter \(title)…") { open = true } } }
+        .rightClick { if filterable { Button("Filter \(title)…") { open = true } } }
     }
 
     /// Drawn themes show it under the pointer, and while it's narrowing something down.

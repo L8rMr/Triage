@@ -208,7 +208,7 @@ struct WorkbenchRail: View {
                 }
                 .buttonStyle(.plain)
                 .help(item.title)
-                .contextMenu {
+                .rightClick {
                     Button("Open \(item.title)") { model.route = item.route }
                     if item.id == "files" { Button("Open in Two Panes") { model.route = .files; if model.panes.count < 2 { model.toggleSplit() } } }
                 }
@@ -264,7 +264,7 @@ struct WorkbenchRail: View {
                     .draggable(FavoriteDrag.fav(t)) {
                         Label(t.title, icon: t.symbol).padding(8).background(.regularMaterial, in: Capsule())
                     }
-                    .contextMenu {
+                    .rightClick {
                         Button("Open \(t.title)") { model.route = t.route }
                         Button("Remove from Favorites") { Favorites.remove(t.rawValue) }
                     }
@@ -351,14 +351,14 @@ struct WorkbenchHome: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: jumpMinW), spacing: 12)], spacing: 12) {
                         ForEach(jumpTools) { t in
                             jumpTile(t.title, t.symbol) { model.route = t.route }
-                                .contextMenu {
+                                .rightClick {
                                     Button("Open \(t.title)") { model.route = t.route }
                                     Button("Remove from Favorites") { Favorites.remove(t.rawValue) }
                                 }
                         }
                         ForEach(Places.favorites + model.pinned, id: \.path) { u in
                             jumpTile(Places.name(u), Places.symbol(u)) { model.route = .files; model.active.go(u) }
-                                .contextMenu {
+                                .rightClick {
                                     Button("Open") { model.route = .files; model.active.go(u) }
                                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
                                     Button("Copy Path") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(u.path, forType: .string) }
@@ -579,7 +579,7 @@ struct LocationsSidebar: View {
         section("Favorites")
         ForEach(Places.favorites, id: \.path) { row($0) }
         ForEach(model.pinned, id: \.path) { u in
-            row(u).contextMenu {
+            row(u).rightClick {
                 common(u)
                 Divider()
                 Button("Remove from Sidebar") { model.unpin(u) }
@@ -592,7 +592,7 @@ struct LocationsSidebar: View {
         section("Locations")
         row(URL(fileURLWithPath: "/"), note: Shots.active ? "268 GB free" : places.free(URL(fileURLWithPath: "/")))
         ForEach(places.volumes, id: \.path) { u in
-            row(u, note: places.free(u), eject: { places.eject(u) }).contextMenu {
+            row(u, note: places.free(u), eject: { places.eject(u) }).rightClick {
                 common(u)
                 Divider()
                 Button("Eject \(u.lastPathComponent)") { places.eject(u) }
@@ -606,7 +606,7 @@ struct LocationsSidebar: View {
         if left { label("Phone", symbol: "iphone", note: "away", dot: nil, on: true) }
         section("Network")
         ForEach(places.network, id: \.path) { u in
-            row(u, symbol: "server.rack", dot: Theme.good, eject: { places.eject(u) }).contextMenu {
+            row(u, symbol: "server.rack", dot: Theme.good, eject: { places.eject(u) }).rightClick {
                 common(u)
                 Divider()
                 Button("Disconnect") { places.eject(u) }
@@ -618,7 +618,7 @@ struct LocationsSidebar: View {
             }
             .buttonStyle(.plain)
             .help("Click to connect to \(s.url)")
-            .contextMenu {
+            .rightClick {
                 Button("Connect") { places.connect(s) }
                 Button("Copy Address") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s.url, forType: .string) }
                 Divider()
@@ -658,7 +658,7 @@ struct LocationsSidebar: View {
             label(u.path == "/" ? "This Mac" : Places.name(u), symbol: symbol ?? Places.symbol(u), note: note, dot: dot, on: isCurrent(u), eject: eject)
         }
         .buttonStyle(.plain)
-        .contextMenu { common(u) }
+        .rightClick { common(u) }
         .dropDestination(for: URL.self) { urls, _ in model.drop(urls, into: u); return true }
     }
 

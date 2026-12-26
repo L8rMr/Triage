@@ -366,7 +366,7 @@ struct DBSpace: View {
             }
             .padding(.vertical, 10)
         }
-        .contextMenu { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
+        .rightClick { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
         .help(t.parts.isEmpty ? "" : "See what's in it")
     }
     private func inside(_ t: SpaceFacts.Group) -> some View {

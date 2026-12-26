@@ -164,7 +164,7 @@ struct AplHome: View {
                         HStack(spacing: 8) { Icon(kit: FileWords.icon(f.url.pathExtension), "doc", size: 18).foregroundStyle(Apl.ink2); Text(f.name).font(Apl.font(13)).foregroundStyle(Apl.ink).lineLimit(1).truncationMode(.middle); Spacer(minLength: 8); gray(Clock.short(f.modified), 12) }.frame(height: 24.d).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .contextMenu {
+                    .rightClick {
                         Button("Open") { NSWorkspace.shared.open(f.url) }
                         Button("Show in Files") { model.active.go(f.url.deletingLastPathComponent()); model.active.selection = [f.url]; model.route = .files }
                     }
@@ -283,7 +283,7 @@ struct AplSpace: View {
         }
         .padding(.vertical, 6).frame(minHeight: 54.d).overlay(alignment: .top) { AplLine() }.contentShape(Rectangle()).onTapGesture { flip(t) }
         .accessibilityElement(children: .contain).accessibilityAction(named: open.contains(t.id) ? "Hide what's in it" : "Show what's in it") { flip(t) }
-        .contextMenu { Button(trash ? "Empty the Trash…" : "Free Up Just This…") { p.askOne(t) }.disabled((t.size ?? 0) == 0 || (!t.safe && !trash && !Pro.isUnlocked)); Button("Measure Again") { p.measure() } }
+        .rightClick { Button(trash ? "Empty the Trash…" : "Free Up Just This…") { p.askOne(t) }.disabled((t.size ?? 0) == 0 || (!t.safe && !trash && !Pro.isUnlocked)); Button("Measure Again") { p.measure() } }
     }
     private func parts(_ t: CleanTarget) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
@@ -293,7 +293,7 @@ struct AplSpace: View {
                     if t.id != "trash" { Toggle(x.name, isOn: Binding(get: { p.partOn(t, x) }, set: { _ in p.togglePart(t, x) })).toggleStyle(.skinCheck).noLabel() }
                     FileIcon(url: x.url, size: 18); Text(x.name).font(Apl.font(13)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 8); gray(Fmt.gb(x.size, 1))
                 }
-                .frame(height: 28).contentShape(Rectangle()).contextMenu { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([x.url]) } }
+                .frame(height: 28).contentShape(Rectangle()).rightClick { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([x.url]) } }
             }
             if t.parts.count > 300 { gray("And \(t.parts.count - 300) smaller", 12).padding(.vertical, 4) }
         }

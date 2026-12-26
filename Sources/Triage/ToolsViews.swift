@@ -300,7 +300,7 @@ struct CleanView: View {
         }
         .glass(12, .row, inset: 0)
         .accessibilityElement(children: .contain).accessibilityAction(named: open ? "Hide what's in it" : "Show what's in it") { if open { expanded.remove(t.id) } else { expanded.insert(t.id) } }
-        .contextMenu {
+        .rightClick {
             Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…") { asking = Clear(list: [t]) }.disabled((t.size ?? 0) == 0 || (!t.safe && t.id != "trash" && !Pro.isUnlocked))
             if case .contents(let u) = t.source {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
@@ -337,7 +337,7 @@ struct CleanView: View {
                 .padding(.vertical, 3)
                 .contentShape(Rectangle())
                 .onTapGesture { if selectable { togglePart(t, p) } }
-                .contextMenu {
+                .rightClick {
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([p.url]) }
                     Button("Copy Path") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(p.url.path, forType: .string) }
                 }
@@ -741,7 +741,7 @@ struct TidyView: View {
         .padding(.horizontal, 6)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { NSWorkspace.shared.open(item.url) }
-        .contextMenu {
+        .rightClick {
             Button("Open") { NSWorkspace.shared.open(item.url) }
             Button("Peek") { model.route = .files; model.peek = item.url }
             Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
