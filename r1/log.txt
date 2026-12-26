@@ -1,0 +1,383 @@
+server: Waiting for your iPhone on port 52384 (port 52384)
+license: LicenseInfo { Plan = family, Computers = 10, People = 5, Issued = 1/10/2026 12:00:00 AM, UpdatesUntil = 1/10/2027 12:00:00 AM, Id = af7482ecf4887620, Founder = , Lifetime = False, Gift = False, Beta = False, Expires = False, PlanName = Triage Family, UpdatesLine = Included until January 10, 2027. After that Triage keeps working as it is., Seats = 5 people, up to 10 computers, every phone }
+build date: 2026-12-26
+lifetime: LicenseInfo { Plan = lifetime, Computers = 3, People = 1, Issued = 12/6/2026 12:00:00 AM, UpdatesUntil = 12/31/9999 11:59:59 PM, Id = c9714a01d759002a, Founder = 42, Lifetime = True, Gift = False, Beta = False, Expires = False, PlanName = Founder's Lifetime · updates forever, UpdatesLine = Updates forever, including future major versions., Seats = You, on up to 3 computers (any mix of Mac and PC), plus all your phones } founder 42
+beta: LicenseInfo { Plan = beta, Computers = 3, People = 1, Issued = 12/7/2026 12:00:00 AM, UpdatesUntil = 3/31/2027 12:00:00 AM, Id = 32755137d13cdca8, Founder = , Lifetime = False, Gift = False, Beta = True, Expires = True, PlanName = Triage Beta, UpdatesLine = Full version until March 31, 2027, then Triage keeps going on the free plan. Thank you for testing., Seats = You, on up to 3 computers (any mix of Mac and PC), plus all your phones }
+hello: runnervm8z2it platform=windows paired=false
+paired: ready=ready  ops=72
+qr pairing: fingerprint matches, ready
+relay deliver: pushed 0, kept for 1
+kept alert handed over: Kept for you
+hello as "license.key": error Bad hello
+legacy pairing: ready · old entry removed True
+before Allow: "Click Allow on the PC first" · counted 0
+pro in hello: true · trialDays 14 · license op True
+license from phone, foreign key: That key doesn't check out. Copy it again from your receipt email, dashes and all.
+free PC, screenStart: Part of Triage Pro: Remote screen. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+free PC, mkdir: Part of Triage Pro: Remote files. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+free PC, toolPorts: Part of Triage Pro: Tools. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+away: {"ready":false,"reachable":false,"screen":true,"control":true,"firewall":true}
+       (This phone only lets computers look.)
+       (This phone only lets computers look.)
+ai alert: pipe said {"ok":true,"via":"link","note":"Sent to your iPhone"} · phone got "Smoke needs you" from runnervm8z2it
+Sent to your iPhone
+ai alert from hook JSON: exit 0, title "Claude Code needs you"
+wrong code: Wrong code three times. Start pairing again.
+second pairing: Another device is pairing with this PC. Try again in a minute.
+fifth wrong code: Too many wrong codes. Pairing is paused on this PC.
+after five: Too many wrong codes. Pairing is paused on this PC for 10 more minutes.
+after turning it back on: Wrong code
+ok   nothing hides under Windows: services Windows Subsystem for Linux, WindowsAzureGuestAgent, SQL Server VSS Writer - 64 Bit, WaSecAgentProv
+     all: Windows 126, .NET Host 5, Triage.Smoke 1, WindowsAzureGuestAgent 2, Runner.Listener 3, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
+sampler direct: 14 apps
+apps sampled: 14 (top: Triage.Smoke, Console Window and PTY Host (Open Source), Windows, .NET Host, WindowsAzureGuestAgent)
+h264: first output after frame 0
+h264: 40 frames, first V key=1 sets=2 176655B
+displays: Display 1 1024x768
+scroll: under pointer (512, 384) scrolls = False
+appfit: 1 open windows (Windows Terminal Host), 0 icons
+update: system file signature trusted=False publisher=False
+SMOKE PASSED
+Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
+     0s screen 0 1920 1080 26100
+     3s == vitalos up in 3.4 s
+     9s    at the start 84 MB private, 3.0% cpu, 750 handles, 41 user, 37 gdi
+    19s    pages: 10 s, 16 looks took 3 s
+    33s    vitalos drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+    40s    vitalos drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+    43s    sections: 25 s, 49 looks took 7 s
+    45s    maximize True (-8, -8, 1928, 1040)
+    52s    drag by the title: moved 60,40
+    55s    caps: 11 s, 6 looks took 1 s
+    63s    smallest 900x600
+    80s    resize: 25 s, 18 looks took 3 s
+    85s    rename [True, False]
+    88s    new folder [True]
+    90s    copy ['table 2.csv', 'table.csv']
+    94s    recycle: gone=True undone=True
+   100s    files More: opens
+   102s    files: 22 s, 12 looks took 2 s
+   105s    pinned menu 1
+   107s    help ['Help']
+   112s    question from Free Up 669 MB asked
+   113s    menus: 11 s, 10 looks took 2 s
+   120s    the … menu: opens  panel
+   121s    tray: 8 s, 5 looks took 0 s
+   260s    switching: before 145 MB private, 0.2% cpu, 1055 handles, 63 user, 92 gdi | after 202 MB private, 0.2% cpu, 1082 handles, 60 user, 107 gdi
+   260s    switch: 139 s, 94 looks took 23 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+   264s    lag: 4 s, 1 looks took 0 s
+   272s    vitalos drop-down "Where to look" on Disk Map: 4 choices; 'runneradmin' then 'Temp (D:)' by pointer shown; Home and Enter !! do not
+   283s    vitalos drop-down "Not opened in" on Forgotten Files: 4 choices; 'Six months' then 'Three years' by pointer shown; Home and Enter go back to the first
+   289s    vitalos drop-down "Size" on Forgotten Files: 4 choices; 'Over 10 MB' then 'Over 1 GB' by pointer shown; Home and Enter go back to the first
+   319s    vitalos drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+   326s    vitalos drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter !! do not
+   348s !! vitalos drop-down "Play sound through" on Sound Mixer: pressing it opens nothing
+   360s    vitalos drop-down "Spot" on Game Overlay: 6 choices; 'Top left' then 'Bottom left' by pointer shown; Home and Enter !! do not
+   363s    tools: 99 s, 172 looks took 19 s
+   371s    text "Paint" was drawn again before the press at vitalos apps
+   371s    text "Paint" was drawn again before the press at vitalos apps
+   375s    Quit mspaint.exe: first press=True gone=True
+   381s    focus in the list: ('Sort by Memory', 301) -> ('Sort by Memory', 301)
+   382s    apps: 19 s, 9 looks took 1 s
+   389s    Alt+Space ['Search']
+   390s    search: 8 s, 1 looks took 0 s
+   393s    Tab reaches 26 different things
+   393s    keyboard: 3 s, 1 looks took 0 s
+   423s    modes: 29 s, 17 looks took 5 s
+   423s    no time left for sizes
+   423s    no time left for reopen
+   423s    no time left for soak
+   425s    real tray icon "Triage 1 thing needs you. 83 bpm, Calm": panel opens
+   425s    icon: 3 s, 3 looks took 0 s
+   428s    at the end 235 MB private, 0.2% cpu, 1108 handles, 59 user, 107 gdi
+   430s == win95 up in 1.0 s
+   435s    at the start 78 MB private, 0.2% cpu, 848 handles, 44 user, 74 gdi
+   446s    pages: 12 s, 16 looks took 5 s
+   461s    win95 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+   470s    win95 drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+   480s    win95 drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
+   482s    sections: 36 s, 62 looks took 14 s
+   483s    maximize True (-8, -8, 1928, 1040)
+   491s    drag by the title: moved 60,40
+   494s    caps: 12 s, 6 looks took 2 s
+   500s !! SLOW 1.3 s at win95 resizing by 40,0
+   509s !! SLOW 8.0 s at win95 resizing by 0,30
+   513s !! SLOW 3.2 s at win95 resizing by 80,60
+   513s !! win95: resize from the bottom right corner: pointer ns, moved (0, 0, 80, 60)
+   515s    smallest 900x600
+   534s    resize: 40 s, 19 looks took 5 s
+   540s    rename [True, False]
+   542s    new folder [True]
+   544s    copy ['table 2.csv', 'table.csv']
+   549s    recycle: gone=True undone=True
+   555s    files More: opens
+   557s    files: 23 s, 13 looks took 3 s
+   561s    pinned menu 1
+   569s    help ['Help']
+   575s    question from Free Up 670 MB asked
+   576s    menus: 18 s, 9 looks took 2 s
+   582s    the … menu: opens  panel
+   583s    tray: 8 s, 5 looks took 0 s
+   652s    switching: before 292 MB private, 0.5% cpu, 1040 handles, 59 user, 91 gdi | after 246 MB private, 1.3% cpu, 1068 handles, 57 user, 102 gdi
+   652s    switch: 68 s, 45 looks took 11 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+   656s    lag: 4 s, 1 looks took 0 s
+   665s    win95 drop-down "Where to look" on Disk Map: 4 choices; 'runneradmin' then 'Temp (D:)' by pointer shown; Home and Enter !! do not
+   677s    win95 drop-down "Not opened in" on Forgotten Files: 4 choices; 'Six months' then 'Three years' by pointer shown; Home and Enter go back to the first
+   684s    win95 drop-down "Size" on Forgotten Files: 4 choices; 'Over 10 MB' then 'Over 1 GB' by pointer shown; Home and Enter go back to the first
+   718s    win95 drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+   726s    win95 drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter !! do not
+   743s    win95 drop-down "" on Health History: 5 choices; '6 hours' then '2 weeks' by pointer shown; Home and Enter go back to the first
+   757s !! win95 drop-down "Play sound through" on Sound Mixer: pressing it opens nothing
+   768s    win95 drop-down "Spot" on Game Overlay: 6 choices; 'Top left' then 'Bottom left' by pointer shown; Home and Enter !! do not
+   776s    win95 drop-down "" on Game Overlay: 4 choices; 'Small' then 'Huge' by pointer shown; Home and Enter go back to the first
+   779s    tools: 123 s, 198 looks took 36 s
+   779s    no time left for apps
+   779s    no time left for search
+   779s    no time left for keyboard
+   779s    no time left for modes
+   779s    no time left for sizes
+   779s    no time left for reopen
+   779s    no time left for soak
+   782s    at the end 227 MB private, 0.5% cpu, 1065 handles, 57 user, 102 gdi
+   783s == xp up in 1.0 s
+   788s    at the start 84 MB private, 4.5% cpu, 767 handles, 45 user, 41 gdi
+   801s    pages: 12 s, 16 looks took 4 s
+   815s    xp drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer !! the box did not change; Home and Enter !! do not
+   824s    xp drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+   833s    xp drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
+   835s    sections: 34 s, 62 looks took 11 s
+   836s    maximize True (-8, -8, 1928, 1040)
+   844s    drag by the title: moved 60,40
+   847s    caps: 12 s, 7 looks took 2 s
+   856s    smallest 900x600
+   873s    resize: 26 s, 18 looks took 4 s
+   879s    rename [True, False]
+   881s    new folder [True]
+   883s    copy ['table 2.csv', 'table.csv']
+   888s    recycle: gone=True undone=True
+   894s    files More: opens
+   896s    files: 23 s, 12 looks took 3 s
+   898s ?? no computer button
+   899s    pinned menu 0
+   907s    help ['Help']
+   914s    question from Free Up 670 MB asked
+   914s    menus: 18 s, 10 looks took 2 s
+   921s    the … menu: opens  panel
+   922s    tray: 8 s, 5 looks took 0 s
+   990s    switching: before 152 MB private, 0.4% cpu, 1033 handles, 58 user, 158 gdi | after 190 MB private, 1.1% cpu, 1074 handles, 59 user, 185 gdi
+   991s    switch: 69 s, 45 looks took 11 s
+   991s    no time left for lag
+   991s    no time left for tools
+   991s    no time left for apps
+   991s    no time left for search
+   991s    no time left for keyboard
+   991s    no time left for modes
+   991s    no time left for sizes
+   991s    no time left for reopen
+   991s    no time left for soak
+   994s    at the end 189 MB private, 0.7% cpu, 1071 handles, 59 user, 186 gdi
+   995s == win11 up in 1.0 s
+  1000s    at the start 77 MB private, 3.8% cpu, 770 handles, 46 user, 38 gdi
+  1010s    pages: 10 s, 16 looks took 3 s
+  1027s    win11 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+  1028s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1028s ?? Settings: no Privacy []
+  1029s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1030s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1030s ?? Settings: no Advanced []
+  1030s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1031s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1032s ?? Settings: no Plan []
+  1032s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1033s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1033s ?? Settings: no Appearance []
+  1034s ?? button"Settings"(625, -165, 731, -129) is under pane "Desktop 1" #32769 at win11 drop-down "When a long task finishes" on Settings AI
+  1034s    sections: 24 s, 44 looks took 6 s
+  1035s    maximize True (-8, -8, 1928, 1040)
+  1042s    drag by the title: moved 60,40
+  1045s    caps: 11 s, 6 looks took 1 s
+  1054s    smallest 900x600
+  1069s    resize: 24 s, 18 looks took 2 s
+  1076s    rename [True, False]
+  1078s    new folder [True]
+  1081s    copy ['table 2.csv', 'table.csv']
+  1085s    recycle: gone=True undone=True
+  1091s    files More: opens
+  1093s    files: 24 s, 13 looks took 3 s
+  1095s ?? no computer button
+  1096s    pinned menu 1
+  1097s    help ['Help']
+  1103s    question from Free up 670 MB asked
+  1104s    menus: 10 s, 10 looks took 2 s
+  1111s    the … menu: opens  panel
+  1112s    tray: 8 s, 5 looks took 0 s
+  1191s    switching: before 147 MB private, 0.1% cpu, 1037 handles, 61 user, 92 gdi | after 172 MB private, 0.9% cpu, 1067 handles, 59 user, 106 gdi
+  1191s    switch: 79 s, 65 looks took 13 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  1195s    lag: 4 s, 1 looks took 0 s
+  1203s    win11 drop-down "Where to look" on Disk Map: 4 choices; 'runneradmin' then 'Temp (D:)' by pointer shown; Home and Enter !! do not
+  1213s    win11 drop-down "Not opened in" on Forgotten Files: 4 choices; 'Six months' then 'Three years' by pointer shown; Home and Enter go back to the first
+  1219s    win11 drop-down "Size" on Forgotten Files: 4 choices; 'Over 10 MB' then 'Over 1 GB' by pointer shown; Home and Enter go back to the first
+  1250s    win11 drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+  1257s    win11 drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+  1273s    win11 drop-down "" on Health History: 5 choices; '6 hours' then '2 weeks' by pointer shown; Home and Enter go back to the first
+  1283s    win11 drop-down "Play sound through" on Sound Mixer: 0 choices
+  1294s    win11 drop-down "Spot" on Game Overlay: 6 choices; 'Top left' then 'Bottom left' by pointer shown; Home and Enter go back to the first
+  1296s    tools: 102 s, 185 looks took 20 s
+  1297s    no time left for apps
+  1297s    no time left for search
+  1297s    no time left for keyboard
+  1297s    no time left for modes
+  1297s    no time left for sizes
+  1297s    no time left for reopen
+  1297s    no time left for soak
+  1300s    at the end 199 MB private, 0.1% cpu, 1070 handles, 58 user, 104 gdi
+  1301s == rig up in 1.0 s
+  1306s    at the start 83 MB private, 3.8% cpu, 811 handles, 45 user, 38 gdi
+  1316s    pages: 10 s, 16 looks took 3 s
+  1330s    rig drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+  1338s    rig drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+  1341s    sections: 25 s, 49 looks took 7 s
+  1342s    maximize True (-8, -8, 1928, 1040)
+  1350s    drag by the title: moved 60,40
+  1352s    caps: 11 s, 6 looks took 1 s
+  1361s    smallest 900x600
+  1378s    resize: 25 s, 18 looks took 3 s
+  1383s    rename [True, False]
+  1385s    new folder [True]
+  1388s    copy ['table 2.csv', 'table.csv']
+  1392s    recycle: gone=True undone=True
+  1398s    files More: opens
+  1400s    files: 22 s, 12 looks took 3 s
+  1404s    pinned menu 1
+  1405s    help ['Help']
+  1411s    question from Free Up 670 MB asked
+  1411s    menus: 11 s, 10 looks took 2 s
+  1418s    the … menu: opens  panel
+  1419s    tray: 8 s, 5 looks took 0 s
+  1490s    switching: before 154 MB private, 0.4% cpu, 1086 handles, 60 user, 93 gdi | after 178 MB private, 0.2% cpu, 1089 handles, 59 user, 104 gdi
+  1490s    switch: 71 s, 45 looks took 11 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage.Core!Triage.FrameWatch+<>c__DisplayClass20_0.<Start>b__0()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage.Core!Triage.FrameWatch+<>c__DisplayClass20_0.<Start>b__0()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage.Core!Triage.FrameWatch+<>c__DisplayClass20_0.<Start>b__0()
+  1494s    lag: 4 s, 1 looks took 0 s
+  1494s    no time left for tools
+  1494s    no time left for apps
+  1494s    no time left for search
+  1494s    no time left for keyboard
+  1494s    no time left for modes
+  1494s    no time left for sizes
+  1494s    no time left for reopen
+  1494s    no time left for soak
+  1497s    at the end 201 MB private, 0.4% cpu, 1089 handles, 58 user, 104 gdi
+  1498s == rpg up in 1.0 s
+  1503s    at the start 81 MB private, 4.3% cpu, 859 handles, 46 user, 75 gdi
+  1515s    pages: 12 s, 17 looks took 4 s
+  1531s    rpg drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+  1539s    rpg drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+  1542s    sections: 27 s, 49 looks took 9 s
+  1543s    maximize True (-8, -8, 1928, 1040)
+  1552s    drag by the title: moved 60,40
+  1555s    caps: 13 s, 6 looks took 2 s
+  1564s    smallest 900x600
+  1581s    resize: 26 s, 18 looks took 4 s
+  1586s    rename [True, False]
+  1589s    new folder [True]
+  1591s    copy ['table 2.csv', 'table.csv']
+  1595s    recycle: gone=True undone=True
+  1602s    files More: opens
+  1604s    files: 23 s, 12 looks took 3 s
+  1608s    help ['Help']
+  1614s    question from Free Up 670 MB nothing asked
+  1615s    menus: 11 s, 11 looks took 2 s
+  1622s    the … menu: opens  panel
+  1623s    tray: 8 s, 5 looks took 0 s
+  1696s    switching: before 140 MB private, 0.4% cpu, 1065 handles, 62 user, 94 gdi | after 173 MB private, 0.4% cpu, 1088 handles, 61 user, 106 gdi
+  1696s    switch: 73 s, 46 looks took 11 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  1700s    lag: 4 s, 1 looks took 0 s
+  1709s    rpg drop-down "Where to look" on Disk Map: 4 choices; 'runneradmin' then 'Temp (D:)' by pointer shown; Home and Enter !! do not
+  1720s    rpg drop-down "Not opened in" on Forgotten Files: 4 choices; 'Six months' then 'Three years' by pointer shown; Home and Enter go back to the first
+  1726s    rpg drop-down "Size" on Forgotten Files: 4 choices; 'Over 10 MB' then 'Over 1 GB' by pointer shown; Home and Enter go back to the first
+  1759s    rpg drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+  1766s    rpg drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+  1786s    rpg drop-down "Play sound through" on Sound Mixer: 0 choices
+  1798s    rpg drop-down "Spot" on Game Overlay: 6 choices; 'Top left' then 'Bottom left' by pointer shown; Home and Enter go back to the first
+  1801s    tools: 100 s, 172 looks took 24 s
+  1801s    no time left for apps
+  1801s    no time left for search
+  1801s    no time left for keyboard
+  1801s    no time left for modes
+  1801s    no time left for sizes
+  1801s    no time left for reopen
+  1801s    no time left for soak
+  1804s    at the end 214 MB private, 0.1% cpu, 1091 handles, 61 user, 104 gdi
+  1805s == flip up in 0.8 s
+  1810s    at the start 96 MB private, 0.4% cpu, 770 handles, 44 user, 46 gdi
+  1820s    pages: 11 s, 16 looks took 3 s
+  1835s    flip drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+  1843s    flip drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+  1846s    sections: 26 s, 49 looks took 8 s
+  1847s    maximize True (-8, -8, 1928, 1040)
+  1854s    drag by the title: moved 60,40
+  1857s    caps: 11 s, 6 looks took 1 s
+  1866s    bottom right corner, on the curve: pointer nwse, moved (0, 0, 80, 60)
+  1868s    bottom left corner, on the curve: pointer nesw, moved (-30, 0, 0, 30)
+  1869s    smallest 900x600
+  1886s    resize: 29 s, 18 looks took 3 s
+  1892s    rename [True, False]
+  1894s    new folder [True]
+  1896s    copy ['table 2.csv', 'table.csv']
+  1900s    recycle: gone=True undone=True
+  1906s    files More: opens
+  1909s    files: 22 s, 12 looks took 3 s
+  1912s    pinned menu 1
+  1913s    help ['Help']
+  1919s    question from Free Up 670 MB asked
+  1920s    menus: 11 s, 10 looks took 2 s
+  1927s    the … menu: opens  panel
+  1928s    tray: 8 s, 5 looks took 0 s
+  2003s    switching: before 190 MB private, 0.2% cpu, 1044 handles, 60 user, 175 gdi | after 183 MB private, 0.4% cpu, 1072 handles, 59 user, 189 gdi
+  2003s    switch: 75 s, 46 looks took 11 s
+  2003s out of time before lag
+  2003s out of time before tools
+  2003s out of time before apps
+  2003s out of time before search
+  2003s out of time before keyboard
+  2003s out of time before modes
+  2003s out of time before sizes
+  2003s out of time before reopen
+  2003s out of time before soak
+  2006s    at the end 181 MB private, 0.1% cpu, 1072 handles, 59 user, 189 gdi
+  2006s all done
+ERROR: The process "python.exe" not found.
+ERROR: The process "Triage.exe" not found.
+ERROR: The process "mspaint.exe" not found.
