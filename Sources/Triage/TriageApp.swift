@@ -137,6 +137,10 @@ struct TriageApp: App {
                 Button("Quick Tour") { model.startTour(.quick) }
                 Button("In-Depth Tour") { model.startTour(.deep) }
             }
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") { EditUndo.undo() }.keyboardShortcut("z", modifiers: .command)
+                Button("Redo") { NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) }.keyboardShortcut("z", modifiers: [.command, .shift])
+            }
             CommandGroup(before: .sidebar) {
                 Button("Back") { model.goBack() }.keyboardShortcut("[", modifiers: .command)
                 Button("Forward") { model.goForward() }.keyboardShortcut("]", modifiers: .command)
@@ -158,6 +162,7 @@ struct TriageApp: App {
                 .environmentObject(monitor)
                 .environmentObject(model)
                 .themedPanel()
+                .wholeSize()
         } label: {
             MenuBarLabel(monitor: monitor)
         }
@@ -469,6 +474,29 @@ enum RenameMigration {
         d.set(true, forKey: "migrated.fromVitalOS")
     }
 }
+
+/// The panel's window takes its size from here: whole points, and the same whatever size the window has right now. A precaution: once, on
+/// a build machine with a small screen, opening the panel froze Triage while macOS was setting this window's frame (Dec 2026).
+struct WholeSize: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let s = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: s.width.rounded(.up), height: s.height.rounded(.up))
+    }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: b.origin, proposal: ProposedViewSize(b.size))
+    }
+}
+/// Command+Z: typing first, where there's typing to take back. Otherwise the last thing Triage did. The search field often still has the
+/// cursor after a file is moved, so asking only whether a text field is in use left the file in the Trash.
+enum EditUndo {
+    @MainActor static func undo() {
+        if let t = NSApp.keyWindow?.firstResponder as? NSText, t.undoManager?.canUndo == true { NSApp.sendAction(Selector(("undo:")), to: nil, from: nil); return }
+        if UndoCenter.shared.last == nil, NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) { return }
+        UndoCenter.shared.undoLast()
+    }
+}
+
+extension View { func wholeSize() -> some View { WholeSize { self } } }
 
 /// The menu bar panel: the skin's own when it has one.
 struct PanelRoot: View {
