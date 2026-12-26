@@ -566,7 +566,7 @@ struct RigFiles: View {
                 }
                 .frame(width: narrow ? 168 : 196).background(Rig.plate)
                 PanesRow().padding(.top, 4).background(Rig.plate)
-                if preview && !narrow { InspectorSlot(pane: model.active).frame(maxHeight: .infinity).background(Rig.plate) }
+                if preview && !narrow && model.panes.count < 2 { InspectorSlot(pane: model.active).frame(maxHeight: .infinity).background(Rig.plate) }
             }
             .environment(\.onRaised, true).rigDeck().padding(.horizontal, 14)
             .overlay(alignment: .trailing) {
