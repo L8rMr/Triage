@@ -129,6 +129,9 @@ public sealed class Shell : Window
         if (!Store.Bool("tour.seen")) Dispatcher.BeginInvoke(() => Tour.Start(this), DispatcherPriority.ApplicationIdle);
     }
 
+    /// Takes the keyboard back from whatever has it, so the page's own keys work. (A window hands it to what had it last, unless it forgets that first.)
+    public void Rest() { FocusManager.SetFocusedElement(this, null); Focus(); }
+
     int level = -1;
     void Pulse()
     {

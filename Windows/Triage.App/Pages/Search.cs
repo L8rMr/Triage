@@ -285,7 +285,7 @@ public sealed class SearchBox : Grid
         {
             if (e.Key == Key.Enter) { if (rows.Count > 0 && drop.IsOpen) rows[at].act(); else if (box.Text.Trim().Length > 0) Everything(); e.Handled = true; }
             else if (e.Key is Key.Down or Key.Up && rows.Count > 0) { if (!drop.IsOpen) { quiet = false; Draw(); e.Handled = true; return; } Pick(Math.Clamp(at + (e.Key == Key.Down ? 1 : -1), 0, rows.Count - 1)); e.Handled = true; }
-            else if (e.Key == Key.Escape) { if (box.Text.Length == 0 && shell.Page?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)) != true) shell.Focus(); box.Text = ""; Close(); e.Handled = true; }
+            else if (e.Key == Key.Escape) { if (box.Text.Length == 0 && shell.Page?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)) != true) shell.Rest(); box.Text = ""; Close(); e.Handled = true; }
         };
         void Changed() { if (IsLoaded && !quiet && box.IsKeyboardFocused && box.Text.Trim().Length > 0) Draw(); }
         void Away(object? s, EventArgs e) => Close();

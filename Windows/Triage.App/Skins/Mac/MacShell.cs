@@ -95,7 +95,7 @@ public sealed class MacShell : ShellView
 
         foreach (var i in Nav.Main) Add(i, false); foreach (var i in Nav.Pinned) Add(i, true); Add(Nav.Settings, false);
         var bin = MacSkin.Picture("trash", "Recycle Bin", () => shell.Go("place:::trash")); FilesPage.Wire(bin, new PlaceItem("Recycle Bin", "place:::trash", "trash", "", "Network", false), shell); icons.Children.Add(bin);
-        SizeChanged += (_, _) => Host.Margin = new Thickness(8, 27, icons.Across(ActualHeight) * 88 + (icons.Across(ActualHeight) == 1 ? 14 : 12), 11);
+        SizeChanged += (_, _) => Host.Margin = new Thickness(8, 27, icons.Across(ActualHeight) * 88 + (icons.Across(ActualHeight) == 1 ? 14 : 12), 11); SizeChanged += (_, _) => find.Margin = new Thickness(0, 24, Host.Margin.Right, 0);
         Loaded += (_, _) => { shell.PreviewTextInput += Typed; }; Unloaded += (_, _) => { shell.PreviewTextInput -= Typed; quiet?.Stop(); };
     }
 
@@ -123,6 +123,8 @@ public sealed class MacShell : ShellView
 
     public override void Moved(string r)
     {
+        // Find goes away when its page comes, instead of standing over the desktop's icons
+        if (r != route && r != "search" && finder.IsKeyboardFocusWithin) Shell.Rest();
         route = r; Host.Visibility = Visibility.Visible; if (r != "home") Search = finder;
         Mark(); Beat();
     }

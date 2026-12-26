@@ -622,7 +622,7 @@ public sealed class NetworkPage : PageBase
     {
         Task.Run(model.Sample);
         var s = Vitals.Snap; var top = model.Apps.FirstOrDefault();
-        var cols = new[] { new Col("App", 0), new Col("Down", 110, null, true), new Col("Up", 110, null, true), new Col("Connections", 110, null, true) };
+        var cols = new[] { new Col("App", 0), new Col("Down", 110, null, true), new Col("Up", 110, null, true), new Col("Connections", 130, null, true) };
         FrameworkElement Speed(string name, double v, List<double> h) => Ui.V(4, Ui.Caps(name), Ui.T(Fmt.Rate(v), 20, FontWeights.SemiBold), Ui.Spark(h, 0, "net", 44));
         return ToolPages.Page("network", top != null && top.Down + top.Up > 50_000 ? $"{top.Name} is using the internet the most." : "The internet is quiet.", "Each app's share is worked out from its open connections.", null, new UIElement?[]
         {

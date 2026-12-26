@@ -85,12 +85,12 @@ public sealed class Terminal : ShellView
     {
         var now = Vitals.Now; var n = Needs.Count; var title = Nav.TitleOf(route); var date = small ? $"{now:h:mm tt}" : $"{now:ddd MMM d}  {now:h:mm tt}"; var key = $"{title}|{date}|{n}|{Vitals.Computer}|{cols}|{Shell.WindowState}"; if (key == drawnTop) return; drawnTop = key;
         if (top != null) desk.Children.Remove(top); top = new Sheet(cols, 1) { Background = Ink(Lit.Normal) }; Caption.Drag(top, Shell);
-        top.T(1, 0, new Word("TRIAGE", Lit.Glass)); top.T(9, 0, new Word(Fit(title, cols / 3 - 9), Lit.Glass));
+        top.T(1, 0, new Word("TRIAGE", Lit.Glass));
         var who = Fit(Vitals.Computer, 20); var pc = Dark($"F12 {who}  ", null, $"{Vitals.Computer}. This PC, and your phones"); pc.Click += (_, _) => Computers(); computer = pc; var c = Math.Round((cols - who.Length - 6) * 0.45);         double end = cols - 1; foreach (var (what, sign) in new[] { (Caption.Do.Close, "[X]"), (Caption.Do.Maximize, "[+]"), (Caption.Do.Minimize, "[_]") }) { var b = Dark(sign, null, ""); b.Width = 3 * CW; b.Focusable = false; Caption.Wire(b, Shell, what); end -= 3; top.At(b, end, 0); }
         end -= 2; top.TR(end, 0, new Word(date, Lit.Glass)); end -= date.Length + 2;
         if (n > 0) { var words = $"! {n} alert{(n == 1 ? "" : "s")}"; top.At(Dark(words, () => Shell.Go("tool:alerts"), $"Alerts, {n} waiting"), end - words.Length, 0); }
         else top.At(Dark("! Alerts", () => Shell.Go("tool:alerts"), "Alerts"), end - 8, 0);
-        c = Math.Min(c, end - 12 - who.Length - 8); top.At(pc, c, 0); top.Mark((c + who.Length + 5) * CW, 0, CW, CH, (dc, _) => Glass.Sign(dc, "down", 0, 0, Me.Of(Lit.Glass)));
+        c = Math.Min(c, end - 12 - who.Length - 8); top.T(9, 0, new Word(Fit(title, Math.Min(cols / 3 - 9, (int)c - 11)), Lit.Glass)); top.At(pc, c, 0); top.Mark((c + who.Length + 5) * CW, 0, CW, CH, (dc, _) => Glass.Sign(dc, "down", 0, 0, Me.Of(Lit.Glass)));
         Put(top, X(0), Y(0), cols * CW, CH);
     }
     FrameworkElement? computer;
@@ -185,20 +185,20 @@ public sealed class Terminal : ShellView
     public void Ask(List<(string key, string what, Action? act)>? l) { asking = l != null; answers = l ?? new(); Low(); }
 
     public override bool Message(string text, string? action, Action? act) { Say(text, action, act, action != null ? 10 : 6); return true; }
-    void Say(string text, string? action, Action? act, double seconds) { said = (text, action, act); quiet.Stop(); quiet.Interval = TimeSpan.FromSeconds(seconds); if (!Demo.On) quiet.Start(); Low(); AutomationProperties.SetLiveSetting(low!, AutomationLiveSetting.Polite); }
+    void Say(string text, string? action, Action? act, double seconds) { said = (text, action, act); quiet.Stop(); quiet.Interval = TimeSpan.FromSeconds(seconds); if (!Demo.On) quiet.Start(); Low(); if (low != null) AutomationProperties.SetLiveSetting(low, AutomationLiveSetting.Polite); }      // not drawn yet: it says it then
     void Quiet() { quiet.Stop(); said = default; Low(); }
 
     // MARK: The window's news
 
     public override void Moved(string r)
     {
-        if (r != route) { said = Demo.On ? default : said; if (r != "search") Leave(); }
+        if (r != route) { said = Demo.On ? default : said; if (r != "search") Leave(); if (Nav.IsFiles(r)) Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { if (Nav.IsFiles(route) && !Host.IsKeyboardFocusWithin && Keyboard.FocusedElement is not TextBoxBase) Ui.Find<Border>(Host, b => b.Focusable && AutomationProperties.GetName(b).StartsWith("Files in "))?.Focus(); }); }      // the arrows work in the list at once
         if (Shell.Page is { } page) Me.Shown(page);
         route = r; var paper = r == "tool:pdf"; scan.Visibility = paper ? Visibility.Collapsed : Visibility.Visible;
         Top(); Low(); Again();
     }
-    /// Out of the search box, so the page's own keys work again.
-    void Leave() { if (Search?.IsKeyboardFocusWithin == true) Shell.Focus(); }
+    /// Out of the search box and off the keys around the page, so the page's own letters and arrows work again.
+    void Leave() { if (IsKeyboardFocusWithin && !Host.IsKeyboardFocusWithin) Shell.Rest(); }
     public override void Beat() { if (cols == 0) return; Top(); Number(); Can(); }
 
     // MARK: The keyboard
