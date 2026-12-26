@@ -23,6 +23,8 @@ if CommandLine.arguments.contains("--undo-check") { exit(RemoteUndo.selfCheck())
 if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
+// `--scroll-check`: what's under the pointer, without ever asking Accessibility about our own windows (CI), then quit.
+if CommandLine.arguments.contains("--scroll-check") { exit(MainActor.assumeIsolated { ScrollContext.selfCheck() }) }
 if CommandLine.arguments.contains("--signin-look") { SignInWatch.printNow() }
 // `--phone-check`: asking a phone for its files (CI), then quit.
 if CommandLine.arguments.contains("--phone-check") { Task.detached { exit(await PhoneFiles.selfCheck()) }; RunLoop.main.run() }
