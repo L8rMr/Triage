@@ -32,7 +32,8 @@ class SkinTest {
     @Before fun kit() { Kit.read = { p -> File(themes, p).takeIf { it.isFile }?.readBytes() } }
 
     @Test fun everyThemeHasItsSkin() {
-        assertEquals(14, Skins.ids.size)
+        assertEquals(15, Skins.ids.size)
+        assertEquals(listOf("vitalos", "classic", "apple"), Palette.all.take(3).map { it.id })       // Triage Classic comes right after Triage
         assertEquals(Skins.ids.toSet(), Palette.all.map { it.id }.toSet())       // the picker offers exactly these
         for (id in Skins.ids) { assertEquals(id, Skins.of(id).id); assertEquals(id, Skins.of(id).palette(false).id) }
         assertSame(Skins.of("aqua"), Skins.of("aqua"))
@@ -63,6 +64,21 @@ class SkinTest {
             fun ratio(a: Color, b: Color): Double { val x = Readable.luminance(a); val y = Readable.luminance(b); return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) }
             assertTrue(ratio(p.onAccent, p.accent) >= 4.5); assertTrue(ratio(p.text, p.pick) >= 4.5)
         }
+    }
+
+    /** Triage Classic: night blue unless Light is picked, in the kit's colors, with the old cards' corners. */
+    @Test fun triageClassic() {
+        val s = Skins.of("classic"); val t = Kit.theme("classic")!!
+        assertTrue(s.modes); assertTrue(s.darkOnAuto); assertEquals(listOf("classic"), Skins.ids.filter { Skins.of(it).darkOnAuto })
+        for (dark in listOf(false, true)) {
+            val k = t.palette(dark); val p = s.palette(dark)
+            assertEquals(listOf(k.bg, k.card, k.text, k.secondary, k.accent, k.onAccent, k.good, k.heat, k.warn, k.edge, k.pick, k.onPick, k.side, k.line), listOf(p.bg, p.card, p.text, p.secondary, p.accent, p.onAccent, p.good, p.heat, p.warn, p.edge, p.pick, p.onPick, p.side, p.line))
+            assertEquals(16f, p.radius); assertEquals(dark, p.dark)
+            for (c in listOf(p.text, p.secondary, p.accent, p.warn, p.heat)) for (b in listOf(p.bg, p.card)) assertTrue("$c on $b", Readable.contrast(c, b) >= 4.5)
+            assertTrue(Readable.contrast(p.onPick, p.pick) >= 4.5); assertTrue(Readable.contrast(p.onAccent, p.accent) >= 4.5)
+        }
+        // and the other themes' dark colors are still their own
+        assertEquals("apple", Palette.appleDark.id); assertEquals("win11", Palette.win11Dark.id)
     }
 
     /** The list in Settings says what the kit says, every font a theme asks for is there, and the default skin can be read. */

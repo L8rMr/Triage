@@ -45,6 +45,8 @@ interface Skin {
     val id: String
     /** Comes in light and dark, so Settings offers the choice. */
     val modes: Boolean
+    /** On Auto it's dark whatever the phone's setting is, because dark is its look; Light still gives its light one. */
+    val darkOnAuto: Boolean
     /** Extras only this era has, each with a switch in Settings › Appearance. */
     val extras: List<Extra>
     /** The shell writes a tab's name itself, so the page doesn't. */
