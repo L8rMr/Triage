@@ -29,7 +29,8 @@ enum Clam {
 
             var p = Palette(Clam.kit)
             p.bg = lcd; p.side = band; p.raised = paper; p.ink = ink; p.ink2 = soft; p.ink3 = soft; p.rule = rule; p.ruleRaised = rule; p.edge = ink; p.track = rule; p.trackRaised = rule
-            p.hover = band; p.pick = pick; p.pickInk = ink; p.accent = key; p.onAccent = keyInk; p.field = paper; p.button = paper; p.buttonInk = ink; p.windowEdge = ink; p.shadow = .black.opacity(0.35)
+            p.hover = band; p.pick = pick; p.pickInk = ink; p.accent = .modes(mix(n("mark"), n("ink"), 0.35), n("accent")); p.onAccent = .modes(.white, n("onPlastic"));      // the key's own color is too light to read as words
+             p.field = paper; p.button = paper; p.buttonInk = ink; p.windowEdge = ink; p.shadow = .black.opacity(0.35)
             p.good = Color(light: "#1F7A5A", dark: "#7FF5DC"); p.heat = Color(light: "#9A4D0C", dark: "#FFE27A"); p.strain = Color(light: "#B3261E", dark: "#FFAE78"); p.onStrain = Color(light: "#FFFFFF", dark: "#22134A")
             p.shade = .clear        // the question dims the screen by itself, and leaves the plastic alone
             p.series = [mark, Color(light: "#2F9AA8", dark: "#8FE3E8"), Color(light: "#D97B3E", dark: "#FFC49C"), Color(light: "#4F9E45", dark: "#A8E39A"), Color(light: "#D9605A", dark: "#FF9A94")]

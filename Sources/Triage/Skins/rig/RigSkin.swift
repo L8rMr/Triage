@@ -23,7 +23,7 @@ struct RigSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(Rig.kit)
         m.row = 46; m.fileRow = 32; m.button = 34; m.field = 34; m.radius = 6; m.buttonRadius = 4; m.fieldRadius = 4; m.border = 1.5
-        m.pad = 14; m.gap = 8; m.top = 10; m.widest = 1400; m.iconScale = 1.15
+        m.pad = 14; m.gap = 8; m.top = 10; m.widest = 1400; m.iconScale = 1.15; m.factBox = 260
         return m
     }()
     var windowButtons: CGPoint? { CGPoint(x: 16, y: 22) }

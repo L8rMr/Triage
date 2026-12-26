@@ -12,7 +12,7 @@ struct RigShell: View {
             VStack(spacing: 0) {
                 top(g.size.width)
                 RigTabs()
-                parts.page
+                parts.page.environment(\.narrow, g.size.width < 1000)
                 RigFoot(small: g.size.width <= 1000)
             }
         }

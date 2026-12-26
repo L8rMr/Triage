@@ -510,9 +510,9 @@ struct SPFiles: View {
                             PlacesList(.mac) { SPPlace(f: $0) }
                         }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 18).frame(width: 178).background { SPFrame() }
-                    VStack(spacing: 0) { PanesRow(); SPCount(pane: model.active).padding(.horizontal, 12) }.padding(.top, 16).padding(.bottom, 14).padding(.horizontal, 10).background { SPFrame() }
-                    if preview && !slim { side.frame(width: 246) }
+                    .padding(.horizontal, 16).padding(.vertical, 18).frame(width: 170).background { SPFrame() }
+                    VStack(spacing: 0) { PanesRow(); SPCount(pane: model.active).padding(.horizontal, 12) }.padding(.top, 16).padding(.bottom, 14).padding(.horizontal, slim ? 2 : 8).background { SPFrame() }
+                    if preview && !slim { side.frame(width: 262) }
                 }
                 .environment(\.narrow, slim)
                 .overlay(alignment: .trailing) { if preview && slim && !model.active.selection.isEmpty { side.frame(width: 270) } }

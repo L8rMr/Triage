@@ -66,8 +66,11 @@ struct FlipSkin: Skin {
 
     // MARK: Pieces
 
+    /// Pages and sheets that aren't in the list down the side.
+    private static let pictures = ["Settings": "settings", "Search": "search", "Help": "help", "Tidy Downloads": "tidy", "Processor": "processor", "Memory": "memory", "Heat": "sensors", "Disk": "storage", "Storage": "storage",
+                                   "Battery": "battery", "Internet": "network", "Get a tap on your phone when Claude Code needs you": "phone"]
     @MainActor func head(_ p: HeadParts) -> AnyView {
-        let name = p.kicker ?? p.title, icon = p.icon ?? Nav.all.first { $0.title == name }?.icon ?? (name == "Settings" ? "settings" : name == "Search" ? "search" : "tools")
+        let name = p.kicker ?? p.title, icon = p.icon ?? Nav.all.first { $0.title == name }?.icon ?? Self.pictures[name] ?? "tools"
         return AnyView(VStack(alignment: .leading, spacing: 0) {
             FlipTitle(icon: icon, title: name) { if let t = p.trailing { t } }.padding(.horizontal, -metrics.pad)
             VStack(alignment: .leading, spacing: 2) {

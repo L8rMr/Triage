@@ -282,8 +282,9 @@ struct SPButton: View {
             let gold = p.kind == .main && p.on
             p.label.font(p.large && p.kind == .main ? SP.main() : SP.small()).lineLimit(1).foregroundStyle(!p.on ? SP.mist : gold && !p.pressed ? SP.goldInk : SP.ivory)
                 .environment(\.spShaded, true).shadow(color: gold && !p.pressed ? SP.c("#FFF79C").opacity(0.5) : SP.ink, radius: 0, x: 2, y: 2)
-                .padding(.horizontal, p.small ? 9 : p.large ? 18 : 12).frame(minHeight: (p.small ? 28 : p.large ? 44 : 34) * SP.step)
+                .padding(.horizontal, p.small ? 8 : p.large ? 18 : 9).frame(minHeight: (p.small ? 28 : p.large ? 44 : 34) * SP.step)
                 .background { SPPlate(kind: !p.on ? .off : p.pressed ? .down : gold ? .gold : p.kind == .danger ? .red : p.hover ? .light : .blue) }
+                .compositingGroup()      // one picture: a card's shadow falls from the plate, not from the words on it
                 .overlay { if p.focused { Rectangle().strokeBorder(SP.gold, lineWidth: 2).padding(-4) } }
         }
     }

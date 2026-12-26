@@ -206,7 +206,7 @@ private struct FlipFileKeys: View {
         }
         return [FlipJob(icon: "folder", title: "Open", main: true, what: .go { picked.forEach { model.open($0, in: pane) } }),
                 FlipJob(icon: "rename", title: "Rename", what: .go { UserDefaults.standard.set(picked.map(\.path), forKey: "rename.pending"); model.route = .tool(.rename) }),
-                FlipJob(icon: "help", title: "Can I delete this?", what: .go { UserDefaults.standard.set(true, forKey: "inspector") }),
+                FlipJob(icon: "help", title: wide ? "Can I delete this?" : "Is it safe?", what: .go { UserDefaults.standard.set(true, forKey: "inspector") }),
                 FlipJob(icon: "trash", title: "Move to Trash", what: .go { model.trash(picked) }),
                 FlipJob(icon: "more", title: "More", what: .menu)]
     }

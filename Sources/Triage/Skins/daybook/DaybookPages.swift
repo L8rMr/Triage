@@ -343,7 +343,7 @@ struct DBSpace: View {
             ForEach(Array(p.groups.enumerated()), id: \.element.id) { i, t in row(t, i, t.id == open) }
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Ticked, of \(Fmt.gb(p.total, 1))").font(DB.round(13)).foregroundStyle(DB.soft).fixedSize()
+                    Text("Ticked, of \(Fmt.gb(p.total, 1))").font(DB.round(13)).foregroundStyle(DB.soft).fixedSize().padding(.bottom, 8)
                     Text(Fmt.gb(p.ticked, 1)).font(DB.serif(46, .light)).fixedSize().frame(height: 46 * Face.scale)
                 }
                 Spacer(minLength: 8)
