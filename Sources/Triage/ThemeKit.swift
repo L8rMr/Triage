@@ -25,6 +25,8 @@ struct AppTheme: Identifiable {
     let cardStyle: CardStyle
     var backdrop: Backdrop = .plain
     var glow: Color? = nil
+    /// It opens in this one until the person picks light, dark, or auto. nil: as the Mac is.
+    var first: ColorScheme? = nil
     /// Miniature for the gallery: desktop, window, title bar, accent
     let swatch: (desk: Color, window: Color, bar: Color, accent: Color)
 }
@@ -54,6 +56,15 @@ extension AppTheme {
                  selection: Color(hex6: 0x1A2B58), selectionText: Color(hex6: 0xF2F5FA),
                  font: nil, boldFont: nil, mono: nil, radius: 8, cardStyle: .flat,
                  swatch: (Color(hex6: 0x22413D), Color(hex6: 0x051230), Color(hex6: 0x030C22), Color(hex6: 0x00B49B))),
+        AppTheme(id: "classic", name: "Triage Classic", era: "Triage, December 2026",
+                 about: "Triage as it first was: cards, a rail of icons, and a heart pill at the top, in night blue and sea green. Light and dark.",
+                 chrome: .vitalos, scheme: nil,
+                 bg: Color(hex6: 0x051230), sidebar: Color(hex6: 0x040E28), card: Color(hex6: 0x0C1D3E), stroke: Color(hex6: 0x1A2D52),
+                 accent: Color(hex6: 0x00B49B), good: Color(hex6: 0x00B49B), heart: Color(hex6: 0xF15A30), cpu: Color(hex6: 0x5A82B3),
+                 mem: Color(hex6: 0xB5B1D8), net: Color(hex6: 0xF3A257), heat: Color(hex6: 0xFFDD00), warn: Color(hex6: 0xF15A30),
+                 selection: Color(hex6: 0x12354E), selectionText: Color(hex6: 0x78CDD0),
+                 font: nil, boldFont: nil, mono: nil, radius: 16, cardStyle: .flat, first: .dark,
+                 swatch: (Color(hex6: 0x12354E), Color(hex6: 0x051230), Color(hex6: 0x0C1D3E), Color(hex6: 0x00B49B))),
         AppTheme(id: "apple", name: "Apple Pro", era: "First-party, today",
                  about: "As if Apple made it: system colors, translucent sidebar, SF Pro, and pill buttons. Follows Light and Dark mode.",
                  chrome: .apple, scheme: nil,
@@ -247,10 +258,15 @@ final class ThemeStore: ObservableObject {
     var buttonTint: Color { Color(hexString: buttonHex) ?? Color(hexString: accentHex) ?? Skins.current.palette.accent }
     var scheme: ColorScheme? {
         if let s = current.scheme { return s }
-        return mode == "light" ? .light : mode == "dark" ? .dark : nil
+        return lightOrDark == "light" ? .light : lightOrDark == "dark" ? .dark : nil
+    }
+    /// auto, light, or dark: what the person picked, or how this theme opens while they haven't.
+    var lightOrDark: String {
+        guard let f = current.first, d.object(forKey: "theme.mode") == nil, mode == "auto" else { return mode }
+        return f == .dark ? "dark" : "light"
     }
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
-    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)|\(contrast)|\(looks)" }
+    var revision: String { "\(themeID)|\(accentHex)|\(lightOrDark)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)|\(contrast)|\(looks)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
     /// The theme's own color for buttons, unless you picked one.
     var ownButtons: Bool { buttonHex.isEmpty && accentHex.isEmpty }

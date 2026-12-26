@@ -369,7 +369,7 @@ struct ClipboardView: View {
             }
             .padding(14)
         } else {
-            empty("Nothing selected.")
+            empty("Nothing selected.").padding(.horizontal, Skins.current.asBefore ? 14 : 0)
         }
     }
 
