@@ -287,7 +287,8 @@ private fun HeartDay(g: Glance, open: () -> Unit) {
             Area(g.heart, c, Modifier.fillMaxWidth().height(92.dp))
             val calm = 100 * g.heart.count { Level.ofBpm(it.bpm) == Level.Normal } / g.heart.size; val peak = g.heart.maxBy { it.bpm }
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                Fact("Calm", "$calm%")
+                // the points are averages, so a short peak can be missing from them: don't say it was calm all day beside it
+                if (calm < 100 || g.heartPeak < 100) Fact("Calm", "$calm%")
                 Fact("Peak", "${g.heartPeak.toInt()} at ${Instant.ofEpochSecond(peak.t.toLong()).atZone(zone).format(DateTimeFormatter.ofPattern("h:mm a"))}")
             }
         }

@@ -128,7 +128,7 @@ class TriageClassicSkin : ClassicSkin("classic") {
     @Composable override fun Slider(s: SliderSpec, modifier: Modifier) = TcSlider(s, modifier)
     @Composable override fun Field(f: FieldSpec, modifier: Modifier) = TcField(f, modifier)
     @Composable override fun Search(text: String, hint: String, modifier: Modifier, set: (String) -> Unit, go: () -> Unit) =
-        super.Search(text, hint, modifier.border(1.dp, Triage.palette.quietEdge, RoundedCornerShape(16.dp)), set, go)
+        TcSearch(text, hint, modifier, set, go)
     @Composable override fun Menu(open: Boolean, modifier: Modifier, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = TcMenu(open, modifier, close, content)
     @Composable override fun MenuItem(m: MenuSpec, modifier: Modifier) = TcMenuItem(m, modifier)
     @Composable override fun Dialog(d: DialogSpec) = TcDialog(d)

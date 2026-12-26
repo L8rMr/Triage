@@ -25,8 +25,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -41,6 +45,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,13 +61,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -80,6 +89,7 @@ import com.alenlvovich.triage.ui.skin.EveryEdge
 import com.alenlvovich.triage.ui.skin.FieldSpec
 import com.alenlvovich.triage.ui.skin.HeartNow
 import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import com.alenlvovich.triage.ui.skin.IconSpec
 import com.alenlvovich.triage.ui.skin.LevelSpec
 import com.alenlvovich.triage.ui.skin.LocalSkin
@@ -245,6 +255,18 @@ internal fun TcField(f: FieldSpec, modifier: Modifier) {
         visualTransformation = f.look, keyboardOptions = f.options, keyboardActions = f.actions, singleLine = f.single, maxLines = f.maxLines, minLines = f.minLines, shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.edge, focusedLabelColor = p.say(p.accent), unfocusedLabelColor = p.secondary, focusedTextColor = p.text, unfocusedTextColor = p.text,
             focusedPlaceholderColor = p.secondary, unfocusedPlaceholderColor = p.secondary, cursorColor = p.accent))
+}
+
+/** The old search: a filled field with an edge. A long hint takes a second line at large text, so no word of it is lost. */
+@Composable
+internal fun TcSearch(text: String, hint: String, modifier: Modifier, set: (String) -> Unit, go: () -> Unit) {
+    val p = Triage.palette; val focus = LocalFocusManager.current; val shape = RoundedCornerShape(16.dp)
+    TextField(text, set, modifier.fillMaxWidth().border(1.dp, p.quietEdge, shape), singleLine = true, shape = shape,
+        placeholder = { Text(hint, color = p.secondary, maxLines = if (large()) 2 else 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null, tint = p.secondary) },
+        trailingIcon = if (text.isEmpty()) null else ({ IconButton({ set("") }) { Icon(Icons.Filled.Close, "Clear", Modifier.size(20.dp), tint = p.secondary) } }),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); go() }),
+        colors = TextFieldDefaults.colors(focusedContainerColor = p.card, unfocusedContainerColor = p.card, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
 }
 
 // MARK: Menus, questions, sheets, and what just happened
