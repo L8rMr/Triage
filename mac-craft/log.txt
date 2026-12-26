@@ -1,11 +1,8 @@
     |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                                              `- error: ambiguous use of 'time'
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                 `- error: invalid redeclaration of 'time'
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (322.48s)
-2026-12-25 23:35:01.891 Triage[9392:30391] <NSMetadataQuery: 0x743f15600> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 23:35:04.813 Triage[9392:30391] <NSMetadataQuery: 0x74475f600> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 23:37:14.026 Triage[9392:30391] <NSMetadataQuery: 0x7429f7800> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 23:37:18.417 Triage[9392:30391] <NSMetadataQuery: 0x742a57480> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 23:39:56.569 Triage[9392:30391] <NSMetadataQuery: 0x742a57f80> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 23:39:58.937 Triage[9392:30391] <NSMetadataQuery: 0x743f15880> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+/Users/runner/work/Triage/Triage/Sources/Triage/Skins/Eras/EraKit.swift:140:62: error: ambiguous use of 'time'
+/Users/runner/work/Triage/Triage/Sources/Triage/Skins/Shared.swift:224:17: error: invalid redeclaration of 'time'
