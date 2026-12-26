@@ -227,7 +227,12 @@ final class Beats {
     static let shared = Beats()
     let engine = ECGEngine()
     private var filled = false
+    /// The line of a computer that isn't connected, while another one's beats. On the same clock its flat line would hold every
+    /// coming beat back for good, and the live line would never beat.
+    private let quiet = ECGEngine()
+    private var beating = Date.distantPast
     func at(_ d: Date, bpm: Double, flat: Bool) -> ECGEngine {
+        if !flat { beating = d } else if d.timeIntervalSince(beating) < 0.5 { quiet.advance(to: d, bpm: bpm, flat: true); return quiet }
         // the first reading: a whole page of beats at its rate, not a flat line that takes ten seconds to fill
         if !flat && !filled { filled = true; for _ in 0..<540 { engine.step(1.0 / 30, bpm: bpm, flat: false) } }
         engine.advance(to: d, bpm: bpm, flat: flat)
