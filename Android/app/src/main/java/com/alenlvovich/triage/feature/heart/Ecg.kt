@@ -60,6 +60,8 @@ class EcgEngine {
     var onBeat: ((Double) -> Unit)? = null
     /** How far back it remembers: a wide screen shows more than a phone's four seconds. */
     var keep = SPAN
+    /** When a connected computer's line last drew from it. */
+    var beating = -10_000L
 
     /** A line that has just appeared isn't blank behind the pen: the same rhythm, up to now. */
     fun seed(target: Double) {
@@ -197,6 +199,7 @@ fun PulseCanvas(bpm: Double, look: PulseLook, modifier: Modifier = Modifier, fla
     val own = remember { EcgEngine() }
     val engine = shared ?: own
     val sweep = remember(engine) { Sweep(engine) }
+    val quiet = remember { Sweep(own) }
     var frame by remember { mutableLongStateOf(0L) }
     if (haptics && !flat) androidx.compose.runtime.DisposableEffect(engine) {
         engine.onBeat = { b -> HeartHaptics.beat(view, b) }
@@ -222,17 +225,22 @@ fun PulseCanvas(bpm: Double, look: PulseLook, modifier: Modifier = Modifier, fla
     val label = said ?: if (flat) "Flat line" else "Heart, ${Math.round(bpm)} beats per minute, ${com.alenlvovich.triage.feature.home.HomeText.pulse(bpm).lowercase()}"
     Canvas(modifier.semantics { contentDescription = label }) {
         val seconds = (size.width / density / look.speed).toDouble().coerceIn(1.0, 14.0)
+        if (!flat) engine.beating = frame
+        // the line of a computer that isn't connected, while another one's beats: on the same clock its flat line would hold
+        // every coming beat back for good, and the live line would never beat
+        val now = if (flat && frame - engine.beating < 500) own else engine
         if (look.flow) {
-            val e = if (still) stillAt(bpm, flat, seconds) else engine.also { it.keep = max(it.keep, seconds * 2 + 1); if (!flat) it.seed(bpm); it.advance(frame, bpm, flat) }
+            val e = if (still) stillAt(bpm, flat, seconds) else now.also { it.keep = max(it.keep, seconds * 2 + 1); if (!flat) it.seed(bpm); it.advance(frame, bpm, flat) }
             drawFlow(e, look)
         }
         else if (still) drawPulse(stillAt(bpm, flat, seconds), null, look)
         else {
-            engine.keep = max(engine.keep, seconds * 2 + 1)
-            if (!flat) engine.seed(bpm)
-            engine.advance(frame, bpm, flat)
-            sweep.follow(seconds)
-            drawPulse(engine, sweep, look)
+            val pen = if (now === engine) sweep else quiet
+            now.keep = max(now.keep, seconds * 2 + 1)
+            if (!flat) now.seed(bpm)
+            now.advance(frame, bpm, flat)
+            pen.follow(seconds)
+            drawPulse(now, pen, look)
         }
     }
 }

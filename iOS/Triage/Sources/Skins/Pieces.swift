@@ -167,7 +167,7 @@ struct PageFrame: ViewModifier {
             .navigationTitle(title)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $alerts) { AlertsScreen() }
-            .navigationDestination(isPresented: $heart) { HeartScreen() }
+            .navigationDestination(isPresented: $heart) { HeartScreen().environmentObject(link.local ? Links.shared.active : link) }      // the phone has no heartbeat of its own
     }
 
     private var bar: some View {
