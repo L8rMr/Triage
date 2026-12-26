@@ -1,0 +1,382 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (449.37s)
+/tmp/app/Triage.app: replacing existing signature
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: /private/tmp/v/bin/python3.15 -m pip install --upgrade pip
+macOS 26.7.3, home /Users/runner
+[   0.0] screen sizes: [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
+[   0.5] made the screen (1600, 900) 0
+[   4.7] screen <CoreFoundation.CGSize width=1600.0 height=900.0> trusted True
+[   7.2] !! start: the app didn't answer for 1.6 s
+[  10.4]    start: memory 142 MB, 7.8   0:02.12; footprint 57 MB
+[  17.6]    macOS asks: “Triage” would like to use Bluetooth. | Triage shows your Bluetooth devices, lets you connect them in one click, and shows their battery levels.
+[  19.7] == variant 0, win95, Bluetooth not asked yet: answers panel {'X': 1037.0, 'Height': 601.0, 'Y': 32.0, 'Width': 340.0}
+[  28.8] == variant 1, win95, Bluetooth not asked yet: answers panel {'X': 1037.0, 'Height': 601.0, 'Y': 32.0, 'Width': 340.0}
+[  37.8] == variant 0, win95, Bluetooth answered: answers panel {'X': 1037.0, 'Height': 601.0, 'Y': 32.0, 'Width': 340.0}
+[  46.7] == variant 1, win95, Bluetooth answered: answers panel {'X': 1037.0, 'Height': 601.0, 'Y': 32.0, 'Width': 340.0}
+[  55.4] == variant 2, win95, Bluetooth not asked yet: answers panel {'X': 1037.0, 'Height': 601.0, 'Y': 32.0, 'Width': 340.0}
+asked 298.0 x 0.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 0.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 0.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 0.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 0.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 290.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 340.0 x 601.0 -> 340.0 x 601.0
+placed (0.0, 0.0, 340.0, 601.0)
+asked 298.0 x 0.0 -> 340.0 x 601.0
+
+[  64.3] == variant 1, apple, Bluetooth not asked yet: answers panel {'X': 1037.0, 'Height': 598.0, 'Y': 32.0, 'Width': 340.0}
+[  73.6] == variant 1, xp, Bluetooth not asked yet: answers panel {'X': 1037.0, 'Height': 589.0, 'Y': 32.0, 'Width': 340.0}
+[  92.2] !! the panel didn't open
+[  92.2] !! apple no panel
+[ 103.2] !! panel in win95: the app didn't answer for 1.8 s
+[ 107.1] !! the panel didn't open
+[ 107.1] !! win95 no panel
+[ 122.8] !! the panel didn't open
+[ 122.8] !! win11 no panel
+[ 136.3] !! the panel didn't open
+[ 136.3] !! gnome no panel
+[ 150.6] !! the panel didn't open
+[ 150.6] !! phosphor no panel
+[ 166.0] !! the panel didn't open
+[ 166.0] !! rig no panel
+[ 177.7] !! panel in flip: the app didn't answer for 1.4 s
+[ 181.4] !! the panel didn't open
+[ 181.4] !! flip no panel
+[ 181.4] ===== win95
+[ 185.8] -- win95 buttons
+[ 187.5]    window buttons: Button'Close'(1248,66,16x14) Button'Minimize'(1214,66,16x14) Button'Zoom'(1230,66,16x14)
+[ 189.2]    zoom: 1200x736 -> 1600x869 at 0,31
+[ 191.2]    zoom again: 1200x736
+[ 201.6]    drag the bar (where, dx, dy): [(0.62, 60, 40), (0.3, 60, 40), (0.5, 60, 40), (0.72, 60, 40)]
+[ 204.2]    double click on the bar: 1200x736 -> 1200x736
+[ 207.0]    minimized: True
+[ 208.8]    back from the Dock: Window'Triage'(70,60,1200x736) minimized False
+[ 211.2]    closed
+[ 216.4]    reopened from the menu bar: Window'Triage'(70,60,1200x736)
+[ 216.7]    reopened: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 218.3] -- win95 panel
+[ 221.9] !! the panel didn't open
+[ 243.4] ===== flip
+[ 247.8] -- flip buttons
+[ 249.5]    window buttons: Button'Close'(96,82,18x18) Button'Minimize'(121,82,18x18) Button'Zoom'(146,82,18x18)
+[ 251.3]    zoom: 1200x736 -> 1600x869 at 0,31
+[ 253.3]    zoom again: 1200x736
+[ 263.0]    drag the bar (where, dx, dy): [(0.62, 60, 40), (0.3, 0, 0), (0.5, 0, 0), (0.72, 60, 40)]
+[ 265.5]    double click on the bar: 1200x736 -> 1200x736
+[ 268.2]    minimized: True
+[ 269.9]    back from the Dock: Window'Triage'(70,60,1200x736) minimized False
+[ 272.5]    closed
+[ 277.9]    reopened from the menu bar: Window'Triage'(70,60,1200x736)
+[ 278.4]    reopened: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 279.9] -- flip panel
+[ 283.6] !! the panel didn't open
+[ 305.0] ===== xp
+[ 309.4] -- xp buttons
+[ 311.1]    window buttons: Button'Close'(1242,65,21x21) Button'Minimize'(1190,65,21x21) Button'Zoom'(1216,65,21x21)
+[ 312.7]    zoom: 1200x736 -> 1600x869 at 0,31
+[ 314.7]    zoom again: 1200x736
+[ 325.3]    drag the bar (where, dx, dy): [(0.62, 60, 40), (0.3, 60, 40), (0.5, 60, 40), (0.72, 60, 40)]
+[ 327.8]    double click on the bar: 1200x736 -> 1200x736
+[ 330.5]    minimized: True
+[ 332.3]    back from the Dock: Window'Triage'(70,60,1200x736) minimized False
+[ 334.6]    closed
+[ 339.9]    reopened from the menu bar: Window'Triage'(70,60,1200x736)
+[ 340.2]    reopened: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 341.8] -- xp panel
+[ 345.7] !! the panel didn't open
+[ 367.0] ===== win11
+[ 371.4] -- win11 buttons
+[ 373.2]    window buttons: Button'Close'(1224,60,46x48) Button'Minimize'(1132,60,46x48) Button'Zoom'(1178,60,46x48)
+[ 374.9]    zoom: 1200x736 -> 1600x869 at 0,31
+[ 377.0]    zoom again: 1200x736
+[ 386.4]    drag the bar (where, dx, dy): [(0.62, 60, 40), (0.3, 60, 40), (0.5, 0, 0), (0.72, 60, 40)]
+[ 388.9]    double click on the bar: 1200x736 -> 1200x736
+[ 391.6]    minimized: True
+[ 393.3]    back from the Dock: Window'Triage'(70,60,1200x736) minimized False
+[ 395.7]    closed
+[ 401.3]    reopened from the menu bar: Window'Triage'(70,60,1200x736)
+[ 401.6]    reopened: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 403.2] -- win11 panel
+[ 406.9] !! the panel didn't open
+[ 428.3] ===== rpg
+[ 432.6] -- rpg buttons
+[ 434.1]    window buttons: Button'Close'(80,64,24x24) Button'Minimize'(110,64,24x24) Button'Zoom'(140,64,24x24)
+[ 435.9]    zoom: 1200x736 -> 1600x869 at 0,31
+[ 437.9]    zoom again: 1200x736
+[ 448.6]    drag the bar (where, dx, dy): [(0.62, 60, 40), (0.3, 60, 40), (0.5, 60, 40), (0.72, 60, 40)]
+[ 451.0]    double click on the bar: 1200x736 -> 1200x736
+[ 453.7]    minimized: True
+[ 455.4]    back from the Dock: Window'Triage'(70,60,1200x736) minimized False
+[ 457.8]    closed
+[ 463.3]    reopened from the menu bar: Window'Triage'(70,60,1200x736)
+[ 463.9]    reopened: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 465.5] -- rpg panel
+[ 469.2] !! the panel didn't open
+[ 490.6] ===== rig
+[ 495.3] -- rig buttons
+[ 497.0]    window buttons: Button''(85,74,16x16) Button''(105,74,16x16) Button''(125,74,16x16)
+[ 507.3]    drag the bar (where, dx, dy): [(0.62, 60, 40), (0.3, 60, 40), (0.5, 60, 40), (0.72, 60, 40)]
+[ 509.9]    double click on the bar: 1200x736 -> 1200x736
+[ 512.5]    minimized: True
+[ 514.2]    back from the Dock: Window'Triage'(70,60,1200x736) minimized False
+[ 516.8]    closed
+[ 522.4]    reopened from the menu bar: Window'Triage'(70,60,1200x736)
+[ 522.6]    reopened: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 524.1] -- rig panel
+[ 528.0] !! the panel didn't open
+[ 549.3] ===== daybook
+[ 553.7] -- daybook buttons
+[ 555.3]    window buttons: Button''(87,75,16x16) Button''(107,75,16x16) Button''(127,75,16x16)
+[ 564.9]    drag the bar (where, dx, dy): [(0.62, 0, 0), (0.3, 60, 40), (0.5, 60, 40), (0.72, 0, 0)]
+[ 567.3]    double click on the bar: 1200x736 -> 1200x736
+[ 570.1]    minimized: True
+[ 571.8]    back from the Dock: Window'Triage'(70,60,1200x736) minimized False
+[ 574.3]    closed
+[ 579.6]    reopened from the menu bar: Window'Triage'(70,60,1200x736)
+[ 579.9]    reopened: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 581.5] -- daybook panel
+[ 585.3] !! the panel didn't open
+[ 606.5] ===== win95
+[ 610.8] -- win95 density
+[ 619.1] !! win95 density: the app didn't answer for 2.4 s
+[ 619.5]    Touch: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 627.4]    Compact: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 630.8]    Comfortable: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 636.1]    aqua after sizes: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 641.4] -- win95 busy
+[ 641.5]    before clicking around: memory 296 MB, 6.0   1:25.45; footprint 150 MB
+[ 672.1]    after 54 pages: memory 297 MB, 2.8   1:41.86; footprint 152 MB
+[ 673.1] ===== flip
+[ 677.3] -- flip density
+[ 684.8]    Touch: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 692.0]    Compact: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 695.5]    Comfortable: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 700.4]    aqua after sizes: clear inside 0.0000, corners [0, 0, 0, 0]
+[ 705.4] -- flip busy
+[ 705.5]    before clicking around: memory 302 MB, 0.7   1:52.37; footprint 155 MB
+[ 736.2]    after 53 pages: memory 304 MB, 3.4   2:06.12; footprint 156 MB
+[ 737.2] ===== xp
+[ 741.6] -- xp busy
+[ 741.7]    before clicking around: memory 303 MB, 0.8   2:07.99; footprint 154 MB
+[ 746.9] !! xp busy: the app didn't answer for 3.0 s
+[ 772.1]    after 53 pages: memory 211 MB, 48.7   2:31.42; footprint 171 MB
+[ 773.4] ===== win11
+[ 778.5] -- win11 busy
+[ 778.7]    before clicking around: memory 158 MB, 3.4   2:34.55; footprint 170 MB
+ 38   864 __CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__ [CoreFoundation]
+ 40   864 UC::DriverCore::continueProcessing() [UpdateCycle]
+ 42   864 stepTransactionFlush [AppKit]
+ 44   864 CA::Transaction::flush_as_runloop_observer(bool) [QuartzCore]
+ 46   863 CA::Transaction::commit() [QuartzCore]
+ 48   863 CA::Transaction::run_commit_handlers(CATransactionPhase) [QuartzCore]
+ 50   863 NSDisplayCycleFlush [AppKit]
+ 52   863 NSDisplayCycleObserverInvoke [AppKit]
+ 54   862 __NSWindowGetDisplayCycleObserverForLayout_block_invoke [AppKit]
+ 56   862 -[NSWindow(NSConstraintBasedLayoutInternal) layoutIfNeeded] [AppKit]
+ 58   862 -[NSWindow(NSConstraintBasedLayoutInternal) _layoutViewTree] [AppKit]
+ 60   862 -[NSView layoutSubtreeIfNeeded] [AppKit]
+ 62   862 NSPerformVisuallyAtomicChange [AppKit]
+ 64   862 -[NSView _layoutSubtreeIfNeededAndAllowTemporaryEngine:] [AppKit]
+ 66   862 NSPerformVisuallyAtomicChange [AppKit]
+ 68   862 __56-[NSView _layoutSubtreeIfNeededAndAllowTemporaryEngine:]_block_invoke [AppKit]
+ 70   862 -[NSView _layoutSubtreeWithOldSize:] [AppKit]
+ 72   862 NSPerformVisuallyAtomicChange [AppKit]
+ 74   862 __36-[NSView _layoutSubtreeWithOldSize:]_block_invoke [AppKit]
+ 76   862 -[NSView _layoutSubtreeWithOldSize:] [AppKit]
+ 78   862 NSPerformVisuallyAtomicChange [AppKit]
+ 80   862 __36-[NSView _layoutSubtreeWithOldSize:]_block_invoke [AppKit]
+ 82   862 _NSViewLayout [AppKit]
+ 84   862 NSPerformVisuallyAtomicChange [AppKit]
+ 86   862 ___NSViewLayout_block_invoke [AppKit]
+ 88   862 ??? [AppKit]
+ 90   862 ??? [AppKit]
+ 92   862 ??? [AppKit]
+ 94   862 ??? [AppKit]
+ 96   862 @objc NSHostingView.layout() [SwiftUI]
+ 98   862 NSHostingView.layout() [SwiftUI]
+100   862 +[NSAnimationContext runAnimationGroup:] [AppKit]
+102   862 <deduplicated_symbol> [SwiftUI]
+104   862 <deduplicated_symbol> [SwiftUI]
+106   862 closure #1 in NSHostingView.layout() [SwiftUI]
+108   862 ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) [SwiftUICore]
+110   474 closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) [SwiftUICore]
+112   473 GraphHost.flushTransactions() [SwiftUICore]
+114   471 specialized GraphHost.runTransaction(_:do:id:) [SwiftUICore]
+116   463 AG::Subgraph::update(unsigned int) [AttributeGraph]
+118   461 AG::Graph::UpdateStack::update() [AttributeGraph]
+120   181 specialized implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:) [SwiftUICore]
+122   175 AnimatableFrameAttribute.updateValue() [SwiftUICore]
+124   175 AGGraphGetValue [AttributeGraph]
+126   175 AG::Graph::input_value_ref_slow(AG::data::ptr<AG::Node>, AG::AttributeID, unsigned int, unsigned int, AGSwiftMetadata const*, unsigned char&, long) [AttributeGraph]
+128   175 AG::Graph::update_attribute(AG::data::ptr<AG::Node>, unsigned int) [AttributeGraph]
+130   175 AG::Graph::UpdateStack::update() [AttributeGraph]
+132   139 specialized implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:) [SwiftUICore]
+134   139 DynamicLayoutViewChildGeometry.updateValue() [SwiftUICore]
+136   139 AGGraphGetValue [AttributeGraph]
+138   139 AG::Graph::input_value_ref_slow(AG::data::ptr<AG::Node>, AG::AttributeID, unsigned int, unsigned int, AGSwiftMetadata const*, unsigned char&, long) [AttributeGraph]
+140   139 AG::Graph::update_attribute(AG::data::ptr<AG::Node>, unsigned int) [AttributeGraph]
+142   139 AG::Graph::UpdateStack::update() [AttributeGraph]
+144   139 specialized implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:) [SwiftUICore]
+146   139 AGGraphGetValue [AttributeGraph]
+148   139 AG::Graph::input_value_ref_slow(AG::data::ptr<AG::Node>, AG::AttributeID, unsigned int, unsigned int, AGSwiftMetadata const*, unsigned char&, long) [AttributeGraph]
+150   139 AG::Graph::update_attribute(AG::data::ptr<AG::Node>, unsigned int) [AttributeGraph]
+152   139 AG::Graph::UpdateStack::update() [AttributeGraph]
+154   137 specialized implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:) [SwiftUICore]
+156   137 AGGraphGetValue [AttributeGraph]
+158   137 AG::Graph::input_value_ref_slow(AG::data::ptr<AG::Node>, AG::AttributeID, unsigned int, unsigned int, AGSwiftMetadata const*, unsigned char&, long) [AttributeGraph]
+160   137 AG::Graph::update_attribute(AG::data::ptr<AG::Node>, unsigned int) [AttributeGraph]
+162   137 AG::Graph::UpdateStack::update() [AttributeGraph]
+164   137 specialized implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:) [SwiftUICore]
+166   137 LayoutEngineBox.childGeometries(at:origin:) [SwiftUICore]
+168   137 ViewLayoutEngine.childGeometries(at:origin:) [SwiftUICore]
+170   137 closure #1 in ViewLayoutEngine.childGeometries(at:origin:) [SwiftUICore]
+172   137 specialized GeometryReaderLayout.placeSubviews(in:proposal:subviews:cache:) [SwiftUICore]
+174   137 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+176   137 ViewLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+178   137 closure #1 in ViewLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+180   137 _ZStackLayout.sizeThatFits(proposal:subviews:cache:) [SwiftUICore]
+182   137 specialized Sequence.reduce<A>(_:_:) [SwiftUICore]
+184   137 partial apply for closure #3 in _ZStackLayout.sizeThatFits(proposal:subviews:cache:) [SwiftUICore]
+186   137 LayoutProxy.dimensions(in:) [SwiftUICore]
+188   137 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+190   137 ??? [SwiftUICore]
+192   137 UnaryLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+194   137 protocol witness for UnaryLayout.sizeThatFits(in:context:child:) in conformance _FlexFrameLayout [SwiftUICore]
+196   137 _FlexFrameLayout.sizeThatFits(in:context:child:) [SwiftUICore]
+198   137 LayoutProxy.size(in:) [SwiftUICore]
+200   137 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+202   137 ??? [SwiftUICore]
+204   137 UnaryLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+206   137 protocol witness for UnaryLayout.sizeThatFits(in:context:child:) in conformance _FlexFrameLayout [SwiftUICore]
+208   137 _FlexFrameLayout.sizeThatFits(in:context:child:) [SwiftUICore]
+210   137 LayoutProxy.size(in:) [SwiftUICore]
+212   137 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+214   137 ??? [SwiftUICore]
+216   137 UnaryLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+218   137 _FrameLayout.sizeThatFits(in:context:child:) [SwiftUICore]
+220   137 LayoutProxy.size(in:) [SwiftUICore]
+222   137 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+224   137 ??? [SwiftUICore]
+226   137 UnaryLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+228   137 protocol witness for UnaryLayout.sizeThatFits(in:context:child:) in conformance _FlexFrameLayout [SwiftUICore]
+230   137 _FlexFrameLayout.sizeThatFits(in:context:child:) [SwiftUICore]
+232   137 LayoutProxy.size(in:) [SwiftUICore]
+234   137 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+236   137 ??? [SwiftUICore]
+238   137 UnaryLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+240   137 protocol witness for UnaryLayout.sizeThatFits(in:context:child:) in conformance _PaddingLayout [SwiftUICore]
+242   137 _PaddingLayout.sizeThatFits(in:context:child:) [SwiftUICore]
+244   137 LayoutProxy.size(in:) [SwiftUICore]
+246   137 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+248   137 ??? [SwiftUICore]
+250   137 UnaryLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+252   137 protocol witness for UnaryLayout.sizeThatFits(in:context:child:) in conformance _PaddingLayout [SwiftUICore]
+254   137 _PaddingLayout.sizeThatFits(in:context:child:) [SwiftUICore]
+256   136 LayoutProxy.size(in:) [SwiftUICore]
+258   136 LayoutEngineBox.sizeThatFits(_:) [SwiftUICore]
+260   136 ViewLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+262   136 closure #1 in ViewLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+264   136 <deduplicated_symbol> [SwiftUICore]
+266   136 StackLayout.UnmanagedImplementation.placeChildren(in:) [SwiftUICore]
+268   136 specialized StackLayout.UnmanagedImplementation.placeChildren1(in:minorProposalForChild:) [SwiftUICore]
+270   136 specialized StackLayout.UnmanagedImplementation.sizeChildrenGenerallyWithConcreteMajorProposal(in:minorProposalForChild:) [SwiftUICore]
+272   135 StackLayout.UnmanagedImplementation.prioritize(_:proposedSize:) [SwiftUICore]
+274   135 LayoutEngineBox.lengthThatFits(_:in:) [SwiftUICore]
+276   135 LayoutEngine.lengthThatFits(_:in:) [SwiftUICore]
+278   135 ViewLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+280   135 closure #1 in ViewLayoutEngine.sizeThatFits(_:) [SwiftUICore]
+282   135 <deduplicated_symbol> [SwiftUICore]
+284   135 StackLayout.UnmanagedImplementation.placeChildren(in:) [SwiftUICore]
+286   135 specialized StackLayout.UnmanagedImplementation.placeChildren1(in:minorProposalForChild:) [SwiftUICore]
+288   116 specialized StackLayout.UnmanagedImplementation.sizeChildrenGenerallyWithConcreteMajorProposal(in:minorProposalForChild:) [SwiftUICore]
+290    94 StackLayout.UnmanagedImplementation.prioritize(_:proposedSize:) [SwiftUICore]
+292    94 LayoutEngineBox.lengthThatFits(_:in:) [SwiftUICore]
+294    94 LayoutEngine.lengthThatFits(_:in:) [SwiftUICore]
+296    94 protocol witness for LayoutEngine.sizeThatFits(_:) in conformance ScrollViewLayoutComputer.Engine [SwiftUI]
+298    94 ViewSizeCache.get(_:makeValue:) [SwiftUICore]
+300    94 closure #1 in ScrollViewLayoutComputer.Engine.sizeThatFits(_:) [SwiftUI]
+[ 780.2] !! win11 busy: FROZEN for 36 s; force quit it
+[ 809.0]    after 54 pages: memory 0 MB, ; footprint 
+[ 809.0] !! win11 busy TRIAGE IS GONE (crashed or quit)
+[ 818.4] ===== rpg
+[ 822.4] !! rpg: the app didn't answer for 2.2 s
+[ 823.4] -- rpg busy
+[ 823.5]    before clicking around: memory 187 MB, 7.4   0:05.66; footprint 95 MB
+[ 853.7]    after 53 pages: memory 201 MB, 3.6   0:20.59; footprint 100 MB
+[ 854.7] ===== rig
+[ 854.7] ===== daybook
+[ 854.9]    end: memory 201 MB, 0.4   0:20.62; footprint 101 MB
+[ 854.9] times it didn't answer: [('start', 1.6), ('panel in win95', 1.8), ('panel in flip', 1.4), ('win95 density', 2.4), ('xp busy', 3.0), ('rpg', 2.2)]
+== crash reports
+== what the system logged
+  40 E   [com.apple.appintents:Connection] Unable to get synchronousRemoteObjectProxy, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=connection 
+  30 E   [com.apple.appintents:Connection] Unable to re-register with Process Instance Registry, error: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.linkd.autoShortcut" UserInfo={NSDebugDescription=c
+  20 E   (Metal) unable to find air64_v27 slice or a compatible one in binary archive '<private>' 
+  20 available slices: <private>
+  10 E   [com.apple.libsqlite3:logging-persist] os_unix.c:51044: (2) open(/private/var/db/DetachedSignatures) - No such file or directory
+  10 E   [com.apple.libsqlite3:logging-persist] cannot open file at line 51044 of [f0ca7bba1c]
+  10 E   [com.apple.CFBundle:plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+  10 E   [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=4097 UserInfo={NSDebugDescription=<private>}
+  10 E   [com.apple.appintents:Connection] Will NOT re-try to establish the connection
+   8 E   [com.apple.siri:Utility] AFIsDeviceGreymatterEligible Missing entitlements for os_eligibility lookup
+   8 E   [com.apple.BaseBoard:Common] Unable to obtain a task name port right for pid 155: (os/kern) failure (0x)
+   2 E   [com.apple.network:tcp] tcp_input [C1.1.1.1:3] flags=[R] seq=3735055490, ack=0, win=0 state=CLOSED rcv_nxt=3735055490, snd_una=16024619
+   2 E   [com.apple.network:tcp] tcp_input [C1.1.1.1:3] flags=[R] seq=1366868447, ack=0, win=0 state=CLOSED rcv_nxt=1366868447, snd_una=1870167869
+   2 E   (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+   1 Timestamp               Ty Process[PID:TID]
+   1 E   [com.apple.TextInputUI:CursorUI] ViewBridge to RemoteViewService Terminated: Error Domain=com.apple.ViewBridge Code=18 UserInfo={com.apple.ViewBridge.error.hint=this process disconnected remote view controller -- benign unless
