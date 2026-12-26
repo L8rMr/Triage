@@ -202,10 +202,7 @@ struct ColumnHeader: View {
     var body: some View {
         HStack(spacing: 5) {
             if right { Spacer(minLength: 0); funnel }
-            Button {
-                guard let k = sortKey else { return }
-                if sort.key == k { sort.ascending.toggle() } else { sort = ColumnSort(key: k, ascending: defaultAscending) }
-            } label: {
+            Button(action: turn) {
                 Skins.current.column(ColumnParts(title: title, sorted: sorted, ascending: sort.ascending, right: right)).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -215,8 +212,14 @@ struct ColumnHeader: View {
         .font(.ui(size: 10, weight: .semibold))
         .frame(minWidth: width ?? 140, maxWidth: width ?? .infinity, alignment: right ? .trailing : .leading)
         .contentShape(Rectangle())
+        .onTapGesture(perform: turn)              // the empty part of the heading too, not only its word
         .onHover { hover = $0 }
         .rightClick { if filterable { Button("Filter \(title)…") { open = true } } }
+    }
+
+    private func turn() {
+        guard let k = sortKey else { return }
+        if sort.key == k { sort.ascending.toggle() } else { sort = ColumnSort(key: k, ascending: defaultAscending) }
     }
 
     /// Drawn themes show it under the pointer, and while it's narrowing something down.

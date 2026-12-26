@@ -154,7 +154,12 @@ ditto "$APP" "$STAGE/$NAME.app"
 ln -s /Applications "$STAGE/Applications"
 DMG="dist/$NAME-$VERSION.dmg"
 rm -f "$DMG"
-hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null || die "hdiutil failed"
+# macOS sometimes says the disk image is busy (Spotlight or its malware check is looking at it); a moment later it works
+for try in 1 2 3 4 5; do
+  hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null && break
+  [ "$try" = 5 ] && die "hdiutil failed"
+  sleep $((try * 5))
+done
 rm -rf "$STAGE"
 if [ "$SIGNED" = "yes" ] && [ -n "$LOCAL_ID" ]; then
   codesign --force --sign "$LOCAL_ID" --timestamp "$DMG" || die "Couldn't sign the DMG"
