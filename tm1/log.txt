@@ -2,28 +2,123 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (415.20s)
+Build complete! (351.93s)
 
-    0s trusted True screen <CoreFoundation.CGRect origin=<CoreFoundation.CGPoint x=0.0 y=0.0> size=<CoreFoundation.CGSize width=1024.0 height=768.0>> scale 1.0 themes ['vitalos', 'apple', 'aqua', 'win95', 'xp', 'win11', 'mac1bit', 'gnome', 'braun', 'phosphor', 'rpg', 'rig', 'daybook', 'flip'] tools 23
-    1s ===== aqua Aqua
-   27s   BAD [aqua/] start: no window
-   27s ===== mac1bit Macintosh
-   28s   open 
-   48s   BAD [mac1bit/] start: no window
-   49s ===== gnome Linux
-   50s   open 
-   70s   BAD [gnome/] start: no window
-   70s ===== phosphor Phosphor
-   71s   open 
-   91s   BAD [phosphor/] start: no window
-   92s ===== braun Ulm
-   93s   open 
-  113s   BAD [braun/] start: no window
-  113s ===== vitalos Triage
-  114s   open 
-  134s   BAD [vitalos/] start: no window
-  135s ===== apple Apple Pro
-  136s   open 
-  156s   BAD [apple/] start: no window
-  156s BAD in all: 7
-driver ended: 0
+/Users/runner/Applications/Triage.app: replacing existing signature
+    0s display 0
+    3s screen now 1920.0 1080.0 could be [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
+    4s trusted True screen <CoreFoundation.CGRect origin=<CoreFoundation.CGPoint x=0.0 y=0.0> size=<CoreFoundation.CGSize width=1920.0 height=1080.0>> scale 1.0 themes ['vitalos', 'apple', 'aqua', 'win95', 'xp', 'win11', 'mac1bit', 'gnome', 'braun', 'phosphor', 'rpg', 'rig', 'daybook', 'flip'] tools 23
+    4s ===== aqua Aqua
+    8s   started aqua pid 9968 Window"Triage"(360,149 1200x736) using 132240  11.0   0:01.19
+    9s  -- pages
+   11s    note Home buttons with no name: 4 [Button""(1205,722 15x15), Button""(1211,687 6x62), Button""(1211,124 6x0)]
+   13s    note Heart words on words: 2 [(StaticText"Heart"(1145,148 35x16), StaticText"97"(1074,159 106x94)), (StaticText"97"(1074,159 106x94), StaticText"bpm"(1151,248 29x16))]
+   18s    note Apps buttons with no name: 4 [Button""(1190,348 6x332), Button""(1190,206 6x0), Button""(1200,653 15x15)]
+   23s    note Settings words on words: 1 [(StaticText"Buttons and switches"(255,764 134x16), StaticText"On for 7 minutes."(292,758 95x13))]
+   23s    note Settings buttons with no name: 13 [CheckBox""(1165,1154 18x20), CheckBox""(1165,1202 18x20), CheckBox""(1165,1250 18x20)]
+   29s   BAD [aqua/pages] help opens
+   30s   ok  Esc closes help
+   36s  -- pages took 27s
+   36s  -- window
+   38s    press Zoom Button"Zoom"(71,45 13x13) 
+   39s   ok  zoom grows the window Window"Triage"(0,31 1920x971) 
+   39s    press Zoom Button"Zoom"(51,36 13x13) 
+   39s   ok  zoom again puts it back Window"Triage"(20,40 1200x736)
+   40s    press Minimize Button"Minimize"(50,45 13x13) 
+   41s   ok  mini takes the window away
+   42s   ok  dock brings it back after mini Window"Triage"(20,40 1200x736)
+   43s    press Minimize Button"Minimize"(50,45 13x13) 
+   43s   ok  mini takes the window away
+   47s   BAD [aqua/window] panel did not open
+   59s   BAD [aqua/window] panel brings it back after mini None
+   83s   BAD [aqua/window] slow to answer: 12.0s, error -25204 mini
+   90s    sampled
+   90s   BAD [aqua/window] GONE hung mini
+   93s   started aqua pid 12724 Window"Triage"(360,149 1200x736) using 122752   0.7   0:00.85
+   94s  -- window took 57s
+   94s  -- small
+   96s    note small Home buttons with no name: 4 [Button""(905,618 15x15), Button""(911,387 6x258), Button""(911,124 6x0)]
+   97s    note small Heart words on words: 2 [(StaticText"Heart"(845,148 35x16), StaticText"81"(774,159 106x94)), (StaticText"81"(774,159 106x94), StaticText"bpm"(851,248 29x16))]
+   97s    note small Heart buttons with no name: 4 [Button""(905,618 15x15), Button""(911,611 6x34), Button""(911,124 6x0)]
+  101s    note small Apps buttons with no name: 4 [Button""(890,295 6x289), Button""(890,206 6x0), Button""(900,557 15x15)]
+  104s    note small Tools buttons with no name: 4 [Button""(905,618 15x15), Button""(911,620 6x25), Button""(911,124 6x0)]
+  104s    note small Settings buttons with no name: 13 [CheckBox""(865,1320 18x20), CheckBox""(865,1368 18x20), CheckBox""(865,1416 18x20)]
+  112s   BAD [aqua/small] full screen Window"Triage"(20,40 1200x736)
+  115s   ok  leaves full screen
+  117s  -- small took 23s
+  117s  -- tools
+  128s    note Batch Rename buttons with no name: 4 [Button""(247,278 20x13), Button""(247,291 20x13), Button""(333,278 20x13)]
+  133s    note Disk Map words on words: 1 [(StaticText"imagedata.json"(959,752 82x13), StaticText"Last checked at 4:25 PM"(962,758 130x13))]
+  133s    note Disk Map buttons with no name: 4 [Button""(1190,600 6x128), Button""(1190,273 6x0), Button""(1200,701 15x15)]
+  139s    note Forgotten Files buttons with no name: 2 [CheckBox""(57,235 18x20), CheckBox""(57,265 18x20)]
+  143s    note App Uninstaller words on words: 2 [(StaticText"Xcode_26.5"(87,703 63x13), StaticText"Tip: filter Last opened by “Over a year "(57,710 426x13)), (StaticText"Version 26.5"(87,717 62x12), StaticText"Tip: filter Last opened by “Over a year "(57,710 426x13))]
+  143s    note App Uninstaller buttons with no name: 4 [Button""(876,508 6x190), Button""(876,229 6x0), Button""(870,671 15x15)]
+  146s    note Startup Items words on words: 1 [(StaticText"/opt/hca/start_hca.sh"(57,706 108x12), StaticText"4 running · 0 turned off by you"(57,710 166x13))]
+  146s    note Startup Items buttons with no name: 4 [Button""(1190,644 6x54), Button""(1190,290 6x0), Button""(1200,671 15x15)]
+  155s    note Wi-Fi buttons with no name: 1 [CheckBox""(567,216 18x20)]
+  157s    note Sound Mixer buttons with no name: 1 [Button""(57,219 20x14)]
+  168s  -- tools took 51s
+  168s  -- settings
+  170s    note Settings Appearance words on words: 1 [(StaticText"Buttons and switches"(255,764 134x16), StaticText"On for 10 minutes."(292,758 102x13))]
+  170s    note Settings Appearance buttons with no name: 13 [CheckBox""(1165,1154 18x20), CheckBox""(1165,1202 18x20), CheckBox""(1165,1250 18x20)]
+  178s    note Settings Phone buttons with no name: 4 [Button""(1186,504 11x245), Button""(1186,171 11x0), Button""(1201,722 15x15)]
+  180s    note Settings Alerts buttons with no name: 2 [Button""(1186,504 11x245), Button""(1186,171 11x0)]
+  182s    note Settings Menu bar words on words: 1 [(StaticText"The heart"(255,756 61x16), StaticText"On for 10 minutes."(292,758 102x13))]
+  182s    note Settings Menu bar buttons with no name: 14 [CheckBox""(1148,226 18x20), CheckBox""(1148,274 18x20), CheckBox""(1148,322 18x20)]
+  183s    note Settings Files buttons with no name: 2 [CheckBox""(1165,211 18x20), CheckBox""(1165,313 18x20)]
+  185s    note Settings AI words on words: 1 [(StaticText"Claude Code and Codex ping on their own "(255,755 743x26), StaticText"On for 10 minutes."(292,758 102x13))]
+  185s    note Settings AI buttons with no name: 12 [CheckBox""(1148,280 18x20), CheckBox""(1148,334 18x20), CheckBox""(1148,395 18x20)]
+  187s    note Settings Privacy buttons with no name: 2 [Button""(1186,692 11x57), Button""(1186,171 11x0)]
+  189s    note Settings Advanced words on words: 1 [(StaticText"Home, Heart, Files, Free Up Space, Apps,"(255,748 364x16), StaticText"On for 10 minutes."(292,758 102x13))]
+  189s    note Settings Advanced buttons with no name: 8 [CheckBox""(1148,211 18x20), CheckBox""(1148,403 18x20), CheckBox""(1148,1042 18x20)]
+  191s  -- settings took 23s
+  191s  -- files
+  195s   ok  double click opens a folder
+  196s   ok  Command+Delete moves a file to the Trash
+  201s   BAD [aqua/files] Command+Z puts it back
+  201s   ok  New Folder
+  203s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
+  205s   BAD [aqua/files] sorts by size [] [] []
+  205s   BAD [aqua/files] driver AttributeError 'NoneType' object has no attribute 'c' g = find(look(), 'alpha.txt'); click(g.c); time.sleep(0.2); key('down'); time.sleep(0.4); shot('files-arrow'); key('space'); time.sleep(1.2); shot('files-peek', True); key('esc'); time.sleep(0.5)
+  206s  -- files took 15s
+  206s  -- apps
+  217s   BAD [aqua/apps] TextEdit is not on Apps
+  221s    clear buttons: [Button"Free Up 67.1 MB…"(1055,436 145x20)]
+  222s   ok  Free Up Space asks first
+  226s   BAD [aqua/apps] Esc answers Cancel
+  226s  -- apps took 20s
+  226s  -- search
+  248s  -- search took 22s
+  248s  -- panel
+  253s   BAD [aqua/panel] menu bar panel opens
+  265s  -- panel took 17s
+  265s  -- switch
+  278s   BAD [aqua/switch] driver AttributeError 'NoneType' object has no attribute 'all' def appearance(): sh('defaults', 'write', ID, 'settings.section', '-string', 'Appearance'); key('cmd+,'); time.sleep(.5); r = look(); b = [e for e in r.all() if e.role in BTN and e.words.strip().lower() == 'appearance']; b and tap(b[-1], quiet=True); time.sleep(.4)
+  290s   BAD [aqua/switch] slow to answer: 12.0s, error -25204 after
+  294s    sampled
+Traceback (most recent call last):
+  File "/Users/runner/work/Triage/Triage/.github/try/drive.py", line 433, in run
+    try: STEPS[n]()
+         ~~~~~~~~^^
+  File "/Users/runner/work/Triage/Triage/.github/try/drive.py", line 382, in switch
+    appearance(); mine = S.theme; slow = []
+    ~~~~~~~~~~^^
+  File "/Users/runner/work/Triage/Triage/.github/try/drive.py", line 356, in appearance
+    def appearance(): sh('defaults', 'write', ID, 'settings.section', '-string', 'Appearance'); key('cmd+,'); time.sleep(.5); r = look(); b = [e for e in r.all() if e.role in BTN and e.words.strip().lower() == 'appearance']; b and tap(b[-1], quiet=True); time.sleep(.4)
+                                                                                                                                                          ^^^^^
+AttributeError: 'NoneType' object has no attribute 'all'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/runner/work/Triage/Triage/.github/try/drive.py", line 447, in <module>
+    run()
+    ~~~^^
+  File "/Users/runner/work/Triage/Triage/.github/try/drive.py", line 435, in run
+    except Exception as e: bad('driver', type(e).__name__, e, traceback.format_exc().splitlines()[-3].strip()); shot('driver', True); key('esc'); (alive('after') if sh('ps', '-o', 'pid=', '-p', str(S.pid)) else launch(th))
+                                                                                                                                                   ~~~~~^^^^^^^^^
+  File "/Users/runner/work/Triage/Triage/.github/try/drive.py", line 161, in alive
+    if d > 7: sh('sample', str(S.pid), '3', '-file', f'{OUT}/{S.theme}-hang-{int(time.time() - T0)}.txt', t=60); log('   sampled'); raise Gone('hung ' + what)
+                                                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+Gone: hung after
+driver ended: 1
