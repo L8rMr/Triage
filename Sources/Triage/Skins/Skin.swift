@@ -349,6 +349,7 @@ enum Skins {
     /// One line per theme, each with a folder of its own, so nobody's work touches anybody else's.
     private static func make(_ id: String) -> any Skin {
         switch id {
+        case "classic": return ClassicSkin()
         case "apple": return AppleSkin()
         case "aqua": return AquaSkin()
         case "win95": return Win95Skin()
