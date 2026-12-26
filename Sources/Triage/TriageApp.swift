@@ -118,6 +118,14 @@ struct TriageApp: App {
                 Button("Open in Terminal") { FileOps.openTerminal(at: model.active.url) }
                     .keyboardShortcut("t", modifiers: [.command, .option, .shift])
             }
+            // Typing undoes typing. Anywhere else, Command+Z puts back the last thing Triage moved. (macOS's own Undo stays gray when nothing has the keyboard.)
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") {
+                    if let u = (NSApp.keyWindow?.firstResponder as? NSText)?.undoManager, u.canUndo { u.undo() } else { undo.undoLast() }
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                Button("Redo") { _ = NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) }.keyboardShortcut("z", modifiers: [.command, .shift])
+            }
             // ⌘, opens Settings as a page of this window
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { OpenSettings.section(nil) }.keyboardShortcut(",", modifiers: .command)
@@ -207,7 +215,6 @@ struct RootView: View {
 
     var body: some View {
         Skins.current.shell(ShellParts(page: AnyView(page)))
-        .onCommand(Selector(("undo:"))) { undo.undoLast() }       // Command+Z, when no text field wants it
         .sheet(isPresented: Binding(get: { !model.pendingTrash.isEmpty }, set: { if !$0 { model.pendingTrash = [] } })) {
             TrashReview().environmentObject(model).themedPanel()
         }

@@ -232,7 +232,7 @@ struct AqHeart: View {
                     }
                     .padding(.top, 16).padding(.bottom, 7)
                     HStack(spacing: 0) {
-                        VStack(spacing: 0) { ForEach(lines) { line($0, on: $0.id == now.id) }; Spacer(minLength: 0) }.frame(width: column(g.size.width, 0))
+                        VStack(spacing: 0) { ForEach(lines) { line($0, on: $0.id == now.id, tight: column(g.size.width, 0) < 320) }; Spacer(minLength: 0) }.frame(width: column(g.size.width, 0))
                         Aq.hexed(0xBDBDBD).frame(width: 1)
                         behind(now).frame(width: column(g.size.width, 1) - 1)
                         Aq.hexed(0xBDBDBD).frame(width: 1)
@@ -271,14 +271,19 @@ struct AqHeart: View {
             }
         }
     }
-    private func line(_ r: Reading, on: Bool) -> some View {
-        let icon = EraBehind.icon(r.id)
+    /// `tight`: a small window, where the word goes under the amount instead of cutting it.
+    private func line(_ r: Reading, on: Bool, tight: Bool) -> some View {
+        let icon = EraBehind.icon(r.id), said = r.past.map { ToolWords.title($0) } ?? word(r)
         return Button { picked = r.id; app = nil } label: {
             HStack(spacing: 9) {
                 Icon(kit: icon.kit, icon.symbol, size: 24)
                 Text(r.name).font(Aq.font(13, bold: true)).lineLimit(1).frame(width: 74, alignment: .leading)
-                Text(r.short).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
-                Text(r.past.map { ToolWords.title($0) } ?? word(r)).font(Aq.font(11)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 78, alignment: .leading)
+                if tight {
+                    VStack(alignment: .leading, spacing: 0) { Text(r.short); if said != r.short { Text(said).font(Aq.font(11)) } }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(r.short).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(said).font(Aq.font(11)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 78, alignment: .leading)
+                }
                 AqArrow()
             }
             .padding(.leading, 11).padding(.trailing, 10).frame(height: 36).background(on ? Aq.parent : Color.clear).contentShape(Rectangle())

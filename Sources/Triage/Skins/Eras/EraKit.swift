@@ -80,8 +80,20 @@ struct EraScrollFinder: NSViewRepresentable {
 
     final class Finder: NSView {
         weak var scroll: EraScroll?
-        private var page = "", tries = 0
+        private var page = "", tries = 0, had = false
+        private var token: NSObjectProtocol?
         override var isFlipped: Bool { true }
+        /// A page can swap its scrolling area without changing its name (Settings does, from part to part): look for the new one.
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let t = token { NotificationCenter.default.removeObserver(t); token = nil }
+            guard let w = window else { return }
+            token = NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: w, queue: .main) { [weak self] _ in
+                guard let self, self.had, self.scroll?.view?.window == nil else { return }
+                self.had = false; self.tries = 0; self.look(self.page)
+            }
+        }
+        deinit { if let t = token { NotificationCenter.default.removeObserver(t) } }
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override func layout() { super.layout(); if scroll?.view == nil { look(page) } else { scroll?.tell() } }
         func look(_ p: String) {
@@ -103,7 +115,7 @@ struct EraScrollFinder: NSViewRepresentable {
                 for k in v.subviews { walk(k) }
             }
             walk(root)
-            if best != nil { tries = 0 }
+            if best != nil { tries = 0; had = true }
             scroll?.place = { [weak self, weak best] in
                 guard let self, let b = best, b.window != nil else { return .zero }
                 return self.convert(b.bounds, from: b)
