@@ -101,7 +101,7 @@ public sealed class Shell : Window
         MinWidth = 900; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/Triage.ico"));
-        Caption.Listen(this);
+        Caption.Listen(this); FocusVisualStyle = null;
         SizeChanged += (_, e) => { if (WindowState == WindowState.Normal && !Demo.On) { Store.Set("window.w", e.NewSize.Width); Store.Set("window.h", e.NewSize.Height); } };
         Look.Changed += Rebuild;
         Closed += (_, _) => { Look.Changed -= Rebuild; Needs.Changed -= Pulse; beat!.Stop(); };
@@ -128,6 +128,9 @@ public sealed class Shell : Window
         Needs.Changed += Pulse;
         if (!Store.Bool("tour.seen")) Dispatcher.BeginInvoke(() => Tour.Start(this), DispatcherPriority.ApplicationIdle);
     }
+
+    /// Takes the keyboard back from whatever has it, so the page's own keys work. (A window hands it to what had it last, unless it forgets that first.)
+    public void Rest() { FocusManager.SetFocusedElement(this, null); Focus(); }
 
     int level = -1;
     void Pulse()
@@ -304,6 +307,7 @@ public sealed class Shell : Window
     {
         var u = undo; undo = null; toasts.Children.Clear();
         if (u == null) return;
+        view?.Undone();
         try { u(); Skin.Current.Notice("undone", 0, this); } catch (Exception e) { Toast(e.Message); }
         view?.Beat();
     }

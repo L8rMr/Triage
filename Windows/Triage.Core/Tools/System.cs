@@ -213,14 +213,14 @@ public sealed class Mixer
 
     public void SetMaster(float v)
     {
-        Enum().GetDefaultAudioEndpoint(0, 1, out var d);
+        if (Enum().GetDefaultAudioEndpoint(0, 1, out var d) != 0) return;      // nothing to play sound through
         var g = Guid.Empty;
         Activate<IAudioEndpointVolume>(d).SetMasterVolumeLevelScalar(v, ref g);
     }
 
     public void SetMute(bool m)
     {
-        Enum().GetDefaultAudioEndpoint(0, 1, out var d);
+        if (Enum().GetDefaultAudioEndpoint(0, 1, out var d) != 0) return;      // nothing to play sound through
         var g = Guid.Empty;
         Activate<IAudioEndpointVolume>(d).SetMute(m, ref g);
     }

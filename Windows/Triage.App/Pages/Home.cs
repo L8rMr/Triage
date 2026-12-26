@@ -129,7 +129,11 @@ public sealed class HomePage : PageBase
         var pop = new System.Windows.Controls.Primitives.Popup { PlacementTarget = by, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 6 };
         pop.Child = new Box(Part.Menu, Ui.V(12, Ui.Row(Ui.T("Volume", 15, FontWeights.SemiBold), Ui.Toggle("Mute", m.Muted, m.SetMute)), Ui.Slide(0, 1, m.Master, v => $"{v * 100:0}%", v => m.SetMaster((float)v), 220, "Volume"),
             Ui.Btn("Sound Mixer", () => { pop.IsOpen = false; Shell.Go("tool:sound"); }, small: true).Also(b => b.HorizontalAlignment = HorizontalAlignment.Left))) { Padding = new Thickness(18) };
+        // the keyboard goes with it: arrows change the volume, and Esc closes this, not the page
+        pop.Child.PreviewKeyDown += (_, e) => { if (e.Key != System.Windows.Input.Key.Escape) return; e.Handled = true; pop.IsOpen = false; };
+        pop.Closed += (_, _) => { if (System.Windows.Input.Keyboard.FocusedElement is not DependencyObject d || pop.Child.IsAncestorOf(d) || d == pop.Child) by.Focus(); };
         pop.IsOpen = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => Ui.Find<Slider>(pop.Child, _ => true)?.Focus());
     }
 
     protected override UIElement Build() => Skin.Current.Home(this);

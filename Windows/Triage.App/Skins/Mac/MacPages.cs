@@ -171,12 +171,12 @@ public sealed partial class MacSkin
     {
         var shell = p.Shell; Posts posts = null!; var info = new MacWin("Info", null, key: "app"); var find = Ui.Field(p.Words); AutomationProperties.SetName(find, "Name contains"); Press more = null!; more = (Press)IconButton("more", () => Nav.Open(more, p.More()), "More", 14, false);
         AppUsage? Now() { var l = p.Shown; return l.FirstOrDefault(a => a.Id == pickedApp) ?? l.FirstOrDefault(a => !a.IsSystem) ?? l.FirstOrDefault(); }
-        static string Name(AppUsage a) => a.IsSystem ? "Windows" : a.Name; Live list = null!, foot = null!;
+        static string Name(AppUsage a) => a.IsSystem ? "Windows" : a.Name; Live list = null!, foot = null!; string? about = null;
         Col[] Cols() => new Col[] { new("", 34), new("Name", 0, "name"), new("Last 90 seconds", posts is { ActualWidth: < 700 } ? 1 : 120), new("Processor", 90, "cpu", true), new("Memory", 90, "memory", true) };
         void Pick(AppUsage a) { pickedApp = a.Id; list.Refresh(); foot.Refresh(); Info(); }
         list = new Live(() =>
         {
-            var v = new StackPanel { Margin = new Thickness(0, 4, 0, 8) }; var now = Now(); var cols = Cols(); foreach (var a in p.Shown)
+            var v = new StackPanel { Margin = new Thickness(0, 4, 0, 8) }; var now = Now(); if (about != null && now?.Id != about) { about = null; p.Dispatcher.BeginInvoke(Info); } var cols = Cols(); foreach (var a in p.Shown)
             {
                 var app = a; var row = Table.Row(cols, new UIElement?[] { a.IsSystem ? new KitIcon("computer", 16) : Ui.AppIcon(a.ExePath, a.Name, 16), Ui.T(Name(a), 13), cols[2].Width > 1 ? new Border { Background = Brushes.White, Child = new MacTrace(a.History, 20) { Height = 14, Width = 100, Margin = new Thickness(2, 1, 2, 1) }, HorizontalAlignment = HorizontalAlignment.Left } : null, Ui.T($"{a.Cpu:0}%", 13), Ui.T(Fmt.Ram(a.Memory), 13) }, a == now, () => Pick(app), () => { Pick(app); posts.Show(info); });
                 row.MinHeight = 26 * Look.Density; row.ContextMenu = p.MenuFor(a); AutomationProperties.SetName(row, $"{Name(a)}, processor {a.Cpu:0}%, memory {Fmt.Ram(a.Memory)}"); v.Children.Add(row);
@@ -191,7 +191,7 @@ public sealed partial class MacSkin
         void Info()
         {
             if (Now() is not { } a) { info.Title = "Info"; info.Body = null; return; }
-            info.Title = $"{Name(a)} Info"; info.Body = new MacScroll { Content = new Live(() =>
+            about = a.Id; info.Title = $"{Name(a)} Info"; info.Body = new MacScroll { Content = new Live(() =>
             {
                 a = p.Shown.FirstOrDefault(x => x.Id == a.Id) ?? a; var v = Stack(Side(12, a.IsSystem ? new KitIcon("computer", 32) : new KitIcon("apps", 32), Stack(Ui.T(Name(a), 13, FontWeights.Bold, wrap: true).Also(t => t.MaxWidth = 210), At(Ui.T(a.IsSystem ? "Windows itself" : "An app", 13), 0, 2))), DotLine(13, 11),
                     Fact("Processor", $"{a.Cpu:0}%"), Fact("Memory", Fmt.Ram(a.Memory)), Fact("Processes", $"{a.Processes.Count}"), DotLine(11, 11), At(Ui.T(a.IsSystem ? "This is what keeps your PC going. There's nothing here to quit." : a.Cpu > 50 ? "It's working hard. If you didn't ask it to, quit it and open it again." : "Nothing here needs fixing. Quit asks it to save first.", 13, wrap: true), 0, 0, 0, 12), Bold("What it's made of"), new Border { Height = 5 });
@@ -214,7 +214,7 @@ public sealed partial class MacSkin
         var shell = h.Shell; Posts posts = null!; var side = new Border(); var info = new MacWin("Processor Info", side, key: "behind"); var rows = new Border();
         var top = new Live(() => Ends(new StackPanel { Orientation = Orientation.Horizontal, Children = { Huge($"{Vitals.Bpm:0}"), At(Bold("bpm"), 12, 37), At(Large(Vitals.Word), 24, 20) } }, Stack(Ui.T($"Health {HeartPage.Health} of 100", 13).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right), At(Ui.T("One heartbeat for your whole PC", 13), 0, 2)).Also(v => v.VerticalAlignment = VerticalAlignment.Bottom)).Also(d => d.Margin = new Thickness(18, 12, 16, 12)));
         var line = Ui.Pulse(PulseSize.Heart); line.Height = 200; AutomationProperties.SetName(line, "Heart"); line.ToolTip = HeartPage.About;
-        var ninety = new Live(() => { var (low, high) = HeartPage.Lately90; return Pad(Stack(Ends(Bold("The last 90 seconds"), Ui.T($"Lowest {low}, highest {high}", 13)), Columns((new Grid { Width = 20, Children = { Small($"{high}"), Small($"{low}").Also(t => t.VerticalAlignment = VerticalAlignment.Bottom) } }, GridLength.Auto), (Ui.Spark(Vitals.BpmHistory.Select(b => b - low + 1).ToList(), Math.Max(6, high - low + 2), "heart", 34), Rest)).Also(g => { g.Margin = new Thickness(0, 5, 0, 0); g.Height = 34; }))); });
+        var ninety = new Live(() => { var (low, high) = HeartPage.Lately90; return Pad(Stack(Ends(Bold("The last 90 seconds"), Ui.T($"Lowest {low}, highest {high}", 13)), Columns((new Grid { Width = Look.TextScale > 1.05 ? 30 : 22, Children = { Small($"{high}"), Small($"{low}").Also(t => t.VerticalAlignment = VerticalAlignment.Bottom) } }, GridLength.Auto), (Ui.Spark(Vitals.BpmHistory.Select(b => b - low + 1).ToList(), Math.Max(6, high - low + 2), "heart", 34), Rest)).Also(g => { g.Margin = new Thickness(0, 5, 0, 0); g.Height = 34; }))); });
         void Rows() => rows.Child = new Live(() =>
         {
             var v = Stack(Line1()); foreach (var r in h.Lines)

@@ -61,6 +61,9 @@ public sealed class ToolsHub : PageBase
 
 public static class ToolPages
 {
+    /// A folder in a sentence: your own by its name, not a lone "~".
+    public static string Where(string p) => string.Equals(p.TrimEnd('\\'), Platform.Home.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) ? Folders.Name(p) : Platform.Tilde(p);
+
     public static PageBase Make(string id, Shell s) => id switch
     {
         "tidy" => new TidyPage(s),
@@ -348,12 +351,12 @@ public sealed class DiskMapPage : PageBase
                 var sub = new MenuItem { Header = $"{n.Name}, {Fmt.Gb(n.Size)}" };
                 sub.Items.Add(Shell.Menu("Show in File Explorer", () => Platform.Reveal(n.Path)));
                 sub.Items.Add(Shell.Menu("Can I Delete This?", () => Advisor.Show(Shell, n.Path)));
-                sub.Items.Add(Shell.Menu("Move to Recycle Bin", () => { Platform.Recycle(n.Path); Shell.Toast($"“{n.Name}” is in the Recycle Bin.", () => RecycleBin.Restore(new() { n.Path })); model.Load(model.Root, true); }));
+                sub.Items.Add(Shell.Menu("Move to Recycle Bin", () => { Platform.Recycle(n.Path); Shell.Toast($"“{n.Name}” is in the Recycle Bin.", () => RecycleBin.PutBack(new() { n.Path })); model.Load(model.Root, true); }));
                 menu.Items.Add(sub);
             }
         };
         var say = model.Loading ? $"Measuring. {model.Scanned:N0} files so far." : top == null ? "This folder is empty." : $"{top.Name} is the biggest, {Fmt.Gb(top.Size)}.";
-        return ToolPages.Page("diskmap", say, $"{Platform.Tilde(model.Root)}, {Fmt.Gb(sum)} in {ToolPages.Plural(nodes.Count, "thing")}. A bigger box takes more room. Click a folder to go inside.", roots, new UIElement?[] { map }, fill: true);
+        return ToolPages.Page("diskmap", say, $"{ToolPages.Where(model.Root)}, {Fmt.Gb(sum)} in {ToolPages.Plural(nodes.Count, "thing")}. A bigger box takes more room. Click a folder to go inside.", roots, new UIElement?[] { map }, fill: true);
     }
 }
 
@@ -449,10 +452,10 @@ public sealed class DuplicatesPage : PageBase
             var paths = extra.Select(f => f.Path).ToList(); var bytes = extra.Sum(f => (double)f.Size);
             if (!Ui.Confirm($"Move {ToolPages.Plural(paths.Count, "copy")} to the Recycle Bin?", $"One of each stays. They take {Fmt.Gb(bytes)}, which comes back when the Recycle Bin is emptied, and you can undo it.", $"Move {ToolPages.Plural(paths.Count, "Copy").Replace("Copys", "Copies")}", "Duplicate Finder")) return;
             foreach (var p in paths) Platform.Recycle(p);
-            Shell.Toast($"{ToolPages.Plural(paths.Count, "copy")} {(paths.Count == 1 ? "is" : "are")} in the Recycle Bin.", () => RecycleBin.Restore(paths));
+            Shell.Toast($"{ToolPages.Plural(paths.Count, "copy")} {(paths.Count == 1 ? "is" : "are")} in the Recycle Bin.", () => RecycleBin.PutBack(paths));
             model.Scan();
         }
-        var where = Ui.H(8, Ui.T(Platform.Tilde(model.Root), 13).Also(t => t.MaxWidth = 260), Ui.Btn("Change…", () => { var d = new Microsoft.Win32.OpenFolderDialog(); if (d.ShowDialog() == true) { model.Root = d.FolderName; Render(); } }),
+        var where = Ui.H(8, Ui.T(ToolPages.Where(model.Root), 13).Also(t => t.MaxWidth = 260), Ui.Btn("Change…", () => { var d = new Microsoft.Win32.OpenFolderDialog(); if (d.ShowDialog() == true) { model.Root = d.FolderName; Render(); } }),
             Ui.T("over", 13, color: Look.Secondary), min, Ui.T("MB", 13, color: Look.Secondary), model.Scanning ? Ui.Btn("Stop", model.Stop) : Ui.Btn("Look", Scan, primary: groups.Count == 0));
         var say = model.Scanning ? "Looking for the same file twice." : groups.Count > 0 ? $"{Fmt.Gb(model.Wasted)} is the same file twice." : searched ? "Every file is one of a kind." : null;
         return ToolPages.Page("duplicates", say, model.Scanning || groups.Count > 0 || searched ? model.Status : "Finds files with exactly the same contents. The oldest stays unless you pick another.", null, new UIElement?[]
@@ -496,7 +499,7 @@ public sealed class ForgottenPage : PageBase
             if (paths.Count > 1 && !Ui.Confirm($"Move {ToolPages.Plural(paths.Count, "file")} to the Recycle Bin?", $"They take {Fmt.Gb(sel.Sum(i => (double)i.Size))}, which comes back when the Recycle Bin is emptied, and you can undo it.", $"Move {ToolPages.Plural(paths.Count, "File")}", "Forgotten Files", sel.Take(4).Select(i => new QRow(Path.GetFileName(i.Path), Fmt.Gb(i.Size))))) return;
             foreach (var p in paths) Platform.Recycle(p);
             picked.Clear();
-            Shell.Toast(paths.Count == 1 ? $"“{Path.GetFileName(paths[0])}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "file")} are in the Recycle Bin.", () => RecycleBin.Restore(paths));
+            Shell.Toast(paths.Count == 1 ? $"“{Path.GetFileName(paths[0])}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "file")} are in the Recycle Bin.", () => RecycleBin.PutBack(paths));
             model.Run();
         }
         var span = model.Months switch { 6 => "six months", 12 => "a year", 24 => "two years", _ => "three years" };
@@ -526,7 +529,8 @@ public sealed class UninstallerPage : PageBase
     string filter = "", sortKey = "size"; bool asc; bool system;
     public UninstallerPage(Shell s) : base(s)
     {
-        model.Changed += () => Dispatcher.BeginInvoke(RenderKeepingScroll);
+        // every program's own picture is read before the list is drawn: dozens of them at once, on the window's own thread, froze it
+        model.Changed += () => Task.Run(() => { foreach (var a in model.Apps.ToList()) Thumbs.Icon(a.Icon ?? a.Location, 32); Dispatcher.BeginInvoke(RenderKeepingScroll); });
         Loaded += (_, _) => { if (model.Apps.Count == 0) model.Load(); };
     }
 
@@ -559,7 +563,7 @@ public sealed class UninstallerPage : PageBase
             var app = a;
             var row = Table.Row(Cols, new UIElement?[]
             {
-                Ui.H(12, Ui.AppIcon(a.Icon ?? a.Location, a.Name), Ui.V(0, Ui.T(a.Name, 13, FontWeights.SemiBold), Ui.T($"{a.Version}{(a.LeftoverBytes > 0 ? $"{(string.IsNullOrEmpty(a.Version) ? "" : ", ")}leaves {Fmt.Bytes(a.LeftoverBytes)} behind" : "")}", 11, color: Look.Secondary))),
+                new DockPanel { Children = { Ui.AppIcon(a.Icon ?? a.Location, a.Name).Also(i => { i.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(i, Dock.Left); }), Ui.V(0, Ui.T(a.Name, 13, FontWeights.SemiBold), Ui.T($"{a.Version}{(a.LeftoverBytes > 0 ? $"{(string.IsNullOrEmpty(a.Version) ? "" : ", ")}leaves {Fmt.Bytes(a.LeftoverBytes)} behind" : "")}", 11, color: Look.Secondary)) } },
                 Ui.T(a.Publisher ?? "", 11, color: Look.Secondary),
                 Ui.T(a.LastUsed is double u ? SearchPage.Ago(u) : "", 11, color: Look.Secondary),
                 Ui.T(a.Size > 0 ? Fmt.Bytes(a.Size + a.LeftoverBytes) : "", 13),
@@ -618,7 +622,7 @@ public sealed class NetworkPage : PageBase
     {
         Task.Run(model.Sample);
         var s = Vitals.Snap; var top = model.Apps.FirstOrDefault();
-        var cols = new[] { new Col("App", 0), new Col("Down", 110, null, true), new Col("Up", 110, null, true), new Col("Connections", 110, null, true) };
+        var cols = new[] { new Col("App", 0), new Col("Down", 110, null, true), new Col("Up", 110, null, true), new Col("Connections", 130, null, true) };
         FrameworkElement Speed(string name, double v, List<double> h) => Ui.V(4, Ui.Caps(name), Ui.T(Fmt.Rate(v), 20, FontWeights.SemiBold), Ui.Spark(h, 0, "net", 44));
         return ToolPages.Page("network", top != null && top.Down + top.Up > 50_000 ? $"{top.Name} is using the internet the most." : "The internet is quiet.", "Each app's share is worked out from its open connections.", null, new UIElement?[]
         {

@@ -107,7 +107,7 @@ public sealed partial class MacSkin
         return new Posts(p.Name, new MacWin(p.Name, inside, scroll: !p.Fill) { Foot = foot });
     }
     /// A page that isn't made of the usual parts (a phone's files, a PDF) still gets a window.
-    public override UIElement Around(PageBase page, UIElement layout) => layout is Posts ? layout : new Posts(Nav.TitleOf(page.Shell.Route), new MacWin(Nav.TitleOf(page.Shell.Route), layout));
+    public override UIElement Around(PageBase page, UIElement layout) => layout is Posts or Live { Content: Posts } ? layout : new Posts(Nav.TitleOf(page.Shell.Route), new MacWin(Nav.TitleOf(page.Shell.Route), layout));
 
     public override FrameworkElement Foot(string title, string note, UIElement? button) => At(Ends(Stack(Bold(title), note.Length > 0 ? At(Ui.T(note, 13, wrap: true), 0, 3) : null), button as FrameworkElement), 18, 9, 16, 9);
 

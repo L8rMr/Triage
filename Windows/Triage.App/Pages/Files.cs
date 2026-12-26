@@ -542,7 +542,7 @@ public sealed class FilesPage : PageBase
     UIElement Listing(int index)
     {
         var p = panes[index];
-        if (p.Error != null) return Ui.Trouble(p.Error, "It may need an administrator, or it may be gone.", Ui.Btn("Try Again", p.Load)).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.Margin = new Thickness(0, 24, 0, 0); });
+        if (p.Error != null) return Ui.Trouble(p.Error, "It may need an administrator, or it may be gone.", Ui.Btn("Try Again", p.Load)).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.Margin = new Thickness(12, 24, 12, 0); });
         var shown = p.Shown;
         if (p.View == "columns") return Columns(p, shown);
         if (shown.Count == 0) return p.Loading ? new Border() : Ui.Empty("folder", p.Filter.Length > 0 ? "Nothing matches." : "This folder is empty.", p.Filter.Length > 0 ? "Try fewer letters." : "Drop files here to put them in it.", p.Filter.Length > 0 ? Ui.Btn("Clear the Filter", () => { p.Filter = ""; Render(); }) : null).Also(e => e.VerticalAlignment = VerticalAlignment.Top);
@@ -897,7 +897,7 @@ public sealed class FilesPage : PageBase
         Work(() => { foreach (var p in paths) Platform.Recycle(p); }, () =>
         {
             foreach (var x in panes) x.Load();
-            Shell.Toast(paths.Count == 1 ? $"“{System.IO.Path.GetFileName(paths[0].TrimEnd('\\'))}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "thing")} are in the Recycle Bin.", () => RecycleBin.Restore(paths));
+            Shell.Toast(paths.Count == 1 ? $"“{System.IO.Path.GetFileName(paths[0].TrimEnd('\\'))}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "thing")} are in the Recycle Bin.", () => RecycleBin.PutBack(paths));
         });
     }
 
@@ -1063,12 +1063,19 @@ public static class Advisor
         if (level == "Don't touch") q.Buttons.Add(("close", "OK", true));
         else { q.Buttons.Add(("close", "Keep It", level == "Keep")); q.Buttons.Add(("go", "Move to Recycle Bin", level != "Keep")); }
         if (Ui.Answer(q) != "go") return;
-        Platform.Recycle(path); shell.Toast($"“{name}” is in the Recycle Bin.", () => RecycleBin.Restore(new() { path }));
+        Platform.Recycle(path); shell.Toast($"“{name}” is in the Recycle Bin.", () => RecycleBin.PutBack(new() { path }));
     }
 }
 /// Bring items back out of the Recycle Bin (for Undo).
 public static class RecycleBin
 {
+    /// Undo: on a thread of its own, because Windows reads the whole bin to find them, and a full one takes seconds. Files sees them come back.
+    public static void PutBack(List<string> originals)
+    {
+        var t = new System.Threading.Thread(() => Restore(originals)) { IsBackground = true };
+        t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start();
+    }
+
     public static void Restore(List<string> originals)
     {
         try
