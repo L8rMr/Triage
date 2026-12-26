@@ -392,7 +392,7 @@ public sealed class FilesPage : PageBase
         var on = phone != null ? p.Route == "phone:" + phone.Id : p.Route.StartsWith("place:") && string.Equals(A.Dir, p.Route[6..], StringComparison.OrdinalIgnoreCase);
         var row = new DockPanel();
         if (p.Note.Length > 0) { var n = Ui.T(p.Note, 11, color: Look.Secondary); n.VerticalAlignment = VerticalAlignment.Center; n.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(n, Dock.Right); row.Children.Add(n); }
-        row.Children.Add(Ui.H(10, Ui.Icon(p.Icon, 13, null!, on), Ui.Lbl(p.Name)));
+        row.Children.Add(Ui.H(10, Ui.Icon(p.Icon, 13, null!, on), Ui.Lbl(p.Name)).Also(h => ((Spaced)h).Trim = true));
         var b = new Press(Part.Nav, row, () => { if (p.Route.StartsWith("phone:")) { Reopen(p.Route); return; } if (p.Route == "place:::trash") { Shell.Go(p.Route); return; } if (phone != null) { phone = null; Render(); } A.Go(p.Route[6..]); }, p.Name) { On = on, Height = Skin.Current.HeightOf(Part.Nav), HorizontalContentAlignment = HorizontalAlignment.Stretch };
         Wire(b, p, Shell);
         return b;
@@ -472,7 +472,7 @@ public sealed class FilesPage : PageBase
             Skin.Current.Views(p.View, v => Show(p, v)),
             Ui.IconBtn("panes", ToggleSplit, two ? "One pane" : "Two panes", on: two),
             Ui.IconBtn("preview", () => { preview = !preview; Store.Set("files.preview", preview); Render(); }, "Preview", on: preview));
-        var more = Ui.IconBtn("more", () => { }, "More"); if (more is Press mp) mp.Click += (_, _) => Nav.Open(mp, More(p)); tools.Children.Add(more);
+        FrameworkElement more = null!; more = Ui.IconBtn("more", () => Nav.Open(more, More(p)), "More"); tools.Children.Add(more);
         var nav = Ui.H(2, Ui.IconBtn("back", p.GoBack, "Back").Also(b => b.IsEnabled = p.Back.Count > 0), Ui.IconBtn("forward", p.GoForward, "Forward").Also(b => b.IsEnabled = p.Forward.Count > 0), Ui.IconBtn("up", p.Up, "Up to the folder around this (Backspace)"));
         var head = Skin.Current.PaneHead(p.Dir.Length <= 3 || p.Dir == "::drives" || !Demo.On ? Folders.Name(p.Dir) : System.IO.Path.GetFileName(p.Dir), pathBar, nav, tools, two, isActive);
         DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);

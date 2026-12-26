@@ -486,7 +486,7 @@ public sealed class ForgottenPage : PageBase
     readonly HashSet<string> picked = new();
     public ForgottenPage(Shell s) : base(s)
     {
-        model.Changed += () => Dispatcher.BeginInvoke(Render);
+        model.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded) Render(); else Child = null; });
         Loaded += (_, _) => { if (model.Items.Count == 0 && !model.Searching) model.Run(); };
     }
 
@@ -530,7 +530,7 @@ public sealed class UninstallerPage : PageBase
     public UninstallerPage(Shell s) : base(s)
     {
         // every program's own picture is read before the list is drawn: dozens of them at once, on the window's own thread, froze it
-        model.Changed += () => Task.Run(() => { foreach (var a in model.Apps.ToList()) Thumbs.Icon(a.Icon ?? a.Location, 32); Dispatcher.BeginInvoke(RenderKeepingScroll); });
+        model.Changed += () => Task.Run(() => { foreach (var a in model.Apps.ToList()) Thumbs.Icon(a.Icon ?? a.Location, 32); Dispatcher.BeginInvoke(() => { if (IsLoaded) RenderKeepingScroll(); else Child = null; }); });
         Loaded += (_, _) => { if (model.Apps.Count == 0) model.Load(); };
     }
 

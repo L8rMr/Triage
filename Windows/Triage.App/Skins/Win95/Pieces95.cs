@@ -185,7 +185,7 @@ public sealed partial class Win95Skin
     }
     public override bool RowPicked(RowBox row, bool on)
     {
-        var n = Find(row.Child); if (n == null) return false;      // a menu's or a search's row: all of it
+        var n = Find(row.Child); if (n == null) { row.Part = on ? Part.MenuItem : Part.Row; return false; }      // a menu's or a search's row: all of it, on navy
         n.On = on; return true;
         static Name95? Find(object? o) => o switch { Name95 n => n, Panel p => p.Children.Cast<object>().Select(Find).FirstOrDefault(x => x != null), Decorator d => Find(d.Child), _ => null };
     }

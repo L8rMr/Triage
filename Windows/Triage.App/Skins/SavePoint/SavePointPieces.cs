@@ -72,7 +72,7 @@ public sealed partial class SavePointSkin
     public override FrameworkElement Setting(string title, string? hint, UIElement? control)
     {
         var words = Ui.V(0, Say(title, null, true)); if (!string.IsNullOrEmpty(hint)) words.Children.Add(Say(hint, Blue, true)); words.VerticalAlignment = VerticalAlignment.Center;
-        return Ui.Row(words, (control as FrameworkElement)?.Also(c => c.Margin = new Thickness(16, 0, 0, 0))).Also(r => { r.MinHeight = 40; r.Margin = new Thickness(0, 4, 0, 4); r.Uid = "setting"; });
+        return new Beside16(words, control as FrameworkElement) { MinHeight = 40, Margin = new Thickness(0, 4, 0, 4), Uid = "setting" };
     }
     public override FrameworkElement Item(UIElement? icon, string title, string? sub, UIElement? right, Action? click, string tone)
     {
@@ -147,4 +147,26 @@ public sealed partial class SavePointSkin
         var ends = all ? Ui.H(6, P("x-min", Caption.Do.Minimize), P("x-max", Caption.Do.Maximize), P("x-close", Caption.Do.Close)) : Ui.H(6, P("x-close", Caption.Do.Close)); ends.HorizontalAlignment = HorizontalAlignment.Right; ends.Margin = new Thickness(0, 0, 10, 0); g.Children.Add(ends); return g;
     }
     sealed class Stripes : FrameworkElement { protected override void OnRender(DrawingContext dc) { Px(dc, C(0x292163), 0, 0, ActualWidth, ActualHeight); for (var y = 0.0; y < ActualHeight - 2; y += 4) Px(dc, C(0x31296B), 0, y, ActualWidth, 2); Px(dc, Black, 0, ActualHeight - 2, ActualWidth, 2); } }
+}
+
+/// A setting: its words, and its control at the end of the line, or under them when that would leave the words no room.
+sealed class Beside16 : Panel
+{
+    readonly FrameworkElement words; readonly FrameworkElement? control; bool under;
+    public Beside16(FrameworkElement words, FrameworkElement? control) { this.words = words; this.control = control; Children.Add(words); if (control != null) Children.Add(control); }
+    protected override Size MeasureOverride(Size a)
+    {
+        if (control == null) { words.Measure(a); return words.DesiredSize; }
+        control.Measure(new Size(a.Width, double.PositiveInfinity)); var c = control.DesiredSize; under = a.Width - c.Width - 16 < 150;
+        words.Measure(new Size(Math.Max(0, under ? a.Width : a.Width - c.Width - 16), double.PositiveInfinity)); var w = words.DesiredSize;
+        return under ? new Size(Math.Max(w.Width, c.Width), w.Height + 6 + c.Height) : new Size(Math.Min(a.Width, w.Width + 16 + c.Width), Math.Max(w.Height, c.Height));
+    }
+    protected override Size ArrangeOverride(Size f)
+    {
+        if (control == null) { words.Arrange(new Rect(f)); return f; }
+        var c = control.DesiredSize; var w = words.DesiredSize;
+        if (under) { words.Arrange(new Rect(0, 0, f.Width, w.Height)); control.Arrange(new Rect(0, w.Height + 6, Math.Min(f.Width, c.Width), c.Height)); }
+        else { words.Arrange(new Rect(0, 0, Math.Max(0, f.Width - c.Width - 16), f.Height)); control.Arrange(new Rect(f.Width - c.Width, (f.Height - c.Height) / 2, c.Width, c.Height)); }
+        return f;
+    }
 }

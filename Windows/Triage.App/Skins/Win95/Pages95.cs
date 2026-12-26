@@ -263,13 +263,13 @@ public sealed partial class Win95Skin
         FrameworkElement Sum(string a, string b) => Ui.Row(Rich(a), Rich(b)).Also(r => r.Height = 18 + Grow); var caches = c.PickedTargets.Where(t => t.Safe).Sum(c.Bytes) / 1e9; var get = Ui.V(0, Sum("Free now", Fmt.Gb(free * 1e9)), Sum($"Ticked, of {Fmt.Gb(c.Total)} in all", Fmt.Gb(tick * 1e9)), new Rule95 { Margin = new Thickness(0, 4, 0, 4) }, Sum("**Free after you empty the Recycle Bin**", $"**{Fmt.Gb((free + tick) * 1e9)}**"), T0(caches > 0 && caches < tick ? "Until then, you can bring your files back." : tick > 0 && caches == 0 ? "Until then, you can undo it." : "", wrap: true).Also(t => t.Margin = new Thickness(0, 2, 0, 0)));
         Add(new Adapt(slim =>
         {
-            var list = Ui.V(4, Keyed("_Choose what to remove:"), List(TableHead(cols, "size", false, _ => { }), rows.Parent is Decorator was ? Free(was, rows) : rows).Also(l => l.MinHeight = 102 + 5 * Grow)); var sum = Group("What you get back", get.Parent is Decorator old ? Free(old, get) : get, new Thickness(9, 9, 9, 6)); if (slim) { sum.Margin = new Thickness(0, 8, 0, 0); return Ui.V(0, list, sum); }
+            var list = Ui.V(4, Keyed("_Choose what to remove:"), List(TableHead(cols, "size", false, _ => { }), Free(rows)).Also(l => l.MinHeight = 102 + 5 * Grow)); var sum = Group("What you get back", Free(get), new Thickness(9, 9, 9, 6)); if (slim) { sum.Margin = new Thickness(0, 8, 0, 0); return Ui.V(0, list, sum); }
             var two = new Grid(); two.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(61, GridUnitType.Star) }); two.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) }); two.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(38, GridUnitType.Star) }); two.Children.Add(list); sum.Margin = new Thickness(0, 11 + Grow, 0, 0); Grid.SetColumn(sum, 2); two.Children.Add(sum); return two;
         }, 760), 10);
         if (now != null) Add(About(c, now), 9); if (Slot("clean.done", c) is { } extra) Add(extra, 6);
         Add(new Border { MinHeight = 4 }, 0, true); Add(Foot95(T0(checkedAt is DateTime at ? $"Last checked today at {at:h:mm tt}" : "Looking for things that could go."), Btn("Check _Again", c.Refresh), Btn(c.PickedBytes > 0 && c.Working == null ? $"Free _Up {Fmt.Gb(c.PickedBytes)}" : c.ButtonText, c.ClearPicked, true, min: 112).Also(b => b.IsEnabled = c.CanClear)), 6);
         c.Dispatcher.BeginInvoke(() => (c.Shell.View as Shell95)?.Status()); return Desk(new Tall(g));
-        static UIElement Free(Decorator from, UIElement e) { from.Child = null; return e; }
+        static UIElement Free(FrameworkElement e) { if (e.Parent is Panel p) p.Children.Remove(e); else if (e.Parent is Decorator d) d.Child = null; return e; }      // the other layout had it
     }
 
     FrameworkElement About(CleanPage c, CleanTarget t)

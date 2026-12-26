@@ -114,12 +114,13 @@ public sealed class TrayPanel : Window
         Topmost = true; ShowInTaskbar = false; SizeToContent = SizeToContent.WidthAndHeight;
         Deactivated += (_, _) => { if (Demo.On) return; Hide(); closedAt = DateTime.Now; };
         IsVisibleChanged += (_, _) => { if (IsVisible) tick.Start(); else tick.Stop(); };
-        tick.Tick += (_, _) => { Head(); if (tab == "vitals" && menu?.IsOpen != true) Draw(); };      // not under an open menu
+        tick.Tick += (_, _) => { Head(); if (tab == "vitals" && menu?.IsOpen != true && Mouse.LeftButton != MouseButtonState.Pressed) Draw(); };      // not under an open menu, and never under a press, or the click is lost
         SizeChanged += (_, _) => { if (IsVisible) Corner(); };      // Connectivity and Sound are taller than Vitals, and every theme has its own height
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Hide(); };
         Look.Changed += Build;
         Build();
     }
+
 
     void Open()
     {
