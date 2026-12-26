@@ -37,6 +37,8 @@ public abstract class ShellView : Grid
     public virtual void Active(bool on) { }
     /// A message with an Undo ("In the Recycle Bin. Undo"). Return true if this shell shows it itself (a status bar).
     public virtual bool Message(string text, string? action, Action? act) => false;
+    /// It was undone another way (Ctrl+Z, a menu): a message that still offers it goes.
+    public virtual void Undone() { }
 }
 
 /// What the window itself is like.

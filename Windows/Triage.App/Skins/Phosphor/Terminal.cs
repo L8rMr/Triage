@@ -186,6 +186,7 @@ public sealed class Terminal : ShellView
 
     public override bool Message(string text, string? action, Action? act) { Say(text, action, act, action != null ? 10 : 6); return true; }
     void Say(string text, string? action, Action? act, double seconds) { said = (text, action, act); quiet.Stop(); quiet.Interval = TimeSpan.FromSeconds(seconds); if (!Demo.On) quiet.Start(); Low(); if (low != null) AutomationProperties.SetLiveSetting(low, AutomationLiveSetting.Polite); }      // not drawn yet: it says it then
+    public override void Undone() { if (said.action != null) Quiet(); }
     void Quiet() { quiet.Stop(); said = default; Low(); }
 
     // MARK: The window's news

@@ -307,6 +307,7 @@ public sealed class Shell : Window
     {
         var u = undo; undo = null; toasts.Children.Clear();
         if (u == null) return;
+        view?.Undone();
         try { u(); Skin.Current.Notice("undone", 0, this); } catch (Exception e) { Toast(e.Message); }
         view?.Beat();
     }

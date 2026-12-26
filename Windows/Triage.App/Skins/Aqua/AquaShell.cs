@@ -167,6 +167,7 @@ sealed class ShellAq : ShellView
         info.Child = Small(hint.Length > 0 ? hint : route switch { "home" => $"{HeartPage.OnFor}.{plug}", "heart" => "Checked every second and a half", "clean" when Shell.Page is CleanPage c => c.Working ?? $"{c.PickedTargets.Count} of {c.Groups.Count} selected, {Fmt.Gb(c.PickedBytes)} of {Fmt.Gb(c.Total)}", "apps" when Shell.Page is AppsPage a => a.Sentence, "utilities" => "Click a tool to open it. Right-click to put it on the toolbar.", _ => $"{HeartPage.OnFor}.{plug}" });
         if (route == "home") right.Child = Small($"Last checked at {Vitals.Now:t}");
     }
+    public override void Undone() { if (news?.action != null) Quiet(); }
     void Quiet() { quiet?.Stop(); news = null; Info(); }
     /// What just happened, with its Undo, until the next thing or a minute later.
     public override bool Message(string text, string? action, Action? act)

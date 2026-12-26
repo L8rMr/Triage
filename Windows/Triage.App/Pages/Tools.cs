@@ -351,7 +351,7 @@ public sealed class DiskMapPage : PageBase
                 var sub = new MenuItem { Header = $"{n.Name}, {Fmt.Gb(n.Size)}" };
                 sub.Items.Add(Shell.Menu("Show in File Explorer", () => Platform.Reveal(n.Path)));
                 sub.Items.Add(Shell.Menu("Can I Delete This?", () => Advisor.Show(Shell, n.Path)));
-                sub.Items.Add(Shell.Menu("Move to Recycle Bin", () => { Platform.Recycle(n.Path); Shell.Toast($"“{n.Name}” is in the Recycle Bin.", () => RecycleBin.Restore(new() { n.Path })); model.Load(model.Root, true); }));
+                sub.Items.Add(Shell.Menu("Move to Recycle Bin", () => { Platform.Recycle(n.Path); Shell.Toast($"“{n.Name}” is in the Recycle Bin.", () => RecycleBin.PutBack(new() { n.Path })); model.Load(model.Root, true); }));
                 menu.Items.Add(sub);
             }
         };
@@ -452,7 +452,7 @@ public sealed class DuplicatesPage : PageBase
             var paths = extra.Select(f => f.Path).ToList(); var bytes = extra.Sum(f => (double)f.Size);
             if (!Ui.Confirm($"Move {ToolPages.Plural(paths.Count, "copy")} to the Recycle Bin?", $"One of each stays. They take {Fmt.Gb(bytes)}, which comes back when the Recycle Bin is emptied, and you can undo it.", $"Move {ToolPages.Plural(paths.Count, "Copy").Replace("Copys", "Copies")}", "Duplicate Finder")) return;
             foreach (var p in paths) Platform.Recycle(p);
-            Shell.Toast($"{ToolPages.Plural(paths.Count, "copy")} {(paths.Count == 1 ? "is" : "are")} in the Recycle Bin.", () => RecycleBin.Restore(paths));
+            Shell.Toast($"{ToolPages.Plural(paths.Count, "copy")} {(paths.Count == 1 ? "is" : "are")} in the Recycle Bin.", () => RecycleBin.PutBack(paths));
             model.Scan();
         }
         var where = Ui.H(8, Ui.T(ToolPages.Where(model.Root), 13).Also(t => t.MaxWidth = 260), Ui.Btn("Change…", () => { var d = new Microsoft.Win32.OpenFolderDialog(); if (d.ShowDialog() == true) { model.Root = d.FolderName; Render(); } }),
@@ -499,7 +499,7 @@ public sealed class ForgottenPage : PageBase
             if (paths.Count > 1 && !Ui.Confirm($"Move {ToolPages.Plural(paths.Count, "file")} to the Recycle Bin?", $"They take {Fmt.Gb(sel.Sum(i => (double)i.Size))}, which comes back when the Recycle Bin is emptied, and you can undo it.", $"Move {ToolPages.Plural(paths.Count, "File")}", "Forgotten Files", sel.Take(4).Select(i => new QRow(Path.GetFileName(i.Path), Fmt.Gb(i.Size))))) return;
             foreach (var p in paths) Platform.Recycle(p);
             picked.Clear();
-            Shell.Toast(paths.Count == 1 ? $"“{Path.GetFileName(paths[0])}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "file")} are in the Recycle Bin.", () => RecycleBin.Restore(paths));
+            Shell.Toast(paths.Count == 1 ? $"“{Path.GetFileName(paths[0])}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "file")} are in the Recycle Bin.", () => RecycleBin.PutBack(paths));
             model.Run();
         }
         var span = model.Months switch { 6 => "six months", 12 => "a year", 24 => "two years", _ => "three years" };

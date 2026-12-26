@@ -897,7 +897,7 @@ public sealed class FilesPage : PageBase
         Work(() => { foreach (var p in paths) Platform.Recycle(p); }, () =>
         {
             foreach (var x in panes) x.Load();
-            Shell.Toast(paths.Count == 1 ? $"“{System.IO.Path.GetFileName(paths[0].TrimEnd('\\'))}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "thing")} are in the Recycle Bin.", () => RecycleBin.Restore(paths));
+            Shell.Toast(paths.Count == 1 ? $"“{System.IO.Path.GetFileName(paths[0].TrimEnd('\\'))}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "thing")} are in the Recycle Bin.", () => RecycleBin.PutBack(paths));
         });
     }
 
@@ -1063,12 +1063,19 @@ public static class Advisor
         if (level == "Don't touch") q.Buttons.Add(("close", "OK", true));
         else { q.Buttons.Add(("close", "Keep It", level == "Keep")); q.Buttons.Add(("go", "Move to Recycle Bin", level != "Keep")); }
         if (Ui.Answer(q) != "go") return;
-        Platform.Recycle(path); shell.Toast($"“{name}” is in the Recycle Bin.", () => RecycleBin.Restore(new() { path }));
+        Platform.Recycle(path); shell.Toast($"“{name}” is in the Recycle Bin.", () => RecycleBin.PutBack(new() { path }));
     }
 }
 /// Bring items back out of the Recycle Bin (for Undo).
 public static class RecycleBin
 {
+    /// Undo: on a thread of its own, because Windows reads the whole bin to find them, and a full one takes seconds. Files sees them come back.
+    public static void PutBack(List<string> originals)
+    {
+        var t = new System.Threading.Thread(() => Restore(originals)) { IsBackground = true };
+        t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start();
+    }
+
     public static void Restore(List<string> originals)
     {
         try
