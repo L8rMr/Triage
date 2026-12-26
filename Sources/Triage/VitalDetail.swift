@@ -17,7 +17,7 @@ enum Coach {
     static func suggestions(_ h: HeartReading, _ s: SystemSnapshot, apps: [AppUsage]) -> [Suggestion] {
         var out: [Suggestion] = []
         let f = Dictionary(uniqueKeysWithValues: h.factors.map { ($0.id, $0.stress) })
-        let real = apps.filter { $0.canQuit }
+        let real = apps.filter { $0.canQuit && $0.name != "Triage" }      // never "Quit Triage"
         let uptimeDays = ProcessInfo.processInfo.systemUptime / 86_400
         let browsers = ["Google Chrome", "Safari", "Firefox", "Arc", "Microsoft Edge", "Brave Browser"]
 
