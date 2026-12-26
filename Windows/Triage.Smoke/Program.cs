@@ -44,6 +44,15 @@ Console.WriteLine($"server: {RemoteServer.Shared.Status} (port {port})");
 var failures = 0;
 var phoneID = Id("SMOKE-PHONE-1");
 
+// themes: 15, each once, Triage Classic right after Triage, and free like Triage and Apple Pro
+{
+    var ids = AppTheme.All.Select(t => t.Id).ToList();
+    if (ids.Count != 15 || ids.Distinct().Count() != 15 || ids[0] != "vitalos" || ids[1] != "classic" || AppTheme.All[1].Name != "Triage Classic") { Console.WriteLine($"FAIL: themes are {string.Join(" ", ids)}"); failures++; }
+    if (!License.FreeThemes.SetEquals(new[] { "vitalos", "classic", "apple" })) { Console.WriteLine($"FAIL: free themes are {string.Join(" ", License.FreeThemes)}"); failures++; }
+    if (AppTheme.LightApple.Id != "apple" || AppTheme.DarkWin11.Id != "win11" || !AppTheme.HasModes("classic")) { Console.WriteLine("FAIL: a theme's other mode belongs to another theme"); failures++; }
+    else Console.WriteLine($"ok   themes: {ids.Count}");
+}
+
 // 0. license keys: the same bytes the Worker (Tools/license) mints, checked offline with BouncyCastle
 {
     var fam = LicenseKey.Decode(LicenseVectors.Family.ToLowerInvariant().Replace("-", " "), LicenseVectors.TestPublicKey);
