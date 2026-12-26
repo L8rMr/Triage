@@ -42,11 +42,14 @@ public sealed class SettingsPage : PageBase
 
     public override void Reopen(string route)
     {
+        // back to Settings itself: a theme that lists the sections shows the list again
+        var back = route == "settings" && was.StartsWith("settings:"); was = route;
+        if (back) { if (IsLoaded) Render(); else Child = null; }
         if (!route.StartsWith("settings:")) return;
         (tab, jump) = Find(route[9..]);
         if (IsLoaded) Render(); else Child = null;      // drawn when it's shown, not left on the section from last time
     }
-    string? jump;
+    string? jump; string was = "settings";
 
     protected override UIElement Build()
     {
