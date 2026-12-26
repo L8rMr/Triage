@@ -392,7 +392,7 @@ public sealed class FilesPage : PageBase
         var on = phone != null ? p.Route == "phone:" + phone.Id : p.Route.StartsWith("place:") && string.Equals(A.Dir, p.Route[6..], StringComparison.OrdinalIgnoreCase);
         var row = new DockPanel();
         if (p.Note.Length > 0) { var n = Ui.T(p.Note, 11, color: Look.Secondary); n.VerticalAlignment = VerticalAlignment.Center; n.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(n, Dock.Right); row.Children.Add(n); }
-        row.Children.Add(Ui.H(10, Ui.Icon(p.Icon, 13, null!, on), Ui.Lbl(p.Name)));
+        row.Children.Add(Ui.H(10, Ui.Icon(p.Icon, 13, null!, on), Ui.Lbl(p.Name)).Also(h => ((Spaced)h).Trim = true));
         var b = new Press(Part.Nav, row, () => { if (p.Route.StartsWith("phone:")) { Reopen(p.Route); return; } if (p.Route == "place:::trash") { Shell.Go(p.Route); return; } if (phone != null) { phone = null; Render(); } A.Go(p.Route[6..]); }, p.Name) { On = on, Height = Skin.Current.HeightOf(Part.Nav), HorizontalContentAlignment = HorizontalAlignment.Stretch };
         Wire(b, p, Shell);
         return b;
@@ -472,7 +472,7 @@ public sealed class FilesPage : PageBase
             Skin.Current.Views(p.View, v => Show(p, v)),
             Ui.IconBtn("panes", ToggleSplit, two ? "One pane" : "Two panes", on: two),
             Ui.IconBtn("preview", () => { preview = !preview; Store.Set("files.preview", preview); Render(); }, "Preview", on: preview));
-        var more = Ui.IconBtn("more", () => { }, "More"); if (more is Press mp) mp.Click += (_, _) => Nav.Open(mp, More(p)); tools.Children.Add(more);
+        FrameworkElement more = null!; more = Ui.IconBtn("more", () => Nav.Open(more, More(p)), "More"); tools.Children.Add(more);
         var nav = Ui.H(2, Ui.IconBtn("back", p.GoBack, "Back").Also(b => b.IsEnabled = p.Back.Count > 0), Ui.IconBtn("forward", p.GoForward, "Forward").Also(b => b.IsEnabled = p.Forward.Count > 0), Ui.IconBtn("up", p.Up, "Up to the folder around this (Backspace)"));
         var head = Skin.Current.PaneHead(p.Dir.Length <= 3 || p.Dir == "::drives" || !Demo.On ? Folders.Name(p.Dir) : System.IO.Path.GetFileName(p.Dir), pathBar, nav, tools, two, isActive);
         DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
@@ -542,7 +542,7 @@ public sealed class FilesPage : PageBase
     UIElement Listing(int index)
     {
         var p = panes[index];
-        if (p.Error != null) return Ui.Trouble(p.Error, "It may need an administrator, or it may be gone.", Ui.Btn("Try Again", p.Load)).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.Margin = new Thickness(0, 24, 0, 0); });
+        if (p.Error != null) return Ui.Trouble(p.Error, "It may need an administrator, or it may be gone.", Ui.Btn("Try Again", p.Load)).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.Margin = new Thickness(12, 24, 12, 0); });
         var shown = p.Shown;
         if (p.View == "columns") return Columns(p, shown);
         if (shown.Count == 0) return p.Loading ? new Border() : Ui.Empty("folder", p.Filter.Length > 0 ? "Nothing matches." : "This folder is empty.", p.Filter.Length > 0 ? "Try fewer letters." : "Drop files here to put them in it.", p.Filter.Length > 0 ? Ui.Btn("Clear the Filter", () => { p.Filter = ""; Render(); }) : null).Also(e => e.VerticalAlignment = VerticalAlignment.Top);
@@ -897,7 +897,7 @@ public sealed class FilesPage : PageBase
         Work(() => { foreach (var p in paths) Platform.Recycle(p); }, () =>
         {
             foreach (var x in panes) x.Load();
-            Shell.Toast(paths.Count == 1 ? $"“{System.IO.Path.GetFileName(paths[0].TrimEnd('\\'))}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "thing")} are in the Recycle Bin.", () => RecycleBin.Restore(paths));
+            Shell.Toast(paths.Count == 1 ? $"“{System.IO.Path.GetFileName(paths[0].TrimEnd('\\'))}” is in the Recycle Bin." : $"{ToolPages.Plural(paths.Count, "thing")} are in the Recycle Bin.", () => RecycleBin.PutBack(paths));
         });
     }
 
@@ -1063,12 +1063,19 @@ public static class Advisor
         if (level == "Don't touch") q.Buttons.Add(("close", "OK", true));
         else { q.Buttons.Add(("close", "Keep It", level == "Keep")); q.Buttons.Add(("go", "Move to Recycle Bin", level != "Keep")); }
         if (Ui.Answer(q) != "go") return;
-        Platform.Recycle(path); shell.Toast($"“{name}” is in the Recycle Bin.", () => RecycleBin.Restore(new() { path }));
+        Platform.Recycle(path); shell.Toast($"“{name}” is in the Recycle Bin.", () => RecycleBin.PutBack(new() { path }));
     }
 }
 /// Bring items back out of the Recycle Bin (for Undo).
 public static class RecycleBin
 {
+    /// Undo: on a thread of its own, because Windows reads the whole bin to find them, and a full one takes seconds. Files sees them come back.
+    public static void PutBack(List<string> originals)
+    {
+        var t = new System.Threading.Thread(() => Restore(originals)) { IsBackground = true };
+        t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start();
+    }
+
     public static void Restore(List<string> originals)
     {
         try

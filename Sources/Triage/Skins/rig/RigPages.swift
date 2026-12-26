@@ -392,7 +392,7 @@ struct RigSpace: View {
                 .frame(maxHeight: .infinity)
             }
             .frame(height: 72.d)
-            .contextMenu { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
+            .rightClick { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
             if shown { SpaceInside(t: t).padding(.leading, 54).padding(.trailing, 16).padding(.vertical, 8).background(Rig.plate).environment(\.onRaised, true) }
         }
     }
@@ -436,7 +436,7 @@ struct SpacePart: View {
             Text(Fmt.gb(p.size, 1)).font(.ui(size: 12)).monospacedDigit().foregroundStyle(Theme.ink2).fixedSize()
         }
         .frame(minHeight: 32.d).contentShape(Rectangle()).onTapGesture { if t.id != "trash" { t.flip(p) } }
-        .contextMenu {
+        .rightClick {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([p.url]) }
             Button("Copy Path") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(p.url.path, forType: .string) }
         }
@@ -566,7 +566,7 @@ struct RigFiles: View {
                 }
                 .frame(width: narrow ? 168 : 196).background(Rig.plate)
                 PanesRow().padding(.top, 4).background(Rig.plate)
-                if preview && !narrow { InspectorSlot(pane: model.active).frame(maxHeight: .infinity).background(Rig.plate) }
+                if preview && !narrow && model.panes.count < 2 { InspectorSlot(pane: model.active).frame(maxHeight: .infinity).background(Rig.plate) }
             }
             .environment(\.onRaised, true).rigDeck().padding(.horizontal, 14)
             .overlay(alignment: .trailing) {

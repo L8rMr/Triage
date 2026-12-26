@@ -80,7 +80,7 @@ static class PhosphorPages
             var k = 0; foreach (var n in waiting.Take(take))
             {
                 var need = n; k++; d.Digits[k] = need.Act; var room = s.Cols - 5 - 17; var title = Fit(n.Title, room); var num = k;
-                s.Row(box, r + k, 1, rows, $"{n.Title}. {n.Detail}", need.Act, i => { i.T(2, 0, Bold($"{num}"), Plain("  " + title)); var x = 5 + title.Length + 4; if (n.Detail.Length <= s.Cols - x - 19) i.T(x, 0, Half(n.Detail)); else if (n.Detail.Split('.', ',')[0] is { } first && first.Length + 1 <= s.Cols - x - 19) i.T(x, 0, Half(first + ".")); i.TR(s.Cols - 2, 0, Half("["), Bold("RETURN"), Plain(" " + n.Button), Half("]")); }).Also(row => { if (need.Later != null) row.ContextMenu = new ContextMenu { Items = { Shell.Menu(n.Button, need.Act), Shell.Menu("Not Now", need.Later) } }; });
+                s.Row(box, r + k, 1, rows, $"{n.Title}. {n.Detail}", need.Act, i => { i.T(2, 0, Bold($"{num}"), Plain("  " + title)); var x = 5 + title.Length + 4; if (n.Detail.Length <= s.Cols - x - 19) i.T(x, 0, Half(n.Detail)); else if (System.Text.RegularExpressions.Regex.Split(n.Detail, @"[.,](?=\s|$)")[0] is { } first && first.Length + 1 <= s.Cols - x - 19) i.T(x, 0, Half(first + ".")); i.TR(s.Cols - 2, 0, Half("["), Bold("RETURN"), Plain(" " + n.Button), Half("]")); }).Also(row => { if (need.Later != null) row.ContextMenu = new ContextMenu { Items = { Shell.Menu(n.Button, need.Act), Shell.Menu("Not Now", need.Later) } }; });
             }
             if (k < take && notices.Count > 0) { var num = ++k; void Read() { d.Inside = "news"; Redraw(s); } d.Digits[num] = Read; s.Row(box, r + num, 1, rows, "Good to know about Triage", Read, i => { i.T(2, 0, Bold($"{num}"), Plain("  Good to know about Triage")); i.TR(s.Cols - 2, 0, Half("["), Bold("RETURN"), Plain(" Read"), Half("]")); }); }
             r += take + 2;
@@ -184,14 +184,14 @@ static class PhosphorPages
         d.Letters["Q"] = Quit; d.Letters["H"] = () => Go("tool:history"); d.Letters["T"] = () => Go("tool:sensors"); d.Letters["W"] = () => Go("hardware");
         d.Help.Add(($"1-{lines.Count}", "What's behind it", null)); d.Help.Add(("ud", "Next app", null)); d.Help.Add(("Q", "Quit the lit app", Quit)); d.Help.Add(("H", "Health History", d.Letters["H"])); d.Help.Add(("T", "Temperatures", d.Letters["T"])); d.Help.Add(("W", "Hardware", d.Letters["W"]));
         var r = Head(s, $"{Vitals.Word}, {Vitals.Bpm:0} bpm", new[] { Plain($"One heartbeat for the whole computer. {HeartPage.Sentence}") }, new[] { Half($"Health {HeartPage.Health} of 100. {HeartPage.OnFor}.") });
-        if (small && s.Cols < 90) s.TR(s.Cols, 0, Half($"Health {HeartPage.Health} of 100"));
+        if (small && s.Cols < 90) { var health = $"Health {HeartPage.Health} of 100"; var said = $"{Vitals.Word}, {Vitals.Bpm:0} bpm".Length + 2 + $"One heartbeat for the whole computer. {HeartPage.Sentence}".Length; if (said > s.Cols || said + 2 + health.Length <= s.Cols) s.TR(s.Cols, 0, Half(health)); }
         var left = small ? s.Cols : s.Cols / 2; var tall = s.Rows - r;
         int each = small ? 1 : tall >= 18 ? 3 : 2, dh = small ? lines.Count + 2 : tall; var box = s.Box(0, r, left, dh, new[] { Half("WHAT'S DRIVING IT") }); var y = r + (each == 3 ? 2 : 1);
         foreach (var (l, i) in lines.Select((l, i) => (l, i)))
         {
             void Open() => l.Open?.Invoke(); d.Digits[i + 1] = Open; var value = l.Id == "mem" || l.Id == "disk" ? $"{l.Fraction * 100:0}%{(l.Id == "disk" ? " full" : "")}" : l.Value; var who = l.Who.EndsWith(" is using the most") ? "Mostly " + l.Who[..^18] : l.Who;
             var note = l.Id == "mem" ? $"{Fmt.Ram(Vitals.Snap.MemUsed).Replace(" GB", "")} of {Fmt.Ram(Vitals.Snap.MemTotal)}. {(l.Who.Split(" is using the most")[0] is { Length: > 0 } n ? "Mostly " + n : "")}" : l.Id == "disk" ? $"{l.Value} {l.Of}" : who;
-            var row = s.Row(box, y, small ? 1 : 2, null, $"{l.Name}, {value}. {note}", Open, p => { p.T(2, 0, Bold($"{i + 1}"), Plain($" {(l.Past ? "!" : "")}{l.Name}")); if (small) { var bw = Math.Max(6, s.Cols - 15 - 12 - 34); p.Bar(15, 0, bw, l.Fraction, mark: l.Mark); p.TR(15 + bw + 11, 0, Bold(value)); p.T(15 + bw + 13, 0, Half(note.Length <= s.Cols - bw - 30 ? note : Fit(note.Split(". ")[0], s.Cols - bw - 30))); } else { p.Bar(15, 0, left - 28, l.Fraction, mark: l.Mark); p.TR(left - 3, 0, Bold(value)); p.T(15, 1, Half(Fit(note, left - 18))); } });
+            var row = s.Row(box, y, small ? 1 : 2, null, $"{l.Name}, {value}. {note}", Open, p => { p.T(2, 0, Bold($"{i + 1}"), Plain($" {(l.Past ? "!" : "")}{l.Name}")); if (small) { var bw = Math.Max(6, s.Cols - 15 - 12 - 34); p.Bar(15, 0, bw, l.Fraction, mark: l.Mark); p.TR(15 + bw + 11, 0, Bold(value)); p.T(15 + bw + 13, 0, Half(note.Length <= s.Cols - bw - 30 ? note : Fit(note.Split(". ")[0], s.Cols - bw - 30))); } else { p.Bar(15, 0, left - 29, l.Fraction, mark: l.Mark); p.TR(left - 3, 0, Bold(value)); p.T(15, 1, Half(Fit(note, left - 18))); } });
             row.ToolTip = l.Tip; row.MouseEnter += (_, _) => row.On = true; row.MouseLeave += (_, _) => row.On = false; y += each;
         }
         int ax = small ? 0 : left, aw = small ? s.Cols : s.Cols - left, ay = small ? r + dh : r, ah = Math.Min(apps.Count, small ? Math.Max(1, s.Rows - ay - 3) : 5) + 3; if (small && ay + 4 > s.Rows) return;
@@ -283,7 +283,7 @@ static class PhosphorPages
         var n = 0; var numbers = all.ToDictionary(t => t.Id, _ => ++n); foreach (var t in all) { var tool = t; d.Digits[numbers[t.Id]] = () => p.Open(tool); }
         void Group(int c, int top, int w, string title, IEnumerable<ToolDef> tools, int each)
         {
-            var l = tools.ToList(); var box = s.Box(c, top, w, l.Count * each + 2, new[] { Half(title.ToUpperInvariant()) });
+            var l = tools.ToList(); var box = s.Box(c, top, w, l.Count * each + 2, new[] { Half(title.ToUpperInvariant()) }); if (each == 1 && box.Title is { } name) name.Background = Ink(Lit.Glass);      // in a small window it stands on the line of the box above
             foreach (var (t, i) in l.Select((t, i) => (t, i))) { var tool = t; s.Row(box, top + 1 + i * each, each, rows, $"{t.Title}. {t.Blurb}", () => p.Open(tool), q => { q.TR(c + 4, 0, Bold($"{numbers[t.Id]}")); q.T(c + 5, 0, Fit(t.Title, w - 6)); if (each == 2) q.T(c + 5, 1, Half(Fit(blurbs.GetValueOrDefault(t.Id, t.Blurb), w - 6))); }).Also(x => { x.ContextMenu = p.MenuFor(tool); if (each == 1) x.ToolTip = t.Blurb; }); }
         }
         var tall = s.Rows - r; var g = groups; if (g.Count < 4) return; var ws = Split(s.Cols, 1, 1, 1, 1);

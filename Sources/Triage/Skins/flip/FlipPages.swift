@@ -246,7 +246,7 @@ struct FlipSpace: View {
                 }
                 .frame(minHeight: 60.d)
             }
-            .contextMenu { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
+            .rightClick { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
             if shown { SpaceInside(t: t).padding(.leading, 36).padding(.bottom, 10) }
             FlipDots()
         }
@@ -365,7 +365,7 @@ struct FlipFiles: View {
                 .frame(width: 136)
                 Rectangle().fill(p.rule).frame(width: 1.5)
                 VStack(spacing: 0) { PanesRow().padding(.leading, -6).padding(.top, 4); FilesFoot(pane: model.active) }
-                if preview && !narrow { Rectangle().fill(p.rule).frame(width: 1.5); InspectorSlot(pane: model.active).frame(maxHeight: .infinity) }
+                if preview && !narrow && model.panes.count < 2 { Rectangle().fill(p.rule).frame(width: 1.5); InspectorSlot(pane: model.active).frame(maxHeight: .infinity) }
             }
             .overlay(alignment: .trailing) {
                 if preview && narrow && !model.active.selection.isEmpty { InspectorSlot(pane: model.active).frame(maxHeight: .infinity).background(p.lcd).overlay(alignment: .leading) { Rectangle().fill(p.ink).frame(width: 1.5) } }

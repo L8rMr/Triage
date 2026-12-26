@@ -48,11 +48,11 @@ public sealed partial class AquaSkin
     /// The three lights at the top left. `live`: which of them do something.
     internal static StackPanel Lights(Window w, Func<bool> lit, params Caption.Do[] live)
     {
-        var h = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent }; var all = new List<LightAq>();
+        var h = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent }; var all = new List<LightAq>(); var near = false;      // Windows keeps the pointer to itself over the green one, so it says so another way
         foreach (var what in new[] { Caption.Do.Close, Caption.Do.Minimize, Caption.Do.Maximize })
         {
-            var l = new LightAq(what, () => live.Contains(what) && (lit() || h.IsMouseOver)); all.Add(l); if (!live.Contains(what)) { h.Children.Add(new Border { Width = 21, Child = l }); continue; }
-            var p = new Press(Part.Caption, l) { Width = 21, Height = Up(22), Padding = new Thickness(0), Focusable = false, Cursor = Cursors.Arrow }; Caption.Wire(p, w, what); p.Changed += s => { l.Down = s.Down; foreach (var x in all) x.InvalidateVisual(); }; h.Children.Add(p);
+            var l = new LightAq(what, () => live.Contains(what) && (lit() || h.IsMouseOver || near)); all.Add(l); if (!live.Contains(what)) { h.Children.Add(new Border { Width = 21, Child = l }); continue; }
+            var p = new Press(Part.Caption, l) { Width = 21, Height = Up(22), Padding = new Thickness(0), Focusable = false, Cursor = Cursors.Arrow }; Caption.Wire(p, w, what); p.Changed += s => { l.Down = s.Down; if (what == Caption.Do.Maximize) near = p.Hot; foreach (var x in all) { x.Signs = h.IsMouseOver || near; x.InvalidateVisual(); } }; h.Children.Add(p);
         }
         h.MouseEnter += (_, _) => { foreach (var x in all) { x.Signs = true; x.InvalidateVisual(); } }; h.MouseLeave += (_, _) => { foreach (var x in all) { x.Signs = false; x.InvalidateVisual(); } }; return h;
     }
@@ -167,6 +167,7 @@ sealed class ShellAq : ShellView
         info.Child = Small(hint.Length > 0 ? hint : route switch { "home" => $"{HeartPage.OnFor}.{plug}", "heart" => "Checked every second and a half", "clean" when Shell.Page is CleanPage c => c.Working ?? $"{c.PickedTargets.Count} of {c.Groups.Count} selected, {Fmt.Gb(c.PickedBytes)} of {Fmt.Gb(c.Total)}", "apps" when Shell.Page is AppsPage a => a.Sentence, "utilities" => "Click a tool to open it. Right-click to put it on the toolbar.", _ => $"{HeartPage.OnFor}.{plug}" });
         if (route == "home") right.Child = Small($"Last checked at {Vitals.Now:t}");
     }
+    public override void Undone() { if (news?.action != null) Quiet(); }
     void Quiet() { quiet?.Stop(); news = null; Info(); }
     /// What just happened, with its Undo, until the next thing or a minute later.
     public override bool Message(string text, string? action, Action? act)

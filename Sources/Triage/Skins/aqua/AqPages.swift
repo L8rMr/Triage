@@ -139,7 +139,7 @@ struct AqHome: View {
                             .font(Aq.font(11)).padding(.horizontal, 7).frame(height: 22).contentShape(Rectangle())
                             .onTapGesture(count: 2) { NSWorkspace.shared.open(f.url) }
                             .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction { NSWorkspace.shared.open(f.url) }
-                            .contextMenu {
+                            .rightClick {
                                 Button("Open") { NSWorkspace.shared.open(f.url) }
                                 Button("Show in Files") { model.active.go(f.url.deletingLastPathComponent()); model.active.selection = [f.url]; model.route = .files }
                             }
@@ -232,7 +232,7 @@ struct AqHeart: View {
                     }
                     .padding(.top, 16).padding(.bottom, 7)
                     HStack(spacing: 0) {
-                        VStack(spacing: 0) { ForEach(lines) { line($0, on: $0.id == now.id) }; Spacer(minLength: 0) }.frame(width: column(g.size.width, 0))
+                        VStack(spacing: 0) { ForEach(lines) { line($0, on: $0.id == now.id, tight: column(g.size.width, 0) < 320) }; Spacer(minLength: 0) }.frame(width: column(g.size.width, 0))
                         Aq.hexed(0xBDBDBD).frame(width: 1)
                         behind(now).frame(width: column(g.size.width, 1) - 1)
                         Aq.hexed(0xBDBDBD).frame(width: 1)
@@ -271,14 +271,19 @@ struct AqHeart: View {
             }
         }
     }
-    private func line(_ r: Reading, on: Bool) -> some View {
-        let icon = EraBehind.icon(r.id)
+    /// `tight`: a small window, where the word goes under the amount instead of cutting it.
+    private func line(_ r: Reading, on: Bool, tight: Bool) -> some View {
+        let icon = EraBehind.icon(r.id), said = r.past.map { ToolWords.title($0) } ?? word(r)
         return Button { picked = r.id; app = nil } label: {
             HStack(spacing: 9) {
                 Icon(kit: icon.kit, icon.symbol, size: 24)
                 Text(r.name).font(Aq.font(13, bold: true)).lineLimit(1).frame(width: 74, alignment: .leading)
-                Text(r.short).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
-                Text(r.past.map { ToolWords.title($0) } ?? word(r)).font(Aq.font(11)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 78, alignment: .leading)
+                if tight {
+                    VStack(alignment: .leading, spacing: 0) { Text(r.short); if said != r.short { Text(said).font(Aq.font(11)) } }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(r.short).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(said).font(Aq.font(11)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 78, alignment: .leading)
+                }
                 AqArrow()
             }
             .padding(.leading, 11).padding(.trailing, 10).frame(height: 36).background(on ? Aq.parent : Color.clear).contentShape(Rectangle())
@@ -404,7 +409,7 @@ struct AqSpace: View {
             Text(t.size == nil ? "…" : Fmt.gb(p.bytes(t), 1)).font(Aq.font(13, bold: true)).lineLimit(1).frame(width: 102, alignment: .trailing)
         }
         .padding(.leading, 8).padding(.trailing, 22).frame(minHeight: 44).contentShape(Rectangle()).onTapGesture { flip(t) }
-        .contextMenu { Button(trash ? "Empty the Trash…" : "Free Up Just This…") { p.askOne(t) }.disabled((t.size ?? 0) == 0 || (!t.safe && !trash && !Pro.isUnlocked)); Button("Measure Again") { p.measure() } }
+        .rightClick { Button(trash ? "Empty the Trash…" : "Free Up Just This…") { p.askOne(t) }.disabled((t.size ?? 0) == 0 || (!t.safe && !trash && !Pro.isUnlocked)); Button("Measure Again") { p.measure() } }
     }
     private func parts(_ t: CleanTarget) -> some View {
         LazyVStack(spacing: 0) {
@@ -414,7 +419,7 @@ struct AqSpace: View {
                     FileIcon(url: x.url, size: 14); Text(x.name).lineLimit(1).truncationMode(.middle); Spacer(minLength: 8); Text(Fmt.gb(x.size, 1)).lineLimit(1).fixedSize()
                 }
                 .font(Aq.font(11)).padding(.leading, 92).padding(.trailing, 22).frame(height: 22).contentShape(Rectangle())
-                .contextMenu { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([x.url]) } }
+                .rightClick { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([x.url]) } }
             }
             let rest = t.count - min(t.parts.count, 200)
             if rest > 0 { Text("\(rest) more").font(Aq.font(11)).foregroundStyle(Aq.ink2).padding(.leading, 117).frame(maxWidth: .infinity, minHeight: 22, alignment: .leading) }
@@ -467,7 +472,7 @@ struct AqApps: View {
             Group { if on { Button("Quit") { s.quit(a) }.controlSize(.small).disabled(!a.canQuit) } else { Color.clear.frame(height: 1) } }.frame(width: 60)
         }
         .font(Aq.font(12)).foregroundStyle(on ? Color.white : Color.black).padding(.horizontal, 9).frame(height: 24).background(on ? Aq.pick : Color.clear).contentShape(Rectangle())
-        .onTapGesture { s.pick(a) }.contextMenu { EraAppMenu(app: a) { s.quit(a) } }
+        .onTapGesture { s.pick(a) }.rightClick { EraAppMenu(app: a) { s.quit(a) } }
         .accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityAction { s.pick(a) }
     }
 }

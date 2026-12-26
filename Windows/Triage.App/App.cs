@@ -200,6 +200,7 @@ public sealed class TriageApplication : Application
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
         if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => { if (Store.Bool("alerts.sound")) System.Media.SystemSounds.Asterisk.Play(); Tray.Balloon(title, words); }); }
+        if (ShotsDir == null) ShellIcon.Refresh();                          // after an update with a new icon
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
@@ -393,6 +394,7 @@ public static class Thumbs
     const int SIIGBF_RESIZETOFIT = 0, SIIGBF_BIGGERSIZEOK = 1, SIIGBF_ICONONLY = 4, SIIGBF_THUMBNAILONLY = 8;
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource> icons = new();
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> none = new();
 
     /// A thumbnail (or the file's icon when it has none), at most `max` pixels on a side.
     public static BitmapSource? Get(string path, int max, bool iconOnly = false)
@@ -426,8 +428,9 @@ public static class Thumbs
         // by extension gave every game shortcut the first one's picture
         var key = ext is ".exe" or ".lnk" or ".url" or ".ico" or "" ? path.ToLowerInvariant() + size : ext + size;
         if (icons.TryGetValue(key, out var hit)) return hit;
+        if (none.TryGetValue(key, out var at) && Environment.TickCount64 - at < 120_000) return null;     // asked a moment ago, and it has none
         var img = Get(path, size, iconOnly: true);
-        if (img != null) icons[key] = img;
+        if (img != null) icons[key] = img; else none[key] = Environment.TickCount64;
         return img;
     }
 }

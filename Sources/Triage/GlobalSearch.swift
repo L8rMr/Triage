@@ -387,7 +387,7 @@ struct SearchResultsBody: View {
                                 .onTapGesture(count: 2) { engine.selected = hit.index; engine.activate() }
                                 .onTapGesture { engine.selected = hit.index }
                                 .draggable(hit.url)
-                                .contextMenu {
+                                .rightClick {
                                     if hit.command != nil { Button("Do it") { engine.selected = hit.index; engine.activate() } } else {
                                     Button("Open") { engine.selected = hit.index; engine.activate() }
                                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([hit.url]) }

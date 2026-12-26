@@ -200,7 +200,7 @@ struct GnomeHome: View {
                     .frame(height: 24).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .contextMenu {
+                .rightClick {
                     Button("Open") { NSWorkspace.shared.open(f.url) }
                     Button("Show in Files") { model.active.go(f.url.deletingLastPathComponent()); model.active.selection = [f.url]; model.route = .files }
                 }

@@ -108,12 +108,16 @@ sealed class FlipShell : ShellView
     readonly FlipSkin k; readonly StackPanel tabs = new(); readonly Border last = new(); readonly Grid nav = new(), deck = new(), keys = new(), little = new(); readonly Border glass, lcd, over; readonly Grid hinge = new(); readonly Border count = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -5, -5, 0), IsHitTestVisible = false }; readonly Press bell, ring;
     readonly TextBlock name; string route = "home"; int alerts = -1; bool low, asking; TextBlock? bpm, word, up; Ringlight? light;
     double Deck => low ? 84 : 104;
+    double Tall => ActualHeight > 0 ? ActualHeight : Shell.ActualHeight > 0 ? Shell.ActualHeight : Shell.Height;
+    /// How many pinned tools have room above Settings. The rest are in Tools.
+    int Fits => Math.Clamp((int)((Tall - (low ? 69 : 78) - Deck - 36 - (Nav.Main.Count + 1) * (low ? 36 : 42) - (low ? 5 : 9)) / (low ? 33 : 38)), 0, low ? 4 : 6); int pins;
     /// Where the screen is, for a question that stands on it.
     public Thickness Screen => new(171, 61, 21, Deck + 31);
 
     public FlipShell(Shell shell, FlipSkin skin) : base(shell)
     {
-        k = skin; var full = shell.WindowState == WindowState.Maximized; low = shell.ActualHeight is > 0 and < 660 || shell.Height < 660; Background = Brushes.Transparent; Children.Add(new FlipSkin.Plastic(k, k.IsOn("parts"), Deck, full ? default : new CornerRadius(38, 38, 46, 46)));
+        k = skin; var full = shell.WindowState == WindowState.Maximized; low = Tall < 700; Background = Brushes.Transparent; shell.Background = Skin.B(k.Tint);      // the sliver outside the round corners is plastic too
+        Children.Add(new FlipSkin.Plastic(k, k.IsOn("parts"), Deck, full ? default : new CornerRadius(38, 38, 46, 46)));
 
         // the top strip
         var bar = new DockPanel { Height = 40, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(24, 10, 20, 0), Background = Brushes.Transparent }; var drag = new Border { Background = Brushes.Transparent, Height = 56, VerticalAlignment = VerticalAlignment.Top }; Caption.Drag(drag, shell); Children.Add(drag); Caption.Drag(bar, shell);
@@ -132,8 +136,9 @@ sealed class FlipShell : ShellView
 
         // the deck
         deck.VerticalAlignment = VerticalAlignment.Bottom; foreach (var w in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto }) deck.ColumnDefinitions.Add(new ColumnDefinition { Width = w }); deck.Children.Add(keys); Grid.SetColumn(little, 1); deck.Children.Add(little); ring = Ring(shell); Children.Add(deck);
+        if (!full) foreach (var (l, t) in new[] { (true, true), (false, true), (true, false), (false, false) }) Children.Add(Caption.Grip(shell, l, t, t ? 20 : 26));      // the corners are too round for Windows' own
         void Lay() { screen.Margin = new Thickness(166, 56, 16, Deck + 26); nav.Margin = new Thickness(18, low ? 69 : 78, 0, Deck + 36); hinge.Margin = new Thickness(26, 0, 26, Deck + 4); deck.Margin = new Thickness(26, 0, 26, 8); deck.Height = Deck - 6; name.Visibility = ActualWidth is > 0 and < 1000 ? Visibility.Collapsed : Visibility.Visible; }
-        Lay(); SizeChanged += (_, _) => { var now = ActualHeight < 660; if (now != low) { low = now; Tabs(); Little(); } Lay(); Keys(); }; KeyDown += (_, e) => { if (e.Key == Key.Escape && !e.Handled && Shell.CanGoBack && Keyboard.FocusedElement is not TextBox) { e.Handled = true; Shell.GoBack(); } };
+        Lay(); SizeChanged += (_, _) => { var now = Tall < 700; if (now != low) { low = now; Tabs(); Little(); } else if (Fits != pins) Tabs(); Lay(); Keys(); }; KeyDown += (_, e) => { if (e.Key == Key.Escape && !e.Handled && Shell.CanGoBack && Keyboard.FocusedElement is not TextBox) { e.Handled = true; Shell.GoBack(); } };
     }
 
     /// The black frame's inner corners, over whatever scrolls to the edge of the screen.
@@ -163,7 +168,7 @@ sealed class FlipShell : ShellView
             else p = k.Key(FlipSkin.Keycap.Kind.Pearl, row, () => Shell.Go(i.Route), i.Title, 141, h);
             p.HorizontalAlignment = HorizontalAlignment.Left; p.Margin = new Thickness(0, 0, 0, low ? 3 : 5); if (Tools.Find(i.Id) != null) p.ContextMenu = new ContextMenu { Items = { Shell.Menu("Unpin", () => { Tools.Pin(i.Id, false); Shell.Rebuild(); }) } }; return p;
         }
-        foreach (var i in Nav.Main) tabs.Children.Add(Tab(i, false)); if (Nav.Pinned.Count > 0) tabs.Children.Add(new Border { Height = low ? 5 : 9 }); foreach (var i in Nav.Pinned.Take(low ? 4 : 6)) tabs.Children.Add(Tab(i, true)); last.Child = Tab(Nav.Settings, false); last.Margin = new Thickness(0, 0, 0, low ? 0 : 8);
+        foreach (var i in Nav.Main) tabs.Children.Add(Tab(i, false)); if (Nav.Pinned.Count > 0 && Fits > 0) tabs.Children.Add(new Border { Height = low ? 5 : 9 }); foreach (var i in Nav.Pinned.Take(pins = Fits)) tabs.Children.Add(Tab(i, true)); last.Child = Tab(Nav.Settings, false); last.Margin = new Thickness(0, 0, 0, low ? 0 : 8);
     }
 
     // MARK: The deck
@@ -176,7 +181,8 @@ sealed class FlipShell : ShellView
         {
             var job = asking || i >= list.Count ? null : list[i]; keys.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = 202 }); FrameworkElement cap;
             if (job == null) cap = new FlipSkin.Keycap(k, FlipSkin.Keycap.Kind.Dead, null) { Height = low ? 46 : 48, VerticalAlignment = VerticalAlignment.Center };
-            else { var words = k.Say(job.Title, 14, 7, job.Main ? k.OnPlastic : k.T.Ink, wrap: true, line: 17); words.TextAlignment = TextAlignment.Center; words.MaxHeight = 36 * Look.TextScale; words.FontSize = Math.Min(words.FontSize, 16); words.LineHeight = Math.Min(words.LineHeight, 19); var d = new DockPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(9, 0, 9, 0) }; var pic = job.Main ? FlipSkin.Printed(job.Icon, 22) : k.Icon(job.Icon, 14, null); pic.Margin = new Thickness(0, 0, 8, 0); DockPanel.SetDock(pic, Dock.Left); d.Children.Add(pic); d.Children.Add(words); Press p = null!; p = k.Key(job.Main ? FlipSkin.Keycap.Kind.Go : FlipSkin.Keycap.Kind.Lit, d, () => job.Act(p), job.Title, double.NaN, low ? 46 : 48); p.VerticalAlignment = VerticalAlignment.Center; p.ToolTip = job.Tip; cap = p; }
+            else { var words = k.Say(job.Title, 14, 7, job.Main ? k.OnPlastic : k.T.Ink, wrap: true, line: 17); words.TextAlignment = TextAlignment.Center; words.MaxHeight = 36 * Look.TextScale; words.FontSize = Math.Min(words.FontSize, 16); words.LineHeight = Math.Min(words.LineHeight, 19); if (!wide && job.Title.Split(' ').Any(x => x.Length > 10)) words.FontSize = Math.Min(words.FontSize, 12);      // a long word would break in two
+                var d = new DockPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(9, 0, 9, 0) }; var pic = job.Main ? FlipSkin.Printed(job.Icon, 22) : k.Icon(job.Icon, 14, null); pic.Margin = new Thickness(0, 0, 8, 0); DockPanel.SetDock(pic, Dock.Left); d.Children.Add(pic); d.Children.Add(words); Press p = null!; p = k.Key(job.Main ? FlipSkin.Keycap.Kind.Go : FlipSkin.Keycap.Kind.Lit, d, () => job.Act(p), job.Title, double.NaN, low ? 46 : 48); p.VerticalAlignment = VerticalAlignment.Center; p.ToolTip = job.Tip; cap = p; }
             cap.Margin = new Thickness(0, 0, wide ? 12 : 8, 0); Grid.SetColumn(cap, i); keys.Children.Add(cap);
         }
     }

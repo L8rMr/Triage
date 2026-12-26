@@ -186,7 +186,8 @@ public sealed class QuickSearch : FloatingPanel
         v.Children.Add(Ui.Scroller(list).Also(x => x.MaxHeight = 430));
         Content = Skin.Current.PanelFrame(v);
         Engine.Changed += Fill;
-        Deactivated += (_, _) => { if (IsLoaded) Close(); };
+        var closing = false; Closing += (_, _) => closing = true;      // closing takes the focus away, which would close it again
+        Deactivated += (_, _) => { if (IsLoaded && !closing) Close(); };
         Closed += (_, _) => { Engine.Changed -= Fill; open = null; };
         Engine.Set("", Shell());
     }

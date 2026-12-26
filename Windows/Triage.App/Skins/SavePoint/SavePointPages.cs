@@ -41,11 +41,12 @@ public sealed partial class SavePointSkin
     UIElement Party(HomePage h, bool narrow)
     {
         var parts = new List<(FrameworkElement, double)>(); var need = h.Waiting.FirstOrDefault(); FrameworkElement top;
-        var lead = narrow ? Ui.V(-2, Say(HomePage.Greeting + ".", Gold), Name(h.Sentence, null, true)) : (FrameworkElement)Ui.H(16, Name(HomePage.Greeting + ".", Gold), Name(h.Sentence));
+        var lead = narrow ? Ui.V(-2, Say(HomePage.Greeting + ".", Gold), Name(h.Sentence, null, true)) : (FrameworkElement)new WrapPanel { Children = { Name(HomePage.Greeting + ".", Gold, true).Also(t => t.Margin = new Thickness(0, 0, 16, 0)), Name(h.Sentence, null, true) } };
         if (need != null)
         {
-            var go = Plate(need.Button, need.Act, true, big: true, h: narrow ? 42 : 52); if (go.Content is Words) go.Width = Math.Max(narrow ? 124 : 168, need.Button.Length * 16 + 36); go.Uid = "hand"; go.VerticalAlignment = narrow ? VerticalAlignment.Top : VerticalAlignment.Center; var d = new DockPanel(); go.Margin = new Thickness(48, 0, 0, 0); DockPanel.SetDock(go, Dock.Right); d.Children.Add(go);
-            if (need.Later != null) { var later = Plate("Not Now", need.Later); later.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(later, Dock.Right); d.Children.Insert(0, later); } d.Children.Add(Ui.V(narrow ? 0 : 4, lead, Say(need.Title.TrimEnd('.') + ".", null, true))); top = d;
+            var go = Plate(need.Button, need.Act, true, big: true, h: narrow ? 42 : 52); if (go.Content is Words) go.Width = Math.Max(narrow ? 124 : 168, need.Button.Length * 16 + 36); go.Uid = "hand"; go.VerticalAlignment = VerticalAlignment.Center; var say = Ui.V(narrow ? 0 : 4, lead, Say(need.Title.TrimEnd('.') + ".", null, true)); var later = need.Later != null ? Plate("Not Now", need.Later) : null; if (later != null) { later.Margin = new Thickness(8, 0, 0, 0); later.VerticalAlignment = VerticalAlignment.Center; }
+            if (narrow) { var keys = Ui.H(0, go); if (later != null) keys.Children.Add(later); top = Ui.V(8, say, keys); }      // beside them the words would have no room
+            else { var d = new DockPanel(); go.Margin = new Thickness(48, 0, 0, 0); if (later != null) { DockPanel.SetDock(later, Dock.Right); d.Children.Add(later); } DockPanel.SetDock(go, Dock.Right); d.Children.Add(go); d.Children.Add(say); top = d; }
         }
         else top = Ui.V(4, lead, Say("Nothing needs you right now.", Blue));
         AutomationProperties.SetHeadingLevel(top, AutomationHeadingLevel.Level1); parts.Add((new Pane16(top).Also(p => p.MinHeight = narrow ? 112 : 96), 0));
@@ -181,7 +182,7 @@ public sealed partial class SavePointSkin
         FrameworkElement Group((string group, List<ToolDef> tools) g)
         {
             var note = g.group switch { "Make room" => Leftovers.Total is double b and > 5e8 ? $"{Fmt.Gb(b)} could go" : "", "Speed up" => $"{ToolPages.Plural(Vitals.RealApps.Count, "app")} open", "Files and PDFs" => HomePage.OldDownloads is var (n, _) && n > 0 ? ToolPages.Plural(n, "old download") : "", _ => $"Health {HeartPage.Health} of 100" };
-            var v = new StackPanel(); v.Children.Add(Ui.Row(Name(g.group, Gold), Say(note, Blue).Also(x => x.VerticalAlignment = VerticalAlignment.Center))); v.Children.Add(Line2(-2, 4)); var rows = (g.tools.Count + 1) / 2; var u = Cols(g.tools.Count > 8 ? -1.32 : -1, -1); u.Margin = new Thickness(-6, 0, -6, 0); for (var i = 0; i < rows; i++) u.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var v = new StackPanel(); v.Children.Add(Ui.Row(Name(g.group, Gold), Say(note, Blue).Also(x => x.VerticalAlignment = VerticalAlignment.Center))); v.Children.Add(Line2(-2, 4)); var rows = (g.tools.Count + 1) / 2; var u = Cols(g.tools.Count > 8 ? -1.6 : -1, -1); u.Margin = new Thickness(-6, 0, -6, 0); for (var i = 0; i < rows; i++) u.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             for (var i = 0; i < g.tools.Count; i++) { var d = g.tools[i]; var tile = Tile(d.Symbol, d.Title, d.Blurb, () => t.Open(d)); tile.Height = g.tools.Count > 8 ? 35 : 38; tile.ContextMenu = t.MenuFor(d); if (d.Id == "clean") tile.Uid = "hand"; At(u, tile, i / rows, i % rows); } v.Children.Add(u); return new Pane16(v);
         }
         Live grid = null!; var find = Ui.Field(t.Query, "Find a tool", 200); find.TextChanged += (_, _) => { t.Query = find.Text; grid.Refresh(); }; find.KeyDown += (_, e) => { if (e.Key == Key.Enter && t.Groups.FirstOrDefault().tools is { Count: > 0 } l) t.Open(l[0]); };

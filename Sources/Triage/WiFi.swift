@@ -192,7 +192,7 @@ struct WiFiPanel: View {
                                 guard n.ssid != wifi.ssid else { return }
                                 if n.secure && !n.known { password = ""; passwordFor = n } else { wifi.join(n, password: nil) }
                             }
-                            .contextMenu {
+                            .rightClick {
                                 Button("Join") { if n.secure && !n.known { passwordFor = n } else { wifi.join(n, password: nil) } }
                                 Button("Join with Password…") { password = ""; passwordFor = n }
                                 Button("Copy Name") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(n.ssid, forType: .string) }

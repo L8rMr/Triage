@@ -48,7 +48,7 @@ private struct DBCover: View {
                 ComputerMenu {
                     HStack(spacing: 7) {
                         Circle().fill(Color(kit: "#B9CC86")).frame(width: 8, height: 8)
-                        Text(Clock.computer).font(DB.round(14, true)).lineLimit(1)
+                        Text(Clock.computer).font(DB.round(14, true)).lineLimit(1).frame(maxWidth: 200)
                         DBChevron(color: DB.onCover).rotationEffect(.degrees(90))
                     }
                     .foregroundStyle(DB.onCover).padding(.horizontal, 8).frame(height: 30).contentShape(Rectangle())

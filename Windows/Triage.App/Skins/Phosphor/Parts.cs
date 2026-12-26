@@ -77,6 +77,8 @@ public sealed class PaneTop : DockPanel
         // the last part of the path is where you are
         if (path is ScrollViewer { Content: Panel p } && p.Children.OfType<TextBlock>().LastOrDefault() is { } last) last.Foreground = Ink(Lit.Bold);
         SetDock(tools, Dock.Top); Children.Add(tools); ((FrameworkElement)tools).HorizontalAlignment = HorizontalAlignment.Left;
+        // in a small window they stand closer, so More isn't cut off
+        SizeChanged += (_, e) => { if (two || tools is not Panel t) return; var tight = e.NewSize.Width < 94 * CW; foreach (FrameworkElement k in t.Children) { if (k is TextBox f) f.Width = (tight ? 9 : 14) * CW; else k.Margin = new Thickness((tight ? 1 : 2) * CW, 0, 0, 0); } };
     }
     public readonly TextBlock Say;
 }

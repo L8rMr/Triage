@@ -28,15 +28,19 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
+; tells Windows to draw icons again, or it goes on showing the one from before the update
+ChangesAssociations=yes
 
 [Files]
 Source: "{#Src}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+; a new name with every new icon (Kit/ShellIcon.cs has the number too): Windows remembers pictures by where they are
+Source: "Triage.App\Assets\Triage.ico"; DestDir: "{app}"; DestName: "Triage-2.ico"; Flags: ignoreversion
 Source: "repair-network.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "register-repair.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Triage"; Filename: "{app}\Triage.exe"
-Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Triage"; Filename: "{app}\Triage.exe"; IconFilename: "{app}\Triage-2.ico"
+Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; IconFilename: "{app}\Triage-2.ico"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked

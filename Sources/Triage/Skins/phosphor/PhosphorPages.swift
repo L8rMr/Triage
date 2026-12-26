@@ -260,7 +260,7 @@ struct PhosHome: View {
                         }
                         .phosRow()
                     }
-                    .contextMenu {
+                    .rightClick {
                         Button("Open") { NSWorkspace.shared.open(f.url) }
                         Button("Show in Files") { model.active.go(f.url.deletingLastPathComponent()); model.active.selection = [f.url]; model.route = .files }
                     }
@@ -448,7 +448,7 @@ private struct PhosAppRow: View {
         }
         .phosRow().padding(.horizontal, 16).background(hover ? Phos.lit : .clear).padding(.horizontal, -16).contentShape(Rectangle())
         .onTapGesture { open?() }.onHover { hover = $0 }
-        .contextMenu {
+        .rightClick {
             if let p = app.bundlePath {
                 Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }

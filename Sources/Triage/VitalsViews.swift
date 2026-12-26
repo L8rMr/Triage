@@ -152,7 +152,7 @@ struct AppRow: View {
             .onTapGesture(perform: onToggle)
             .accessibilityElement(children: .contain).accessibilityAction(named: expanded ? "Hide processes" : "Show processes", onToggle)
             .help("\(app.processes.count) process\(app.processes.count == 1 ? "" : "es"). Click to see \(app.processes.count == 1 ? "it" : "them").")
-            .contextMenu {
+            .rightClick {
                 Button(expanded ? "Hide Processes" : "Show Processes", action: onToggle)
                 if let p = app.bundlePath {
                     Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
@@ -285,7 +285,7 @@ struct HardwareView: View {
             FactRow("Cores", "\(ProcessInfo.processInfo.activeProcessorCount)")
             FactRow("Model", Shots.active ? "MacBook Pro" : MacFacts.model)
             FactRow("On for", Clock.upFor)
-            if !Shots.active, let d = MacFacts.setupDate { FactRow("Set up", "\(d.formatted(date: .abbreviated, time: .omitted)), \(MacFacts.age(since: d)) ago") }
+            if !Shots.active, let d = MacFacts.setupDate { FactRow("Set up", MacFacts.setUp(d)) }
         }
         .padding(14).glass(12, .tile)
     }

@@ -445,7 +445,7 @@ struct ConverterView: View {
                         .font(.ui(size: 12))
                         .padding(.horizontal, 16).padding(.vertical, 5)
                         .contentShape(Rectangle())
-                        .contextMenu {
+                        .rightClick {
                             Button("Open Original") { NSWorkspace.shared.open(j.url) }
                             Button("Show Original in Finder") { NSWorkspace.shared.activateFileViewerSelecting([j.url]) }
                             if !j.outputs.isEmpty {
@@ -628,7 +628,7 @@ struct RenameView: View {
                     .font(.ui(size: 12))
                     .padding(.horizontal, 16).padding(.vertical, 4)
                     .contentShape(Rectangle())
-                    .contextMenu {
+                    .rightClick {
                         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([row.0]) }
                         Button("Copy New Name") {
                             NSPasteboard.general.clearContents(); NSPasteboard.general.setString(row.1, forType: .string)
@@ -808,7 +808,7 @@ struct AutopilotView: View {
                         .controlSize(.small)
                         .padding(14).glass(12)
                         .contentShape(Rectangle())
-                        .contextMenu {
+                        .rightClick {
                             Button("Run Now") {
                                 let moved = store.run(r)
                                 UndoCenter.shared.show("\(r.name): handled \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved); RemoteUndo.shared.rest(moved.map(\.from.path)) }

@@ -66,7 +66,7 @@ public class Press : ButtonBase
     public bool On { get => on; set { on = value; Update(); } }
     public bool Partial { get => partial; set { partial = value; Update(); } }
     /// Hover told from outside (a window button under Windows' own snap menu gets no mouse of ours).
-    public bool Hot { get => hot; set { hot = value; Update(); } }
+    public bool Hot { get => hot; set { if (hot == value) return; hot = value; Update(); } }
     bool hot;
     public AutomationControlType Kind = AutomationControlType.Button;
     /// What to do as the state changes, for insides that aren't just colored text.

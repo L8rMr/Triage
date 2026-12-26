@@ -241,9 +241,9 @@ private struct W95HeartDay: View {
                 Button { model.route = .tool(.history) } label: { W95DayChart(day: d, under: [hour(d.from), hour(d.from.addingTimeInterval(43_200)), "Now"]).contentShape(Rectangle()) }.buttonStyle(.plain).help("Open Health History")
                 W95Etch()
                 HStack(spacing: 4) {
-                    w95Bold("", "Average") + w95Bold(" \(Int(d.average.rounded()))")
+                    w95Bold("", "Average") + w95Bold(d.beats.isEmpty ? " –" : " \(Int(d.average.rounded()))")
                     Spacer(minLength: 4)
-                    w95Bold("", "Highest") + w95Bold(" \(Int(d.peak.rounded()))") + w95Bold("", d.peakAt.map { "at " + Clock.time($0) } ?? "")
+                    w95Bold("", "Highest") + w95Bold(d.beats.isEmpty ? " –" : " \(Int(d.peak.rounded()))") + w95Bold("", d.peakAt.map { "at " + Clock.time($0) } ?? "")
                 }
                 .lineLimit(1).minimumScaleFactor(0.9).foregroundStyle(Color.black)
             }
@@ -386,7 +386,7 @@ struct W95HeartPage: View {
         W95Group("Last 24 hours") {
             VStack(spacing: 5) {
                 W95DayChart(day: home.day, under: [hour(home.day.from), "Now"])
-                HStack(spacing: 2) { Text("Average").font(W95.font()); Text(" \(Int(home.day.average.rounded()))").font(W95.font(bold: true)); Spacer(minLength: 4); Button("History") { model.route = .tool(.history) } }.lineLimit(1)
+                HStack(spacing: 2) { Text("Average").font(W95.font()); Text(home.day.beats.isEmpty ? " –" : " \(Int(home.day.average.rounded()))").font(W95.font(bold: true)); Spacer(minLength: 4); Button("History") { model.route = .tool(.history) } }.lineLimit(1)
             }
         }
         .frame(maxHeight: .infinity)
@@ -492,7 +492,7 @@ struct W95AppsPage: View {
             .onTapGesture { picked = a.id }
             .accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityAction { picked = a.id }
             .help(a.processes.prefix(8).map { "\($0.name), \(Fmt.pct($0.cpu))" }.joined(separator: "\n"))
-            .contextMenu {
+            .rightClick {
                 if let p = a.bundlePath {
                     Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }

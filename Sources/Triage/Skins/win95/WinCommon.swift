@@ -87,7 +87,7 @@ struct WinSpotWays: ViewModifier {
     @EnvironmentObject var model: AppModel
     func body(content: Content) -> some View {
         content
-            .contextMenu {
+            .rightClick {
                 Button("Open", action: spot.go)
                 if let u = spot.url {
                     Button("Open in Second Pane") { model.route = .files; if model.panes.count < 2 { model.toggleSplit() }; model.panes.last?.go(u) }
@@ -419,7 +419,7 @@ struct WinFiles: View {
         .onTapGesture(count: 2) { model.open(f.url, in: pane) }
         .onTapGesture { choose(f) }
         .fileAccessibility(f, selected: on, open: { model.open(f.url, in: pane) }, select: { choose(f) })
-        .contextMenu { FileMenu(urls: on ? Array(pane.selection) : [f.url], pane: pane, model: model) }
+        .rightClick { FileMenu(urls: on ? Array(pane.selection) : [f.url], pane: pane, model: model) }
         .draggable(f.url)
     }
 

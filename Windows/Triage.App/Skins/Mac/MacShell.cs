@@ -60,7 +60,8 @@ public sealed class MacShell : ShellView
     readonly IconColumn icons = new(); readonly List<(string id, Press icon)> places = new();
     readonly TextBlock bpm = Ui.T("", 13, FontWeights.Bold), clock = Ui.T("", 13, FontWeights.Bold); readonly Border pulse, count = new() { VerticalAlignment = VerticalAlignment.Center };
     readonly Border find; readonly SearchBox finder; readonly Press bell; readonly List<MenuItem> titles = new();
-    string route = "home"; double said = -1; int alerts = -1; DispatcherTimer? quiet;
+    string route = "home"; double said = -1; int alerts = -1; DispatcherTimer? quiet; Action? offer;
+    public override void Undone() => offer?.Invoke();
 
     public MacShell(Shell shell) : base(shell)
     {
@@ -95,7 +96,7 @@ public sealed class MacShell : ShellView
 
         foreach (var i in Nav.Main) Add(i, false); foreach (var i in Nav.Pinned) Add(i, true); Add(Nav.Settings, false);
         var bin = MacSkin.Picture("trash", "Recycle Bin", () => shell.Go("place:::trash")); FilesPage.Wire(bin, new PlaceItem("Recycle Bin", "place:::trash", "trash", "", "Network", false), shell); icons.Children.Add(bin);
-        SizeChanged += (_, _) => Host.Margin = new Thickness(8, 27, icons.Across(ActualHeight) * 88 + (icons.Across(ActualHeight) == 1 ? 14 : 12), 11);
+        SizeChanged += (_, _) => Host.Margin = new Thickness(8, 27, icons.Across(ActualHeight) * 88 + (icons.Across(ActualHeight) == 1 ? 14 : 12), 11); SizeChanged += (_, _) => find.Margin = new Thickness(0, 24, Host.Margin.Right, 0);
         Loaded += (_, _) => { shell.PreviewTextInput += Typed; }; Unloaded += (_, _) => { shell.PreviewTextInput -= Typed; quiet?.Stop(); };
     }
 
@@ -123,6 +124,8 @@ public sealed class MacShell : ShellView
 
     public override void Moved(string r)
     {
+        // Find goes away when its page comes, instead of standing over the desktop's icons
+        if (r != route && r != "search" && finder.IsKeyboardFocusWithin) Shell.Rest();
         route = r; Host.Visibility = Visibility.Visible; if (r != "home") Search = finder;
         Mark(); Beat();
     }
@@ -142,7 +145,7 @@ public sealed class MacShell : ShellView
     {
         if (Ui.Find<Posts>(Host) is not { } p || Host.Visibility != Visibility.Visible) return false;
         var w = p.MainWindow; quiet?.Stop();
-        void Done() { quiet?.Stop(); w.Strip = null; }
+        void Done() { quiet?.Stop(); w.Strip = null; offer = null; } offer = action != null ? Done : null;
         var row = new DockPanel { Height = 43, Margin = new Thickness(18, 0, 16, 0) };
         var b = action != null ? Ui.Btn(action, () => { Done(); act?.Invoke(); }) : Ui.Btn("OK", Done); DockPanel.SetDock(b, Dock.Right); row.Children.Add(b); row.Children.Add(Ui.T(text, 13).Also(t => t.VerticalAlignment = VerticalAlignment.Center));
         w.Strip = new StackPanel { Children = { new Pat("black") { Height = 1 }, row } }; AutomationProperties.SetLiveSetting(row, AutomationLiveSetting.Polite);
