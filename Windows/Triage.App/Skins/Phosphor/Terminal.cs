@@ -41,6 +41,8 @@ public sealed class Terminal : ShellView
     {
         Background = Ink(Lit.Glass); UseLayoutRounding = true;
         SetValue(TextBlock.LineHeightProperty, CH); SetValue(TextBlock.LineStackingStrategyProperty, LineStackingStrategy.BlockLineHeight);
+        // the glass above the title line drags the window too: at full size that's the very top of the screen
+        var edge = new Border { Height = CH, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent }; Caption.Drag(edge, shell); Children.Add(edge);
         Children.Add(desk); Children.Add(new Border { BorderBrush = Ink(Lit.Quarter), BorderThickness = new Thickness(2), IsHitTestVisible = false });
         ticks = new Etch((dc, m) => { var rr = 60 / Math.Clamp(Vitals.Bpm, 35, 200); var n = Math.Max(1, Math.Round(m.ActualWidth / (140 * rr))); var per = m.ActualWidth / (n * rr); for (var x = 0.0; x < m.ActualWidth; x += per) dc.DrawRectangle(Ink(Lit.Quarter), null, new Rect(Math.Round(x), m.ActualHeight - 6, 2, 6)); });
         heart.Children.Add(ticks); heart.Children.Add(line); heart.MouseLeftButtonUp += (_, _) => Shell.Go("heart"); AutomationProperties.SetName(line, "Heart");
@@ -190,11 +192,13 @@ public sealed class Terminal : ShellView
 
     public override void Moved(string r)
     {
-        if (r != route) { said = Demo.On ? default : said; }
+        if (r != route) { said = Demo.On ? default : said; if (r != "search") Leave(); }
         if (Shell.Page is { } page) Me.Shown(page);
         route = r; var paper = r == "tool:pdf"; scan.Visibility = paper ? Visibility.Collapsed : Visibility.Visible;
         Top(); Low(); Again();
     }
+    /// Out of the search box, so the page's own keys work again.
+    void Leave() { if (Search?.IsKeyboardFocusWithin == true) Shell.Focus(); }
     public override void Beat() { if (cols == 0) return; Top(); Number(); Can(); }
 
     // MARK: The keyboard
@@ -226,7 +230,7 @@ public sealed class Terminal : ShellView
     {
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0; var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0; var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0; var k = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key; var on = Keyboard.FocusedElement; var deck = Me.deck;
         if (alt) return false;
-        if (!ctrl && k is >= System.Windows.Input.Key.F1 and <= System.Windows.Input.Key.F8) { var n = k - System.Windows.Input.Key.F1; Shell.Go(n == 7 ? "settings" : Nav.All[n].Route); return true; }
+        if (!ctrl && k is >= System.Windows.Input.Key.F1 and <= System.Windows.Input.Key.F8) { var n = k - System.Windows.Input.Key.F1; Leave(); Shell.Go(n == 7 ? "settings" : Nav.All[n].Route); return true; }
         if (!ctrl && k is >= System.Windows.Input.Key.F9 and <= System.Windows.Input.Key.F11) { var p = Nav.Pinned; var n = k - System.Windows.Input.Key.F9; if (n < p.Count) Shell.Go(p[n].Route); return true; }
         if (!ctrl && k == System.Windows.Input.Key.F12) { Computers(); return true; }
         if (ctrl && k == System.Windows.Input.Key.D8) { Shell.Go("settings"); return true; }

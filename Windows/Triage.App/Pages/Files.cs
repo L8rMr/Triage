@@ -542,7 +542,7 @@ public sealed class FilesPage : PageBase
     UIElement Listing(int index)
     {
         var p = panes[index];
-        if (p.Error != null) return Ui.Trouble(p.Error, "It may need an administrator, or it may be gone.", Ui.Btn("Try Again", p.Load)).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.Margin = new Thickness(0, 24, 0, 0); });
+        if (p.Error != null) return Ui.Trouble(p.Error, "It may need an administrator, or it may be gone.", Ui.Btn("Try Again", p.Load)).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.Margin = new Thickness(12, 24, 12, 0); });
         var shown = p.Shown;
         if (p.View == "columns") return Columns(p, shown);
         if (shown.Count == 0) return p.Loading ? new Border() : Ui.Empty("folder", p.Filter.Length > 0 ? "Nothing matches." : "This folder is empty.", p.Filter.Length > 0 ? "Try fewer letters." : "Drop files here to put them in it.", p.Filter.Length > 0 ? Ui.Btn("Clear the Filter", () => { p.Filter = ""; Render(); }) : null).Also(e => e.VerticalAlignment = VerticalAlignment.Top);

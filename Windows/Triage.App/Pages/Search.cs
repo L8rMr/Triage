@@ -261,7 +261,7 @@ public sealed class SearchBox : Grid
 {
     readonly TextBox box; readonly Shell shell;
     readonly System.Windows.Controls.Primitives.Popup drop; readonly StackPanel list = new();
-    readonly List<(RowBox row, Action act)> rows = new(); int at;
+    readonly List<(RowBox row, Action act)> rows = new(); int at; bool quiet;
 
     /// `keys`: show Ctrl+K at the end. `hint` null: the usual words.
     public SearchBox(Shell shell, string? hint = null, bool keys = true)
@@ -278,23 +278,23 @@ public sealed class SearchBox : Grid
         }
         drop = new() { PlacementTarget = this, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = true, AllowsTransparency = true, VerticalOffset = 4, Focusable = false };
         drop.Child = new Box(Part.Menu, Ui.Scroller(list).Also(x => x.MaxHeight = 560));
-        box.TextChanged += (_, _) => { if (box.IsKeyboardFocused) SearchEngine.Shared.Set(box.Text, shell); if (box.Text.Trim().Length == 0) Close(); };
+        box.TextChanged += (_, _) => { quiet = false; if (box.IsKeyboardFocused) SearchEngine.Shared.Set(box.Text, shell); if (box.Text.Trim().Length == 0) Close(); };
         box.GotKeyboardFocus += (_, _) => { if (box.Text.Trim().Length > 0) Draw(); };
         box.LostKeyboardFocus += (_, _) => { if (!drop.IsMouseOver) Close(); };
         box.PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { if (rows.Count > 0 && drop.IsOpen) rows[at].act(); else if (box.Text.Trim().Length > 0) Everything(); e.Handled = true; }
-            else if (e.Key is Key.Down or Key.Up && rows.Count > 0) { Pick(Math.Clamp(at + (e.Key == Key.Down ? 1 : -1), 0, rows.Count - 1)); e.Handled = true; }
-            else if (e.Key == Key.Escape) { if (box.Text.Length == 0) shell.Page?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)); box.Text = ""; Close(); e.Handled = true; }
+            else if (e.Key is Key.Down or Key.Up && rows.Count > 0) { if (!drop.IsOpen) { quiet = false; Draw(); e.Handled = true; return; } Pick(Math.Clamp(at + (e.Key == Key.Down ? 1 : -1), 0, rows.Count - 1)); e.Handled = true; }
+            else if (e.Key == Key.Escape) { if (box.Text.Length == 0 && shell.Page?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)) != true) shell.Focus(); box.Text = ""; Close(); e.Handled = true; }
         };
-        void Changed() { if (IsLoaded && box.IsKeyboardFocused && box.Text.Trim().Length > 0) Draw(); }
+        void Changed() { if (IsLoaded && !quiet && box.IsKeyboardFocused && box.Text.Trim().Length > 0) Draw(); }
         void Away(object? s, EventArgs e) => Close();
         Loaded += (_, _) => { SearchEngine.Shared.Changed += Changed; shell.Deactivated += Away; shell.LocationChanged += Away; };
         Unloaded += (_, _) => { SearchEngine.Shared.Changed -= Changed; shell.Deactivated -= Away; shell.LocationChanged -= Away; Close(); };
     }
 
     void Close() => drop.IsOpen = false;
-    void Everything() { Close(); shell.Go("search"); if (shell.Route == "search") SearchEngine.Shared.Set(box.Text, shell); }
+    void Everything() { Close(); quiet = true; shell.Go("search"); if (shell.Route == "search") SearchEngine.Shared.Set(box.Text, shell); }
     void Pick(int i) { if (rows.Count == 0) return; rows[Math.Min(at, rows.Count - 1)].row.On = false; at = i; rows[at].row.On = true; rows[at].row.BringIntoView(); }
 
     void Draw()

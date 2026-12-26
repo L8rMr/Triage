@@ -24,12 +24,14 @@ public sealed partial class UlmSkin
         sealed class Rectangle2 : FrameworkElement { readonly Color c; public double Top, Low; public readonly TranslateTransform Go = new(); public Rectangle2(Color c) { this.c = c; IsHitTestVisible = false; RenderTransform = Go; } protected override void OnRender(DrawingContext dc) => dc.DrawRectangle(B(c), null, new Rect(-1, Top, 2, Math.Max(0, Low - Top))); }
         public Scale(UlmSkin k, bool tiny)
         {
-            this.k = k; this.tiny = tiny; IsHitTestVisible = false; needle = new Rectangle2(k.Needle); AddVisualChild(needle); Loaded += (_, _) => { Monitor.Shared.Ticked -= Tick; Monitor.Shared.Ticked += Tick; Tick(); }; Unloaded += (_, _) => Monitor.Shared.Ticked -= Tick; SizeChanged += (_, _) => { at = double.NaN; Tick(); };
+            this.k = k; this.tiny = tiny; IsHitTestVisible = false; needle = new Rectangle2(k.Needle); AddVisualChild(needle); Loaded += (_, _) => { Monitor.Shared.Ticked -= Read; Monitor.Shared.Ticked += Read; Tick(); }; Unloaded += (_, _) => Monitor.Shared.Ticked -= Read; SizeChanged += (_, _) => { at = double.NaN; Tick(); };
         }
         protected override int VisualChildrenCount => 1; protected override Visual GetVisualChild(int i) => needle;
         protected override Size MeasureOverride(Size a) { needle.Measure(a); return new Size(double.IsInfinity(a.Width) ? 560 : a.Width, double.IsInfinity(a.Height) ? 92 : a.Height); }
         protected override Size ArrangeOverride(Size f) { needle.Arrange(new Rect(f)); return f; }
         double Fs => (tiny ? 12 : 13) * Math.Min(1.3, Big); double Y0 => Fs + 9; double X(double v) => (Math.Clamp(v, 40, 180) - 40) / 140 * ActualWidth;
+        /// A reading comes in on a thread of its own; the needle moves on the window's.
+        void Read() => Dispatcher.BeginInvoke(Tick, System.Windows.Threading.DispatcherPriority.Background);
         void Tick()
         {
             if (ActualWidth <= 0) return; var l = BpmWord.Level(Vitals.Bpm); if (l != level) { level = l; InvalidateVisual(); } var x = Math.Round(X(Vitals.Bpm)); needle.Top = Fs + 3; needle.Low = tiny ? Math.Min(ActualHeight, Y0 + 18) : Y0 + 36; if (x == at) return; var first = double.IsNaN(at); at = x; needle.InvalidateVisual();

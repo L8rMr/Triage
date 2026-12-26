@@ -73,7 +73,7 @@ public sealed partial class AquaSkin
     /// The five readings as rows of dark cells, for the end of the display.
     UIElement Cells()
     {
-        var v = new StackPanel(); void Row(string name, double f, string say) { var g = Cols((Inked(name), new GridLength(62 * Big)), (new CellsAq(f), Rest), (Inked(say, 11, true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right), GridLength.Auto)); g.Height = Math.Round(20 * Math.Min(1.25, Big)); v.Children.Add(g); }
+        var v = new StackPanel(); void Row(string name, double f, string say) { var g = Cols((Inked(name), new GridLength(62 * Big)), (new CellsAq(f), Rest), (Inked(say, 11, true).Also(t => { t.HorizontalAlignment = HorizontalAlignment.Right; t.Margin = new Thickness(8, 0, 0, 0); }), GridLength.Auto)); g.Height = Math.Round(20 * Math.Min(1.25, Big)); v.Children.Add(g); }
         var s = Vitals.Snap; Row("Processor", s.Cpu / 100, $"{s.Cpu:0}%"); Row("Memory", s.MemFraction, $"{s.MemFraction * 100:0}%"); var hot = Readings.Heat(null); Row("Heat", hot.Fraction, hot.Value); Row("Disk", s.DiskUsedFraction, $"{s.DiskUsedFraction * 100:0}%"); if (s.Battery is { } b) Row("Battery", b.Percent / 100.0, $"{b.Percent:0}%"); return v;
     }
 

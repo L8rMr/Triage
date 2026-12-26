@@ -101,7 +101,7 @@ public sealed class Shell : Window
         MinWidth = 900; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/Triage.ico"));
-        Caption.Listen(this);
+        Caption.Listen(this); FocusVisualStyle = null;
         SizeChanged += (_, e) => { if (WindowState == WindowState.Normal && !Demo.On) { Store.Set("window.w", e.NewSize.Width); Store.Set("window.h", e.NewSize.Height); } };
         Look.Changed += Rebuild;
         Closed += (_, _) => { Look.Changed -= Rebuild; Needs.Changed -= Pulse; beat!.Stop(); };

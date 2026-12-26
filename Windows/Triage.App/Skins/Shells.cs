@@ -179,9 +179,11 @@ public static class Caption
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, Press> snap = new();
 
-    /// Listens for Windows asking what's under the pointer. Call it before the window has a handle, and before WindowChrome is set.
-    public static void Listen(Window w) => w.SourceInitialized += (_, _) =>
+    /// Listens for Windows asking what's under the pointer. The last one to listen is asked first, and WindowChrome answers everything, so
+    /// this waits until the window is up and WindowChrome is already listening.
+    public static void Listen(Window w) { var on = false; w.Loaded += (_, _) =>
     {
+        if (on) return; on = true;
         if (Environment.OSVersion.Version.Build < 22000 || PresentationSource.FromVisual(w) is not HwndSource src) return;
         src.AddHook((IntPtr h, int msg, IntPtr wp, IntPtr lp, ref bool handled) =>
         {
@@ -207,7 +209,7 @@ public static class Caption
             else b.Hot = false;
             return IntPtr.Zero;
         });
-    };
+    }; }
 
     /// Windows' frame around a window the skin draws: resizing from the edges, its shadow, and its corners.
     public static void Frame(Window w, WindowShape shape, bool resize)
