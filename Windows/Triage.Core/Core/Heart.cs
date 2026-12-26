@@ -59,8 +59,8 @@ public static class Cardiologist
     public static HeartReading Read(SystemSnapshot s, List<AppUsage> apps)
     {
         apps = apps.Where(a => !a.Processes.Any(p => p.Pid == Environment.ProcessId)).ToList();     // never blame Triage itself
-        var topCPU = apps.Where(a => !a.IsSystem).OrderByDescending(a => a.Cpu).FirstOrDefault();
-        var topMem = apps.Where(a => !a.IsSystem).OrderByDescending(a => a.Memory).FirstOrDefault();
+        var topCPU = apps.Where(a => a.CanQuit).OrderByDescending(a => a.Cpu).FirstOrDefault();
+        var topMem = apps.Where(a => a.CanQuit).OrderByDescending(a => a.Memory).FirstOrDefault();
 
         var cpu = Clamp(s.Cpu / 100);
 

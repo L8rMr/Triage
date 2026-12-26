@@ -138,6 +138,11 @@ final class SystemMonitor: ObservableObject {
 
     func quit(_ app: AppUsage) {
         guard app.canQuit else { return }
+        // the simulated phones turn off the way Xcode does it: nothing on them is lost
+        if app.isSimulator {
+            DispatchQueue.global(qos: .userInitiated).async { _ = Shell.run("/usr/bin/xcrun", ["simctl", "shutdown", "all"], timeout: 60) }
+            return
+        }
         if let path = app.bundlePath,
            let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.path == path }) {
             running.terminate()

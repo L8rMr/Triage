@@ -1607,7 +1607,7 @@ enum RemoteAPI {
             done(.failure(RemoteError(message: "\(app.name) can't be quit from the phone"))); return
         }
         let force = (a["force"] as? Bool) ?? false
-        if force { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
+        if force, !app.isSimulator { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
         RemoteServer.shared.record(s.deviceName, (force ? "Force quit " : "Quit ") + app.name)
         done(.success(["quit": app.name]))
     }

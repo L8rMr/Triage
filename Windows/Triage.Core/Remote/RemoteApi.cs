@@ -231,7 +231,7 @@ public static partial class RemoteApi
     public static D AppDict(AppUsage a) => new()
     {
         ["id"] = a.Id, ["name"] = a.Name, ["cpu"] = a.Cpu, ["memory"] = a.Memory, ["processes"] = a.Processes.Count,
-        ["system"] = a.IsSystem, ["bundle"] = a.ExePath ?? "",
+        ["system"] = !a.CanQuit, ["bundle"] = a.ExePath ?? "",
     };
 
     // MARK: Files
@@ -440,7 +440,7 @@ public static partial class RemoteApi
         var id = a.Str("id");
         var app = Monitor.Shared.Read(m => m.Apps.FirstOrDefault(x => x.Id == id));
         if (app == null) throw new RemoteError("That app isn't running any more");
-        if (app.IsSystem || app.Processes.Any(p => p.Pid == Environment.ProcessId)) throw new RemoteError($"{app.Name} can't be quit from the phone");
+        if (!app.CanQuit || app.Processes.Any(p => p.Pid == Environment.ProcessId)) throw new RemoteError($"{app.Name} can't be quit from the phone");
         var force = a.Bool("force") ?? false;
         Monitor.Shared.Quit(app, force);
         RemoteServer.Shared.Record(s.DeviceName, (force ? "Force quit " : "Quit ") + app.Name);

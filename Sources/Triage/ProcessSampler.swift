@@ -22,6 +22,9 @@ struct AppUsage: Identifiable {
     /// Everything in it belongs to another account (a security or backup service, say): macOS won't let Triage quit it.
     var locked = false
     var canQuit: Bool { !isSystem && !locked }
+    /// Apple's simulated iPhones and iPads, all of what they run in one row.
+    static let simulator = "simulator"
+    var isSimulator: Bool { id == Self.simulator }
 }
 
 final class ProcessSampler {
@@ -65,6 +68,7 @@ final class ProcessSampler {
         // macOS says no to a plain app asking about its own protected processes, but `ps` may read them all
         let hidden = everything ? Self.parsePS(Shell.run("/bin/ps", ["-Axo", "pid=,rss=,time="], timeout: 4)) : [:]
         var sum = 0.0
+        phones = []
 
         for pid in pids.prefix(Int(got)) where pid > 0 {
             var info = proc_taskinfo()
@@ -92,7 +96,7 @@ final class ProcessSampler {
                 pname = proc_name(pid, &nameBuf, nameCap) > 0 ? String(cString: nameBuf) : "pid \(pid)"
             }
 
-            let g = group(for: path, name: pname)
+            let g = group(for: path, name: pname, pid: pid)
             let proc = ProcUsage(pid: pid, name: pname, cpu: cpu, memory: resident)
             var app = groups[g.key] ?? AppUsage(id: g.key, name: g.display, bundlePath: g.bundle, cpu: 0, memory: 0, processes: [], locked: true)
             if mine { app.locked = false }
@@ -103,6 +107,11 @@ final class ProcessSampler {
         }
         lastCPU = newCPU
         lastWall = now
+        if let s = groups[AppUsage.simulator] {
+            let who = phones.sorted().map(phoneName)
+            groups[AppUsage.simulator] = AppUsage(id: s.id, name: who.isEmpty ? "Simulator" : who.count > 2 ? "\(who.count) simulators" : who.joined(separator: " and ") + " (simulator)",
+                                                  bundlePath: nil, cpu: s.cpu, memory: s.memory, processes: s.processes, locked: s.locked)
+        }
 
         // What's left between the processes and the whole Mac: the kernel, anything macOS wouldn't show, and jobs that
         // came and went between two readings. Without it the list never adds up to the number at the top.
@@ -171,10 +180,59 @@ final class ProcessSampler {
         let mac = list.first { $0.id == "macos" }, rest = mac?.processes.first { $0.pid == 0 }?.cpu ?? 0
         ok(abs(whole - sum) < 5, "apps add up to the Mac: \(Fmt.pct(sum)) of \(Fmt.pct(whole)) (macOS \(Fmt.pct(mac?.cpu ?? 0)), of it no process's \(Fmt.pct(rest)))\(x > 0 ? "" : " ")")
         ok(mac?.processes.contains { $0.name == "WindowServer" || $0.name == "launchd" } == true, "including the parts macOS keeps private")
+        // whose work it is
+        ok(ask != nil, "macOS says which app a process works for")
+        ok(simulated("/Users/a/Library/Developer/CoreSimulator/Devices/47E8/data/Containers/Bundle/Application/7B/Triage.app/Triage") == "47E8"
+            && simulated("/Library/Developer/CoreSimulator/Volumes/iOS_26/Library/x.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/backboardd") == ""
+            && simulated("/Applications/Triage.app/Contents/MacOS/Triage") == nil, "a simulator's programs are told apart")
+        ok(isMacOS("/usr/libexec/logd") && isMacOS("") && !isMacOS("/usr/local/bin/node") && !isMacOS("/opt/homebrew/bin/node") && !isMacOS("/Applications/A.app/Contents/MacOS/A"), "what's macOS's own")
+        let stray = (mac?.processes ?? []).filter { $0.pid > 0 && (owner(of: $0.pid)?.contains(".app/") ?? false) }
+        ok(stray.isEmpty, "nothing working for an app hides under macOS\(stray.isEmpty ? "" : ": " + stray.prefix(8).map(\.name).joined(separator: ", "))")
+        print("     all: " + list.sorted { $0.memory > $1.memory }.prefix(40).map { "\($0.name) \($0.processes.count)" }.joined(separator: ", "))
         return bad
     }
 
-    private func group(for path: String, name: String) -> (key: String, display: String, bundle: String?) {
+    /// The simulated devices seen in this reading, by the id their folder has.
+    private var phones: Set<String> = []
+    private var phoneNames: [String: String] = [:]
+
+    private func phoneName(_ id: String) -> String {
+        if let n = phoneNames[id] { return n }
+        let f = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Developer/CoreSimulator/Devices/\(id)/device.plist")
+        let n = (NSDictionary(contentsOf: f)?["name"] as? String) ?? "iPhone"
+        phoneNames[id] = n
+        return n
+    }
+
+    /// Whose work a process is doing, as macOS itself keeps track of it (Activity Monitor goes by the same): a web page's process
+    /// belongs to Safari or the app showing it, a virtual machine to Docker, a script to Terminal.
+    private static let ask: (@convention(c) (pid_t) -> pid_t)? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid")
+        .map { unsafeBitCast($0, to: (@convention(c) (pid_t) -> pid_t).self) }
+
+    static func owner(of pid: pid_t) -> String? {
+        guard let ask else { return nil }
+        let r = ask(pid)
+        guard r > 1, r != pid else { return nil }
+        var b = [CChar](repeating: 0, count: 4096)
+        return proc_pidpath(r, &b, 4096) > 0 ? String(cString: b) : nil
+    }
+
+    /// The simulated device a path belongs to: its id, or "" for a part they all share. Nil: not a simulator's.
+    static func simulated(_ path: String) -> String? {
+        if let r = path.range(of: "/CoreSimulator/Devices/") { return String(path[r.upperBound...].prefix { $0 != "/" }) }
+        return path.contains("/CoreSimulator/Volumes/") || path.contains("/CoreSimulator/Profiles/Runtimes/") || path.contains("/CoreSimulator.framework/") || path.contains(".simruntime/") ? "" : nil
+    }
+
+    private static let systemPrefixes = ["/System/", "/usr/", "/sbin/", "/bin/", "/Library/Apple/", "/private/"]
+    static func isMacOS(_ path: String) -> Bool { path.isEmpty || (systemPrefixes.contains { path.hasPrefix($0) } && !path.hasPrefix("/usr/local/")) }
+
+    private func group(for path: String, name: String, pid: pid_t) -> (key: String, display: String, bundle: String?) {
+        if let phone = Self.simulated(path) {
+            if !phone.isEmpty { phones.insert(phone) }
+            return (AppUsage.simulator, "Simulator", nil)
+        }
+        // macOS's own programs working for an app: that app's, not macOS's
+        if Self.isMacOS(path), !path.contains(".app/"), let o = Self.owner(of: pid), o.contains(".app/") || Self.simulated(o) != nil { return group(for: o, name: name, pid: 0) }
         // The first ".app/" in the path is the outermost bundle: Chrome's helpers live inside Google Chrome.app.
         if let r = path.range(of: ".app/") {
             let bundle = String(path[..<r.lowerBound]) + ".app"
@@ -184,8 +242,7 @@ final class ProcessSampler {
             names[bundle] = n
             return (bundle, n, bundle)
         }
-        let systemPrefixes = ["/System/", "/usr/", "/sbin/", "/bin/", "/Library/Apple/", "/private/"]
-        if path.isEmpty || systemPrefixes.contains(where: { path.hasPrefix($0) }) {
+        if Self.isMacOS(path) {
             return ("macos", "macOS", nil)
         }
         return ("proc:" + name, name, nil)
