@@ -1,0 +1,44 @@
+BUILD SUCCESSFUL in 4m 4s
+phone anim=0 vitalos [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+phone anim=0 vitalos [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+phone anim=0 win95 [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+phone anim=0 win95 [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+phone anim=1 vitalos [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+phone anim=1 vitalos [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+phone anim=1 win95 [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+phone anim=1 win95 [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+tablet anim=0 vitalos [Close] in remote: A picture of a computer's screen|
+   no "Close" :: A picture of a computer's screen|
+   after: A picture of a computer's screen|
+tablet anim=0 vitalos [back] in remote: A picture of a computer's screen|
+   after: A picture of a computer's screen|
+tablet anim=0 win95 [Close] in remote: A picture of a computer's screen|
+   no "Close" :: A picture of a computer's screen|
+   after: A picture of a computer's screen|
+tablet anim=0 win95 [back] in remote: A picture of a computer's screen|
+   after: A picture of a computer's screen|
+tablet anim=1 vitalos [Close] in remote: A picture of a computer's screen|
+   no "Close" :: A picture of a computer's screen|
+   after: A picture of a computer's screen|
+tablet anim=1 vitalos [back] in remote: A picture of a computer's screen|
+   after: A picture of a computer's screen|
+tablet anim=1 win95 [Close] in remote: A picture of a computer's screen|
+   no "Close" :: A picture of a computer's screen|
+   after: A picture of a computer's screen|
+tablet anim=1 win95 [back] in remote: A picture of a computer's screen|
+   after: A picture of a computer's screen|
