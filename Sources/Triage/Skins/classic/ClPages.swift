@@ -149,7 +149,7 @@ private struct ClReadingCards: View {
 
     private func plate<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) { content() }
-            .padding(14).frame(maxWidth: .infinity, minHeight: 150 * Cl.grow, alignment: .topLeading).clPlate().contentShape(Rectangle())
+            .padding(14).frame(maxWidth: .infinity, minHeight: 158 * Cl.grow, alignment: .topLeading).clPlate().contentShape(Rectangle())
     }
     private func card<C: View>(_ r: Reading, @ViewBuilder _ content: () -> C) -> some View {
         let face = plate(content)
@@ -286,6 +286,8 @@ struct ClApps: View {
     private static let loadNames = ["Busy, over 20%", "Active, 2 to 20%", "Idle, under 2%"], sizeNames = ["Over 1 GB", "100 MB to 1 GB", "Under 100 MB"]
     private static func load(_ a: AppUsage) -> String { a.cpu >= 20 ? loadNames[0] : a.cpu >= 2 ? loadNames[1] : loadNames[2] }
     private static func size(_ a: AppUsage) -> String { a.memory >= 1 << 30 ? sizeNames[0] : a.memory >= 100 << 20 ? sizeNames[1] : sizeNames[2] }
+    /// Scroll bars that are always in sight take room beside the list. What stands over it keeps clear of them, too.
+    private static var bar: CGFloat { NSScroller.preferredScrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0 }
     private func shows(_ a: AppUsage) -> Bool {
         let quick = view == "busy" ? a.cpu >= 5 : view == "heavy" ? a.memory >= 500_000_000 : true
         return quick && (loads.isEmpty || loads.contains(Self.load(a))) && (sizes.isEmpty || sizes.contains(Self.size(a)))
@@ -300,7 +302,7 @@ struct ClApps: View {
         GeometryReader { page in
             VStack(alignment: .leading, spacing: 14) {
                 ClTitle(title: "Apps", under: desk.sentence(monitor), trailing: AnyView(ways))
-                summary(low: page.size.height < 620)
+                summary(low: page.size.height < 620).padding(.trailing, Self.bar)
                 if narrowed { FilterSummary(shown: list.count, total: monitor.apps.count, bytes: nil) { view = "all"; desk.filter = ""; desk.kinds = []; loads = []; sizes = [] }.padding(.horizontal, 14) }
                 headings
                 if list.isEmpty { Note(.empty, icon: "square.grid.2x2", "No app like that.", text: "Clear the filters to see them all.") }
@@ -326,7 +328,7 @@ struct ClApps: View {
     private var ways: some View {
         HStack(spacing: 10) {
             FilterField(hint: "Filter apps", text: $desk.filter, search: true).frame(width: 160)
-            ThemeSegments(selection: $view, options: [("all", "All"), ("busy", "Busy"), ("heavy", "Lots of Memory")]).frame(width: 260 * Cl.grow)
+            ThemeSegments(selection: $view, options: [("all", "All"), ("busy", "Busy"), ("heavy", "Lots of Memory")]).frame(width: 324 * Cl.grow)
         }
     }
 
@@ -361,7 +363,7 @@ struct ClApps: View {
             ColumnHeader("Memory", width: ClAppRow.memory, sortKey: "memory", sort: $desk.sort, options: options(Self.sizeNames, "memorychip", Self.size), selection: $sizes, defaultAscending: false)
             Color.clear.frame(width: ClAppRow.quit, height: 1)
         }
-        .padding(.horizontal, 14).frame(height: 18 * Cl.grow)
+        .padding(.horizontal, 14).padding(.trailing, Self.bar).frame(height: 18 * Cl.grow)
     }
 }
 
@@ -407,6 +409,8 @@ struct ClSpace: View {
     @State private var open: Set<String> = []
 
     private var bin: Int64 { p.list.first { $0.id == "trash" }?.size ?? 0 }
+    /// The part of the disk that the Trash is holding.
+    private var ghost: Double { let s = monitor.snap; return min(s.diskUsedFraction, Double(bin) / Double(max(s.diskTotal, 1))) }
     private var found: String { p.measuring ? "Looking for what could go." : p.total == 0 ? "Nothing to clear. This disk is tidy." : "You could get \(Fmt.gb(p.total, 1)) back." }
 
     var body: some View {
@@ -430,7 +434,7 @@ struct ClSpace: View {
                 if bin > 0, p.result == nil {
                     HStack(spacing: 8) {
                         Image(systemName: "trash").font(.system(size: 12)).accessibilityHidden(true)
-                        Text("\(Fmt.gb(bin, 1)) is waiting in the Trash. The faded part of the ring comes back when it's emptied.").font(.ui(size: 12)).fixedSize(horizontal: false, vertical: true)
+                        Text("\(Fmt.gb(bin, 1)) is waiting in the Trash. " + (ghost > 0.02 ? "The faded part of the ring comes back when it's emptied." : "Your disk gets it back when it's emptied.")).font(.ui(size: 12)).fixedSize(horizontal: false, vertical: true)
                     }
                     .foregroundStyle(Theme.ink2)
                 }
@@ -446,7 +450,7 @@ struct ClSpace: View {
 
     /// How full the disk is. What the Trash is holding is drawn faded.
     private var ring: some View {
-        let s = monitor.snap, used = s.diskUsedFraction, ghost = min(used, Double(bin) / Double(max(s.diskTotal, 1)))
+        let s = monitor.snap, used = s.diskUsedFraction, ghost = self.ghost
         let color = used > 0.88 ? Theme.warn : used > 0.8 ? Theme.hot : Theme.good, side = 120 * min(Cl.grow, 1.25)
         return ZStack {
             Ring(value: used - ghost, color: color, lineWidth: 12)

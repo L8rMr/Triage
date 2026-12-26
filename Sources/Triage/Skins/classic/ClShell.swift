@@ -18,32 +18,31 @@ struct ClShell: View {
 private struct ClBar: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject private var store = ThemeStore.shared
+    @State private var wide: CGFloat = 0
     /// What the first Triage said in its search field. A window too narrow for it says the short one.
     private static let long = "Search files, or type what you want: \u{201C}free up space\u{201D}, \u{201C}100 usd to eur\u{201D}"
 
     var body: some View {
-        GeometryReader { g in
-            let roomy = min(620, g.size.width - 460 * Cl.grow) >= 550 * Cl.grow
-            ZStack {
-                DragArea()
-                HStack(spacing: 12) {
-                    HStack(spacing: 2) {
-                        arrow("chevron.left", model.canGoBack, "Back (⌘[)") { model.goBack() }
-                        arrow("chevron.right", model.canGoForward, "Forward (⌘])") { model.goForward() }
-                    }
-                    .padding(2).background(Theme.ink.opacity(0.06), in: Capsule())
-                    InlineSearchField(engine: model.search, placeholder: roomy ? Self.long : SearchWords.hint, size: 14, focusToken: model.searchFocus) { model.route = .search }
-                        .environment(\.clTall, true).frame(maxWidth: 620)
-                    Spacer(minLength: 8)
-                    ClPill()
-                    ClBell()
-                    Button { model.showHelp = true } label: { ClRound(symbol: "questionmark") }.buttonStyle(.plain).iconHelp("How to use Triage (⌘?)")
+        let roomy = min(620, wide - 460 * Cl.grow) >= 550 * Cl.grow
+        ZStack {
+            DragArea()
+            HStack(spacing: 12) {
+                HStack(spacing: 2) {
+                    arrow("chevron.left", model.canGoBack, "Back (⌘[)") { model.goBack() }
+                    arrow("chevron.right", model.canGoForward, "Forward (⌘])") { model.goForward() }
                 }
-                .padding(.leading, 84).padding(.trailing, 16)
+                .padding(2).background(Theme.ink.opacity(0.06), in: Capsule())
+                InlineSearchField(engine: model.search, placeholder: roomy ? Self.long : SearchWords.hint, size: 14, focusToken: model.searchFocus) { model.route = .search }
+                    .environment(\.clTall, true).frame(maxWidth: 620)
+                Spacer(minLength: 8)
+                ClPill()
+                ClBell()
+                Button { model.showHelp = true } label: { ClRound(symbol: "questionmark") }.buttonStyle(.plain).iconHelp("How to use Triage (⌘?)")
             }
-            .frame(width: g.size.width, height: g.size.height)
+            .padding(.leading, 84).padding(.trailing, 16)
         }
         .frame(height: 52.d)
+        .background { GeometryReader { g in Color.clear.onAppear { wide = g.size.width }.onChange(of: g.size.width) { _, w in wide = w } } }
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.stroke).frame(height: 1) }
     }
 

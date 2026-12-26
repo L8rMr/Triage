@@ -477,7 +477,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 ThemeSegments(selection: Binding(get: { customizing ? "" : (tab == "wifi" ? "net" : tab) }, set: { tab = $0; customizing = false }),
-                              options: [("vitals", "Vitals", "heart.fill"), ("net", "Wi-Fi & Bluetooth", "wifi"), ("sound", "Sound", "speaker.wave.2.fill")], iconOnly: true)
+                              options: [("vitals", "Vitals", "heart.fill"), ("net", "Connectivity", "wifi"), ("sound", "Sound", "speaker.wave.2.fill")], iconOnly: true)
                 Button { customizing.toggle() } label: {
                     Icon("slider.horizontal.3").frame(width: 26, height: 22)
                         .foregroundStyle(customizing ? Theme.accent : Theme.ink2)
@@ -601,7 +601,7 @@ struct MenuPanel: View {
                 help: "Reminds you at 10 pm. A restart clears swap, the overflow memory macOS writes to disk.", enabled: true) {
                 QuickFix.remindRestartTonight()
             }
-            fix(clearing ? "Clearing…" : cacheBytes.map { "Clear \(Fmt.bytes($0))" } ?? "Clear caches", "of disk (caches)",
+            fix(clearing ? "Clearing…" : cacheBytes.flatMap { $0 > 0 ? "Clear \(Fmt.bytes($0))" : nil } ?? "Clear caches", "of disk (caches)",
                 help: "Clear caches (moves them to the Trash; empty it to get the space). Developer and app caches that rebuild on their own.",
                 enabled: (cacheBytes ?? 0) > 0 && !clearing) { clearCaches() }
         }
@@ -798,6 +798,9 @@ struct MenuPanel: View {
     // MARK: Footer
 
     private var footer: some View {
+        VStack(alignment: .leading, spacing: 6) { footButtons; TrialChip() }.controlSize(.small)
+    }
+    private var footButtons: some View {
         HStack {
             Button { GlobalSearch.shared.show() } label: { Icon("magnifyingglass") }
                 .iconHelp("Smart Search (⌥Space)")
@@ -807,10 +810,8 @@ struct MenuPanel: View {
                 .iconHelp("Free Up Space")
             Button("Open Triage") { openMain() }
             Spacer()
-            TrialChip()
             Button("Quit") { NSApp.terminate(nil) }
         }
-        .controlSize(.small)
     }
 
     private func openMain(_ to: Route? = nil) {
