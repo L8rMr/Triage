@@ -1,38 +1,31 @@
 Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
      0s screen 0 1920 1080 26100
      7s == win95 up in 6.4 s
-    12s    at the start 100 MB private, 12.2% cpu, 823 handles, 42 user, 74 gdi
-    26s    pages: 15 s, 16 looks took 7 s
-    46s    win95 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
-    57s    win95 drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
-    70s    win95 drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
-    72s    sections: 46 s, 62 looks took 24 s
-    74s    maximize True (-8, -8, 1928, 1040)
-    83s    drag by the title: moved 60,40
-    85s    caps: 13 s, 6 looks took 3 s
+    12s    at the start 93 MB private, 8.8% cpu, 818 handles, 43 user, 74 gdi
+    26s    pages: 14 s, 16 looks took 7 s
+    44s    win95 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+    54s    win95 drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+    67s    win95 drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
+    69s    sections: 44 s, 62 looks took 21 s
+    71s    maximize True (-8, -8, 1928, 1040)
+    79s    drag by the title: moved 60,40
+    82s    caps: 13 s, 6 looks took 3 s
   Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
   Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
-  Triage.Core!Triage.Remote.SecureDesk+Conn.Connect()
-  Triage.Core!Triage.Remote.SecureDesk+Conn.Ask(class System.Text.Json.Nodes.JsonObject,int32)
-  Triage.Core!Triage.Remote.SecureDesk.Probe()
-  Triage.Core!Triage.Remote.SecureDesk+<>c.<get_Available>b__13_0(class System.Object)
   Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
   Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
-    92s !! SLOW 0.7 s at win95 resizing by 0,30
-  Triage!Triage.App.Adapt.MeasureOverride(value class System.Windows.Size)
-  Triage!Triage.App.Tall+Fit.MeasureOverride(value class System.Windows.Size)
-  Triage!Triage.App.Tall.MeasureOverride(value class System.Windows.Size)
+  Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
-    95s    smallest 900x600
-   116s    resize: 30 s, 18 looks took 7 s
-   118s    real tray icon "Triage runnervm8z2it is on and doing well. 64 bpm, Calm": panel opens
-   119s    icon: 3 s, 3 looks took 0 s
-   122s    at the end 221 MB private, 0.2% cpu, 882 handles, 48 user, 83 gdi
-   122s all done
+    91s    smallest 900x600
+   111s    resize: 29 s, 18 looks took 7 s
+   113s    real tray icon "Triage runnervm8z2it is on and doing well. 65 bpm, Calm": panel opens
+   114s    icon: 3 s, 3 looks took 0 s
+   117s    at the end 152 MB private, 1.2% cpu, 885 handles, 47 user, 83 gdi
+   117s all done
 ERROR: The process "python.exe" not found.
 ERROR: The process "Triage.exe" not found.
 ERROR: The process "mspaint.exe" not found.
