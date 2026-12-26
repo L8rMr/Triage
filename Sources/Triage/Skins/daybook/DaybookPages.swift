@@ -366,7 +366,7 @@ struct DBSpace: View {
             }
             .padding(.vertical, 10)
         }
-        .contextMenu { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
+        .rightClick { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
         .help(t.parts.isEmpty ? "" : "See what's in it")
     }
     private func inside(_ t: SpaceFacts.Group) -> some View {
@@ -519,7 +519,7 @@ struct DBHardware: View {
                 if let h = b.health { fact("Battery holds", "\(Int(h))% of what it did when new") }
                 if let c = b.cycles { fact("Battery charged", "\(c) of about 1,000 times") }
             }
-            if !Shots.active, let d = MacFacts.setupDate { fact("Set up", "\(d.formatted(date: .abbreviated, time: .omitted)), \(MacFacts.age(since: d)) ago") }
+            if !Shots.active, let d = MacFacts.setupDate { fact("Set up", MacFacts.setUp(d)) }
         }
     }
     private func fact(_ k: String, _ v: String) -> some View {

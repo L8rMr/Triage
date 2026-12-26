@@ -244,7 +244,7 @@ private struct BitIcons: View {
                     if (n - 1) / rows == c {
                         Button { model.route = .files; model.active.go(Places.trash) } label: { face("trash", "Trash", on: false, alias: false).frame(width: 88, height: step, alignment: .top).contentShape(Rectangle()) }
                             .buttonStyle(.plain).help("What you threw away waits here")
-                            .contextMenu { Button("Open") { model.route = .files; model.active.go(Places.trash) }; Button("Empty Trash…") { model.route = .clean } }
+                            .rightClick { Button("Open") { model.route = .files; model.active.go(Places.trash) }; Button("Empty Trash…") { model.route = .clean } }
                     }
                 }
             }

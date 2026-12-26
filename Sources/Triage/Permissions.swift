@@ -375,7 +375,7 @@ struct PermissionsView: View {
         }
         .padding(.vertical, 9)
         .glass(10, .row, inset: 0)
-        .contextMenu {
+        .rightClick {
             Button("Allow") { Task { await perms.ask(p) } }
             Button("Open in System Settings") { p.openSettings() }
         }

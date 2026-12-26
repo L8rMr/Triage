@@ -285,7 +285,7 @@ struct PaneView: View {
                                 .onTapGesture { select(item) }
                                 .fileAccessibility(item, selected: pane.selection.contains(item.url),
                                                    open: { model.open(item.url, in: pane) }, select: { select(item) })
-                                .contextMenu { FileMenu(urls: targets(item), pane: pane, model: model) }
+                                .rightClick { FileMenu(urls: targets(item), pane: pane, model: model) }
                                 .draggable(item.url)
                         }
                     }
@@ -384,7 +384,7 @@ struct FileListView: View {
         .onTapGesture(count: 2) { model.open(item.url, in: pane) }
         .onTapGesture { select(item) }
         .fileAccessibility(item, selected: selected, open: { model.open(item.url, in: pane) }, select: { select(item) })
-        .contextMenu {
+        .rightClick {
             FileMenu(urls: selected ? Array(pane.selection) : [item.url], pane: pane, model: model)
         }
         .draggable(item.url)

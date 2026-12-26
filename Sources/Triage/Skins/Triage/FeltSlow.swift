@@ -180,7 +180,7 @@ struct FeltSlowList: View {
                         .font(TriageSkin.exact(14)).frame(minHeight: 43).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .contextMenu { Button("Forget This One") { slow.forget(m) } }
+                    .rightClick { Button("Forget This One") { slow.forget(m) } }
                     Hairline()
                 }
             }

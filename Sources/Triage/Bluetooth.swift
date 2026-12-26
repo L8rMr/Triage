@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import IOBluetooth
+import CoreBluetooth
 import CoreAudio
 import UserNotifications
 
@@ -34,6 +35,17 @@ final class BluetoothModel: ObservableObject {
     private var levels: [String: (Int?, String?)] = [:]   // by address
     private var lastLevels = Date.distantPast
     private var readingLevels = false
+    /// The first call into IOBluetooth waits for the Mac's Bluetooth, and for macOS's own question while that's open. On the main thread
+    /// that froze Triage as soon as the menu bar panel opened, so the wait happens on a thread of its own.
+    private var ready = false, waking = false
+    private func wake() {
+        guard !waking else { return }
+        waking = true
+        Thread.detachNewThread {
+            _ = IOBluetoothHostController.default()
+            DispatchQueue.main.async { [weak self] in self?.ready = true; self?.refresh(force: true) }
+        }
+    }
 
     func start() {
         refresh(force: true)
@@ -51,6 +63,9 @@ final class BluetoothModel: ObservableObject {
                        BTDevice(id: "sample-3", name: "MX Master 3S", connected: false, kind: .mouse, battery: nil, detail: nil)]
             return
         }
+        // not asked yet: Connectivity asks (Permissions), and calls this again once there's an answer
+        guard CBManager.authorization != .notDetermined else { return }
+        guard ready else { wake(); return }
         powerOn = IOBluetoothHostController.default()?.powerState == kBluetoothHCIPowerStateON
         let paired = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
         devices = paired.compactMap { d in
@@ -90,7 +105,8 @@ final class BluetoothModel: ObservableObject {
         typealias SetFn = @convention(c) (Int32) -> Void
         if let h = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_LAZY),
            let sym = dlsym(h, "IOBluetoothPreferenceSetControllerPowerState") {
-            unsafeBitCast(sym, to: SetFn.self)(on ? 1 : 0)
+            let set = unsafeBitCast(sym, to: SetFn.self)
+            Thread.detachNewThread { set(on ? 1 : 0) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.refresh() }
         } else if let u = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") {
             NSWorkspace.shared.open(u)

@@ -301,7 +301,7 @@ struct XPAppsPage: View {
             XP.rowLine.frame(height: 1)
         }
         .font(XP.font()).monospacedDigit().foregroundStyle(Color.black)
-        .contextMenu {
+        .rightClick {
             if let p = a.bundlePath {
                 Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }

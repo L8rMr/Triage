@@ -215,7 +215,7 @@ struct DiskMapView: View {
         .onHover { hovered = $0 ? n.url : (hovered == n.url ? nil : hovered) }
         .onTapGesture { if n.isDir { m.load(n.url) } else { NSWorkspace.shared.activateFileViewerSelecting([n.url]) } }
         .help("\(n.name)\n\(Fmt.bytes(n.size))\(n.isDir ? "\nClick to open" : "")")
-        .contextMenu { menu(n) }
+        .rightClick { menu(n) }
     }
 
     @ViewBuilder private func menu(_ n: DiskNode) -> some View {
@@ -245,7 +245,7 @@ struct DiskMapView: View {
                         .contentShape(Rectangle())
                         .onHover { hovered = $0 ? n.url : (hovered == n.url ? nil : hovered) }
                         .onTapGesture { if n.isDir { m.load(n.url) } }
-                        .contextMenu { menu(n) }
+                        .rightClick { menu(n) }
                     }
                 }
                 .padding(.horizontal, 4)
@@ -474,7 +474,7 @@ struct DuplicatesView: View {
                         .buttonStyle(.quiet)
                 }
                 .contentShape(Rectangle())
-                .contextMenu {
+                .rightClick {
                     Button("Keep Only This Copy") {
                         for o in g { if o.url == f.url { m.marked.remove(o.url) } else { m.marked.insert(o.url) } }
                     }
@@ -625,7 +625,7 @@ struct ForgottenView: View {
                     .padding(.horizontal, 16).padding(.vertical, 5)
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) { NSWorkspace.shared.activateFileViewerSelecting([it.url]) }
-                    .contextMenu {
+                    .rightClick {
                         Button("Open") { NSWorkspace.shared.open(it.url) }
                         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([it.url]) }
                         Button(marked.contains(it.url) ? "Untick" : "Tick for Trash") {
@@ -813,7 +813,7 @@ struct UninstallerView: View {
                         .padding(.horizontal, 6)
                         .contentShape(Rectangle())
                         .onTapGesture { selected = a.url }
-                        .contextMenu {
+                        .rightClick {
                             Button("Open \(a.name)") { NSWorkspace.shared.open(a.url) }
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([a.url]) }
                             if !a.leftovers.isEmpty {

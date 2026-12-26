@@ -295,10 +295,10 @@ struct MixerPanel: View {
                 }
                 .buttonStyle(.quiet)
                 Slide(value: Binding(get: { Double(mixer.master) }, set: { mixer.setMaster(Float($0)) }), in: 0...1)
-                Text("\(Int(mixer.master * 100))%").font(.ui(size: 11)).monospacedDigit().frame(width: 36, alignment: .trailing)
+                Text("\(Int(mixer.master * 100))%").font(.ui(size: 11)).monospacedDigit().lineLimit(1).fixedSize().frame(minWidth: 36, alignment: .trailing)
             }
             HStack(spacing: 10) {
-                Text("Output").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                Text("Output").font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1).fixedSize()
                 Choose("Output", selection: Binding(get: { mixer.output }, set: { mixer.setOutput($0) }), options: mixer.devices.map { ($0.id, $0.name) })
             }
             Divider()
@@ -340,7 +340,7 @@ struct MixerPanel: View {
                             .buttonStyle(.quiet)
                             .iconHelp(mixer.level(a) == 0 ? "Unmute" : "Mute")
                         }
-                        .contextMenu {
+                        .rightClick {
                             Button("Mute") { mixer.setLevel(a, 0) }
                             Button("50%") { mixer.setLevel(a, 0.5) }
                             Button("Full Volume") { mixer.setLevel(a, 1) }

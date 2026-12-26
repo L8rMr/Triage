@@ -145,11 +145,16 @@ enum MacFacts {
         if h > 0 { return "\(h)h \(m)m" }
         return "\(m)m"
     }
+    /// "Mar 3, 2025, 1y 9m ago", or only the day when it's new.
+    static func setUp(_ d: Date) -> String {
+        let day = d.formatted(date: .abbreviated, time: .omitted)
+        return Calendar.current.dateComponents([.month], from: d, to: Date()).month ?? 0 > 0 ? "\(day), \(age(since: d)) ago" : day
+    }
     static func age(since d: Date) -> String {
         let c = Calendar.current.dateComponents([.year, .month], from: d, to: Date())
         let y = c.year ?? 0, mo = c.month ?? 0
         switch (y, mo) {
-        case (0, 0): return "Brand new"
+        case (0, 0): return "less than a month"
         case (0, _): return "\(mo) month\(mo == 1 ? "" : "s")"
         case (_, 0): return "\(y) year\(y == 1 ? "" : "s")"
         default: return "\(y)y \(mo)m"
@@ -297,7 +302,7 @@ struct GlanceDashboard: View {
         return Tile(title: "YOUR MAC", symbol: "laptopcomputer", tint: tint, height: TileSize.short) {
             if let d = MacFacts.setupDate {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(MacFacts.age(since: d)).font(.ui(size: 28, weight: .bold, design: .rounded))
+                    Text(MacFacts.age(since: d).prefix(1).uppercased() + MacFacts.age(since: d).dropFirst()).font(.ui(size: 28, weight: .bold, design: .rounded))
                     Text("old").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 }
                 Text("Set up \(d.formatted(date: .long, time: .omitted))").font(.ui(size: 12)).foregroundStyle(Theme.ink2)

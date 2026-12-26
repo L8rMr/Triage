@@ -334,7 +334,7 @@ struct SPSpace: View {
                 }
                 .padding(.vertical, 5)
             }
-            .contextMenu { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
+            .rightClick { Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…", action: t.ask); Button("Measure Again", action: p.again) }
             if shown { SpaceInside(t: t).lettered().padding(.leading, 40).padding(.trailing, 8).padding(.bottom, 8) }
         }
     }

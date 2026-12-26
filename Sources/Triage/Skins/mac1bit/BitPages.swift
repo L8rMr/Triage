@@ -173,7 +173,7 @@ struct BitHome: View {
                         .padding(.leading, 18).padding(.trailing, 16).frame(height: 24).contentShape(Rectangle())
                 }
                 .buttonStyle(BitPressed())
-                .contextMenu {
+                .rightClick {
                     Button("Open") { NSWorkspace.shared.open(f.url) }
                     Button("Show in Files") { model.active.go(f.url.deletingLastPathComponent()); model.active.selection = [f.url]; model.route = .files }
                 }
@@ -276,7 +276,7 @@ private struct BitBusiest: View {
             }
             .padding(.horizontal, 18).frame(height: 26).overlay { if on { Rectangle().strokeBorder(Color.black, lineWidth: 1) } }.contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []).contextMenu { EraAppMenu(app: a) { EraBehind.quit(a, monitor) } }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []).rightClick { EraAppMenu(app: a) { EraBehind.quit(a, monitor) } }
     }
 }
 
@@ -461,7 +461,7 @@ struct BitApps: View {
         }
         .foregroundStyle(on ? Color.white : Color.black).padding(.leading, 18).padding(.trailing, 16).frame(height: 26).background { on ? Color.black : Color.white }.contentShape(Rectangle())
         .onTapGesture { s.pick(a) }
-        .contextMenu { EraAppMenu(app: a) { s.quit(a) } }
+        .rightClick { EraAppMenu(app: a) { s.quit(a) } }
         .accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityAction { s.pick(a) }
     }
     private func info(_ s: EraShelf) -> some View {
@@ -552,7 +552,7 @@ struct BitHardware: View {
     private var inside: some View {
         let s = monitor.snap
         var rows: [(String, String)] = [("Computer", Clock.computer), ("Processor", chip), ("Cores", "\(ProcessInfo.processInfo.activeProcessorCount)"), ("Memory", Fmt.gb(s.memTotal)), ("Storage", Fmt.gb(s.diskTotal)), ("System", MacFacts.macOS), ("On for", Clock.upFor)]
-        if !Shots.active { rows.append(("Model", MacFacts.model)); if let d = MacFacts.setupDate { rows.append(("Set up", d.formatted(date: .abbreviated, time: .omitted) + ", " + MacFacts.age(since: d) + " ago")) } }
+        if !Shots.active { rows.append(("Model", MacFacts.model)); if let d = MacFacts.setupDate { rows.append(("Set up", MacFacts.setUp(d))) } }
         if let b = s.battery {
             if let h = b.health { rows.append(("Battery", "Holds \(Int(h))% of new")) }
             if let c = b.cycles { rows.append(("Charged", "\(c) of 1,000 times")) }
@@ -657,7 +657,7 @@ struct BitSpace: View {
         }
         .padding(.leading, 18).padding(.trailing, 16).padding(.vertical, 5).frame(minHeight: 60).contentShape(Rectangle())
         .onTapGesture { open = open == t.id ? nil : t.id }
-        .contextMenu { Button(trash ? "Empty the Trash…" : "Free Up Just This…") { p.askOne(t) }.disabled((t.size ?? 0) == 0 || (!t.safe && !trash && !Pro.isUnlocked)); Button("Measure Again") { p.measure() } }
+        .rightClick { Button(trash ? "Empty the Trash…" : "Free Up Just This…") { p.askOne(t) }.disabled((t.size ?? 0) == 0 || (!t.safe && !trash && !Pro.isUnlocked)); Button("Measure Again") { p.measure() } }
     }
     private var foot: some View {
         HStack(spacing: 12) {
@@ -681,7 +681,7 @@ struct BitSpace: View {
                     FileIcon(url: x.url, size: 14); Text(x.name).lineLimit(1).truncationMode(.middle); Spacer(minLength: 6); Text(Fmt.gb(x.size, 1)).lineLimit(1).fixedSize()
                 }
                 .padding(.horizontal, 10).frame(height: 22).contentShape(Rectangle())
-                .contextMenu { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([x.url]) } }
+                .rightClick { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([x.url]) } }
             }
             if t.parts.count > 300 { Text("and \(t.parts.count - 300) more").font(Bit.small).padding(.leading, 33).frame(maxWidth: .infinity, alignment: .leading) }
         }

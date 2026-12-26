@@ -198,7 +198,7 @@ struct ToolTile: View {
             .draggable(FavoriteDrag.card(item.tool ?? .clean)) { Text(item.title).padding(8) }
             .help(item.tool?.blurb ?? item.text)
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction { model.route = item.route }
-            .contextMenu {
+            .rightClick {
                 Button("Open \(item.title)") { model.route = item.route }
                 if let t = item.tool, t != .clean { Button(pinned ? "Take Off the Sidebar" : "Keep in the Sidebar") { flip(t) } }
             }
