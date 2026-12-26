@@ -104,7 +104,7 @@ struct AppsView: View {
         .onAppear { SystemMonitor.liveApps = true }
         .onDisappear { SystemMonitor.liveApps = false }
         .question($confirmQuit) { a in
-            Question(title: "Quit \(a.name)?", text: "It isn't an app with windows, so it can't ask you to save first. Work in it may be lost.", answers: [.init(label: "Quit") { monitor.quit(a) }])
+            Question(title: "Quit \(a.name)?", text: a.isSimulator ? "Turns off every simulated iPhone and iPad. What's on them is kept." : "It isn't an app with windows, so it can't ask you to save first. Work in it may be lost.", answers: [.init(label: "Quit") { monitor.quit(a) }])
         }
     }
 
