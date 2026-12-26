@@ -1,0 +1,302 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (471.16s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+used 507 s, driving for up to 1833 s
+    1s display 0
+    4s screen now 1920.0 1080.0 could be [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
+    4s trusted True screen <CoreFoundation.CGRect origin=<CoreFoundation.CGPoint x=0.0 y=0.0> size=<CoreFoundation.CGSize width=1920.0 height=1080.0>> scale 1.0 themes ['vitalos', 'apple', 'aqua', 'win95', 'xp', 'win11', 'mac1bit', 'gnome', 'braun', 'phosphor', 'rpg', 'rig', 'daybook', 'flip'] tools 23
+    4s ===== aqua Aqua
+   11s   started aqua pid 14967 Window"Triage"(360,149 1200x736) using 130112   1.0   0:02.30
+   12s  -- pages
+   14s    note Home buttons with no name: 4 [Button""(1205,722 15x15), Button""(1211,687 6x62), Button""(1211,124 6x0)]
+   16s    note Heart words on words: 2 [(StaticText"Heart"(1145,148 35x16), StaticText"105"(1021,159 159x94)), (StaticText"105"(1021,159 159x94), StaticText"bpm"(1151,248 29x16))]
+   16s    note Heart buttons with no name: 4 [Button""(1205,722 15x15), Button""(1211,658 6x91), Button""(1211,124 6x0)]
+   23s    note Apps buttons with no name: 4 [Button""(1190,348 6x332), Button""(1190,206 6x0), Button""(1200,653 15x15)]
+   28s    note Settings words on words: 1 [(StaticText"Buttons and switches"(255,764 134x16), StaticText"On for 10 minutes."(292,758 102x13))]
+   28s    note Settings buttons with no name: 13 [CheckBox""(1165,1154 18x20), CheckBox""(1165,1202 18x20), CheckBox""(1165,1250 18x20)]
+   31s   ok  help opens
+   31s   ok  Esc closes help
+   38s  -- pages took 27s
+   38s  -- window
+   40s    press Zoom Button"Zoom"(71,45 13x13) 
+   41s   ok  zoom grows the window Window"Triage"(0,31 1920x971) 
+   41s    press Zoom Button"Zoom"(51,36 13x13) 
+   42s   ok  zoom again puts it back Window"Triage"(20,40 1200x736)
+   42s    press Minimize Button"Minimize"(50,45 13x13) 
+   43s   ok  mini takes the window away
+   45s   ok  dock brings it back after mini Window"Triage"(20,40 1200x736)
+   45s    press Minimize Button"Minimize"(50,45 13x13) 
+   46s   ok  mini takes the window away
+   49s   ok  panel brings it back after mini Window"Triage"(20,40 1200x736)
+   49s    press Close Button"Close"(29,45 13x13) 
+   49s   ok  close takes the window away
+   51s   ok  dock brings it back after close Window"Triage"(20,40 1200x736)
+   51s    press Close Button"Close"(29,45 13x13) 
+   51s   ok  close takes the window away
+   53s   ok  panel brings it back after close Window"Triage"(20,40 1200x736)
+   54s    press Close Button"Close"(29,45 13x13) 
+   54s   ok  close takes the window away
+   56s   ok  heart brings it back after close Window"Triage"(20,40 1200x736)
+   59s   ok  drags by its title [(0.62, 10, 'AXGroup')]
+   61s   ok  resizes to 900 by 600, no smaller Window"Triage"(20,40 900x632)
+   61s  -- window took 23s
+   61s  -- small
+   63s    note small Home buttons with no name: 4 [Button""(905,618 15x15), Button""(911,387 6x258), Button""(911,124 6x0)]
+   64s    note small Heart words on words: 2 [(StaticText"Heart"(845,148 35x16), StaticText"80"(774,159 106x94)), (StaticText"80"(774,159 106x94), StaticText"bpm"(851,248 29x16))]
+   64s    note small Heart buttons with no name: 4 [Button""(905,618 15x15), Button""(911,611 6x34), Button""(911,124 6x0)]
+   68s    note small Apps buttons with no name: 4 [Button""(890,301 6x283), Button""(890,206 6x0), Button""(900,557 15x15)]
+   71s    note small Tools buttons with no name: 4 [Button""(905,618 15x15), Button""(911,620 6x25), Button""(911,124 6x0)]
+   72s    note small Settings buttons with no name: 13 [CheckBox""(865,1320 18x20), CheckBox""(865,1368 18x20), CheckBox""(865,1416 18x20)]
+   76s    the key did nothing; from the menu: True
+   78s   ok  full screen Window"Triage"(0,0 1920x1080)
+   81s    press Zoom Button"Zoom"(51,5 13x13) 
+   83s    zoom in full screen: full screen now True
+   88s   ok  leaves full screen
+   90s  -- small took 29s
+   90s  -- tools
+  101s    note Batch Rename buttons with no name: 4 [Button""(247,278 20x13), Button""(247,291 20x13), Button""(333,278 20x13)]
+  107s    note Disk Map words on words: 1 [(StaticText"imagedata.json"(959,752 82x13), StaticText"Last checked at 7:29 PM"(981,758 130x13))]
+  107s    note Disk Map buttons with no name: 4 [Button""(1190,600 6x128), Button""(1190,273 6x0), Button""(1200,701 15x15)]
+  114s    note Forgotten Files buttons with no name: 2 [CheckBox""(57,235 18x20), CheckBox""(57,265 18x20)]
+  119s    note App Uninstaller words on words: 2 [(StaticText"Xcode_26.5"(87,703 63x13), StaticText"Tip: filter Last opened by “Over a year "(57,710 426x13)), (StaticText"Version 26.5"(87,717 62x12), StaticText"Tip: filter Last opened by “Over a year "(57,710 426x13))]
+  119s    note App Uninstaller buttons with no name: 4 [Button""(876,508 6x190), Button""(876,229 6x0), Button""(870,671 15x15)]
+  121s    note Startup Items words on words: 1 [(StaticText"/opt/hca/start_hca.sh"(57,706 108x12), StaticText"4 running · 0 turned off by you"(57,710 166x13))]
+  121s    note Startup Items buttons with no name: 4 [Button""(1190,644 6x54), Button""(1190,290 6x0), Button""(1200,671 15x15)]
+  130s    note Wi-Fi buttons with no name: 1 [CheckBox""(567,216 18x20)]
+  133s    note Sound Mixer buttons with no name: 1 [Button""(57,219 20x14)]
+  144s  -- tools took 54s
+  144s  -- settings
+  146s    note Settings Appearance words on words: 1 [(StaticText"Buttons and switches"(255,764 134x16), StaticText"On for 12 minutes."(292,758 102x13))]
+  146s    note Settings Appearance buttons with no name: 13 [CheckBox""(1165,1154 18x20), CheckBox""(1165,1202 18x20), CheckBox""(1165,1250 18x20)]
+  154s    note Settings Phone buttons with no name: 4 [Button""(1191,504 6x245), Button""(1191,171 6x0), Button""(1201,722 15x15)]
+  156s    note Settings Alerts buttons with no name: 4 [Button""(1191,504 6x245), Button""(1191,171 6x0), Button""(1201,722 15x15)]
+  158s    note Settings Menu bar words on words: 1 [(StaticText"The heart"(255,756 61x16), StaticText"On for 12 minutes."(292,758 102x13))]
+  158s    note Settings Menu bar buttons with no name: 16 [CheckBox""(1165,226 18x20), CheckBox""(1165,274 18x20), CheckBox""(1165,322 18x20)]
+  160s    note Settings Files buttons with no name: 2 [CheckBox""(1165,211 18x20), CheckBox""(1165,313 18x20)]
+  162s    note Settings AI words on words: 2 [(StaticText"Claude Code and Codex ping on their own "(255,755 779x26), StaticText"On for 12 minutes."(292,758 102x13)), (StaticText"Claude Code and Codex ping on their own "(255,755 779x26), StaticText"Last checked at 7:30 PM"(981,758 130x13))]
+  162s    note Settings AI buttons with no name: 14 [CheckBox""(1165,280 18x20), CheckBox""(1165,334 18x20), CheckBox""(1165,395 18x20)]
+  164s    note Settings Privacy buttons with no name: 4 [Button""(1191,692 6x57), Button""(1191,171 6x0), Button""(1201,722 15x15)]
+  166s    note Settings Advanced words on words: 1 [(StaticText"Home, Heart, Files, Free Up Space, Apps,"(255,748 364x16), StaticText"On for 12 minutes."(292,758 102x13))]
+  166s    note Settings Advanced buttons with no name: 10 [CheckBox""(1165,211 18x20), CheckBox""(1165,403 18x20), CheckBox""(1165,1042 18x20)]
+  168s  -- settings took 24s
+  168s  -- files
+  172s   ok  double click opens a folder
+  174s   ok  Command+Delete moves a file to the Trash
+  174s   ok  Command+Z puts it back
+  175s   ok  New Folder
+  176s    a row: (Button"beta.txt"(211,273 1003x20), ['beta.txt']) edit menu undo: 
+  177s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
+  178s    size header: Button"Size"(902,168 104x13) ['Size'] Button"Size"(902,168 104x13)
+  180s   BAD [aqua/files] sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['alpha.txt', 'beta.txt', 'photo.png'] ['alpha.txt', 'beta.txt', 'photo.png']
+  187s   ok  Command+Up goes to the folder above
+  187s  -- files took 18s
+  187s  -- apps
+  194s     menu ['Bring to Front', 'Show in Finder', 'Copy Name', 'Quit TextEdit']
+  196s   ok  Apps quits TextEdit
+  199s    clear buttons: [Button"Free Up 67.1 MB…"(1055,436 145x20)]
+  201s   ok  Free Up Space asks first
+  201s   ok  Esc answers Cancel
+  201s  -- apps took 14s
+  201s  -- search
+  224s  -- search took 23s
+  224s  -- panel
+  225s   ok  menu bar panel opens
+  228s   ok  the panel stays open on Connectivity
+  229s    macOS asks: “Triage” would like to use Bluetooth. | Triage shows your Bluetooth devices, lets you connect them in one clic -> Button"Allow"(963,413 112x30)
+  231s   BAD [aqua/panel] the panel stays open on Sound
+  233s   ok  the panel stays open on Vitals
+  244s    with the panel open: win95 now win95 panel [(1357, 32, 340, 601, 101)] main [(20, 40, 1200, 736, 0)]
+  247s    with the panel open: phosphor now phosphor panel [(1357, 32, 340, 583, 101)] main [(20, 40, 1200, 736, 0)]
+  249s    with the panel open: aqua now aqua panel [(1357, 32, 340, 551, 101)] main [(20, 40, 1200, 736, 0)]
+  249s   ok  back in aqua
+  253s  -- panel took 30s
+  253s  -- switch
+  283s   BAD [aqua/switch] did not change to aqua from phosphor
+  286s   BAD [aqua/switch] did not change to rpg from phosphor
+  287s   BAD [aqua/switch] no tile for aqua in phosphor
+  292s   BAD [aqua/switch] did not change to aqua from phosphor
+  296s   BAD [aqua/switch] did not change to rig from phosphor
+  296s   BAD [aqua/switch] no tile for aqua in phosphor
+  301s   BAD [aqua/switch] did not change to aqua from phosphor
+  305s   BAD [aqua/switch] did not change to daybook from phosphor
+  306s   BAD [aqua/switch] no tile for aqua in phosphor
+  311s   BAD [aqua/switch] did not change to aqua from phosphor
+  315s   BAD [aqua/switch] did not change to flip from phosphor
+  315s   BAD [aqua/switch] no tile for aqua in phosphor
+  321s   BAD [aqua/switch] did not change to aqua from phosphor
+  321s    switched through all; slow: [('aqua', 3.4), ('rpg', 3.4), ('aqua', 3.6), ('rig', 3.4), ('aqua', 3.7), ('daybook', 3.5), ('aqua', 3.6), ('flip', 3.6), ('aqua', 3.5)] using 296080  16.2   2:49.12
+  336s    mode light
+  336s  -- switch took 83s
+  336s  -- busy
+  360s  -- busy took 24s
+  360s  -- stress
+  410s    stress: 88 acts; using before 296720   2.0   2:53.54 after 297024   0.8   3:11.10
+  411s  -- stress took 51s
+  411s   end aqua using 297024   8.6   3:11.24
+  413s    log 55 F  Triage[#:ab66] [com.apple.runtime-issues:SwiftUI] Invalid frame dimension (negative or non-finite).
+  413s    log 2 F  Triage[#:ab66] [com.apple.runtime-issues:SwiftUI] Publishing changes from within view updates is not allowed, this will cause undefined behavior.
+  413s    log 1 E  Triage[#:ab70] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+  413s    stderr: 2026-12-26 19:29:43.677 Triage[14967:43878] <NSMetadataQuery: 0xc46ee0600> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+  413s ===== rig Rig
+  418s   started rig pid 29925 Window"Triage"(20,40 900x632) using 129808   5.7   0:01.36
+  418s  -- pages
+  420s    note Home buttons with no name: 4 [Button""(1206,690 11x45), Button""(1206,133 11x0), Button""(35,54 16x16)]
+  421s    note Heart words on words: 3 [(StaticText"93"(50,183 174x227), StaticText"Heart"(50,200 48x24)), (StaticText"93"(50,183 174x227), StaticText"Health 52 of 100"(50,363 116x19))]
+  421s    note Heart buttons with no name: 4 [Button""(1206,688 11x47), Button""(1206,133 11x0), Button""(35,54 16x16)]
+  423s    note Files buttons with no name: 4 [Button""(902,659 11x58), Button""(902,239 11x0), Button""(35,54 16x16)]
+  425s    note Free Up Space words on words: 1 [(StaticText"Ticked"(38,200 56x24), StaticText"67.1"(38,203 250x187))]
+  425s    note Free Up Space buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  427s    note Apps words on words: 1 [(StaticText"Finder"(98,711 48x21), StaticText"Each little line runs from 0 to 20%, or "(36,717 402x19))]
+  427s    note Apps buttons with no name: 4 [Button""(1192,281 11x416), Button""(1192,225 11x0), Button""(35,54 16x16)]
+  429s    note Hardware buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  430s    note Tools buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  432s    note Settings buttons with no name: 15 [CheckBox""(1111,1419 46x24), CheckBox""(1111,1467 46x24), CheckBox""(1111,1515 46x24)]
+  435s   ok  help opens
+  436s   ok  Esc closes help
+  443s  -- pages took 25s
+  443s  -- window
+  444s    press Zoom Button"this button also has an action to zoom t"(75,54 16x16) AXFullScreenButton
+  446s   ok  zoom grows the window Window"Triage"(0,0 1920x1080) full screen
+  451s    press Minimize Button""(55,54 16x16) AXMinimizeButton
+  452s   ok  mini takes the window away
+  453s   ok  dock brings it back after mini Window"Triage"(20,40 1200x736)
+  454s    press Minimize Button""(55,54 16x16) AXMinimizeButton
+  455s   ok  mini takes the window away
+  457s   ok  panel brings it back after mini Window"Triage"(20,40 1200x736)
+  458s    press Close Button""(35,54 16x16) AXCloseButton
+  458s   ok  close takes the window away
+  459s   ok  dock brings it back after close Window"Triage"(20,40 1200x736)
+  460s    press Close Button""(35,54 16x16) AXCloseButton
+  460s   ok  close takes the window away
+  462s   ok  panel brings it back after close Window"Triage"(20,40 1200x736)
+  462s    press Close Button""(35,54 16x16) AXCloseButton
+  463s   ok  close takes the window away
+  465s   ok  heart brings it back after close Window"Triage"(20,40 1200x736)
+  467s   ok  drags by its title [(0.62, 10, 'AXGroup')]
+  469s   ok  resizes to 900 by 600, no smaller Window"Triage"(20,40 900x632)
+  469s  -- window took 26s
+  469s  -- small
+  472s    note small Home buttons with no name: 4 [Button""(906,450 11x181), Button""(906,133 11x0), Button""(35,54 16x16)]
+  474s    note small Heart words on words: 2 [(StaticText"Heart"(50,200 48x24), StaticText"69"(50,211 129x168)), (StaticText"69"(50,211 129x168), StaticText"Health 89 of 100"(50,363 116x19))]
+  474s    note small Heart buttons with no name: 4 [Button""(906,609 11x22), Button""(906,133 11x0), Button""(35,54 16x16)]
+  475s    note small Files buttons with no name: 4 [Button""(788,508 11x113), Button""(788,239 11x0), Button""(35,54 16x16)]
+  476s    note small Free Up Space words on words: 1 [(StaticText"Ticked"(38,200 56x24), StaticText"67.1"(38,203 250x187))]
+  476s    note small Free Up Space buttons with no name: 4 [Button""(906,573 11x58), Button""(906,133 11x0), Button""(35,54 16x16)]
+  478s    note small Apps words on words: 3 [(StaticText"3 processes"(90,612 80x19), StaticText"Each little line runs from 0 to 20%, or "(36,613 402x19)), (StaticText"2%"(296,593 35x37), StaticText"Each little line runs from 0 to 20%, or "(36,613 402x19))]
+  478s    note small Apps buttons with no name: 4 [Button""(922,256 11x321), Button""(922,225 11x0), Button""(35,54 16x16)]
+  479s    note small Hardware buttons with no name: 4 [Button""(906,559 11x72), Button""(906,133 11x0), Button""(35,54 16x16)]
+  481s    note small Tools buttons with no name: 4 [Button""(907,549 11x82), Button""(907,133 11x0), Button""(35,54 16x16)]
+  481s    note small Settings buttons with no name: 15 [CheckBox""(811,1634 46x24), CheckBox""(811,1682 46x24), CheckBox""(811,1730 46x24)]
+  485s    the key did nothing; from the menu: True
+  488s   ok  full screen Window"Triage"(0,0 1920x1080)
+  490s   BAD [rig/small] no Zoom button
+  490s     [Button"Alerts"(1834,6 32x32), Button"How to use Triage (⌘?)"(1874,6 32x32), Button"Home"(14,46 69x38), Button"Heart"(85,46 67x38), Button"Files"(154,46 59x38), Button"Free Up Space"(215,46 130x38), Button"Apps"(347,46 61x38), Button"Hardware"(410,46 96x38), Button"Tools"(508,46 63x38), Button"Tidy Downloads"(601,46 167x38), Button"Clipboard"(770,46 122x38), Button"PDF Editor"(894,46 128x38), Button"Settings"(1819,46 87x38)]
+  492s    zoom in full screen: full screen now True
+  497s   ok  leaves full screen
+  499s  -- small took 30s
+  499s  -- tools
+  501s    note Tidy Downloads buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  503s    note Clipboard buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  506s    note PDF Editor buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  508s    note Converter buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  510s    note Batch Rename buttons with no name: 6 [Button""(268,318 20x13), Button""(268,331 20x13), Button""(363,318 20x13)]
+  512s    note Folder Autopilot buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  516s    note Disk Map buttons with no name: 4 [Button""(1192,547 11x168), Button""(1192,298 11x0), Button""(35,54 16x16)]
+  518s    note Drive Health buttons with no name: 4 [Button""(1193,641 11x80), Button""(1193,209 11x0), Button""(35,54 16x16)]
+  520s    note Duplicate Finder buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  522s    note Forgotten Files buttons with no name: 4 [CheckBox""(50,266 22x26), CheckBox""(50,302 22x26), Button""(35,54 16x16)]
+  527s    note App Uninstaller words on words: 1 [(StaticText"Version 26.6"(80,690 75x17), StaticText"Tip: filter Last opened by “Over a year "(50,697 514x19))]
+  527s    note App Uninstaller buttons with no name: 4 [Button""(878,433 11x252), Button""(878,241 11x0), Button""(35,54 16x16)]
+  529s    note Startup Items words on words: 1 [(StaticText"com.veertu.anka.addons.screenunsaver"(50,705 266x19), StaticText"4 running · 0 turned off by you"(50,697 200x19))]
+  529s    note Startup Items buttons with no name: 4 [Button""(1192,540 11x145), Button""(1192,323 11x0), Button""(35,54 16x16)]
+  532s    note Network by App buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  534s    note Servers and Ports buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  536s    note Health History buttons with no name: 4 [Button""(1192,644 11x77), Button""(1192,209 11x0), Button""(35,54 16x16)]
+  539s    note Wi-Fi buttons with no name: 3 [CheckBox""(540,229 38x20), Button""(35,54 16x16), Button""(55,54 16x16)]
+  541s    note Sound Mixer buttons with no name: 3 [Button""(50,231 20x21), Button""(35,54 16x16), Button""(55,54 16x16)]
+  543s    note Temperatures and Fans buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  545s    note Camera and Mic buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  548s    note Crash History buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  550s    note Browser Cleanup buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  552s    note Alerts buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  552s  -- tools took 54s
+  552s  -- settings
+  555s    note Settings Appearance buttons with no name: 15 [CheckBox""(1111,1419 46x24), CheckBox""(1111,1467 46x24), CheckBox""(1111,1515 46x24)]
+  563s    note Settings Phone buttons with no name: 4 [Button""(1192,451 11x284), Button""(1192,191 11x0), Button""(35,54 16x16)]
+  564s    note Settings Alerts words on words: 1 [(StaticText"Send alerts to my phone"(248,736 180x21), StaticText"Your files, tools, and settings are the "(36,748 382x19))]
+  564s    note Settings Alerts buttons with no name: 4 [Button""(1192,606 11x129), Button""(1192,191 11x0), Button""(35,54 16x16)]
+  566s    note Settings Menu bar words on words: 1 [(StaticText"Mouse / keyboard battery"(248,756 190x21), StaticText"Your files, tools, and settings are the "(36,748 382x19))]
+  566s    note Settings Menu bar buttons with no name: 16 [CheckBox""(1111,274 46x24), CheckBox""(1111,322 46x24), CheckBox""(1111,370 46x24)]
+  568s    note Settings Files buttons with no name: 4 [CheckBox""(1128,259 46x24), CheckBox""(1128,381 46x24), Button""(35,54 16x16)]
+  570s    note Settings AI words on words: 1 [(StaticText"Decisions that are yours"(248,752 179x21), StaticText"Your files, tools, and settings are the "(36,748 382x19))]
+  570s    note Settings AI buttons with no name: 14 [CheckBox""(1111,356 46x24), CheckBox""(1111,433 46x24), CheckBox""(1111,510 46x24)]
+  572s    note Settings Privacy words on words: 1 [(StaticText"Asked when you turn on an alert that nee"(266,742 302x19), StaticText"Your files, tools, and settings are the "(36,748 382x19))]
+  572s    note Settings Privacy buttons with no name: 4 [Button""(1192,573 11x162), Button""(1192,191 11x0), Button""(35,54 16x16)]
+  573s    note Settings Advanced buttons with no name: 10 [CheckBox""(1111,259 46x24), CheckBox""(1111,487 46x24), CheckBox""(1111,1209 46x24)]
+  575s    note Settings Plan buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  575s  -- settings took 23s
+  575s  -- files
+  580s   ok  double click opens a folder
+  581s   ok  Command+Delete moves a file to the Trash
+  581s   ok  Command+Z puts it back
+  582s   ok  New Folder
+  583s    a row: (Button"beta.txt"(236,368 964x32), ['beta.txt']) edit menu undo: 
+  584s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
+  585s    size header: Button"Size"(888,212 104x19) ['Size'] Button"Size"(888,212 104x19)
+  587s   BAD [rig/files] sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['alpha.txt', 'beta.txt', 'photo.png'] ['alpha.txt', 'beta.txt', 'photo.png']
+  593s    note two folders buttons with no name: 2 [Button""(35,54 16x16), Button""(55,54 16x16)]
+  594s   ok  Command+Up goes to the folder above
+  594s  -- files took 19s
+  594s  -- apps
+  598s     Button"Quit TextEdit"(1113,354 60x34)
+  599s   ok  Apps quits TextEdit
+  602s    clear buttons: [Button"Free Up 67.1 MB"(1053,143 153x34)]
+  604s   ok  Free Up Space asks first
+  604s   ok  Esc answers Cancel
+  604s  -- apps took 10s
+  604s  -- search
+  622s  -- search took 18s
+  622s  -- panel
+  624s   ok  menu bar panel opens
+  626s   ok  the panel stays open on Connectivity
+  627s   ok  the panel stays open on Sound
+  629s   ok  the panel stays open on Vitals
+  640s    with the panel open: win95 now win95 panel [(1357, 32, 340, 601, 101)] main [(20, 40, 1200, 736, 0)]
+  643s    with the panel open: phosphor now phosphor panel [(1357, 32, 340, 583, 101)] main [(20, 40, 1200, 736, 0)]
+  645s    with the panel open: rig now rig panel [(1357, 32, 340, 689, 101)] main [(20, 40, 1200, 736, 0)]
+  646s   ok  back in rig
+  650s  -- panel took 28s
+  650s  -- switch
+  689s   BAD [rig/switch] did not change to rig from phosphor
+  689s   BAD [rig/switch] no tile for rpg in phosphor
+  694s   BAD [rig/switch] did not change to rpg from phosphor
+  695s   BAD [rig/switch] no tile for rig in phosphor
+  700s   BAD [rig/switch] did not change to rig from phosphor
+  700s   BAD [rig/switch] no tile for daybook in phosphor
+  705s   BAD [rig/switch] did not change to daybook from phosphor
+  706s   BAD [rig/switch] no tile for rig in phosphor
+  711s   BAD [rig/switch] did not change to rig from phosphor
+  711s   BAD [rig/switch] no tile for flip in phosphor
+  716s   BAD [rig/switch] did not change to flip from phosphor
+  717s   BAD [rig/switch] no tile for rig in phosphor
+  722s   BAD [rig/switch] did not change to rig from phosphor
+  722s    switched through all; slow: [('rig', 3.5), ('rpg', 3.6), ('rig', 3.5), ('daybook', 3.5), ('rig', 3.5), ('flip', 3.4), ('rig', 3.4)] using 306416   1.7   2:47.02
+  722s    mode light
+  722s  -- switch took 73s
+  722s  -- busy
+  746s  -- busy took 24s
+  746s  -- stress
+  796s    stress: 92 acts; using before 308336   4.3   2:48.76 after 307456   2.9   3:06.14
+  797s  -- stress took 51s
+  797s   end rig using 307904  14.6   3:06.45
+  799s    log 37 F  Triage[#:#] [com.apple.runtime-issues:SwiftUI] Invalid frame dimension (negative or non-finite).
+  799s    log 2 F  Triage[#:#] [com.apple.runtime-issues:SwiftUI] Publishing changes from within view updates is not allowed, this will cause undefined behavior.
+  799s    log 1 E  Triage[#:#] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+  799s    stderr: 2026-12-26 19:29:43.677 Triage[14967:43878] <NSMetadataQuery: 0xc46ee0600> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-26 19:36:32.314 Triage[29925:86121] <NSMetadataQuery: 0x876f0d800> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+  799s BAD in all: 30
+driver ended: 0
