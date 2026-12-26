@@ -1,10 +1,32 @@
 Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
      0s screen 0 1920 1080 26100
-Traceback (most recent call last):
-  File "D:\drive.py", line 614, in <module>
-    play_(); threading.Thread(target=watchdog, daemon=True).start(); screen(); weigh = {t: (len(SPEC[t]) * 0.09 if SPEC[t] else 1) for t in THEMES}; share = (LIMIT - 60) / sum(weigh.values()); upto = 0; all_ = list(THEMES)
-                                                                                                                                                             ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
-ZeroDivisionError: float division by zero
+     6s == win95 up in 5.4 s
+    11s    at the start 82 MB private, 9.0% cpu, 818 handles, 42 user, 74 gdi
+    14s ?? Settings: no Alerts []
+    27s    win95 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+    35s    win95 drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+    45s    win95 drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
+    48s    sections: 37 s, 62 looks took 15 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage.Core!Triage.Remote.SecureDesk+Conn.Connect()
+  Triage.Core!Triage.Remote.SecureDesk+Conn.Ask(class System.Text.Json.Nodes.JsonObject,int32)
+  Triage.Core!Triage.Remote.SecureDesk.Probe()
+  Triage.Core!Triage.Remote.SecureDesk+<>c.<get_Available>b__13_0(class System.Object)
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+    56s    smallest 900x600
+    74s    resize: 27 s, 18 looks took 4 s
+    77s    real tray icon "Triage 1 thing needs you. 74 bpm, Calm": panel opens
+    77s    icon: 3 s, 3 looks took 0 s
+    80s    at the end 135 MB private, 1.2% cpu, 913 handles, 49 user, 83 gdi
+    80s all done
 ERROR: The process "python.exe" not found.
 ERROR: The process "Triage.exe" not found.
 ERROR: The process "mspaint.exe" not found.
