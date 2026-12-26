@@ -50,7 +50,7 @@ public sealed class AppsPage : PageBase
     {
         get
         {
-            var top = Vitals.RealApps.MaxBy(a => a.Cpu);
+            var top = Vitals.Apps.Where(a => !a.IsSystem && !Vitals.IsMe(a)).MaxBy(a => a.Cpu);
             if (top == null) return "Nothing is running.";
             if (top.Cpu < 2) return "Nothing is working hard.";
             return top.Cpu > 50 ? $"{top.Name} is taking {top.Cpu:0}% of the processor." : $"{top.Name} is the busiest, and that's fine.";
@@ -60,6 +60,7 @@ public sealed class AppsPage : PageBase
     public void Quit(AppUsage a, bool force = false)
     {
         if (Demo.On) return;
+        if (a.Service) { Shell.Toast($"{a.Name} is a background service. Stop it in Windows' own Services."); return; }
         Monitor.Shared.Quit(a, force);
         Shell.Toast(force ? $"Closed {a.Name} without asking" : $"Asked {a.Name} to quit");
     }

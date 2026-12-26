@@ -94,8 +94,8 @@ public static class Vitals
     public static List<double> BpmHistory => Or(() => Demo.Wave(77.5, 3.5), () => Monitor.Shared.Read(m => m.BpmHistory.ToList()));
     public static List<double> Factor(string id) => Or(() => Demo.Wave(0.3, 0.05), () => Monitor.Shared.Read(m => m.FactorHistory.TryGetValue(id, out var h) ? h.ToList() : new List<double>()));
     public static List<AppUsage> Apps => Or(() => Demo.Apps, () => Monitor.Shared.Read(m => m.Apps.ToList()));
-    /// Apps a person would recognize, without Windows itself or Triage.
-    public static List<AppUsage> RealApps => Apps.Where(a => !a.IsSystem && !IsMe(a)).ToList();
+    /// Apps a person would recognize and can quit, without Windows itself, background services, or Triage.
+    public static List<AppUsage> RealApps => Apps.Where(a => a.CanQuit && !IsMe(a)).ToList();
     public static double? Degrees => Demo.On ? 47 : Sensors.Degrees;
     public static string Computer => Demo.On ? "Studio PC" : Platform.ComputerName;
     public static double Uptime => Demo.On ? 3 * 86_400 + 2 * 3600 : Platform.Uptime;
@@ -163,7 +163,7 @@ public static class Coach
         var o = new List<Suggestion>();
         var f = h.Factors.ToDictionary(x => x.Id, x => x.Stress);
         double F(string k) => f.TryGetValue(k, out var v) ? v : 0;
-        var real = apps.Where(a => !a.IsSystem && !Vitals.IsMe(a)).ToList();
+        var real = apps.Where(a => a.CanQuit && !Vitals.IsMe(a)).ToList();
         var upDays = Platform.Uptime / 86_400;
 
         if (F("cpu") > 0.4 || F("thermal") > 0.3)

@@ -44,6 +44,9 @@ public sealed class AppUsage
     public List<ProcUsage> Processes = new();
     public double[] History = Array.Empty<double>();
     public bool IsSystem => Id == "windows";
+    /// Only background services (a VPN, an antivirus, a media server): they have no window, and ending one takes an administrator.
+    public bool Service;
+    public bool CanQuit => !IsSystem && !Service;
 }
 
 /// Reads the whole PC every 1.5 s while something is looking (5 s otherwise) and turns it into a heartbeat.
@@ -172,7 +175,7 @@ public sealed class Monitor
 
     public void Quit(AppUsage app, bool force = false)
     {
-        if (app.IsSystem) return;
+        if (!app.CanQuit) return;
         // the VM can't be ended like an app: ask WSL to shut it down (Docker Desktop restarts it when it next needs it)
         if (app.Id == VmId)
         {
@@ -395,6 +398,7 @@ public sealed class ProcessSampler
             size = Math.Max(need + 65536, size * 2);
         }
         var groups = new Dictionary<string, AppUsage>();
+        var found = new List<(int pid, int parent, long created, string name, string path, uint session, double cpu, ulong mem)>();
         var now = Stopwatch.GetTimestamp();
         var wall = lastWall > 0 ? (double)(now - lastWall) / Stopwatch.Frequency * 1e7 : 0;     // in 100 ns units
         var seen = new HashSet<(int, long)>();
@@ -413,6 +417,7 @@ public sealed class ProcessSampler
                 var nameLen = *(ushort*)(p + 56);
                 var namePtr = *(IntPtr*)(p + 64);
                 var pid = (int)*(IntPtr*)(p + 80);
+                var parent = (int)*(IntPtr*)(p + 88);
                 var session = *(uint*)(p + 100);
                 var privateWS = (ulong)*(long*)(p + 8);
                 var ws = (ulong)*(UIntPtr*)(p + 144);
@@ -428,18 +433,36 @@ public sealed class ProcessSampler
                     if (name == "Memory Compression") compressed = ws;
                     if (!paths.TryGetValue(key, out var path)) paths[key] = path = ImagePath(pid) ?? "";
                     var mem = privateWS > 0 ? privateWS : ws;
-                    var g = Group(path, name, session);
-                    if (!groups.TryGetValue(g.key, out var app))
-                        groups[g.key] = app = new AppUsage { Id = g.key, Name = g.display, ExePath = g.exe };
-                    app.Cpu += cpu;
-                    app.Memory += mem;
-                    app.Processes.Add(new ProcUsage { Pid = pid, Name = name, Cpu = cpu, Memory = mem, Path = path });
+                    found.Add((pid, parent, created, name, path, session, cpu, mem));
                 }
                 if (next == 0) break;
                 p += next;
             }
         }
         finally { Marshal.FreeHGlobal(buf); }
+        var byPid = new Dictionary<int, (int parent, long created, string name, string path, uint session)>();
+        foreach (var f in found) byPid[f.pid] = (f.parent, f.created, f.name, f.path, f.session);
+        foreach (var f in found)
+        {
+            var g = Group(f.path, f.name, f.session);
+            // A web page inside an app, and the console behind a program, count as that app's: up to whoever started it.
+            // (A parent has to be older than its child: Windows gives a finished program's number to a new one.)
+            if (IsHelper(f.name))
+            {
+                var (up, born) = (f.parent, f.created);
+                for (var i = 0; i < 8 && byPid.TryGetValue(up, out var q) && q.created <= born; i++)
+                {
+                    if (!IsHelper(q.name)) { var o = Group(q.path, q.name, q.session); if (o.key != "windows") g = o; break; }
+                    (up, born) = (q.parent, q.created);
+                }
+            }
+            if (!groups.TryGetValue(g.key, out var app))
+                groups[g.key] = app = new AppUsage { Id = g.key, Name = g.display, ExePath = g.exe, Service = g.key != "windows" && g.key != Monitor.VmId };
+            if (f.session != 0) app.Service = false;
+            app.Cpu += f.cpu;
+            app.Memory += f.mem;
+            app.Processes.Add(new ProcUsage { Pid = f.pid, Name = f.name, Cpu = f.cpu, Memory = f.mem, Path = f.path });
+        }
         foreach (var k in lastCPU.Keys.Where(k => !seen.Contains(k)).ToList()) { lastCPU.Remove(k); paths.Remove(k); }
         lastWall = now;
         Compression.Bytes = compressed;
@@ -473,8 +496,9 @@ public sealed class ProcessSampler
         // "Windows", yet it often holds more memory than any app.
         var low = name.ToLowerInvariant();
         if (low.StartsWith("vmmem")) return (Monitor.VmId, "WSL and Docker (Linux virtual machine)", null);
-        // Windows itself: the kernel, services in session 0, and anything living in C:\Windows
-        if (path.Length == 0 || session == 0 || path.StartsWith(WinDir, StringComparison.OrdinalIgnoreCase))
+        // Windows itself: the kernel, anything living in C:\Windows, and Windows' own antivirus. A service from anyone else
+        // (Tailscale, Docker, NVIDIA, a media server) is listed under its own name: they used to vanish into "Windows".
+        if (path.Length == 0 || path.StartsWith(WinDir + "\\", StringComparison.OrdinalIgnoreCase) || path.Contains("\\Windows Defender", StringComparison.OrdinalIgnoreCase))
         {
             // except apps people open themselves that happen to live there
             var n = Path.GetFileNameWithoutExtension(name).ToLowerInvariant();
@@ -499,7 +523,10 @@ public sealed class ProcessSampler
             || d.Equals("Windows Operating System", StringComparison.OrdinalIgnoreCase);
     }
 
-    static readonly HashSet<string> UserFacingSystemApps = new() { "notepad", "mspaint", "explorer", "taskmgr", "calc", "cmd", "regedit", "mmc", "snippingtool" };
+    static readonly HashSet<string> UserFacingSystemApps = new() { "notepad", "mspaint", "explorer", "taskmgr", "calc", "cmd", "regedit", "mmc", "snippingtool", "powershell", "powershell_ise", "wscript", "cscript", "mshta", "ftp", "ssh" };
+
+    /// Never an app of its own: part of whichever program started it.
+    internal static bool IsHelper(string name) => name.Equals("msedgewebview2.exe", StringComparison.OrdinalIgnoreCase) || name.Equals("conhost.exe", StringComparison.OrdinalIgnoreCase) || name.Equals("OpenConsole.exe", StringComparison.OrdinalIgnoreCase);
 
     /// The folder that holds the whole app: one level under Program Files / AppData\Local\Programs, else the exe's folder.
     static string AppRoot(string path)
