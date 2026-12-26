@@ -81,6 +81,8 @@ jobs:
         run: .build/release/Triage --ask-check
       - name: A password box waiting with nobody there
         run: .build/release/Triage --signin-check
+      - name: What's under the pointer, without asking about our own windows
+        run: .build/release/Triage --scroll-check
       - name: Asking a phone for its files
         run: .build/release/Triage --phone-check
       - name: The Mac's sound for the phone
