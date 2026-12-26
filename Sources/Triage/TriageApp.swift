@@ -469,7 +469,7 @@ enum RenameMigration {
 /// Command+Z: typing first, where there's typing to take back. Otherwise the last thing Triage did. The search field often still has the
 /// cursor after a file is moved, so asking only whether a text field is in use left the file in the Trash.
 enum EditUndo {
-    static func undo() {
+    @MainActor static func undo() {
         if let t = NSApp.keyWindow?.firstResponder as? NSText, t.undoManager?.canUndo == true { NSApp.sendAction(Selector(("undo:")), to: nil, from: nil); return }
         if UndoCenter.shared.last == nil, NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) { return }
         UndoCenter.shared.undoLast()
