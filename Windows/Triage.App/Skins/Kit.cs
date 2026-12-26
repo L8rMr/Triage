@@ -188,7 +188,7 @@ public sealed class Tokens
     void FromPalette(string id, bool dark)
     {
         var t = AppTheme.All.FirstOrDefault(x => x.Id == id) ?? AppTheme.All[0];
-        if (!dark && id == "vitalos") t = AppTheme.LightTriage; else if (!dark && id == "apple") t = AppTheme.LightApple; else if (dark && id == "win11") t = AppTheme.DarkWin11;
+        if (!dark && id is "vitalos" or "classic") t = AppTheme.LightTriage; else if (!dark && id == "apple") t = AppTheme.LightApple; else if (dark && id == "win11") t = AppTheme.DarkWin11;
         Color C(uint v) => Color.FromRgb((byte)(v >> 16), (byte)(v >> 8), (byte)v);
         Bg = C(t.Bg); Surface = C(t.Card); Sidebar = C(t.Sidebar); Line = C(t.Stroke); Accent = C(t.Accent); AccentInk = On(Accent); Good = C(t.Good); Busy = C(t.Net); Warn = C(t.Warn); WarnInk = On(Warn);
         Ink = dark ? C(0xF2F4F5) : C(0x1D1D1F); Dim = dark ? C(0x9AA3AB) : C(0x5C5C61); Selection = C(t.Selection); SelectionInk = C(t.SelectionText); Field = Surface; Button = Mix(Surface, Ink, 0.06); ButtonInk = Ink;
