@@ -1,331 +1,342 @@
      0 -         themes {'vitalos': 'Triage', 'apple': 'Apple Pro', 'aqua': 'Aqua', 'win95': 'Windows 95', 'xp': 'Windows XP', 'win11': 'Windows 11', 'mac1bit': 'Macintosh', 'gnome': 'Linux', 'braun': 'Ulm', 'phosphor': 'Phosphor', 'rpg': 'Save Point', 'rig': 'Rig', 'daybook': 'Daybook', 'flip': 'Flip'}
      2 -         screen (1920, 1080) asked 0 Windows 26100
-    11 aqua      ## at the start: processor 21% of one core, private 87 MB, working 200 MB, handles 747, gdi 44, threads 30
-    38 aqua      -- pages 28s, handles 891
-    82 aqua      -- tools 44s, handles 1971
-    85 aqua      !! [restore] pointing at Maximize isn't known to Windows (snap menu), hit 1
-    89 aqua         title bar held at 616 10
-    95 aqua         snapped to (0, 0, 960, 1032)
-   102 aqua      -- window 19s, handles 3237
-   102 aqua         panel (1584, 583, 1916, 1028)
-   110 aqua      -- tray 8s, handles 930
-   135 aqua      -- files 26s, handles 1016
-   150 aqua      !! [apps] Quit didn't close Notepad
-   150 aqua      -- apps 14s, handles 1009
-   153 aqua         Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Open Heart > Search > runnervm8z2it. This PC, an > Help > Alerts, 1 waiting > Undo > Speed Up. See what's slowi > Volume. Louder, softer, or
-   162 aqua      -- keyboard 12s, handles 1050
-   162 aqua      -- phos 0s, handles 1050
-   176 aqua      -- busy 14s, handles 1045
-   178 aqua         smallest 900 600
-   201 aqua      -- small 25s, handles 1043
-   201 aqua      -- dark 0s, handles 1043
-   222 aqua         29 clicks
-   222 aqua      -- clicks 21s, handles 1052
-   227 aqua      ## before switching: processor 6% of one core, private 191 MB, working 300 MB, handles 1052, gdi 164, threads 32
-   230 aqua      !! [switch aqua>vitalos] didn't switch
-   232 aqua      !! [switch vitalos>aqua] errors.log 2026-12-26T15:42:33 saving settings.json: UnauthorizedAccessException Access to the path is denied.
-
-   234 aqua      !! [switch aqua>apple] didn't switch
-   238 aqua      !! [switch aqua>win95] didn't switch
-   246 aqua      !! [switch win11>aqua] didn't switch
-   248 aqua      !! [switch aqua>mac1bit] didn't switch
-   251 aqua      !! [switch mac1bit>aqua] didn't switch
-   254 aqua      !! [switch aqua>gnome] didn't switch
-   256 aqua      !! [switch gnome>aqua] didn't switch
-   262 aqua      !! [switch phosphor>aqua] didn't switch
-   265 aqua      !! [switch aqua>rpg] didn't switch
-   268 aqua      !! [switch rpg>aqua] didn't switch
-   270 aqua      !! [switch aqua>rig] didn't switch
-   273 aqua      !! [switch rig>aqua] didn't switch
-   276 aqua      !! [switch aqua>daybook] didn't switch
-   278 aqua      !! [switch daybook>aqua] didn't switch
-   281 aqua      !! [switch aqua>flip] didn't switch
-   284 aqua      !! [switch flip>aqua] didn't switch
-   287 aqua      ## after 26 switches: processor 0% of one core, private 241 MB, working 335 MB, handles 1070, gdi 209, threads 33
-   288 aqua      -- switch 66s, handles 1074
-   291 aqua      ## before 10 reopenings: processor 5% of one core, private 242 MB, working 337 MB, handles 1070, gdi 210, threads 33
-   300 aqua      ## after 10 reopenings: processor 1% of one core, private 254 MB, working 354 MB, handles 1070, gdi 254, threads 33
-   300 aqua      -- reopen 12s, handles 1070
-   303 aqua      ## at the end: processor 3% of one core, private 251 MB, working 353 MB, handles 1070, gdi 254, threads 33
-   310 phosphor  ## at the start: processor 4% of one core, private 82 MB, working 198 MB, handles 770, gdi 39, threads 28
-   313 phosphor  !! [restore] pointing at Maximize isn't known to Windows (snap menu), hit 1
-   317 phosphor     title bar held at 230 15
-   320 phosphor  !! [drag off full size] dragging a full-size window didn't bring it back
-   324 phosphor     snapped to (0, 0, 960, 1032)
-   330 phosphor  -- window 20s, handles 813
-   331 phosphor     panel (1448, 516, 1916, 1028)
-   338 phosphor  -- tray 8s, handles 833
-   364 phosphor  -- files 26s, handles 993
-   375 phosphor  !! [apps] Notepad isn't in Apps
-   380 phosphor  !! [apps] Quit didn't close Notepad
-   380 phosphor  -- apps 17s, handles 998
-   383 phosphor     Tab goes: Triage > Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Clear some disk space. Onl > Good to know about Triage > Heart, 74 bpm, Calm > Storage, 26.4 GB free of 1 > Memory, 3.5 GB used of 16  > Screen time, 1m in 24 hour > Screen time, 1m. > Downloads. Open Tidy Downl > Recent files > Find a file, or say what y > Alerts, 1 waiting > runnervm8z2it. This PC, an > Tidy Downloads > Clipboard
-   392 phosphor  -- keyboard 12s, handles 1012
-   400 phosphor     Return on Home opened home
-   401 phosphor     Esc went to tool:pdf
-   402 phosphor     4 on Home opened apps
-   405 phosphor     search, Return opened tool:diskhealth
-   416 phosphor     12 in Tools opened utilities
-   417 phosphor     Down, Return in Tools opened home
-   418 phosphor  !! [alerts key] ! opened home
-   421 phosphor  !! [settings keys] Ctrl+4 opened home
-   425 phosphor  -- phos 33s, handles 1009
-   439 phosphor  -- busy 14s, handles 1011
-   441 phosphor     smallest 900 600
-   464 phosphor  -- small 25s, handles 1007
-   464 phosphor  -- dark 0s, handles 1007
-   486 phosphor     28 clicks
-   486 phosphor  -- clicks 22s, handles 1007
-   491 phosphor  ## before switching: processor 11% of one core, private 171 MB, working 322 MB, handles 1007, gdi 94, threads 29
-   495 phosphor  !! [switch vitalos>phosphor] didn't switch
-   498 phosphor  !! [switch phosphor>apple] didn't switch
-   501 phosphor  !! [switch apple>phosphor] didn't switch
-   503 phosphor  !! [switch phosphor>aqua] didn't switch
-   506 phosphor  !! [switch aqua>phosphor] didn't switch
-   509 phosphor  !! [switch phosphor>win95] didn't switch
-   512 phosphor  !! [switch win95>phosphor] didn't switch
-   515 phosphor  !! [switch phosphor>xp] didn't switch
-   517 phosphor  !! [switch xp>phosphor] didn't switch
-   520 phosphor  !! [switch phosphor>win11] didn't switch
-   523 phosphor  !! [switch win11>phosphor] errors.log 2026-12-26T15:46:58 saving settings.json: UnauthorizedAccessException Access to the path is denied.
-
-   525 phosphor  !! [switch phosphor>mac1bit] didn't switch
-   529 phosphor  !! [switch phosphor>gnome] didn't switch
-   533 phosphor  !! [switch phosphor>braun] didn't switch
-   536 phosphor  !! [switch phosphor>rpg] didn't switch
-   540 phosphor  !! [switch phosphor>rig] didn't switch
-   543 phosphor  !! [switch phosphor>daybook] didn't switch
-   547 phosphor  !! [switch phosphor>flip] didn't switch
-   551 phosphor  ## after 26 switches: processor 1% of one core, private 205 MB, working 323 MB, handles 1038, gdi 107, threads 31
-   552 phosphor  -- switch 66s, handles 1038
-   555 phosphor  ## at the end: processor 8% of one core, private 205 MB, working 320 MB, handles 1035, gdi 107, threads 30
-   562 mac1bit   ## at the start: processor 2% of one core, private 78 MB, working 190 MB, handles 770, gdi 37, threads 30
-   566 mac1bit   !! [minimize] nothing to click called 'This window'
-   566 mac1bit   !! [minimize] no Hide Triage
-   567 mac1bit   !! [minimize] Minimize didn't
-   568 mac1bit      title bar held at 596 10
-   575 mac1bit      snapped to (0, 0, 960, 1032)
-   582 mac1bit   -- window 20s, handles 817
-   583 mac1bit      panel (1592, 553, 1916, 1028)
-   590 mac1bit   -- tray 8s, handles 829
-   616 mac1bit   -- files 26s, handles 998
-   626 mac1bit   -- apps 10s, handles 1000
-   629 mac1bit      Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Recycle Bin > Quit Windows Explorer > All Apps > Windows Explorer, 46 MB, 0 > Console Window and PTY Hos > provjobd, 13 MB, 0% > Runner.Listener, 13 MB, 0% > Triage
-   637 mac1bit   -- keyboard 12s, handles 1032
-   637 mac1bit   -- phos 0s, handles 1032
-   646 mac1bit   !! [busy Home] couldn't get to Home: [Button'Home'(1168, 67, 1256, 112)], at hardware
-   652 mac1bit   -- busy 14s, handles 1032
-   653 mac1bit      smallest 900 600
-   677 mac1bit   -- small 25s, handles 1026
-   677 mac1bit   -- dark 0s, handles 1026
-   698 mac1bit      30 clicks
-   698 mac1bit   -- clicks 21s, handles 1027
-   703 mac1bit   ## before switching: processor 2% of one core, private 138 MB, working 287 MB, handles 1027, gdi 95, threads 36
-   707 mac1bit   !! [switch vitalos>mac1bit] didn't switch
-   709 mac1bit   !! [switch mac1bit>apple] didn't switch
-   712 mac1bit   !! [switch apple>mac1bit] didn't switch
-   715 mac1bit   !! [switch mac1bit>aqua] didn't switch
-   717 mac1bit   !! [switch aqua>mac1bit] didn't switch
-   720 mac1bit   !! [switch mac1bit>win95] didn't switch
-   723 mac1bit   !! [switch win95>mac1bit] didn't switch
-   725 mac1bit   !! [switch mac1bit>xp] didn't switch
-   728 mac1bit   !! [switch xp>mac1bit] didn't switch
-   729 mac1bit   !! [switch mac1bit>win11] errors.log 2026-12-26T15:50:29 saving settings.json: UnauthorizedAccessException Access to the path is denied.
-
-   734 mac1bit   !! [switch mac1bit>gnome] didn't switch
-   738 mac1bit   !! [switch mac1bit>braun] didn't switch
-   741 mac1bit   !! [switch mac1bit>phosphor] didn't switch
-   745 mac1bit   !! [switch mac1bit>rpg] didn't switch
-   748 mac1bit   !! [switch mac1bit>rig] didn't switch
-   752 mac1bit   !! [switch mac1bit>daybook] didn't switch
-   755 mac1bit   !! [switch mac1bit>flip] didn't switch
-   759 mac1bit   ## after 26 switches: processor 0% of one core, private 197 MB, working 318 MB, handles 1058, gdi 105, threads 39
-   760 mac1bit   -- switch 63s, handles 1058
-   763 mac1bit   ## at the end: processor 3% of one core, private 194 MB, working 308 MB, handles 1058, gdi 105, threads 39
-   770 gnome     ## at the start: processor 3% of one core, private 79 MB, working 195 MB, handles 768, gdi 37, threads 28
-   773 gnome     !! [restore] pointing at Maximize isn't known to Windows (snap menu), hit 1
-   776 gnome        title bar held at 656 23
-   783 gnome        snapped to (0, 0, 960, 1032)
-   789 gnome     -- window 19s, handles 803
-   789 gnome        panel (1570, 449, 1916, 1028)
-   797 gnome     -- tray 8s, handles 824
-   820 gnome     -- files 24s, handles 978
-   835 gnome     !! [apps] Quit didn't close Notepad
-   835 gnome     -- apps 14s, handles 1006
-   838 gnome        Tab goes: Search (Ctrl+K) > Main menu > runnervm8z2it. This PC, an > Home > Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Alerts, 1 waiting > Help > Settings > Not Now > Free Up Space
-   846 gnome     -- keyboard 12s, handles 1037
-   846 gnome     -- phos 0s, handles 1037
-   861 gnome     -- busy 14s, handles 1028
-   862 gnome        smallest 900 600
-   885 gnome     -- small 24s, handles 1024
-   906 gnome     -- dark 21s, handles 1022
-   926 gnome        34 clicks
-   927 gnome     -- clicks 21s, handles 1026
-   932 gnome     ## before switching: processor 3% of one core, private 158 MB, working 305 MB, handles 1026, gdi 96, threads 28
-   937 gnome     !! [switch gnome>apple] didn't switch
-   938 gnome     !! [switch apple>gnome] errors.log 2026-12-26T15:54:20 saving settings.json: UnauthorizedAccessException Access to the path is denied.
-
-   941 gnome     !! [switch gnome>aqua] didn't switch
-   946 gnome     !! [switch win95>gnome] didn't switch
-   948 gnome     !! [switch gnome>xp] didn't switch
-   951 gnome     !! [switch xp>gnome] didn't switch
-   954 gnome     !! [switch gnome>win11] didn't switch
-   958 gnome     !! [switch win11>gnome] didn't switch
-   961 gnome     !! [switch gnome>mac1bit] didn't switch
-   963 gnome     !! [switch mac1bit>gnome] didn't switch
-   966 gnome     !! [switch gnome>braun] didn't switch
-   969 gnome     !! [switch braun>gnome] didn't switch
-   971 gnome     !! [switch gnome>phosphor] didn't switch
-   974 gnome     !! [switch phosphor>gnome] didn't switch
-   977 gnome     !! [switch gnome>rpg] didn't switch
-   979 gnome     !! [switch rpg>gnome] didn't switch
-   982 gnome     !! [switch gnome>rig] didn't switch
-   985 gnome     !! [switch rig>gnome] didn't switch
-   988 gnome     !! [switch gnome>daybook] didn't switch
-   990 gnome     !! [switch daybook>gnome] didn't switch
-   993 gnome     !! [switch gnome>flip] didn't switch
-   996 gnome     !! [switch flip>gnome] didn't switch
-   999 gnome     ## after 26 switches: processor 1% of one core, private 200 MB, working 279 MB, handles 1053, gdi 109, threads 29
-  1000 gnome     -- switch 74s, handles 1051
-  1003 gnome     ## at the end: processor 1% of one core, private 186 MB, working 262 MB, handles 1051, gdi 109, threads 30
-  1010 apple     ## at the start: processor 4% of one core, private 80 MB, working 197 MB, handles 767, gdi 37, threads 27
-  1013 apple     !! [restore] pointing at Maximize isn't known to Windows (snap menu), hit 1
-  1016 apple        title bar held at 454 26
-  1023 apple        snapped to (0, 0, 960, 1032)
-  1029 apple     -- window 19s, handles 806
-  1030 apple        panel (1560, 506, 1916, 1028)
-  1037 apple     -- tray 8s, handles 831
-  1062 apple     -- files 25s, handles 974
-  1072 apple     -- apps 10s, handles 1003
-  1075 apple        Tab goes: Not Now > Free Up Space > See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android > Free Up Space > See Apps > See Apps > Tidy Downloads > Nothing old is waiting the > See All > Back (Alt+Left) > Find a file, or say what y > Alerts, 1 waiting
-  1083 apple     -- keyboard 12s, handles 1046
-  1083 apple     -- phos 0s, handles 1046
-  1098 apple     -- busy 14s, handles 1041
-  1099 apple        smallest 900 600
-  1122 apple     -- small 24s, handles 1019
-  1143 apple     -- dark 21s, handles 1016
-  1161 apple     !! [clicking about] couldn't get to Files: [], at home
-  1164 apple        32 clicks
-  1164 apple     -- clicks 21s, handles 1021
-  1169 apple     ## before switching: processor 13% of one core, private 172 MB, working 320 MB, handles 1021, gdi 96, threads 29
-  1173 apple     !! [switch vitalos>apple] didn't switch
-  1174 apple     !! [switch apple>aqua] errors.log 2026-12-26T15:58:15 saving settings.json: UnauthorizedAccessException Access to the path is denied.
-
-  1177 apple     !! [switch apple>win95] didn't switch
-  1181 apple     !! [switch apple>xp] didn't switch
-  1187 apple     !! [switch win11>apple] didn't switch
-  1190 apple     !! [switch apple>mac1bit] didn't switch
-  1192 apple     !! [switch mac1bit>apple] didn't switch
-  1195 apple     !! [switch apple>gnome] didn't switch
-  1198 apple     !! [switch gnome>apple] didn't switch
-  1200 apple     !! [switch apple>braun] didn't switch
-  1203 apple     !! [switch braun>apple] didn't switch
-  1206 apple     !! [switch apple>phosphor] didn't switch
-  1209 apple     !! [switch phosphor>apple] didn't switch
-  1211 apple     !! [switch apple>rpg] didn't switch
-  1214 apple     !! [switch rpg>apple] didn't switch
-  1217 apple     !! [switch apple>rig] didn't switch
-  1219 apple     !! [switch rig>apple] didn't switch
-  1222 apple     !! [switch apple>daybook] didn't switch
-  1225 apple     !! [switch daybook>apple] didn't switch
-  1228 apple     !! [switch apple>flip] didn't switch
-  1230 apple     !! [switch flip>apple] didn't switch
-  1233 apple     ## after 26 switches: processor 4% of one core, private 211 MB, working 290 MB, handles 1048, gdi 105, threads 29
-  1235 apple     -- switch 71s, handles 1051
-  1238 apple     ## at the end: processor 3% of one core, private 206 MB, working 284 MB, handles 1051, gdi 105, threads 30
-  1244 braun     ## at the start: processor 2% of one core, private 79 MB, working 194 MB, handles 780, gdi 38, threads 29
-  1247 braun     !! [restore] pointing at Maximize isn't known to Windows (snap menu), hit 1
-  1251 braun        title bar held at 408 24
-  1257 braun        snapped to (0, 0, 960, 1032)
-  1264 braun     -- window 19s, handles 817
-  1264 braun        panel (1556, 488, 1916, 1028)
-  1269 braun     -- tray 5s, handles 832
-  1293 braun     -- files 25s, handles 980
-  1302 braun     !! [apps] Notepad isn't in Apps
-  1302 braun     -- apps 9s, handles 1006
-  1305 braun        Tab goes: Help > Alerts, 1 waiting > runnervm8z2it. This PC, an > Find a file, or say what y > Heart, 74 beats per minute > Speed Up > Sleep > Triage > Volume, mute, and each app > See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android > Free Up Space > Apps
-  1314 braun     -- keyboard 12s, handles 1047
-  1314 braun     -- phos 0s, handles 1047
-  1328 braun     -- busy 14s, handles 1033
-  1330 braun        smallest 900 600
-  1352 braun     -- small 24s, handles 1033
-  1358 braun     !! [dark] Dark didn't take
-  1372 braun     -- dark 20s, handles 1024
-  1393 braun        30 clicks
-  1393 braun     -- clicks 21s, handles 1023
-  1398 braun     ## before switching: processor 4% of one core, private 152 MB, working 299 MB, handles 1023, gdi 94, threads 28
-  1401 braun     !! [switch vitalos>braun] didn't switch
-  1402 braun     !! [switch braun>apple] errors.log 2026-12-26T16:02:04 saving settings.json: UnauthorizedAccessException Access to the path is denied.
-
-  1405 braun     !! [switch apple>braun] didn't switch
-  1408 braun     !! [switch braun>aqua] didn't switch
-  1410 braun     !! [switch aqua>braun] didn't switch
-  1413 braun     !! [switch braun>win95] didn't switch
-  1416 braun     !! [switch win95>braun] didn't switch
-  1418 braun     !! [switch braun>xp] didn't switch
-  1421 braun     !! [switch xp>braun] didn't switch
-  1424 braun     !! [switch braun>win11] didn't switch
-  1428 braun     !! [switch win11>braun] didn't switch
-  1430 braun     !! [switch braun>mac1bit] didn't switch
-  1433 braun     !! [switch mac1bit>braun] didn't switch
-  1436 braun     !! [switch braun>gnome] didn't switch
-  1438 braun     !! [switch gnome>braun] didn't switch
-  1441 braun     !! [switch braun>phosphor] didn't switch
-  1444 braun     !! [switch phosphor>braun] didn't switch
-  1446 braun     !! [switch braun>rpg] didn't switch
-  1449 braun     !! [switch rpg>braun] didn't switch
-  1452 braun     !! [switch braun>rig] didn't switch
-  1455 braun     !! [switch rig>braun] didn't switch
-  1457 braun     !! [switch braun>daybook] didn't switch
-  1460 braun     !! [switch daybook>braun] didn't switch
-  1463 braun     !! [switch braun>flip] didn't switch
-  1465 braun     !! [switch flip>braun] didn't switch
-  1468 braun     ## after 26 switches: processor 1% of one core, private 183 MB, working 264 MB, handles 1049, gdi 105, threads 28
-  1470 braun     -- switch 77s, handles 1052
-  1473 braun     ## at the end: processor 2% of one core, private 180 MB, working 256 MB, handles 1052, gdi 105, threads 30
-  1479 daybook   ## at the start: processor 7% of one core, private 81 MB, working 200 MB, handles 765, gdi 43, threads 28
-  1482 daybook   !! [restore] pointing at Maximize isn't known to Windows (snap menu), hit 1
-  1485 daybook      title bar held at 264 23
-  1492 daybook      snapped to (0, 0, 960, 1032)
-  1498 daybook   -- window 19s, handles 805
-  1499 daybook      panel (1540, 472, 1916, 1028)
-  1506 daybook   -- tray 8s, handles 822
-  1531 daybook   -- files 25s, handles 967
-  1541 daybook   -- apps 10s, handles 998
-  1544 daybook      Tab goes: Help (F1) > Alerts, 1 waiting > Heart > Back (Alt+Left) > runnervm8z2it. This PC, an > Find a file, or say what y > Heart > Files > Free Up Space > Apps > Hardware > Tools > Home > Tidy Downloads > Clipboard > PDF Editor > Settings > Clear some disk space
-  1553 daybook   -- keyboard 12s, handles 1022
-  1553 daybook   -- phos 0s, handles 1022
-  1567 daybook   -- busy 14s, handles 1015
-  1569 daybook      smallest 900 600
-  1591 daybook   -- small 24s, handles 1012
-  1598 daybook   !! [dark] no Dark choice
-  1598 daybook   -- dark 7s, handles 1015
-  1619 daybook      33 clicks
-  1619 daybook   -- clicks 21s, handles 1017
-  1624 daybook   ## before switching: processor 4% of one core, private 198 MB, working 345 MB, handles 1014, gdi 96, threads 29
-  1628 daybook   !! [switch vitalos>daybook] didn't switch
-  1630 daybook   !! [switch daybook>apple] didn't switch
-  1633 daybook   !! [switch apple>daybook] didn't switch
-  1636 daybook   !! [switch daybook>aqua] didn't switch
-  1638 daybook   !! [switch aqua>daybook] didn't switch
-  1641 daybook   !! [switch daybook>win95] didn't switch
-  1642 daybook   !! [switch win95>daybook] errors.log 2026-12-26T16:05:50 saving settings.json: UnauthorizedAccessException Access to the path is denied.
-
-  1646 daybook   !! [switch xp>daybook] didn't switch
-  1648 daybook   !! [switch daybook>win11] didn't switch
-  1652 daybook   !! [switch win11>daybook] didn't switch
-  1655 daybook   !! [switch daybook>mac1bit] didn't switch
-  1658 daybook   !! [switch mac1bit>daybook] didn't switch
-  1660 daybook   !! [switch daybook>gnome] didn't switch
-  1663 daybook   !! [switch gnome>daybook] didn't switch
-  1666 daybook   !! [switch daybook>braun] didn't switch
-  1669 daybook   !! [switch braun>daybook] didn't switch
-  1671 daybook   !! [switch daybook>phosphor] didn't switch
-  1674 daybook   !! [switch phosphor>daybook] didn't switch
-  1677 daybook   !! [switch daybook>rpg] didn't switch
-  1680 daybook   !! [switch daybook>rig] didn't switch
-  1684 daybook   !! [switch daybook>flip] didn't switch
-  1687 daybook   ## after 26 switches: processor 4% of one core, private 215 MB, working 325 MB, handles 1053, gdi 106, threads 32
-  1689 daybook   -- switch 70s, handles 1047
-  1692 daybook   ## at the end: processor 5% of one core, private 201 MB, working 301 MB, handles 1047, gdi 107, threads 31
+    12 phosphor  ## at the start: processor 65% of one core, private 100 MB, working 216 MB, handles 744, gdi 39, threads 31
+    20 phosphor     title bar held at 230 15
+    26 phosphor     snapped to (0, 0, 960, 1032)
+    33 phosphor  -- window 21s, handles 775
+    34 phosphor     panel (1448, 516, 1916, 1028)
+    41 phosphor  -- tray 8s, handles 814
+    69 phosphor  -- files 28s, handles 979
+    79 phosphor  -- apps 10s, handles 977
+    82 phosphor     Tab goes: Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Good to know about Triage > Heart, 64 bpm, Calm > Storage, 29.5 GB free of 1 > Memory, 3.8 GB used of 16  > Screen time, 0m in 24 hour > Triage > Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Good to know about Triage > Heart, 75 bpm, Calm > Storage, 29.5 GB free of 1 > Memory, 3.6 GB used of 16  > Screen time, 1m in 24 hour > Screen time, 1m.
+    93 phosphor  !! [volume] crash.log 2026-12-26T16:14:49 System.NullReferenceException: Object reference not set to an instance of an object.
+   at Triage.Mixer.Activate[T](IMMDevice d) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 210
+   at Triage.Mixer.SetMaster(Single v) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 218
+   at Triage.App.HomePage.<>c__DisplayClass24_0.<Volume>b__4(Double v) in D:\a\Triage\Triage\Windows\Triage.App\Pages\Home.cs:line 130
+   at Triage.App.Ui.<>c__DisplayClass45_0.<Slide>b__1(Object _, RoutedPropertyChangedEventArgs`1 e) in D:\a\Triage\Triage\Windows\Triage.App\Kit\Ui.cs:line 122
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.Controls.Slider.OnValueChanged(Double oldValue, Double newValue)
+   at System.Windows.FrameworkElement.OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+   at System.Windows.DependencyObject.NotifyPropertyChange(DependencyPropertyChangedEventArgs args)
+   at System.Windows.DependencyObject.UpdateEffectiveValue(EntryIndex entryIndex, DependencyProperty dp, PropertyMetadata metadata, EffectiveValueEntry oldEntry, EffectiveValueEntry& newEntry, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType)
+   at System.Windows.DependencyObject.SetValueCommon(DependencyProperty dp, Object value, PropertyMetadata metadata, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType, Boolean isInternal)
+   at System.Windows.DependencyObject.SetCurrentValueInternal(DependencyProperty dp, Object value)
+   at System.Windows.Controls.Slider.MoveToNextTick(Double direction)
+   at System.Windows.Input.CommandBinding.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.Input.CommandManager.FindCommandBinding(Object sender, RoutedEventArgs e, ICommand command, Boolean execute)
+   at System.Windows.Input.CommandManager.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.UIElement.RaiseTrustedEvent(RoutedEventArgs args)
+   at System.Windows.Input.RoutedCommand.ExecuteImp
+    93 phosphor  -- keyboard 14s, handles 1017
+   101 phosphor     Return on Home opened home
+   102 phosphor     Esc went to home
+   103 phosphor     4 on Home opened apps
+   106 phosphor     search, Return opened tool:diskhealth
+   114 phosphor  !! [clean keys] F asked nothing
+   118 phosphor  !! [tools keys] 12 in Tools opened utilities
+   120 phosphor  !! [alerts key] ! opened home
+   123 phosphor  !! [settings keys] Ctrl+4 opened home
+   126 phosphor  -- phos 33s, handles 1027
+   141 phosphor  -- busy 14s, handles 1022
+   142 phosphor     smallest 900 600
+   145 phosphor     only 0 words on small-Heart
+   167 phosphor  -- small 26s, handles 1015
+   180 phosphor  -- two 13s, handles 1274
+   185 phosphor  !! [tour] nothing to click called 'Take the Tour'
+   186 phosphor  !! [tour] the tour closed at 0
+   186 phosphor  -- tour 6s, handles 2046
+   186 phosphor  -- dark 0s, handles 2046
+   194 phosphor  !! [text] no Text size
+   194 phosphor  -- text 9s, handles 1846
+   215 phosphor  !! [clicking Pin the lit one] crash.log 2026-12-26T16:16:51 System.ArgumentNullException: Value cannot be null. (Parameter 'element')
+   at System.Windows.Automation.AutomationProperties.SetLiveSetting(DependencyObject element, AutomationLiveSetting value)
+   at Triage.App.Terminal.Say(String text, String action, Action act, Double seconds) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\Terminal.cs:line 188
+   at Triage.App.Terminal.Message(String text, String action, Action act) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\Terminal.cs:line 187
+   at Triage.App.Shell.Toast(String message, Action undo, Double seconds) in D:\a\Triage\Triage\Windows\Triage.App\Shell.cs:line 318
+   at Triage.App.PhosphorPages.<>c__DisplayClass19_1.<Tools>g__Pin|3() in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\Pages.cs:line 281
+   at Triage.App.Press.<>c__DisplayClass20_0.<.ctor>b__0(Object _, RoutedEventArgs e) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Press.cs:line 88
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.Controls.Primitives.ButtonBase.OnMouseLeftButtonUp(MouseButtonEventArgs e)
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.ReRaiseEventAs(DependencyObject sender, RoutedEventArgs args, RoutedEvent newEvent)
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.UIElement.RaiseTrustedEvent(RoutedEventArgs args)
+   at System.Windows.Input.InputManager.ProcessStagingArea()
+   at System.Windows.Interop.HwndMouseInputProvider.ReportInput(IntPtr hwnd, InputMode mode, Int32 timestamp, RawMouseActions actions, Int32 x, Int32 y, Int32 wheel)
+   at System.Windows.Interop.HwndMouseInputProvider.FilterMessage(IntPtr hwnd, WindowMessage msg, IntPtr wParam, IntPtr lParam, Boolean& handled)
+   at System.Windows.Interop.HwndSource.InputFilterMessage(IntPtr hwnd, Int32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)
+   at MS.Win32.HwndWrapper.WndProc(IntPtr hwnd, Int32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)
+   at System.Windows.Threading.ExceptionWrapper.InternalRealCall(Delegate ca
+   216 phosphor     28 clicks
+   216 phosphor  -- clicks 22s, handles 2425
+   222 phosphor  ## before switching: processor 18% of one core, private 177 MB, working 297 MB, handles 3177, gdi 96, threads 33
+   260 phosphor  ## after 26 switches: processor 12% of one core, private 218 MB, working 314 MB, handles 1021, gdi 107, threads 32
+   261 phosphor  -- switch 45s, handles 1024
+   264 phosphor  ## at the end: processor 18% of one core, private 225 MB, working 320 MB, handles 1021, gdi 107, threads 32
+   271 braun     ## at the start: processor 3% of one core, private 82 MB, working 196 MB, handles 775, gdi 37, threads 30
+   279 braun        title bar held at 408 24
+   286 braun        snapped to (0, 0, 960, 1032)
+   292 braun     -- window 21s, handles 817
+   293 braun        panel (1556, 488, 1916, 1028)
+   300 braun     -- tray 8s, handles 832
+   326 braun     -- files 26s, handles 986
+   332 braun     !! [apps] no Force Quit in the menu
+   332 braun     -- apps 6s, handles 1014
+   335 braun        Tab goes: Help > Alerts > runnervm8z2it. This PC, an > Find a file, or say what y > Heart, 64 beats per minute > Processor, 10%. Python is  > Heat, Not shared. This PC  > Speed Up > Sleep > Triage > Volume, mute, and each app > See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android
+   346 braun     !! [volume] crash.log 2026-12-26T16:19:02 System.NullReferenceException: Object reference not set to an instance of an object.
+   at Triage.Mixer.Activate[T](IMMDevice d) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 210
+   at Triage.Mixer.SetMaster(Single v) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 218
+   at Triage.App.HomePage.<>c__DisplayClass24_0.<Volume>b__4(Double v) in D:\a\Triage\Triage\Windows\Triage.App\Pages\Home.cs:line 130
+   at Triage.App.Ui.<>c__DisplayClass45_0.<Slide>b__1(Object _, RoutedPropertyChangedEventArgs`1 e) in D:\a\Triage\Triage\Windows\Triage.App\Kit\Ui.cs:line 122
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.Controls.Slider.OnValueChanged(Double oldValue, Double newValue)
+   at System.Windows.FrameworkElement.OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+   at System.Windows.DependencyObject.NotifyPropertyChange(DependencyPropertyChangedEventArgs args)
+   at System.Windows.DependencyObject.UpdateEffectiveValue(EntryIndex entryIndex, DependencyProperty dp, PropertyMetadata metadata, EffectiveValueEntry oldEntry, EffectiveValueEntry& newEntry, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType)
+   at System.Windows.DependencyObject.SetValueCommon(DependencyProperty dp, Object value, PropertyMetadata metadata, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType, Boolean isInternal)
+   at System.Windows.DependencyObject.SetCurrentValueInternal(DependencyProperty dp, Object value)
+   at System.Windows.Controls.Slider.MoveToNextTick(Double direction)
+   at System.Windows.Input.CommandBinding.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.Input.CommandManager.FindCommandBinding(Object sender, RoutedEventArgs e, ICommand command, Boolean execute)
+   at System.Windows.Input.CommandManager.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.UIElement.RaiseTrustedEvent(RoutedEventArgs args)
+   at System.Windows.Input.RoutedCommand.ExecuteImp
+   346 braun     -- keyboard 14s, handles 1054
+   346 braun     -- phos 0s, handles 1054
+   361 braun     -- busy 14s, handles 1046
+   362 braun        smallest 900 600
+   386 braun     -- small 25s, handles 1042
+   398 braun     -- two 12s, handles 1050
+   402 braun     !! [tour] the tour closed at 0
+   402 braun     -- tour 4s, handles 1050
+   423 braun     -- dark 21s, handles 1046
+   432 braun        text size 1.3
+   442 braun        smallest with big letters
+   449 braun     -- text 26s, handles 717
+   470 braun        29 clicks
+   471 braun     -- clicks 21s, handles 905
+   476 braun     ## before switching: processor 9% of one core, private 122 MB, working 259 MB, handles 907, gdi 81, threads 33
+   509 braun     ## after 26 switches: processor 12% of one core, private 177 MB, working 327 MB, handles 901, gdi 98, threads 28
+   511 braun     -- switch 40s, handles 900
+   514 braun     ## at the end: processor 2% of one core, private 166 MB, working 315 MB, handles 900, gdi 96, threads 29
+   521 mac1bit   ## at the start: processor 2% of one core, private 80 MB, working 187 MB, handles 766, gdi 37, threads 28
+   529 mac1bit      title bar held at 604 10
+   536 mac1bit      snapped to (0, 0, 960, 1032)
+   543 mac1bit   -- window 22s, handles 814
+   544 mac1bit      panel (1592, 553, 1916, 1028)
+   551 mac1bit   -- tray 8s, handles 836
+   579 mac1bit   -- files 27s, handles 1015
+   589 mac1bit   -- apps 10s, handles 1012
+   592 mac1bit      Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Recycle Bin > Quit Windows Explorer > All Apps > Windows Explorer, 46 MB, 1 > Console Window and PTY Hos > provjobd, 12 MB, 0% > Runner.Listener, 12 MB, 0% > Pane
+   603 mac1bit   !! [volume] couldn't get to Home: [Button'Home'(1168, 67, 1256, 112)], at hardware
+   603 mac1bit      no Volume on Home
+   603 mac1bit   -- keyboard 14s, handles 1036
+   603 mac1bit   -- phos 0s, handles 1036
+   612 mac1bit   !! [busy Home] couldn't get to Home: [Button'Home'(1168, 67, 1256, 112)], at hardware
+   618 mac1bit   -- busy 14s, handles 1032
+   619 mac1bit      smallest 900 600
+   644 mac1bit   -- small 27s, handles 1026
+   656 mac1bit   -- two 12s, handles 1031
+   667 mac1bit   -- tour 10s, handles 1033
+   667 mac1bit   -- dark 0s, handles 1033
+   675 mac1bit      text size 1.3
+   686 mac1bit      smallest with big letters
+   693 mac1bit   -- text 26s, handles 717
+   714 mac1bit      28 clicks
+   714 mac1bit   -- clicks 22s, handles 769
+   720 mac1bit   ## before switching: processor 4% of one core, private 98 MB, working 222 MB, handles 767, gdi 45, threads 33
+   751 mac1bit   ## after 26 switches: processor 1% of one core, private 158 MB, working 297 MB, handles 769, gdi 62, threads 31
+   753 mac1bit   -- switch 39s, handles 808
+   756 mac1bit   ## at the end: processor 5% of one core, private 165 MB, working 308 MB, handles 808, gdi 62, threads 36
+   763 aqua      ## at the start: processor 10% of one core, private 85 MB, working 202 MB, handles 777, gdi 40, threads 29
+   771 aqua         title bar held at 616 10
+   777 aqua         snapped to (0, 0, 960, 1032)
+   784 aqua      -- window 21s, handles 811
+   785 aqua         panel (1584, 583, 1916, 1028)
+   792 aqua      -- tray 8s, handles 837
+   820 aqua      -- files 28s, handles 988
+   835 aqua      !! [apps] Quit didn't close Notepad
+   835 aqua      -- apps 15s, handles 1011
+   838 aqua         Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Open Heart > Search > runnervm8z2it. This PC, an > Help > Alerts > Undo > Speed Up. See what's slowi > Volume. Louder, softer, or
+   849 aqua      !! [volume] crash.log 2026-12-26T16:27:25 System.NullReferenceException: Object reference not set to an instance of an object.
+   at Triage.Mixer.Activate[T](IMMDevice d) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 210
+   at Triage.Mixer.SetMaster(Single v) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 218
+   at Triage.App.HomePage.<>c__DisplayClass24_0.<Volume>b__4(Double v) in D:\a\Triage\Triage\Windows\Triage.App\Pages\Home.cs:line 130
+   at Triage.App.Ui.<>c__DisplayClass45_0.<Slide>b__1(Object _, RoutedPropertyChangedEventArgs`1 e) in D:\a\Triage\Triage\Windows\Triage.App\Kit\Ui.cs:line 122
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.Controls.Slider.OnValueChanged(Double oldValue, Double newValue)
+   at System.Windows.FrameworkElement.OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+   at System.Windows.DependencyObject.NotifyPropertyChange(DependencyPropertyChangedEventArgs args)
+   at System.Windows.DependencyObject.UpdateEffectiveValue(EntryIndex entryIndex, DependencyProperty dp, PropertyMetadata metadata, EffectiveValueEntry oldEntry, EffectiveValueEntry& newEntry, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType)
+   at System.Windows.DependencyObject.SetValueCommon(DependencyProperty dp, Object value, PropertyMetadata metadata, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType, Boolean isInternal)
+   at System.Windows.DependencyObject.SetCurrentValueInternal(DependencyProperty dp, Object value)
+   at System.Windows.Controls.Slider.MoveToNextTick(Double direction)
+   at System.Windows.Input.CommandBinding.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.Input.CommandManager.FindCommandBinding(Object sender, RoutedEventArgs e, ICommand command, Boolean execute)
+   at System.Windows.Input.CommandManager.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.UIElement.RaiseTrustedEvent(RoutedEventArgs args)
+   at System.Windows.Input.RoutedCommand.ExecuteImp
+   849 aqua      -- keyboard 14s, handles 1049
+   849 aqua      -- phos 0s, handles 1049
+   864 aqua      -- busy 14s, handles 1047
+   865 aqua         smallest 900 600
+   890 aqua      -- small 27s, handles 1039
+   902 aqua      -- two 12s, handles 1040
+   913 aqua      -- tour 11s, handles 1047
+   913 aqua      -- dark 0s, handles 1047
+   922 aqua      !! [text] no Text size
+   922 aqua      -- text 9s, handles 1049
+   942 aqua         27 clicks
+   943 aqua      -- clicks 21s, handles 1041
+   948 aqua      ## before switching: processor 10% of one core, private 188 MB, working 302 MB, handles 1039, gdi 169, threads 30
+   981 aqua      ## after 26 switches: processor 13% of one core, private 236 MB, working 326 MB, handles 1032, gdi 216, threads 29
+   982 aqua      -- switch 40s, handles 1032
+   985 aqua      ## at the end: processor 6% of one core, private 234 MB, working 316 MB, handles 1032, gdi 216, threads 29
+   992 gnome     ## at the start: processor 1% of one core, private 89 MB, working 194 MB, handles 774, gdi 37, threads 27
+   999 gnome        title bar held at 656 23
+  1006 gnome        snapped to (0, 0, 960, 1032)
+  1012 gnome     -- window 20s, handles 811
+  1013 gnome        panel (1570, 449, 1916, 1028)
+  1020 gnome     -- tray 8s, handles 833
+  1045 gnome     -- files 25s, handles 978
+  1056 gnome     -- apps 10s, handles 1008
+  1059 gnome        Tab goes: Search (Ctrl+K) > Main menu > runnervm8z2it. This PC, an > Home > Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Alerts > Help > Settings > See Settings > Hide this
+  1068 gnome        no Volume on Home
+  1068 gnome     -- keyboard 13s, handles 1029
+  1068 gnome     -- phos 0s, handles 1029
+  1083 gnome     -- busy 14s, handles 1025
+  1084 gnome        smallest 900 600
+  1108 gnome     -- small 25s, handles 1032
+  1120 gnome     -- two 12s, handles 1030
+  1131 gnome     -- tour 11s, handles 1038
+  1154 gnome     -- dark 23s, handles 1032
+  1164 gnome        text size 1.3
+  1174 gnome     !! [big Settings] couldn't get to Settings: [Button'Settings'(66, 734, 343, 780)], at heart
+  1176 gnome        smallest with big letters
+  1182 gnome     -- text 28s, handles 719
+  1203 gnome        31 clicks
+  1203 gnome     -- clicks 21s, handles 872
+  1208 gnome     ## before switching: processor 7% of one core, private 114 MB, working 248 MB, handles 874, gdi 83, threads 31
+  1241 gnome     ## after 26 switches: processor 3% of one core, private 181 MB, working 327 MB, handles 872, gdi 100, threads 30
+  1242 gnome     -- switch 39s, handles 901
+  1245 gnome     ## at the end: processor 3% of one core, private 164 MB, working 316 MB, handles 903, gdi 100, threads 34
+  1252 apple     ## at the start: processor 5% of one core, private 85 MB, working 193 MB, handles 765, gdi 37, threads 27
+  1260 apple        title bar held at 454 26
+  1266 apple        snapped to (0, 0, 960, 1032)
+  1272 apple     -- window 20s, handles 805
+  1273 apple        panel (1560, 506, 1916, 1028)
+  1280 apple     -- tray 8s, handles 821
+  1307 apple     -- files 27s, handles 964
+  1317 apple     -- apps 10s, handles 989
+  1320 apple        Tab goes: See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android > Free Up Space > See Apps > See Apps > Tidy Downloads > Nothing old is waiting the > See All > Back (Alt+Left) > Find a file, or say what y > Alerts > Speed Up. See what's slowi > Volume. Louder, softer, or
+  1331 apple     !! [volume] crash.log 2026-12-26T16:35:27 System.NullReferenceException: Object reference not set to an instance of an object.
+   at Triage.Mixer.Activate[T](IMMDevice d) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 210
+   at Triage.Mixer.SetMaster(Single v) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 218
+   at Triage.App.HomePage.<>c__DisplayClass24_0.<Volume>b__4(Double v) in D:\a\Triage\Triage\Windows\Triage.App\Pages\Home.cs:line 130
+   at Triage.App.Ui.<>c__DisplayClass45_0.<Slide>b__1(Object _, RoutedPropertyChangedEventArgs`1 e) in D:\a\Triage\Triage\Windows\Triage.App\Kit\Ui.cs:line 122
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.Controls.Slider.OnValueChanged(Double oldValue, Double newValue)
+   at System.Windows.FrameworkElement.OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+   at System.Windows.DependencyObject.NotifyPropertyChange(DependencyPropertyChangedEventArgs args)
+   at System.Windows.DependencyObject.UpdateEffectiveValue(EntryIndex entryIndex, DependencyProperty dp, PropertyMetadata metadata, EffectiveValueEntry oldEntry, EffectiveValueEntry& newEntry, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType)
+   at System.Windows.DependencyObject.SetValueCommon(DependencyProperty dp, Object value, PropertyMetadata metadata, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType, Boolean isInternal)
+   at System.Windows.DependencyObject.SetCurrentValueInternal(DependencyProperty dp, Object value)
+   at System.Windows.Controls.Slider.MoveToNextTick(Double direction)
+   at System.Windows.Input.CommandBinding.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.Input.CommandManager.FindCommandBinding(Object sender, RoutedEventArgs e, ICommand command, Boolean execute)
+   at System.Windows.Input.CommandManager.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.UIElement.RaiseTrustedEvent(RoutedEventArgs args)
+   at System.Windows.Input.RoutedCommand.ExecuteImp
+  1331 apple     -- keyboard 14s, handles 1023
+  1331 apple     -- phos 0s, handles 1023
+  1346 apple     -- busy 14s, handles 1027
+  1347 apple        smallest 900 600
+  1371 apple     -- small 26s, handles 1025
+  1383 apple     -- two 12s, handles 1030
+  1394 apple     -- tour 11s, handles 1029
+  1417 apple     -- dark 24s, handles 1023
+  1428 apple        text size 1.3
+  1434 apple     !! [big Apps] couldn't get to Apps: [Button'Apps'(78, 272, 339, 308)], at home
+  1440 apple        smallest with big letters
+  1447 apple     -- text 29s, handles 713
+  1459 apple     !! [clicking about] couldn't get to Apps: [], at home
+  1467 apple        30 clicks
+  1468 apple     -- clicks 21s, handles 776
+  1474 apple     ## before switching: processor 17% of one core, private 125 MB, working 255 MB, handles 776, gdi 49, threads 31
+  1506 apple     ## after 26 switches: processor 17% of one core, private 165 MB, working 306 MB, handles 786, gdi 62, threads 29
+  1508 apple     -- switch 41s, handles 823
+  1511 apple     ## at the end: processor 0% of one core, private 165 MB, working 313 MB, handles 823, gdi 62, threads 33
+  1518 daybook   ## at the start: processor 9% of one core, private 86 MB, working 200 MB, handles 770, gdi 41, threads 28
+  1526 daybook      title bar held at 264 23
+  1532 daybook      snapped to (0, 0, 960, 1032)
+  1538 daybook   -- window 20s, handles 808
+  1539 daybook      panel (1540, 454, 1916, 1028)
+  1547 daybook   -- tray 8s, handles 834
+  1573 daybook   -- files 26s, handles 981
+  1583 daybook   -- apps 10s, handles 1013
+  1586 daybook      Tab goes: Help (F1) > Alerts > Heart > Back (Alt+Left) > runnervm8z2it. This PC, an > Find a file, or say what y > Heart > Files > Free Up Space > Apps > Hardware > Tools > Home > Tidy Downloads > Clipboard > PDF Editor > Settings > See Settings
+  1597 daybook   !! [volume] crash.log 2026-12-26T16:39:53 System.NullReferenceException: Object reference not set to an instance of an object.
+   at Triage.Mixer.Activate[T](IMMDevice d) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 210
+   at Triage.Mixer.SetMaster(Single v) in D:\a\Triage\Triage\Windows\Triage.Core\Tools\System.cs:line 218
+   at Triage.App.HomePage.<>c__DisplayClass24_0.<Volume>b__4(Double v) in D:\a\Triage\Triage\Windows\Triage.App\Pages\Home.cs:line 130
+   at Triage.App.Ui.<>c__DisplayClass45_0.<Slide>b__1(Object _, RoutedPropertyChangedEventArgs`1 e) in D:\a\Triage\Triage\Windows\Triage.App\Kit\Ui.cs:line 122
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.Controls.Slider.OnValueChanged(Double oldValue, Double newValue)
+   at System.Windows.FrameworkElement.OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+   at System.Windows.DependencyObject.NotifyPropertyChange(DependencyPropertyChangedEventArgs args)
+   at System.Windows.DependencyObject.UpdateEffectiveValue(EntryIndex entryIndex, DependencyProperty dp, PropertyMetadata metadata, EffectiveValueEntry oldEntry, EffectiveValueEntry& newEntry, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType)
+   at System.Windows.DependencyObject.SetValueCommon(DependencyProperty dp, Object value, PropertyMetadata metadata, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType, Boolean isInternal)
+   at System.Windows.DependencyObject.SetCurrentValueInternal(DependencyProperty dp, Object value)
+   at System.Windows.Controls.Slider.MoveToNextTick(Double direction)
+   at System.Windows.Input.CommandBinding.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.Input.CommandManager.FindCommandBinding(Object sender, RoutedEventArgs e, ICommand command, Boolean execute)
+   at System.Windows.Input.CommandManager.OnExecuted(Object sender, ExecutedRoutedEventArgs e)
+   at System.Windows.RoutedEventArgs.InvokeHandler(Delegate handler, Object target)
+   at System.Windows.EventRoute.InvokeHandlersImpl(Object source, RoutedEventArgs args, Boolean reRaised)
+   at System.Windows.UIElement.RaiseEventImpl(DependencyObject sender, RoutedEventArgs args)
+   at System.Windows.UIElement.RaiseTrustedEvent(RoutedEventArgs args)
+   at System.Windows.Input.RoutedCommand.ExecuteImp
+  1597 daybook   -- keyboard 14s, handles 1041
+  1597 daybook   -- phos 0s, handles 1041
+  1612 daybook   -- busy 14s, handles 1034
+  1613 daybook      smallest 900 600
+  1638 daybook   -- small 26s, handles 1038
+  1650 daybook   -- two 12s, handles 1035
+  1660 daybook   -- tour 11s, handles 1037
+  1668 daybook   !! [dark] no Dark choice
+  1668 daybook   -- dark 8s, handles 1038
+  1676 daybook   !! [text] no Text size
+  1676 daybook   -- text 9s, handles 1043
+  1697 daybook      30 clicks
+  1697 daybook   -- clicks 21s, handles 1032
+  1703 daybook   ## before switching: processor 16% of one core, private 191 MB, working 318 MB, handles 1032, gdi 96, threads 30
+  1734 daybook   ## after 26 switches: processor 12% of one core, private 229 MB, working 331 MB, handles 1041, gdi 108, threads 32
+  1736 daybook   -- switch 39s, handles 1041
+  1739 daybook   ## at the end: processor 6% of one core, private 214 MB, working 307 MB, handles 1037, gdi 109, threads 31
 driver ended 0
