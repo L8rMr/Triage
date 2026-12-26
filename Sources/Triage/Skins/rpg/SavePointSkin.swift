@@ -22,7 +22,7 @@ struct SavePointSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(SP.kit)
         m.row = 50; m.fileRow = 34; m.button = 34; m.field = 32; m.radius = 0; m.buttonRadius = 0; m.fieldRadius = 0; m.border = 2
-        m.pad = 22; m.gap = 12; m.top = 18; m.iconScale = 1.6; m.fileDate = 100; m.fileSize = 80; m.fileKind = 0; m.panelName = 88; m.factBox = 300; m.preview = 88; m.drawn = 64
+        m.pad = 22; m.gap = 12; m.top = 18; m.wholeRows = true; m.iconScale = 1.6; m.fileDate = 100; m.fileSize = 80; m.fileKind = 0; m.panelName = 88; m.factBox = 300; m.preview = 88; m.drawn = 64
         return m
     }()
     var systemFrame: Bool { !ThemeStore.shared.chromeOn }

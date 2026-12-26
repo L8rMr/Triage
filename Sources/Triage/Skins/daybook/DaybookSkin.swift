@@ -19,7 +19,7 @@ struct DaybookSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(DB.kit)
         m.row = 44; m.fileRow = 33; m.button = 30; m.field = 28; m.radius = 8; m.buttonRadius = 8; m.fieldRadius = 0; m.border = 1.2
-        m.pad = 40; m.gap = 16; m.top = 28; m.boxed = false; m.widest = 1320; m.iconScale = 1.3; m.fileDate = 74; m.fileSize = 64; m.fileKind = 80; m.tallFilesHead = true
+        m.pad = 40; m.gap = 16; m.top = 28; m.boxed = false; m.widest = 1320; m.wholeRows = true; m.iconScale = 1.3; m.fileDate = 74; m.fileSize = 64; m.fileKind = 80; m.tallFilesHead = true
         return m
     }()
     var windowButtons: CGPoint? { CGPoint(x: 18, y: 23) }
