@@ -1,0 +1,13 @@
+start: storage True battery True Not Now buttons 6
+click 1: left 2 storage False battery True
+click 2: left 0 storage False battery False
+45 s later: storage False battery False
+after a restart: storage False battery False
+app-time.json
+health-log.json
+keys
+license
+not-now.json
+settings.json
+space-last.json
+{"disk":1798912237.755,"service":1798912239.314}
