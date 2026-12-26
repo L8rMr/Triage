@@ -543,9 +543,12 @@ final class Locations: ObservableObject {
 
 struct FilesWorkspace: View {
     @ObservedObject private var phones = PhoneFiles.shared
+    @EnvironmentObject var model: AppModel
+    @Environment(\.narrow) private var narrow
+    private var full: Bool { Skins.current.metrics.snugPanes && narrow && model.panes.count > 1 && phones.showing == nil }
     var body: some View {
         HStack(spacing: 0) {
-            if !Skins.current.showsPlaces {
+            if !Skins.current.showsPlaces && !full {
                 LocationsSidebar().frame(width: 232.d)
                 Rectangle().fill(Theme.stroke).frame(width: 1)
             }

@@ -82,6 +82,9 @@ struct Metrics {
     var preview: CGFloat = 164, drawn: CGFloat?
     /// Files' heading takes two lines: the name and its tools, then the path and the filter.
     var tallFilesHead = false
+    /// With two folders open, both fit in the window: the preview waits over the list until a file is picked, "Delete?" goes, and in a
+    /// narrow window so does the list of folders.
+    var snugPanes = false
 
     init() {}
     init(_ k: Kit) {

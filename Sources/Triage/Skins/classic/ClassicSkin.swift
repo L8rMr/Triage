@@ -26,7 +26,7 @@ struct ClassicSkin: Skin {
     private static let usual: Metrics = {
         var m = Metrics(Kit.of("classic"))
         m.fileRow = 28; m.button = 28; m.field = 30; m.radius = 16; m.buttonRadius = 10; m.fieldRadius = 9; m.buttonPad = 12
-        m.pad = 28; m.top = 36; m.gap = 14; m.sidebar = 84; m.widest = .infinity; m.toolTile = 250; m.groupRow = 56; m.factBox = 300; m.wholeRows = true; m.tallFilesHead = true
+        m.pad = 28; m.top = 36; m.gap = 14; m.sidebar = 84; m.widest = .infinity; m.toolTile = 250; m.groupRow = 56; m.factBox = 300; m.wholeRows = true; m.tallFilesHead = true; m.snugPanes = true; m.fileDate = 88; m.fileSize = 78
         return m
     }()
     /// With larger text a file's name needs the room its kind took.
