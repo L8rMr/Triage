@@ -1,8 +1,16 @@
 ** TEST BUILD SUCCEEDED **
 IOSurfaceClientSetSurfaceNotify failed e00002c7
-2026-12-26 22:02:58.957648+0000 Triage[19291:57634] fopen failed for data file: errno = 2 (No such file or directory)
-2026-12-26 22:03:00.637852+0000 Triage[19291:57634] fopen failed for data file: errno = 2 (No such file or directory)
-	 Executed 36 tests, with 2 tests skipped and 0 failures (0 unexpected) in 15.271 (15.316) seconds
-	 Executed 36 tests, with 2 tests skipped and 0 failures (0 unexpected) in 15.271 (15.316) seconds
-	 Executed 36 tests, with 2 tests skipped and 0 failures (0 unexpected) in 15.271 (15.317) seconds
-** TEST EXECUTE SUCCEEDED **
+2026-12-26 22:38:26.180204+0000 Triage[19137:56107] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-26 22:38:26.791061+0000 Triage[19137:56107] fopen failed for data file: errno = 2 (No such file or directory)
+objc[19137]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10f4d4398) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1101f4310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+/Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:395: error: -[TriageTests.TriageTests testAnAnswerClosesTheQuestion] : XCTAssertTrue failed - the question goes away once it's answered
+Test Case '-[TriageTests.TriageTests testAnAnswerClosesTheQuestion]' failed (2.475 seconds).
+/Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:24: -[TriageTests.TriageTests testPhotos] : Test skipped - Photos isn't allowed in this simulator
+Test Case '-[TriageTests.TriageTests testPhotos]' skipped (0.104 seconds).
+Test Suite 'TriageTests' failed at 2026-12-26 22:38:45.805.
+	 Executed 36 tests, with 1 test skipped and 1 failure (0 unexpected) in 14.540 (14.587) seconds
+Test Suite 'TriageTests.xctest' failed at 2026-12-26 22:38:45.806.
+	 Executed 36 tests, with 1 test skipped and 1 failure (0 unexpected) in 14.540 (14.588) seconds
+Test Suite 'All tests' failed at 2026-12-26 22:38:45.807.
+	 Executed 36 tests, with 1 test skipped and 1 failure (0 unexpected) in 14.540 (14.589) seconds
+** TEST EXECUTE FAILED **
