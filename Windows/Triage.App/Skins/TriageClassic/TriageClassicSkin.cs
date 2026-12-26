@@ -66,7 +66,7 @@ public sealed partial class TriageClassicSkin : Skin
         PulseSize.Heart => new() { Width = 2, Speed = 220, Gap = 40, Old = 0.55, Fade = 14, Base = 0.68, Top = 0.14, Dot = 1.75, Color = Glow },
         PulseSize.Big => new() { Width = 1.75, Speed = 80, Gap = 18, Old = 0.55, Fade = 10, Base = 0.74, Top = 0.05, Dot = 1.75, Color = Beat },
         PulseSize.Panel => new() { Width = 1.75, Speed = 80, Gap = 18, Old = 0.55, Fade = 10, Base = 0.72, Top = 0.05, Dot = 1.75, Color = Beat },
-        _ => new() { Width = 1.4, Speed = 20, Gap = 5, Old = 0.55, Fade = 4, Base = 0.72, Top = 0.06, Dot = 1.25, Color = Beat },
+        _ => new() { Width = 1.4, Speed = 20, Gap = 4, Old = 0.85, Flat = true, Fade = 0, Base = 0.72, Top = 0.08, Dot = 1, Color = Beat },
     };
 
     // MARK: Painting
@@ -150,7 +150,7 @@ public sealed partial class TriageClassicSkin : Skin
     public override void PaintStrip(DrawingContext dc, Rect r, bool on) => Fill(dc, r, on ? Accent : T.Track, radius: 6);
     static readonly uint[] map = { 0x00B49B, 0x5A82B3, 0xB5B1D8, 0xF3A257, 0xF15A30, 0xFFDD00, 0x62C6BF, 0xB6BFC1, 0xC27544, 0x96D1AA };
     public override Color MapColor(int i, bool folder) => Tokens.Blend(C(map[i % map.Length]), T.Surface, folder ? 0.28 : 0.5);
-    public override Color MapInk(int i, bool folder) => Tokens.On(MapColor(i, folder));
+    public override Color MapInk(int i, bool folder) { var c = MapColor(i, folder); var dark = C(0x061428); return Tokens.Contrast(dark, c) > Tokens.Contrast(Colors.White, c) ? dark : Colors.White; }
 
     // MARK: Pictures
 

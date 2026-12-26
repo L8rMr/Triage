@@ -86,12 +86,12 @@ public sealed partial class TriageClassicSkin
     {
         var words = Ui.V(1, W(title, 14, FontWeights.SemiBold)); if (!string.IsNullOrEmpty(sub)) words.Children.Add(W(sub, 12, ink: tone switch { "warn" => Say(T.Warn), "warm" => Say(Series("heat")), _ => Dim }, wrap: true)); words.VerticalAlignment = VerticalAlignment.Center;
         var d = new DockPanel { MinHeight = 36 * Look.Density, Margin = new Thickness(0, 8 * Look.Density, 0, 8 * Look.Density), Background = Brushes.Transparent };
-        if (icon is FrameworkElement i) { i.Margin = new Thickness(0, 0, 12, 0); i.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(i, Dock.Left); d.Children.Add(i); }
+        if (icon is FrameworkElement i) { i.VerticalAlignment = VerticalAlignment.Center; var hold = new Border { Child = i, MinWidth = 20, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(hold, Dock.Left); d.Children.Add(hold); }
         if (right is FrameworkElement r) { r.Margin = new Thickness(16, 0, 0, 0); r.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(r, Dock.Right); d.Children.Add(r); } d.Children.Add(words); return click == null ? d : new Press(Part.Line, d, click, title);
     }
     public override FrameworkElement Fact(string name, string value)
     {
-        var g = new Grid { Margin = new Thickness(0, 4, 0, 4), Uid = "fact" }; g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.9, GridUnitType.Star), MaxWidth = 200 * Big }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+        var g = new Grid { Margin = new Thickness(0, 4, 0, 4), Uid = "fact" }; g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star), MaxWidth = 200 * Big }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
         g.Children.Add(W(name, 12, ink: Dim, wrap: true).Also(t => t.Margin = new Thickness(0, 0, 12, 0))); var v = W(value, 12, FontWeights.Medium, wrap: true); v.ToolTip = value; Grid.SetColumn(v, 1); g.Children.Add(v); return g;
     }
 
@@ -179,8 +179,26 @@ public sealed partial class TriageClassicSkin
     /// The name, then where it is, then the buttons: on a line of their own when there isn't room beside the name.
     public override FrameworkElement PaneHead(string title, UIElement path, UIElement nav, UIElement tools, bool two, bool active)
     {
-        var t = W(title, two ? 20 : 26, FontWeights.Bold, two && !active ? Dim : null); AutomationProperties.SetHeadingLevel(t, AutomationHeadingLevel.Level1); var tool = (FrameworkElement)tools; var words = Ui.V(1, two ? Ui.H(4, nav, t) : t, path);
+        var t = W(title, two ? 20 : 26, FontWeights.Bold, two && !active ? Dim : null); AutomationProperties.SetHeadingLevel(t, AutomationHeadingLevel.Level1); // the buttons take a second line before any of them is cut
+        FrameworkElement tool = (FrameworkElement)tools; if (tools is Panel all) { var wrap = new WrapPanel(); foreach (var k in all.Children.Cast<FrameworkElement>().ToList()) { all.Children.Remove(k); k.Margin = new Thickness(0, 2, 6, 2); wrap.Children.Add(k); } tool = wrap; }
+        var name = new DockPanel(); if (two) { ((FrameworkElement)nav).Margin = new Thickness(-6, 0, 4, 0); DockPanel.SetDock(nav, Dock.Left); name.Children.Add(nav); } name.Children.Add(t); t.VerticalAlignment = VerticalAlignment.Center; t.ToolTip = title; var words = Ui.V(1, name, path);
         return new Adapt(narrow => { if (tool.Parent is Panel a) a.Children.Remove(tool); if (words.Parent is Panel b) b.Children.Remove(words); tool.VerticalAlignment = VerticalAlignment.Center; if (narrow) { tool.Margin = new Thickness(0, 8, 0, 0); tool.HorizontalAlignment = HorizontalAlignment.Left; return new StackPanel { Children = { words, tool } }; } tool.Margin = new Thickness(16, 0, 0, 0); DockPanel.SetDock(tool, Dock.Right); return new DockPanel { Children = { tool, words } }; }, two ? 100_000 : 620 * Big) { Margin = new Thickness(0, 6, 0, 10) };
+    }
+    /// Places, the folder, and the preview. When it's tight the preview opens under the buttons, beside the names, and only for one picked thing;
+    /// two folders side by side keep the room for their names.
+    public override bool OwnsFiles => true;
+    public override FrameworkElement? FilesLayout(FilesSpec f)
+    {
+        var g = new Grid(); foreach (var w in new[] { new GridLength(f.Places == null ? 0 : 212 * Big), new GridLength(1, GridUnitType.Star), GridLength.Auto }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w }); foreach (var h in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto }) g.RowDefinitions.Add(new RowDefinition { Height = h });
+        void Put(UIElement e, int col, int row, int rows = 1) { Grid.SetColumn(e, col); Grid.SetRow(e, row); Grid.SetRowSpan(e, rows); g.Children.Add(e); } if (f.Places != null) Put(new Box(Part.Side, f.Places) { Padding = new Thickness(0, 0, 1, 0) }, 0, 0, 3);
+        var pad = T.Pad * Look.Density; var two = f.Panes.Count > 1; if (!two) { var (head, list) = f.Panes[0]; head.Margin = new Thickness(pad, 20, 18, 10); list.Margin = new Thickness(pad, 0, 18, 0); Put(head, 1, 0); Put(list, 1, 1); }
+        else { var both = new Grid(); for (var i = 0; i < f.Panes.Count; i++) { both.ColumnDefinitions.Add(new ColumnDefinition()); var (head, list) = f.Panes[i]; head.Margin = new Thickness(0, 16, 0, 10); list.Margin = default; DockPanel.SetDock(head, Dock.Top); var one = new DockPanel { Margin = new Thickness(i == 0 ? pad : 12, 0, i == 0 ? 10 : 14, 0), Children = { head, list } }; Grid.SetColumn(one, i); both.Children.Add(one); } Put(both, 1, 0, 2); }
+        f.Foot.BorderBrush = LineB; f.Foot.BorderThickness = new Thickness(0, 1, 0, 0); Put(f.Foot, 1, 2); if (f.Preview is not { } p) { Grid.SetColumnSpan(f.Foot, 2); return g; }
+        p.Width = 278; p.BorderBrush = LineB; Put(p, 2, 0, 3); void Fit()
+        {
+            var room = g.ActualWidth - g.ColumnDefinitions[0].ActualWidth; if (room <= 0) return; var tight = room <= 860; p.Visibility = !tight || !two && f.Picked() ? Visibility.Visible : Visibility.Collapsed; Grid.SetRow(p, tight ? 1 : 0); Grid.SetRowSpan(p, tight ? 1 : 3); p.BorderThickness = new Thickness(1, tight ? 1 : 0, 0, 0); if (!two) Grid.SetColumnSpan(f.Panes[0].head, tight ? 2 : 1); Grid.SetColumnSpan(f.Foot, tight ? 2 : 1);
+        }
+        f.Refit = Fit; g.SizeChanged += (_, _) => Fit(); g.Loaded += (_, _) => Fit(); return g;
     }
     public override FrameworkElement Views(string now, Action<string> pick)
     {
