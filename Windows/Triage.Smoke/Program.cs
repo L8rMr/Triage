@@ -748,6 +748,14 @@ if (OperatingSystem.IsWindows())
         var good = s.Whole > 5 && Math.Abs(sum - s.Whole) < 2;
         Console.WriteLine($"{(good ? "ok  " : "FAIL")} apps add up to the PC: {sum:0.0}% of {s.Whole:0.0}% (Windows {win?.Cpu:0.0}%, of it no program's {win?.Processes.FirstOrDefault(p => p.Pid == 0)?.Cpu ?? 0:0.0}%)");
         if (!good) failures++;
+        // Windows' own row holds only Windows: a service somebody else made goes by its own name
+        var windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
+        var stray = win?.Processes.Where(p => p.Path.Length > 0 && !p.Path.StartsWith(windir, StringComparison.OrdinalIgnoreCase) && !p.Path.Contains("Windows", StringComparison.OrdinalIgnoreCase)).Select(p => p.Path).ToList() ?? new();
+        var services = list.Where(a => a.Service).ToList();
+        var own = stray.Count == 0 && services.Count > 0 && services.All(a => !a.CanQuit) && !list.Any(a => a.Id != "windows" && a.Processes.All(p => p.Name.Equals("conhost.exe", StringComparison.OrdinalIgnoreCase)));
+        Console.WriteLine($"{(own ? "ok  " : "FAIL")} nothing hides under Windows: services {string.Join(", ", services.Select(a => a.Name))}{(stray.Count > 0 ? "; still there: " + string.Join(", ", stray) : "")}");
+        Console.WriteLine($"     all: {string.Join(", ", list.OrderByDescending(a => a.Memory).Take(40).Select(a => a.Name + " " + a.Processes.Count))}");
+        if (!own) failures++;
     }
     try { var direct = new ProcessSampler().Sample(); Console.WriteLine($"sampler direct: {direct.Count} apps"); }
     catch (Exception e) { Console.WriteLine("sampler: " + e); }
