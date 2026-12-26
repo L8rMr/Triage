@@ -220,11 +220,6 @@ enum Clock {
         if let y = c.date(byAdding: .day, value: -1, to: now), c.isDate(d, inSameDayAs: y) { return "Yesterday" }
         return c.isDate(d, equalTo: now, toGranularity: .year) ? d.formatted(.dateTime.month(.abbreviated).day()) : d.formatted(.dateTime.month(.abbreviated).day().year())
     }
-    /// "9:12 AM". The thin space macOS puts in it isn't in a pixel theme's letters.
-    static func time(_ d: Date) -> String {
-        let s = d.formatted(date: .omitted, time: .shortened)
-        return Kit.of(Skins.current.id).pixel > 0 ? s.replacingOccurrences(of: "\u{202F}", with: " ") : s
-    }
     static var computer: String { Shots.active ? "MacBook Pro" : Host.current().localizedName ?? "This Mac" }
     /// "3 days, 2 hours", and when that began.
     static var upFor: String {
