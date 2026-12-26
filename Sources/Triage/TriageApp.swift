@@ -129,6 +129,10 @@ struct TriageApp: App {
                 Button("Quick Tour") { model.startTour(.quick) }
                 Button("In-Depth Tour") { model.startTour(.deep) }
             }
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") { EditUndo.undo() }.keyboardShortcut("z", modifiers: .command)
+                Button("Redo") { NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) }.keyboardShortcut("z", modifiers: [.command, .shift])
+            }
             CommandGroup(before: .sidebar) {
                 Button("Back") { model.goBack() }.keyboardShortcut("[", modifiers: .command)
                 Button("Forward") { model.goForward() }.keyboardShortcut("]", modifiers: .command)
@@ -207,7 +211,6 @@ struct RootView: View {
 
     var body: some View {
         Skins.current.shell(ShellParts(page: AnyView(page)))
-        .onCommand(Selector(("undo:"))) { undo.undoLast() }       // Command+Z, when no text field wants it
         .sheet(isPresented: Binding(get: { !model.pendingTrash.isEmpty }, set: { if !$0 { model.pendingTrash = [] } })) {
             TrashReview().environmentObject(model).themedPanel()
         }
@@ -460,6 +463,16 @@ enum RenameMigration {
             }
         }
         d.set(true, forKey: "migrated.fromVitalOS")
+    }
+}
+
+/// Command+Z: typing first, where there's typing to take back. Otherwise the last thing Triage did. The search field often still has the
+/// cursor after a file is moved, so asking only whether a text field is in use left the file in the Trash.
+enum EditUndo {
+    static func undo() {
+        if let t = NSApp.keyWindow?.firstResponder as? NSText, t.undoManager?.canUndo == true { NSApp.sendAction(Selector(("undo:")), to: nil, from: nil); return }
+        if UndoCenter.shared.last == nil, NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) { return }
+        UndoCenter.shared.undoLast()
     }
 }
 
