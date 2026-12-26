@@ -282,6 +282,7 @@ private struct ThemeTile: View {
         .background(selected ? Theme.selection : .clear)
         .clipShape(RoundedRectangle(cornerRadius: min(10, Skins.current.metrics.radius), style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: min(10, Skins.current.metrics.radius), style: .continuous).strokeBorder(selected ? Theme.accent : Theme.stroke, lineWidth: selected ? 2 : 1))
+        .contentShape(Rectangle())          // the empty space beside its name picks it too
         .accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
