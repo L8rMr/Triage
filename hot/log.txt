@@ -1,1 +1,8 @@
-BUILD SUCCESSFUL in 3m 8s
+BUILD SUCCESSFUL in 3m 6s
+Settings -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Settings|150 bpm, Working hard|Heart, 150 beats per minute, working hard|Help|Aler
+Appearance.* -> Back|Appearance|Help|Heart, 150 beats per minute, working hard|150 bpm, Working hard|Theme|Match Mac|Triage|Apple Pro|
+Apple Pro -> Back|Appearance|Help|Theme|Match Mac|Triage|Apple Pro|Aqua|Windows 95|
+Windows 95 -> Appearance|Heart, 150 beats per minute, working hard|Help|Back|Match Mac|Triage|Apple Pro|Aqua|Windows 95|
+Triage -> Back|Appearance|Help|Heart, 150 beats per minute, working hard|150 bpm, Working hard|Theme|Match Mac|Triage|Apple Pro|
+Back -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Settings|150 bpm, Working hard|Heart, 150 beats per minute, working hard|Help|Aler
+Home -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Good afternoon, Alex|MacBook Pro is on and doing well.|Heart, 150 beats per minute
