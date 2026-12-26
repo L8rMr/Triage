@@ -1,0 +1,10 @@
+before
+Triage.lnk -> icon ,0 target D:\app\Triage.exe args --keep
+Triage.lnk -> icon ,0 target D:\app\Triage.exe args --keep
+Other.lnk -> icon ,0 target C:\Windows\notepad.exe args 
+after
+Triage.lnk -> icon D:\app\Triage-2.ico,0 target D:\app\Triage.exe args --keep
+Triage.lnk -> icon D:\app\Triage-2.ico,0 target D:\app\Triage.exe args --keep
+Other.lnk -> icon ,0 target C:\Windows\notepad.exe args 
+icon.shown":2
+Inno Setup 6 Command-Line Compiler
