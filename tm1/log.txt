@@ -1,0 +1,29 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (415.20s)
+
+    0s trusted True screen <CoreFoundation.CGRect origin=<CoreFoundation.CGPoint x=0.0 y=0.0> size=<CoreFoundation.CGSize width=1024.0 height=768.0>> scale 1.0 themes ['vitalos', 'apple', 'aqua', 'win95', 'xp', 'win11', 'mac1bit', 'gnome', 'braun', 'phosphor', 'rpg', 'rig', 'daybook', 'flip'] tools 23
+    1s ===== aqua Aqua
+   27s   BAD [aqua/] start: no window
+   27s ===== mac1bit Macintosh
+   28s   open 
+   48s   BAD [mac1bit/] start: no window
+   49s ===== gnome Linux
+   50s   open 
+   70s   BAD [gnome/] start: no window
+   70s ===== phosphor Phosphor
+   71s   open 
+   91s   BAD [phosphor/] start: no window
+   92s ===== braun Ulm
+   93s   open 
+  113s   BAD [braun/] start: no window
+  113s ===== vitalos Triage
+  114s   open 
+  134s   BAD [vitalos/] start: no window
+  135s ===== apple Apple Pro
+  136s   open 
+  156s   BAD [apple/] start: no window
+  156s BAD in all: 7
+driver ended: 0
