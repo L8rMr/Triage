@@ -1,0 +1,66 @@
+Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
+     0s screen 0 1920 1080 26100
+     5s == classic up in 5.0 s
+    10s    at the start 72 MB private, 2.6% cpu, 738 handles, 43 user, 37 gdi
+    20s    pages: 10 s, 16 looks took 3 s
+    33s    classic drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+    40s    classic drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+    43s    sections: 23 s, 49 looks took 6 s
+    44s    maximize True (-8, -8, 1928, 1040)
+    52s    drag by the title: moved 60,40
+    54s    caps: 11 s, 6 looks took 1 s
+    63s    smallest 900x600
+    79s    resize: 25 s, 18 looks took 3 s
+    84s    rename [True, False]
+    86s    new folder [True]
+    88s    copy ['table 2.csv', 'table.csv']
+    92s    recycle: gone=True undone=True
+    99s    files More: opens
+   101s    files: 22 s, 12 looks took 2 s
+   104s    pinned menu 1
+   105s    help ['Help']
+   111s    question from Free Up 660 MB asked
+   112s    menus: 11 s, 10 looks took 1 s
+   119s    the … menu: opens  panel
+   120s    tray: 8 s, 5 looks took 0 s
+   195s    switching: before 159 MB private, 0.2% cpu, 1053 handles, 59 user, 92 gdi | after 192 MB private, 0.7% cpu, 1092 handles, 59 user, 104 gdi
+   195s    switch: 76 s, 52 looks took 11 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+   199s    lag: 4 s, 1 looks took 0 s
+   207s    classic drop-down "Where to look" on Disk Map: 4 choices; 'runneradmin' then 'Temp (D:)' by pointer shown; Home and Enter !! do not
+   217s    classic drop-down "Not opened in" on Forgotten Files: 4 choices; 'Six months' then 'Three years' by pointer shown; Home and Enter go back to the first
+   223s    classic drop-down "Size" on Forgotten Files: 4 choices; 'Over 10 MB' then 'Over 1 GB' by pointer shown; Home and Enter go back to the first
+   251s    classic drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+   258s    classic drop-down "Kind of file" on Folder Autopilot: 8 choices; 'any file' then 'a screenshot' by pointer shown; Home and Enter go back to the first
+   279s !! classic drop-down "Play sound through" on Sound Mixer: pressing it opens nothing
+   290s    classic drop-down "Spot" on Game Overlay: 6 choices; 'Top left' then 'Bottom left' by pointer shown; Home and Enter go back to the first
+   293s    tools: 94 s, 172 looks took 15 s
+   301s    text "Paint" was drawn again before the press at classic apps
+   301s    text "Paint" was drawn again before the press at classic apps
+   304s    Quit mspaint.exe: first press=True gone=True
+   310s    focus in the list: ('Network, 49 bytes/s . Down 0 bytes/s, Up 49 bytes/s', 241) -> ('Network, 49 bytes/s . Down 0 bytes/s, Up 49 bytes/s', 241)
+   312s    apps: 18 s, 9 looks took 1 s
+   318s    Alt+Space ['Search']
+   320s    search: 8 s, 1 looks took 0 s
+   323s    Tab reaches 26 different things
+   323s    keyboard: 3 s, 1 looks took 0 s
+   345s    modes: 22 s, 17 looks took 3 s
+   360s    text size back at 1.1
+   360s    sizes: 15 s, 11 looks took 2 s
+   384s    closed and opened 6 times: 227 -> 238 MB
+   384s    reopen: 24 s, 21 looks took 3 s
+   400s ?? button"Free Up Space"(1316, 84, 1429, 113) is under list "Desktop" SysListView32 at classic soak
+   431s    37 pages in 40 s: before 232 MB private, 0.4% cpu, 1111 handles, 57 user, 107 gdi | after 237 MB private, 1.1% cpu, 1107 handles, 58 user, 102 gdi
+   431s    soak: 47 s, 37 looks took 6 s
+   433s    real tray icon "Triage 1 thing needs you. 74 bpm, Calm": panel opens
+   433s    icon: 3 s, 3 looks took 0 s
+   436s    at the end 239 MB private, 0.7% cpu, 1105 handles, 57 user, 102 gdi
+   436s all done
+ERROR: The process "python.exe" not found.
+ERROR: The process "Triage.exe" not found.
+ERROR: The process "mspaint.exe" not found.
