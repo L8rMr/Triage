@@ -92,7 +92,7 @@ public sealed class TrayPanel : Window
     readonly DispatcherTimer tick = new() { Interval = TimeSpan.FromSeconds(1.5) };
     PulseLine pulse = null!; Border head = new();
     List<BtDevice> bt = new();
-    bool? btOn;
+    bool? btOn; ContextMenu? menu;
     long? caches;
     bool clearing, showNetworks = true;
     string? speed;
@@ -114,7 +114,8 @@ public sealed class TrayPanel : Window
         Topmost = true; ShowInTaskbar = false; SizeToContent = SizeToContent.WidthAndHeight;
         Deactivated += (_, _) => { if (Demo.On) return; Hide(); closedAt = DateTime.Now; };
         IsVisibleChanged += (_, _) => { if (IsVisible) tick.Start(); else tick.Stop(); };
-        tick.Tick += (_, _) => { Head(); if (tab == "vitals") Draw(); };
+        tick.Tick += (_, _) => { Head(); if (tab == "vitals" && menu?.IsOpen != true) Draw(); };      // not under an open menu
+        SizeChanged += (_, _) => { if (IsVisible) Corner(); };      // Connectivity and Sound are taller than Vitals, and every theme has its own height
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Hide(); };
         Look.Changed += Build;
         Build();
@@ -123,14 +124,16 @@ public sealed class TrayPanel : Window
     void Open()
     {
         Build();
-        var wa = SystemParameters.WorkArea;
         Show();
         UpdateLayout();
-        Left = wa.Right - ActualWidth - 4; Top = wa.Bottom - ActualHeight - 4;
+        Corner();
         Activate();
         Monitor.Showing = true;
         _ = Refresh();
     }
+
+    /// By the clock, whatever size it is.
+    void Corner() { var wa = SystemParameters.WorkArea; Left = wa.Right - ActualWidth - 4; Top = Math.Max(wa.Top, wa.Bottom - ActualHeight - 4); }
 
     async Task Refresh()
     {
@@ -208,7 +211,7 @@ public sealed class TrayPanel : Window
         Line(Readings.Processor(null), $"{s.Cpu:0}%"); Line(Readings.Memory(null), $"{Fmt.Ram(s.MemUsed).Replace(" GB", "")} of {Fmt.Ram(s.MemTotal)}"); var heat = Readings.Heat(null); Line(heat, heat.Value);
         Line(Readings.Storage("Storage", null), $"{Fmt.Gb(s.DiskFree)} free"); if (Readings.Battery(null) is { } b) Line(b, b.Value);
         v.Children.Add(Rule(10, 10).Also(r => r.Margin = new Thickness(0, 10, 0, 10)));
-        var more = Ui.IconBtn("more", () => { }, "Quick fixes and more"); if (more is Press m) m.Click += (_, _) => Nav.Open(m, More()); more.Margin = new Thickness(0, -8, -6, -8);
+        FrameworkElement more = null!; more = Ui.IconBtn("more", () => Nav.Open(more, menu = More()), "Quick fixes and more"); more.Margin = new Thickness(0, -8, -6, -8);
         v.Children.Add(Ui.Row(Ui.T("Using the most", 11, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center), more));
         foreach (var a in App.Vitals.RealApps.OrderByDescending(a => a.Cpu).ThenByDescending(a => a.Memory).Take(3))
         {
@@ -264,7 +267,9 @@ public sealed class TrayPanel : Window
         var w = WiFi.Shared; var v = new StackPanel();
         var how = !w.PowerOn ? "Off" : w.Ssid == null ? "Not connected" : $"{(w.Rssi > 70 ? "Strong" : w.Rssi > 40 ? "Good" : "Weak")} signal{(w.TxRate > 0 ? $", {w.TxRate:0} megabits a second" : "")}";
         v.Children.Add(Ui.Item(Ui.Icon("wifi", 16, Look.Accent), w.Ssid ?? "Wi-Fi", how, Ui.Toggle("", w.PowerOn, on => Task.Run(() => { w.SetPower(on); w.Refresh(true); }).ContinueWith(_ => Dispatcher.BeginInvoke(Draw)), "Wi-Fi")));
-        v.Children.Add(Ui.H(4, Ui.Link(speed ?? "Test the Speed", () => _ = SpeedTest()), Ui.Link("Wi-Fi", () => Go("tool:wifi")), Ui.Link("Network by App", () => Go("tool:network"))).Also(x => x.Margin = new Thickness(-4, 0, 0, 4)));
+        // they wrap when a theme draws them as buttons, or the speed is there to read
+        var links = new WrapPanel(); foreach (var l in new[] { Ui.Link(speed ?? "Test the Speed", () => _ = SpeedTest()), Ui.Link("Wi-Fi", () => Go("tool:wifi")), Ui.Link("Network by App", () => Go("tool:network")) }) links.Children.Add(new Border { Child = l, Margin = new Thickness(0, 0, 4, 4) });
+        links.Margin = new Thickness(((Border)links.Children[0]).Child is Press { Part: Part.Link } ? -4 : 0, 0, 0, 0); v.Children.Add(links);
         var others = w.Networks.Where(n => n.Ssid != w.Ssid).OrderByDescending(n => n.Rssi).ToList();
         if (w.PowerOn && others.Count > 0)
         {

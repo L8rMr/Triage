@@ -1,0 +1,83 @@
+name: Try
+on:
+  push:
+    branches: [new-home-try]
+permissions:
+  contents: write
+jobs:
+  mac:
+    if: contains(github.event.head_commit.message, '[mac]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - continue-on-error: true
+        run: |
+          set +e +o pipefail; O=out/$(cat .github/try/TAG); mkdir -p $O; swift build -c release 2>&1 | grep -E "error|Build complete" | sort -u | tail -n 80 > $O/log.txt
+          grep -q "Build complete" $O/log.txt || exit 0
+          [ -f .github/try/mac.sh ] && { bash .github/try/mac.sh >> $O/log.txt 2>&1; exit 0; }
+          ${{ contains(github.event.head_commit.message, '[shots]') }} || exit 0
+          sudo mkdir -p /Users/alex && sudo chown "$(whoami)" /Users/alex || true; mkdir -p ~/.claude ~/.codex /tmp/sh
+          TRIAGE_SHOTS_THEMES="$(cat .github/try/THEMES)" perl -e 'alarm 1500; exec @ARGV' .build/release/Triage --shots /tmp/sh 2>&1 | grep -v "^shot" | tail -n 30 >> $O/log.txt
+          for f in /tmp/sh/*.png; do sips -Z 1700 -s format jpeg -s formatOptions 80 "$f" --out "$O/$(basename "${f%.png}").jpg" >/dev/null; done
+      - run: TOKEN=${{ github.token }} bash .github/try/keep.sh
+  windows:
+    if: contains(github.event.head_commit.message, '[win]')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - continue-on-error: true
+        shell: bash
+        run: |
+          set +e +o pipefail; O=out/$(cat .github/try/TAG); mkdir -p $O
+          dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained false -o /d/app 2>&1 | grep -E "error|Elapsed" | sed 's/ \[.*//' | sort -u | tail -n 80 > $O/log.txt
+          grep -q error $O/log.txt && exit 0
+          if ${{ contains(github.event.head_commit.message, '[test]') }}; then dotnet run --project Windows/Triage.Smoke -c Release 2>&1 | grep -E "^FAIL|^[^oi]|hides under|^     all" | grep -vE " ok$" | tail -n 60 >> $O/log.txt; fi
+          [ -f .github/try/win.sh ] && { bash .github/try/win.sh >> $O/log.txt 2>&1; exit 0; }
+          ${{ contains(github.event.head_commit.message, '[shots]') }} || exit 0
+          export TRIAGE_HOME="D:\\thome" TRIAGE_SHOTS_THEMES="$(cat .github/try/THEMES)"
+          timeout 900 /d/app/Triage.exe --shots "D:\\sh"; cat /d/sh/errors.txt /d/thome/crash.log 2>/dev/null | head -80 >> $O/log.txt
+          for f in /d/sh/*.png; do magick "$f" -resize '1700x>' -quality 82 "$O/$(basename "${f%.png}").jpg"; done
+      - shell: bash
+        run: TOKEN=${{ github.token }} bash .github/try/keep.sh
+  iphone:
+    if: contains(github.event.head_commit.message, '[ios]')
+    runs-on: macos-26
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - continue-on-error: true
+        run: bash .github/try/iphone.sh ${{ contains(github.event.head_commit.message, '[shots]') && 'shots' || '' }} ${{ contains(github.event.head_commit.message, '[test]') && 'test' || '' }}
+      - run: TOKEN=${{ github.token }} bash .github/try/keep.sh
+  android:
+    if: contains(github.event.head_commit.message, '[android]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - continue-on-error: true
+        run: |
+          set +e +o pipefail; O=out/$(cat .github/try/TAG); mkdir -p $O; X="assembleDebug"; if ${{ contains(github.event.head_commit.message, '[test]') }}; then X="assembleDebug testDebugUnitTest lintDebug"; fi
+          gradle -p Android $X --no-daemon --continue 2>&1 | grep -E "^e:|Error: |Lint found|FAILED|BUILD|error:|AssertionError|tests completed" | tail -n 80 > $O/log.txt
+          cp $(find Android -name '*debug*.apk' | head -1) /tmp/t.apk || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - if: contains(github.event.head_commit.message, '[shots]')
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_7, disable-animations: true, script: bash .github/try/android.sh }
+      - run: TOKEN=${{ github.token }} bash .github/try/keep.sh

@@ -302,7 +302,7 @@ public sealed class PhosphorSkin : Skin
     {
         var g = new Grid { Height = CH }; foreach (var w in new[] { new GridLength(11 * CW), new GridLength(1, GridUnitType.Star), new GridLength(12 * CW) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
         void Put(FrameworkElement e, int c) { Grid.SetColumn(e, c); g.Children.Add(e); }
-        Put(Glass.Line(1, Plain(r.Name)), 0); Put(new Meter { Fraction = r.Fraction, Past = r.Past, VerticalAlignment = VerticalAlignment.Center }, 1); Put(Glass.Line(1, Bold(value)).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right), 2);
+        Put(Glass.Line(1, Plain(r.Name)), 0); Put(new Meter { Fraction = r.Fraction, Past = r.Past, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, CW, 0) }, 1); Put(Glass.Line(1, Bold(value)).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right), 2);
         AutomationProperties.SetName(g, $"{r.Name}, {value}"); return g;
     }
     public override FrameworkElement Tile(string icon, string title, string note, Action open) => new Press(Part.Line, Ui.V(0, Glass.Line(1, Plain(title)), Glass.Line(1, Half(note))), open, $"{title}. {note}").Lamp();

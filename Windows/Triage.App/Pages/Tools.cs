@@ -61,6 +61,9 @@ public sealed class ToolsHub : PageBase
 
 public static class ToolPages
 {
+    /// A folder in a sentence: your own by its name, not a lone "~".
+    public static string Where(string p) => string.Equals(p.TrimEnd('\\'), Platform.Home.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) ? Folders.Name(p) : Platform.Tilde(p);
+
     public static PageBase Make(string id, Shell s) => id switch
     {
         "tidy" => new TidyPage(s),
@@ -353,7 +356,7 @@ public sealed class DiskMapPage : PageBase
             }
         };
         var say = model.Loading ? $"Measuring. {model.Scanned:N0} files so far." : top == null ? "This folder is empty." : $"{top.Name} is the biggest, {Fmt.Gb(top.Size)}.";
-        return ToolPages.Page("diskmap", say, $"{Platform.Tilde(model.Root)}, {Fmt.Gb(sum)} in {ToolPages.Plural(nodes.Count, "thing")}. A bigger box takes more room. Click a folder to go inside.", roots, new UIElement?[] { map }, fill: true);
+        return ToolPages.Page("diskmap", say, $"{ToolPages.Where(model.Root)}, {Fmt.Gb(sum)} in {ToolPages.Plural(nodes.Count, "thing")}. A bigger box takes more room. Click a folder to go inside.", roots, new UIElement?[] { map }, fill: true);
     }
 }
 
@@ -452,7 +455,7 @@ public sealed class DuplicatesPage : PageBase
             Shell.Toast($"{ToolPages.Plural(paths.Count, "copy")} {(paths.Count == 1 ? "is" : "are")} in the Recycle Bin.", () => RecycleBin.Restore(paths));
             model.Scan();
         }
-        var where = Ui.H(8, Ui.T(Platform.Tilde(model.Root), 13).Also(t => t.MaxWidth = 260), Ui.Btn("Change…", () => { var d = new Microsoft.Win32.OpenFolderDialog(); if (d.ShowDialog() == true) { model.Root = d.FolderName; Render(); } }),
+        var where = Ui.H(8, Ui.T(ToolPages.Where(model.Root), 13).Also(t => t.MaxWidth = 260), Ui.Btn("Change…", () => { var d = new Microsoft.Win32.OpenFolderDialog(); if (d.ShowDialog() == true) { model.Root = d.FolderName; Render(); } }),
             Ui.T("over", 13, color: Look.Secondary), min, Ui.T("MB", 13, color: Look.Secondary), model.Scanning ? Ui.Btn("Stop", model.Stop) : Ui.Btn("Look", Scan, primary: groups.Count == 0));
         var say = model.Scanning ? "Looking for the same file twice." : groups.Count > 0 ? $"{Fmt.Gb(model.Wasted)} is the same file twice." : searched ? "Every file is one of a kind." : null;
         return ToolPages.Page("duplicates", say, model.Scanning || groups.Count > 0 || searched ? model.Status : "Finds files with exactly the same contents. The oldest stays unless you pick another.", null, new UIElement?[]
@@ -526,7 +529,8 @@ public sealed class UninstallerPage : PageBase
     string filter = "", sortKey = "size"; bool asc; bool system;
     public UninstallerPage(Shell s) : base(s)
     {
-        model.Changed += () => Dispatcher.BeginInvoke(RenderKeepingScroll);
+        // every program's own picture is read before the list is drawn: dozens of them at once, on the window's own thread, froze it
+        model.Changed += () => Task.Run(() => { foreach (var a in model.Apps.ToList()) Thumbs.Icon(a.Icon ?? a.Location, 32); Dispatcher.BeginInvoke(RenderKeepingScroll); });
         Loaded += (_, _) => { if (model.Apps.Count == 0) model.Load(); };
     }
 
@@ -559,7 +563,7 @@ public sealed class UninstallerPage : PageBase
             var app = a;
             var row = Table.Row(Cols, new UIElement?[]
             {
-                Ui.H(12, Ui.AppIcon(a.Icon ?? a.Location, a.Name), Ui.V(0, Ui.T(a.Name, 13, FontWeights.SemiBold), Ui.T($"{a.Version}{(a.LeftoverBytes > 0 ? $"{(string.IsNullOrEmpty(a.Version) ? "" : ", ")}leaves {Fmt.Bytes(a.LeftoverBytes)} behind" : "")}", 11, color: Look.Secondary))),
+                new DockPanel { Children = { Ui.AppIcon(a.Icon ?? a.Location, a.Name).Also(i => { i.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(i, Dock.Left); }), Ui.V(0, Ui.T(a.Name, 13, FontWeights.SemiBold), Ui.T($"{a.Version}{(a.LeftoverBytes > 0 ? $"{(string.IsNullOrEmpty(a.Version) ? "" : ", ")}leaves {Fmt.Bytes(a.LeftoverBytes)} behind" : "")}", 11, color: Look.Secondary)) } },
                 Ui.T(a.Publisher ?? "", 11, color: Look.Secondary),
                 Ui.T(a.LastUsed is double u ? SearchPage.Ago(u) : "", 11, color: Look.Secondary),
                 Ui.T(a.Size > 0 ? Fmt.Bytes(a.Size + a.LeftoverBytes) : "", 13),

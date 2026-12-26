@@ -393,6 +393,7 @@ public static class Thumbs
     const int SIIGBF_RESIZETOFIT = 0, SIIGBF_BIGGERSIZEOK = 1, SIIGBF_ICONONLY = 4, SIIGBF_THUMBNAILONLY = 8;
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource> icons = new();
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> none = new();
 
     /// A thumbnail (or the file's icon when it has none), at most `max` pixels on a side.
     public static BitmapSource? Get(string path, int max, bool iconOnly = false)
@@ -426,8 +427,9 @@ public static class Thumbs
         // by extension gave every game shortcut the first one's picture
         var key = ext is ".exe" or ".lnk" or ".url" or ".ico" or "" ? path.ToLowerInvariant() + size : ext + size;
         if (icons.TryGetValue(key, out var hit)) return hit;
+        if (none.TryGetValue(key, out var at) && Environment.TickCount64 - at < 120_000) return null;     // asked a moment ago, and it has none
         var img = Get(path, size, iconOnly: true);
-        if (img != null) icons[key] = img;
+        if (img != null) icons[key] = img; else none[key] = Environment.TickCount64;
         return img;
     }
 }
