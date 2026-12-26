@@ -1,10 +1,36 @@
 Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
      0s screen 0 1920 1080 26100
-Traceback (most recent call last):
-  File "D:\drive.py", line 614, in <module>
-    play_(); threading.Thread(target=watchdog, daemon=True).start(); screen(); weigh = {t: (len(SPEC[t]) * 0.09 if SPEC[t] else 1) for t in THEMES}; share = (LIMIT - 60) / sum(weigh.values()); upto = 0; all_ = list(THEMES)
-                                                                                                                                                             ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
-ZeroDivisionError: float division by zero
+     7s == win95 up in 7.0 s
+    12s    at the start 92 MB private, 10.0% cpu, 817 handles, 43 user, 74 gdi
+    28s    win95 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+    37s    win95 drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+    47s    win95 drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
+    49s    sections: 37 s, 62 looks took 15 s
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+  Triage!Triage.App.Win95Skin+<>c__DisplayClass16_0.<HomeGrid>g__Side|2(class System.Windows.Controls.Grid,class System.Windows.FrameworkElement,float64,bool)
+  Triage!Triage.App.Win95Skin.HomeGrid(class Triage.App.HomePage,bool,bool)
+  Triage!Triage.App.Win95Skin+<>c__DisplayClass15_1.<Home>b__1(bool)
+  Triage!Triage.App.Adapt.MeasureOverride(value class System.Windows.Size)
+  Triage!Triage.App.Adapt.MeasureOverride(value class System.Windows.Size)
+  Triage!Triage.App.Tall+Fit.MeasureOverride(value class System.Windows.Size)
+  Triage!Triage.App.Tall.MeasureOverride(value class System.Windows.Size)
+  Triage!Triage.App.Program.Main(class System.String[])
+  Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
+    54s !! SLOW 1.0 s at win95 resizing by 40,0
+    56s !! SLOW 1.0 s at win95 resizing by 0,30
+    60s    smallest 900x600
+    78s    resize: 29 s, 18 looks took 5 s
+    80s    real tray icon "Triage 1 thing needs you. 73 bpm, Calm": panel opens
+    80s    icon: 3 s, 3 looks took 0 s
+    84s    at the end 137 MB private, 0.9% cpu, 912 handles, 48 user, 83 gdi
+    84s all done
 ERROR: The process "python.exe" not found.
 ERROR: The process "Triage.exe" not found.
 ERROR: The process "mspaint.exe" not found.
