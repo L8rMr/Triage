@@ -319,16 +319,28 @@ extension TriageTests {
 
 extension TriageTests {
     @MainActor func testEveryLookIsThere() {
-        let ids = ["vitalos", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip"]
-        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 14)
-        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 14)
+        let ids = ["vitalos", "classic", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip"]
+        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 15)
+        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 15)
         for m in Skins.makers {
             XCTAssertEqual(m.make().id, m.id, "each look answers to its own id")
             XCTAssertEqual(Set(m.make().extras.map(\.id)).count, m.make().extras.count)
         }
         XCTAssertEqual(Skins.make("something newer").id, "vitalos", "a look this phone doesn't know is Triage")
         XCTAssertEqual(Palette.all.first { $0.id == "braun" }?.name, "Ulm")
+        XCTAssertEqual(Palette.all.prefix(3).map(\.name), ["Triage", "Triage Classic", "Apple Pro"])
         for p in Palette.all { for bad in ["Braun", "Rams"] { XCTAssertFalse((p.name + p.era).contains(bad)) } }
+    }
+
+    /// Triage Classic starts dark. Picking light, dark, or automatic wins, in every look that has both.
+    @MainActor func testClassicStartsDark() {
+        let m = ThemeModel.shared, d = UserDefaults.standard, was = (choice: m.choice, mode: m.mode, saved: d.string(forKey: "theme.mode"))
+        defer { m.choice = was.choice; m.mode = was.mode; if was.saved == nil { d.removeObject(forKey: "theme.mode") } }
+        m.mode = "auto"; d.removeObject(forKey: "theme.mode"); m.choice = "classic"
+        XCTAssertEqual(m.scheme, .dark); XCTAssertEqual(m.wornMode, "dark")
+        m.choice = "vitalos"; XCTAssertNil(m.scheme, "and Triage still follows the phone")
+        m.choice = "classic"; m.mode = "light"; XCTAssertEqual(m.scheme, .light)
+        m.mode = "auto"; XCTAssertNil(m.scheme)
     }
 
     /// Every icon a screen can ask for has a name in the kit, and a symbol to fall back on.
