@@ -709,8 +709,8 @@ struct MenuPanel: View {
     private func tool(_ t: String, _ sub: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 1) {
-                Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1)
-                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(Skins.current.palette.hover, in: RoundedRectangle(cornerRadius: min(9, Skins.current.metrics.radius), style: .continuous))

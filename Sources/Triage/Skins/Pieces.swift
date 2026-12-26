@@ -24,7 +24,7 @@ struct Icon: View {
     var body: some View {
         if let name = skin.native ? nil : (kit ?? KitNames.of(symbol)), let img = Kit.of(skin.id).icon(name, on: on, small: (size ?? 16) < 28, dark: scheme == .dark) {
             if Kit.of(skin.id).pixel > 0 {
-                let px: CGFloat = (size ?? 16) < 28 ? 16 : 32
+                let px: CGFloat = (size ?? 16) < 28 ? 16 : size == skin.metrics.drawn ? size ?? 32 : 32
                 Image(nsImage: img).resizable().interpolation(.none).frame(width: px, height: px)
             } else if let size {
                 Image(nsImage: img).resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
@@ -35,9 +35,9 @@ struct Icon: View {
                 }
             }
         } else if let size {
-            Image(systemName: symbol).font(.system(size: size * 0.8)).frame(width: size, height: size)
+            Image(systemName: symbol).symbolRenderingMode(skin.native ? nil : .monochrome).font(.system(size: size * 0.8)).frame(width: size, height: size)
         } else {
-            Image(systemName: symbol)
+            Image(systemName: symbol).symbolRenderingMode(skin.native ? nil : .monochrome)
         }
     }
 }
