@@ -104,7 +104,13 @@ public sealed class Shell : Window
         Caption.Listen(this);
         SizeChanged += (_, e) => { if (WindowState == WindowState.Normal && !Demo.On) { Store.Set("window.w", e.NewSize.Width); Store.Set("window.h", e.NewSize.Height); } };
         Look.Changed += Rebuild;
-        Closed += (_, _) => { Look.Changed -= Rebuild; Needs.Changed -= Pulse; beat!.Stop(); };
+        Closed += (_, _) =>
+        {
+            Look.Changed -= Rebuild; Needs.Changed -= Pulse; beat!.Stop();
+            // the pages hear about things for as long as Triage runs; what they drew needn't stay with them
+            foreach (var p in pages.Values) p.Child = null;
+            pages.Clear(); if (view != null) { view.Host.Child = null; frame.Children.Remove(view); }
+        };
         PreviewMouseDown += (_, e) =>
         {
             if (Asking) return;
@@ -234,7 +240,7 @@ public sealed class Shell : Window
         var skin = Skin.Current; var shape = skin.Shape;
         if (wearing != skin.Id)
         {
-            foreach (var k in own) pages.Remove(k);
+            foreach (var k in own) if (pages.Remove(k, out var gone)) gone.Child = null;
             if (own.Contains(route)) route = "home";
             own.Clear(); wearing = skin.Id;
         }

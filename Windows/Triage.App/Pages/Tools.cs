@@ -483,7 +483,7 @@ public sealed class ForgottenPage : PageBase
     readonly HashSet<string> picked = new();
     public ForgottenPage(Shell s) : base(s)
     {
-        model.Changed += () => Dispatcher.BeginInvoke(Render);
+        model.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded) Render(); else Child = null; });
         Loaded += (_, _) => { if (model.Items.Count == 0 && !model.Searching) model.Run(); };
     }
 
@@ -526,7 +526,7 @@ public sealed class UninstallerPage : PageBase
     string filter = "", sortKey = "size"; bool asc; bool system;
     public UninstallerPage(Shell s) : base(s)
     {
-        model.Changed += () => Dispatcher.BeginInvoke(RenderKeepingScroll);
+        model.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded) RenderKeepingScroll(); else Child = null; });
         Loaded += (_, _) => { if (model.Apps.Count == 0) model.Load(); };
     }
 
@@ -559,7 +559,7 @@ public sealed class UninstallerPage : PageBase
             var app = a;
             var row = Table.Row(Cols, new UIElement?[]
             {
-                Ui.H(12, Ui.AppIcon(a.Icon ?? a.Location, a.Name), Ui.V(0, Ui.T(a.Name, 13, FontWeights.SemiBold), Ui.T($"{a.Version}{(a.LeftoverBytes > 0 ? $"{(string.IsNullOrEmpty(a.Version) ? "" : ", ")}leaves {Fmt.Bytes(a.LeftoverBytes)} behind" : "")}", 11, color: Look.Secondary))),
+                Ui.H(12, Ui.AppIcon(a.Icon ?? a.Location, a.Name), Ui.V(0, Ui.T(a.Name, 13, FontWeights.SemiBold), Ui.T($"{a.Version}{(a.LeftoverBytes > 0 ? $"{(string.IsNullOrEmpty(a.Version) ? "" : ", ")}leaves {Fmt.Bytes(a.LeftoverBytes)} behind" : "")}", 11, color: Look.Secondary))).Also(h => ((Spaced)h).Trim = true),
                 Ui.T(a.Publisher ?? "", 11, color: Look.Secondary),
                 Ui.T(a.LastUsed is double u ? SearchPage.Ago(u) : "", 11, color: Look.Secondary),
                 Ui.T(a.Size > 0 ? Fmt.Bytes(a.Size + a.LeftoverBytes) : "", 13),

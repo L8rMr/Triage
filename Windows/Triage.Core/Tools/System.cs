@@ -161,6 +161,7 @@ public sealed class Mixer
         {
             var en = Enum();
             en.GetDefaultAudioEndpoint(0, 1, out var def);
+            if (def == null) { Problem = "This PC has no speakers or headphones to set."; Devices = new(); Apps = new(); return; }
             def.GetId(out var defId);
             var vol = Activate<IAudioEndpointVolume>(def);
             vol.GetMasterVolumeLevelScalar(out var m); Master = m;
@@ -214,6 +215,7 @@ public sealed class Mixer
     public void SetMaster(float v)
     {
         Enum().GetDefaultAudioEndpoint(0, 1, out var d);
+        if (d == null) return;      // nothing to play through
         var g = Guid.Empty;
         Activate<IAudioEndpointVolume>(d).SetMasterVolumeLevelScalar(v, ref g);
     }
@@ -221,6 +223,7 @@ public sealed class Mixer
     public void SetMute(bool m)
     {
         Enum().GetDefaultAudioEndpoint(0, 1, out var d);
+        if (d == null) return;      // nothing to play through
         var g = Guid.Empty;
         Activate<IAudioEndpointVolume>(d).SetMute(m, ref g);
     }

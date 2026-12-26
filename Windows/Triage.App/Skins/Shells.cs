@@ -155,6 +155,22 @@ public static class Caption
         e.MouseRightButtonUp += (_, a) => { try { SystemCommands.ShowSystemMenu(w, w.PointToScreen(a.GetPosition(w))); } catch { } a.Handled = true; };
     }
 
+    /// A corner to pull a window by, when it's so round that the few pixels Windows gives a corner lie outside it.
+    public static FrameworkElement Grip(Window w, bool left, bool top, double size)
+    {
+        var g = new System.Windows.Controls.Border
+        {
+            Background = Brushes.Transparent, Width = size, Height = size, Cursor = left == top ? Cursors.SizeNWSE : Cursors.SizeNESW,
+            HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Right, VerticalAlignment = top ? VerticalAlignment.Top : VerticalAlignment.Bottom,
+        };
+        g.MouseLeftButtonDown += (_, e) =>
+        {
+            var h = new WindowInteropHelper(w).Handle; if (h == IntPtr.Zero || w.WindowState != WindowState.Normal) return;
+            e.Handled = true; ReleaseCapture(); SendMessage(h, 0x00A1, (IntPtr)(top ? left ? 13 : 14 : left ? 16 : 17), IntPtr.Zero);      // WM_NCLBUTTONDOWN on that corner
+        };
+        return g;
+    }
+
     public static void Toggle(Window w) { if (w.WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(w); else SystemCommands.MaximizeWindow(w); }
     public static void Run(Window w, Do what) { if (what == Do.Close) w.Close(); else if (what == Do.Maximize) Toggle(w); else SystemCommands.MinimizeWindow(w); }
     public static string Name(Window w, Do what) => what switch { Do.Close => "Close", Do.Minimize => "Minimize", _ => w.WindowState == WindowState.Maximized ? "Restore" : "Maximize" };

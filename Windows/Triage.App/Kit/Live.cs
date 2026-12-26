@@ -43,7 +43,11 @@ public sealed class Live : ContentControl
         Content = SafeBuild();
     }
 
-    void Tick() => Dispatcher.BeginInvoke(Refresh, DispatcherPriority.Background);
+    void Tick() => Dispatcher.BeginInvoke(() => { if (!InUse) Refresh(); }, DispatcherPriority.Background);
+
+    /// A button in here is being pressed, or someone is going through it with the keys: new ones in its place would lose the click or the
+    /// focus. The numbers catch up on the next tick.
+    bool InUse => IsMouseOver && System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed || IsKeyboardFocusWithin && System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice;
 
     /// Rebuilds every tick, so keep each scroll area where you left it: a new one starts at the top, and a once-a-second
     /// rebuild yanked the Processor window back up while you scrolled its apps. Restored in the same frame (no flash).

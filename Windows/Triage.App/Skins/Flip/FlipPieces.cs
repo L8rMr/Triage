@@ -147,7 +147,7 @@ public sealed partial class FlipSkin
     }
     public override UIElement WindowFrame(Window w, string title, UIElement body)
     {
-        var bar = new Grid { Height = 40 }; var drag = new Border { Background = Brushes.Transparent }; Caption.Drag(drag, w); bar.Children.Add(drag); bar.Children.Add(Say(title, 15, 8, OnPlastic).Also(t => { t.Margin = new Thickness(18, 0, 60, 0); t.IsHitTestVisible = false; })); bar.Children.Add(Cap(w, Caption.Do.Close).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Right; b.Margin = new Thickness(0, 0, 14, 0); }));
+        w.Background = B(Tint); var bar = new Grid { Height = 40 }; var drag = new Border { Background = Brushes.Transparent }; Caption.Drag(drag, w); bar.Children.Add(drag); bar.Children.Add(Say(title, 15, 8, OnPlastic).Also(t => { t.Margin = new Thickness(18, 0, 60, 0); t.IsHitTestVisible = false; })); bar.Children.Add(Cap(w, Caption.Do.Close).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Right; b.Margin = new Thickness(0, 0, 14, 0); }));
         var screen = new Border { Background = B(T.Bg), BorderBrush = B(Glass), BorderThickness = new Thickness(5), CornerRadius = new CornerRadius(14), Margin = new Thickness(11, 0, 11, 11), Child = body }; var d = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); d.Children.Add(bar); d.Children.Add(screen); return new Grid { Children = { new Plastic(this, false, 0, new CornerRadius(38, 38, 46, 46)), d } };
     }
     public override FrameworkElement PanelFrame(UIElement body)

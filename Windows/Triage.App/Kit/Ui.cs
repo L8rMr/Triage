@@ -205,6 +205,15 @@ public static class Win
 public sealed class Spaced : StackPanel
 {
     public double Spacing;
+    /// Across: the last thing gets the room that's left, so its words end in "…" instead of being cut.
+    public bool Trim;
+    protected override Size MeasureOverride(Size a)
+    {
+        if (!Trim || Orientation != Orientation.Horizontal || double.IsInfinity(a.Width)) return base.MeasureOverride(a);
+        double x = 0, h = 0;
+        for (var i = 0; i < Children.Count; i++) { var c = Children[i]; c.Measure(new Size(i == Children.Count - 1 ? Math.Max(0, a.Width - x) : double.PositiveInfinity, a.Height)); x += c.DesiredSize.Width; h = Math.Max(h, c.DesiredSize.Height); }
+        return new Size(x, h);
+    }
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, object> spaced = new();
 
     protected override void OnVisualChildrenChanged(DependencyObject added, DependencyObject removed)
