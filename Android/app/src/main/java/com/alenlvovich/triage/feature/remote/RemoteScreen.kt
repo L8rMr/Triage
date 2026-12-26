@@ -46,6 +46,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -183,7 +186,9 @@ private val after = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 fun RemoteScreen(nav: NavHostController) {
     ProGate("Remote screen") {
         // closing goes back to the tab you came from (the iPhone's `section = previous`)
-        RemoteDesktop(exit = { nav.tab(TabMemory.beforeRemote) }, openHeart = { nav.navigate("heart") })
+        val exit = { nav.tab(TabMemory.beforeRemote) }
+        androidx.activity.compose.BackHandler { exit() }
+        RemoteDesktop(exit, openHeart = { nav.navigate("heart") }, staying = { nav.currentDestination?.route == com.alenlvovich.triage.ui.nav.Routes.REMOTE })
     }
 }
 
@@ -214,8 +219,24 @@ private fun prefBool(key: String, default: Boolean): MutableState<Boolean> {
 
 private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
 
+/** How many Remote screens are up: going full screen makes a new one, and the stream belongs to that one. */
+private var remotesUp = 0
+
+/** What a visit to Remote remembers while its screen is made again: turning the phone, or going in and out of full screen. */
+private object Visit {
+    val display = mutableStateOf<Int?>(null)
+    val typing = mutableStateOf(false)
+    val barKeys = mutableStateOf(false)
+    val zoom = mutableStateOf(1.0)
+    val appID = mutableStateOf<Int?>(null)
+    val appRing = mutableStateOf<List<Int>>(emptyList())
+    val modeBeforeApp = mutableStateOf<String?>(null)
+    fun over() { display.value = null; typing.value = false; barKeys.value = false; zoom.value = 1.0; appID.value = null; appRing.value = emptyList(); modeBeforeApp.value = null }
+}
+
+/** [staying]: this is still the page on screen, so if it goes away it's only being made again (full screen, a new theme). */
 @Composable
-fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
+fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit, staying: () -> Boolean = { false }) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current
@@ -271,28 +292,26 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var noInput by remember { mutableStateOf(false) }
     var displays by remember { mutableStateOf<List<Display>>(emptyList()) }
-    // the chosen display survives turning the phone (Android rebuilds the screen on rotation)
-    var display by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
+    var display by Visit.display
     var mods by remember { mutableStateOf<Set<String>>(emptySet()) }
     var locked by remember { mutableStateOf<Set<String>>(emptySet()) }
-    // these survive turning the phone too (Android rebuilds the screen on rotation)
-    var typing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    var barKeys by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var typing by Visit.typing
+    var barKeys by Visit.barKeys
     var showControls by remember { mutableStateOf(false) }
     var showApps by remember { mutableStateOf(false) }
     var showShortcuts by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var chrome by remember { mutableStateOf(true) }
-    var zoom by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(1.0) }
+    var zoom by Visit.zoom
     var pan by remember { mutableStateOf(Pt(0.0, 0.0)) }
     var localCursor by remember { mutableStateOf(false) }
     var streamLink by remember { mutableStateOf<MacLink?>(null) }
     // App mode: one window of the computer's, filling the phone
     var appsOK by remember { mutableStateOf(false) }
-    var appID by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
-    var appRing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<List<Int>>(emptyList()) }
+    var appID by Visit.appID
+    var appRing by Visit.appRing
     var showSwitcher by remember { mutableStateOf(false) }
-    var modeBeforeApp by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var modeBeforeApp by Visit.modeBeforeApp
     var viewSize by remember { mutableStateOf(Sz(0.0, 0.0)) }          // dp
     var sentSize by remember { mutableStateOf<Sz?>(null) }
     var startJob by remember { mutableStateOf<Job?>(null) }
@@ -309,7 +328,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
     // a phone held upright keeps the app around it: the computer's name on top, the tabs below. Otherwise it's all screen.
     val inShell = hinge == null && !fullScreen
     androidx.compose.runtime.SideEffect { com.alenlvovich.triage.ui.nav.ScreenBar.full = !inShell }
-    DisposableEffect(Unit) { onDispose { com.alenlvovich.triage.ui.nav.ScreenBar.full = false } }
+    DisposableEffect(Unit) { onDispose { if (!staying()) com.alenlvovich.triage.ui.nav.ScreenBar.full = false } }
     val p = com.alenlvovich.triage.ui.theme.Triage.palette
     val dark = com.alenlvovich.triage.ui.skin.Deck.dark(if (com.alenlvovich.triage.ui.theme.Readable.luminance(p.accent) < 0.08) Color.White else p.accent)
     val deck = if (inShell) LocalSkin.current.deck(p) else dark
@@ -361,7 +380,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         starting = true
         RemoteFrames.reset()
         val l = Core.links.active.value
-        if (streamLink !== l) {          // another computer: its own windows
+        if (streamLink != null && streamLink !== l) {          // another computer: its own windows
             appsOK = false; appID = null; appRing = emptyList(); sentSize = null
             modeBeforeApp?.let { mode = it; modeBeforeApp = null }
         }
@@ -530,16 +549,30 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
 
     // the computer's screen, from the start; again on every reconnection (the stream ended with the old connection)
     // and when another connected computer is put on screen
-    LaunchedEffect(link, session) { if (link.phase.value == Phase.Ready) restart() }
+    LaunchedEffect(link, session) {
+        delay(80)          // opened straight into full screen, this one is replaced at once: the one that stays asks
+        if (link.phase.value == Phase.Ready) restart()
+    }
     DisposableEffect(Unit) {
         view.keepScreenOn = true
+        remotesUp++
         onDispose {
             view.keepScreenOn = false
             startJob?.cancel(); fitJob?.cancel()
-            if (ctx.activity()?.isChangingConfigurations != true) {       // rotating: the new screen carries on
+            remotesUp--
+            if (staying() && ctx.activity()?.isChangingConfigurations != true) {
+                // the new screen carries on, like when the phone turns: a stop sent now could land after its start. If there's no
+                // new one after all, it's stopped then.
+                val l = streamLink
+                after.launch {
+                    delay(2000)
+                    if (withContext(Dispatchers.Main) { (remotesUp == 0).also { if (it) Visit.over() } }) { SoundPlayer.stop(); l?.let { runCatching { it.call("screenStop") }; runCatching { it.call("clipSync", args("on" to false)) } } }
+                }
+            } else if (ctx.activity()?.isChangingConfigurations != true) {       // rotating: the new screen carries on
                 stop()
                 modeBeforeApp?.let { Core.prefs.put("remote.mode", it) }
                 RemoteFrames.reset()
+                Visit.over()
             }
         }
     }
@@ -620,11 +653,12 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
     DisposableEffect(fullScreen) {
         val w = ctx.activity()?.window
         val c = w?.let { WindowCompat.getInsetsController(it, view) }
+        if (!fullScreen) c?.show(WindowInsetsCompat.Type.systemBars())
         if (fullScreen && c != null) {
             c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             c.hide(WindowInsetsCompat.Type.systemBars())
         }
-        onDispose { c?.show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose { if (!staying() || !fullScreen) c?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
     // MARK: Layout
@@ -942,7 +976,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         Modifier.sizeIn(minWidth = 54.dp, minHeight = 46.dp).clickable(onClick = action).semantics { contentDescription = spoken },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
+        PlainIcon(icon, Modifier.size(20.dp))
         Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1)
     }
 
@@ -1000,9 +1034,11 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         }
     }
 
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     @Composable
     fun TopBar(laptop: Boolean = false) = Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp).padding(top = if (fullScreen) 14.dp else 6.dp),
+        // below the clock and the camera even while they're hidden: Android keeps touches up there for itself
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).padding(horizontal = 12.dp).padding(top = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         RoundButton(Icons.Filled.Close, "Close remote") { exit() }
@@ -1146,7 +1182,18 @@ private fun rememberInput(dp: Double): InputHandler {
 private fun RoundButton(icon: ImageVector, label: String, action: () -> Unit) = Box(
     Modifier.size(44.dp).background(Color(0x993A3A3C), CircleShape).clickable(onClick = action).semantics { contentDescription = label },
     contentAlignment = Alignment.Center,
-) { Icon(icon, null, tint = Color.White) }
+) { PlainIcon(icon) }
+
+/** White on the black screen in every theme: a theme's own colored icons can disappear there. */
+@Composable
+private fun PlainIcon(icon: ImageVector, modifier: Modifier = Modifier) = androidx.compose.material3.Icon(icon, null, modifier, tint = Color.White)
+
+/** The dark card's second button, readable in every theme. */
+@Composable
+private fun PlainButton(label: String, action: () -> Unit) = Box(
+    Modifier.sizeIn(minWidth = 72.dp, minHeight = 48.dp).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action).padding(horizontal = 18.dp),
+    contentAlignment = Alignment.Center,
+) { Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
 
 /** An icon with its word under it: nobody should have to guess what one does. */
 @Composable
@@ -1154,7 +1201,7 @@ private fun IconBox(icon: ImageVector, label: String, action: () -> Unit) = Colu
     Modifier.sizeIn(minWidth = 52.dp, minHeight = 46.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action),
     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
 ) {
-    Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
+    PlainIcon(icon, Modifier.size(20.dp))
     Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1)
 }
 
@@ -1163,7 +1210,7 @@ private fun IconBox(icon: ImageVector, label: String, action: () -> Unit) = Colu
 private fun SampleDesk(modifier: Modifier, close: () -> Unit) = Column(modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
     SamplePicture(Modifier.fillMaxWidth().widthIn(max = 640.dp).aspectRatio(1.54f))
     Text("This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.", color = Color.White, textAlign = TextAlign.Center)
-    OutlinedButton(onClick = close) { Text("Close", color = Color.White) }
+    PlainButton("Close", close)
 }
 
 @Composable
@@ -1192,11 +1239,11 @@ private fun Status(modifier: Modifier, error: String?, waiting: Boolean, noInput
             modifier.padding(30.dp).background(Color(0xF22C2C2E), RoundedCornerShape(20.dp)).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(Icons.Filled.Warning, null, Modifier.size(36.dp), tint = Color.White)
+            PlainIcon(Icons.Filled.Warning, Modifier.size(36.dp))
             Text(error, color = Color.White, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = retry) { Text("Try again") }
-                OutlinedButton(onClick = close) { Text("Close", color = Color.White) }
+                PlainButton("Close", close)
             }
         }
         waiting -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {

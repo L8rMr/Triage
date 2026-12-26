@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -167,8 +166,10 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val here = Pane.tabs.firstOrNull { it.route == route && inner == null }
     var under by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Routes.HOME) }
     if (here != null && under != here.route) under = here.route
-    // the pages, once, wherever the skin puts them: changing the theme moves them without losing your place
-    val pages = remember(nav) { movableContentOf { Pages(nav) } }
+    // the pages, wherever the skin puts them. A new theme, or Remote going full screen, makes them again with your place
+    // kept. (They used to be moved, as movableContentOf. Moved between shells they stopped redrawing: Remote in full
+    // screen could never be closed, Dec 2026.)
+    val keep = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val state = ShellState(
         tabs = Pane.tabs, here = here, under = Pane.tabs.firstOrNull { it.route == under }, route = route,
         title = ScreenBar.title ?: here?.title ?: Pane.entries.firstOrNull { it.route == route }?.title ?: "",
@@ -178,20 +179,25 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
         computer = rememberComputerFace(link, onPairAnother),
         alerts = asks.values.sumOf { it.size }, openAlerts = { nav.navigate(Routes.ALERTS) }, help = ScreenBar.help, openHelp = { if (route != Routes.HELP) nav.navigate(Routes.HELP) },
         actions = ScreenBar.actions, heart = rememberHeart(), openHeart = { if (route != Routes.HEART) nav.navigate(Routes.HEART) },
-        full = ScreenBar.full, pinned = ScreenBar.pinned > 0,
+        full = ScreenBar.full && route == Routes.REMOTE, pinned = ScreenBar.pinned > 0,
         banner = if (demo && !Demo.quiet) ShellBanner("A sample Mac, made-up numbers", "Connect Yours") { link.stopDemo() } else null,
         status = if (!reconnecting) null else if (step.isEmpty() || step.startsWith("Connected")) "Reconnecting to $name…" else com.alenlvovich.triage.core.link.ConnWords.step(step, name),
     )
     CompositionLocalProvider(LocalBeat provides remember { EcgEngine() }) {
         skin.Shell(state) {
-            Box(Modifier.fillMaxSize()) {
-                pages()
+            Placed {
+                keep.SaveableStateProvider("pages") { Pages(nav) }
                 com.alenlvovich.triage.ui.components.UndoBar(Modifier.align(Alignment.BottomCenter))
             }
         }
     }
     if (beat) com.alenlvovich.triage.ui.components.FirstBeat(com.alenlvovich.triage.core.link.Computers.pretty(name)) { beat = false }
 }
+
+/** Made once the old one is gone and has saved where it was, so the new one can pick that up. */
+@Composable
+private fun Placed(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) =
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) { content() }
 
 /** Every page. The skin may wrap or replace one ([Skin.Page]); going there and back is always this. */
 @Composable
@@ -224,10 +230,12 @@ fun PhoneFilesShell(onClose: () -> Unit) {
     val entry by nav.currentBackStackEntryAsState()
     val top = entry?.destination?.route.let { it == null || it == Routes.FILES }
     androidx.activity.compose.BackHandler(enabled = top) { onClose() }
-    val pages = remember(nav) { movableContentOf { NavHost(nav, startDestination = Routes.FILES) { page(Routes.FILES) { FilesScreen(nav, only = true) }; filesRoutes(nav) } } }
+    val keep = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     LocalSkin.current.Shell(ShellState(tabs = emptyList(), here = null, under = null, route = entry?.destination?.route ?: Routes.FILES, title = if (top) "Files on this phone" else ScreenBar.title ?: "", about = null,
         go = {}, back = { if (top) onClose() else nav.popBackStack() }, computer = null, alerts = 0, openAlerts = {}, help = ScreenBar.help, openHelp = {}, actions = ScreenBar.actions, heart = HeartNow(null, false), openHeart = {},
-        full = false, pinned = ScreenBar.pinned > 0, banner = null, status = null)) { pages() }
+        full = false, pinned = ScreenBar.pinned > 0, banner = null, status = null)) {
+        Placed { keep.SaveableStateProvider("pages") { NavHost(nav, startDestination = Routes.FILES) { page(Routes.FILES) { FilesScreen(nav, only = true) }; filesRoutes(nav) } } }
+    }
 }
 
 // The computer switcher lives in ComputerSwitcher.kt.
