@@ -1,0 +1,1179 @@
+     0 -         themes {'vitalos': 'Triage', 'apple': 'Apple Pro', 'aqua': 'Aqua', 'win95': 'Windows 95', 'xp': 'Windows XP', 'win11': 'Windows 11', 'mac1bit': 'Macintosh', 'gnome': 'Linux', 'braun': 'Ulm', 'phosphor': 'Phosphor', 'rpg': 'Save Point', 'rig': 'Rig', 'daybook': 'Daybook', 'flip': 'Flip'}
+     2 -         screen (1920, 1080) asked 0 Windows 26100
+    14 apple     ## at the start: processor 19% of one core, private 82 MB, working 197 MB, handles 741, gdi 37, threads 28
+    16 apple     !! [pages Home] couldn't get to Home: [Button'Home'(378, 228, 574, 256)], at None
+    17 apple        words on words, pages-Home: 11: past the edge Text'At a Glance'(616, 878, 712, 900) | past the edge Text'Starts now'(976, 910, 1042, 927) | past the edge Text'Screen Time, Last 24 Hours'(616, 910, 790, 927)
+    18 apple        words on words, pages-Heart: 6: past the edge Text'72 to 78 bpm'(961, 882, 1042, 899) | past the edge Text'Last 90 Seconds'(616, 882, 720, 899) | past the edge Text'Counting starts now'(1390, 882, 1515, 899)
+    20 apple        words on words, pages-Files: 1: Text'Settings'(412, 844, 462, 861) over Text'PDF Editor'(412, 850, 477, 867)
+    27 apple        words on words, pages-Tools: 2: past the edge Text'Alerts'(652, 875, 689, 892) | past the edge Text'What to tell you about'(652, 892, 788, 909)
+    28 apple        words on words, pages-Settings: 44: past the edge Text'Phosphor'(810, 932, 870, 949) | past the edge Text'Surprise · CRT terminal'(810, 949, 942, 964) | past the edge Text'Save Point'(1050, 932, 1116, 949)
+    32 apple        words on words, settings Alerts: 5: past the edge Text'Shows an alert here, and on your phone.'(822, 877, 1049, 892) | past the edge Text'Open Alerts'(1415, 917, 1489, 934) | past the edge Text'More about alerts'(822, 909, 932, 926)
+    36 apple        words on words, settings AI: 24: past the edge Text'Stuck'(822, 903, 856, 920) | past the edge Text'It tried and can't go on without you'(822, 920, 1017, 935) | past the edge Text'When a long task finishes'(822, 952, 983, 969)
+    38 apple        words on words, settings Advanced: 57: past the edge Text'Undo the last thing'(808, 893, 926, 910) | past the edge Text'Ctrl+Z'(1034, 893, 1072, 910) | past the edge Text'Settings'(808, 920, 858, 937)
+    42 apple     -- pages 28s
+    53 apple     !! [tool App Uninstaller] HANG: no answer in 4 s
+    62 apple        only 0 words on App Uninstaller
+    63 apple     Thread (0x2340):
+  [Native Frames]
+  Triage!Triage.App.Thumbs.Get(class System.String,int32,bool)
+  Triage!Triage.App.Thumbs.Icon(class System.String,int32)
+  Triage!Triage.App.AppleProSkin.AppIcon(class System.String,class System.String,float64)
+  Triage!Triage.App.Ui.AppIcon(class System.String,class System.String,float64)
+  Triage!Triage.App.UninstallerPage.Rows()
+  Triage!Triage.App.Live.SafeBuild()
+  Triage!Triage.App.Live..ctor(class System.Func`1<class System.Windows.UIElement>,float64,bool)
+  Triage!Triage.App.UninstallerPage.Build()
+  Triage!Triage.App.PageBase.Render()
+  Triage!Triage.App.PageBase.RenderKeepingScroll()
+  WindowsBase!System.Windows.Threading.ExceptionWrapper.InternalRealCall(class System.Delegate,class System.Object,int32)
+  WindowsBase!System.Windows.Threading.ExceptionWrapper.TryCatchWhen(class System.Object,class System.Delegate,class System.Object,int32,class System.Delegate)
+  WindowsBase!System.Windows.Threading.DispatcherOperation.InvokeImpl()
+  WindowsBase!MS.Internal.CulturePreservingExecutionContext.CallbackWrapper(class System.Object)
+  System.Private.CoreLib!System.Threading.ExecutionContext.RunInternal(class System.Threading.ExecutionContext,class System.Threading.ContextCallback,class System.Object)
+  WindowsBase!MS.Internal.CulturePreservingExecutionContext.Run(class MS.Internal.CulturePreservingExecutionContext,class System.Threading.ContextCallback,class System.Object)
+  WindowsBase!System.Windows.Threading.DispatcherOperation.Invoke()
+  WindowsBase!System.Windows.Threading.Dispatcher.ProcessQueue()
+  WindowsBase!System.Windows.Threading.Dispatcher.WndProcHook(int,int32,int,int,bool&)
+  WindowsBase!MS.Win32.HwndWrapper.WndProc(int,int32,int,int,bool&)
+  WindowsBase!System.Windows.Threading.ExceptionWrapper.InternalRealCall(class System.Delegate,class System.Object,int32)
+  WindowsBase!System.Windows.Threading.ExceptionWrapper.TryCatchWhen(class System.Object,class System.Delegate,class System.Object,int32,class System.Delegate)
+  WindowsBase!System.Windows.Threading.Dispatcher.LegacyInvokeImpl(value class System.Windows.Threading.DispatcherPriority,value class System.TimeSpan,class System.Delegate,class System.Object,int32)
+  WindowsBase!MS.Win32.HwndSubclass.SubclassWndProc(int,int32,int,int)
+  ?!?
+  WindowsBase!System.Windows.Threading.Dispatcher.PushFrameImpl(class System.Windows.Threading.DispatcherFrame)
+  PresentationFramework!System.Windows.Application.RunDispatcher(class System.Object)
+  PresentationFramework!System.Windows.Application.RunInternal(c
+    94 apple        words on words, Game Overlay: 27: past the edge Text'Graphics fan'(630, 883, 709, 900) | past the edge Text'Download'(630, 932, 692, 949) | past the edge Text'Upload'(630, 981, 674, 998)
+    96 apple        words on words, Alerts: 1: past the edge Text'Quiet hours in Settings, AI, hold these for your p'(616, 872, 1299, 887)
+    96 apple     -- tools 54s
+    96 apple     !! [window] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 250, in window
+    place(); m = app.main(); a = rect(); step[0] = "maximize"; button("Maximize"); time.sleep(.5)
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+    96 apple     -- window 0s
+    97 apple        panel (1560, 506, 1916, 1028)
+   102 apple     -- tray 6s
+   105 apple     !! [files] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 348, in files
+    place(); phos = me() == "phosphor"
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   105 apple     -- files 3s
+   107 apple     !! [apps] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 397, in apps
+    step[0] = "apps"; n = subprocess.Popen(["notepad.exe"]); time.sleep(1.5); place(); nav("Apps", "apps"); r = rect(); time.sleep(2.5); q = lambda: [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "notepad.exe"]
+                                                                              ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   107 apple     -- apps 2s
+   107 apple     !! [keyboard] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 422, in keyboard
+    step[0] = "keyboard"; place(); nav("Home", "home"); r = rect(); press(r[2]-300, r[3]-3) if 0 else None; seen = []
+                          ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   107 apple     -- keyboard 0s
+   107 apple     -- phos 0s
+   107 apple     !! [busy] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 490, in busy
+    step[0] = "busy"; place(); b = [subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<14: pass"]) for _ in range(os.cpu_count() or 4)]; time.sleep(6); walk("busy", ["Home","Heart"]); app.tray(); p = until(app.panel, 3); time.sleep(.5); p and pic("busy-panel", "busy", p); app.tray(); [x.wait() for x in b]
+                      ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   108 apple     -- busy 0s
+   108 apple     !! [small] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 289, in small
+    place(); a = rect(); step[0] = "resize"; drag((a[2]-3, a[3]-3), (a[0]+300, a[1]+200)); r = rect(); log("   smallest", r[2]-r[0], r[3]-r[1])
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   108 apple     -- small 0s
+   108 apple     !! [dark] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 331, in dark
+    place(); nav("Settings", None); tab("Appearance"); r = rect(); c = None
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   108 apple     -- dark 0s
+   108 apple     !! [clicks] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 476, in monkey
+    place(); random.seed(7); end = time.time()+secs; n = 0
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   109 apple     -- clicks 0s
+   114 apple     ## before switching: processor 15% of one core, private 150 MB, working 301 MB, handles 1512, gdi 84, threads 30
+   124 apple     !! [switch win11>apple] no theme card for Apple Pro
+   124 apple     !! [switch win11>apple] didn't switch
+   124 apple     !! [switch apple>mac1bit] no theme card for Macintosh
+   124 apple     !! [switch apple>mac1bit] didn't switch
+   124 apple     !! [switch mac1bit>apple] no theme card for Apple Pro
+   124 apple     !! [switch mac1bit>apple] didn't switch
+   124 apple     !! [switch apple>gnome] no theme card for Linux
+   124 apple     !! [switch apple>gnome] didn't switch
+   124 apple     !! [switch gnome>apple] no theme card for Apple Pro
+   124 apple     !! [switch gnome>apple] didn't switch
+   124 apple     !! [switch apple>braun] no theme card for Ulm
+   124 apple     !! [switch apple>braun] didn't switch
+   124 apple     !! [switch braun>apple] no theme card for Apple Pro
+   124 apple     !! [switch braun>apple] didn't switch
+   124 apple     !! [switch apple>phosphor] no theme card for Phosphor
+   124 apple     !! [switch apple>phosphor] didn't switch
+   124 apple     !! [switch phosphor>apple] no theme card for Apple Pro
+   124 apple     !! [switch phosphor>apple] didn't switch
+   124 apple     !! [switch apple>rpg] no theme card for Save Point
+   124 apple     !! [switch apple>rpg] didn't switch
+   125 apple     !! [switch rpg>apple] no theme card for Apple Pro
+   125 apple     !! [switch rpg>apple] didn't switch
+   125 apple     !! [switch apple>rig] no theme card for Rig
+   125 apple     !! [switch apple>rig] didn't switch
+   125 apple     !! [switch rig>apple] no theme card for Apple Pro
+   125 apple     !! [switch rig>apple] didn't switch
+   125 apple     !! [switch apple>daybook] no theme card for Daybook
+   125 apple     !! [switch apple>daybook] didn't switch
+   125 apple     !! [switch daybook>apple] no theme card for Apple Pro
+   125 apple     !! [switch daybook>apple] didn't switch
+   125 apple     !! [switch apple>flip] no theme card for Flip
+   125 apple     !! [switch apple>flip] didn't switch
+   125 apple     !! [switch flip>apple] no theme card for Apple Pro
+   125 apple     !! [switch flip>apple] didn't switch
+   128 apple     ## after 26 switches: processor 6% of one core, private 170 MB, working 324 MB, handles 3071, gdi 89, threads 29
+   130 apple        words on words, back-Home: 25: past the edge Text'Processor'(714, 867, 773, 887) | past the edge Text'8% busy'(714, 887, 758, 903) | past the edge Text'Processor'(894, 921, 945, 937)
+   130 apple     -- switch 21s
+   133 apple     ## before 10 reopenings: processor 7% of one core, private 167 MB, working 322 MB, handles 3085, gdi 89, threads 29
+   141 apple     ## after 10 reopenings: processor 5% of one core, private 180 MB, working 334 MB, handles 3289, gdi 106, threads 29
+   141 apple     -- reopen 12s
+   144 apple     ## at the end: processor 5% of one core, private 170 MB, working 323 MB, handles 3333, gdi 93, threads 28
+   151 phosphor  ## at the start: processor 6% of one core, private 83 MB, working 192 MB, handles 727, gdi 39, threads 27
+   153 phosphor  !! [pages Home] couldn't get to Home: [Button'Home'(380, 821, 518, 873)], at None
+   165 phosphor     words on words, pages-Settings: 49: past the edge Text'Macintosh'(710, 901, 800, 923) | past the edge Text'1984–1991 · System 7'(710, 923, 910, 945) | past the edge Text'Linux'(983, 901, 1033, 923)
+   168 phosphor     words on words, settings Phone: 34: Text'READY FOR AWAY? '(708, 797, 868, 819) over Text'TAB Next line'(720, 791, 850, 813) | Text'Not yet. Fix these before you leave. They can't be'(708, 819, 1438, 841) over Text'F4'(819, 824, 839, 846) | Text'Not yet. Fix these before you leave. They can't be'(708, 819, 1438, 841) over Text'F5'(977, 824, 997, 846)
+   169 phosphor     words on words, settings Alerts: 10: Text'The internet is down'(708, 798, 908, 820) over Text'TAB Next line'(720, 791, 850, 813) | past the edge Text'Send alerts to my phone'(708, 903, 938, 925) | past the edge Text'Play a sound'(708, 947, 828, 969)
+   171 phosphor     words on words, settings Tray: 12: Text'Triage keeps watching this PC from the tray, and y'(708, 753, 1498, 775) over Text'F9 Tidy Downloads'(1060, 769, 1230, 791) | Text'Triage keeps watching this PC from the tray, and y'(708, 753, 1498, 775) over Text'F10 Clipboard'(1250, 769, 1380, 791) | Text'Quit Triage'(708, 797, 818, 819) over Text'TAB Next line'(720, 791, 850, 813)
+   172 phosphor     words on words, settings Files: 13: Text'Empty what Triage cleared after 7 days'(708, 775, 958, 819) over Text'TAB Next line'(720, 791, 850, 813) | Text'Empty what Triage cleared after 7 days'(708, 775, 958, 819) over Text'SPACE Change'(880, 791, 1000, 813) | Text'Your own files go to the Recycle Bin, so you can u'(708, 819, 1488, 885) over Text'Files'(675, 846, 725, 868)
+   174 phosphor     words on words, settings AI: 51: Text'When Claude Code or Codex asks to run something, y'(708, 709, 1508, 775) over Text'F9 Tidy Downloads'(1060, 769, 1230, 791) | Text'When Claude Code or Codex asks to run something, y'(708, 709, 1508, 775) over Text'F10 Clipboard'(1250, 769, 1380, 791) | Text'Send the next instruction'(708, 797, 958, 819) over Text'TAB Next line'(720, 791, 850, 813)
+   175 phosphor     words on words, settings Privacy: 4: Text'L Clear'(1434, 753, 1504, 775) over Text'F11 PDF Editor'(1400, 769, 1540, 791) | Text'Nothing yet'(708, 807, 818, 829) over Text'TAB Next line'(720, 791, 850, 813) | Text'It fills in as phones connect and leave.'(708, 829, 1108, 851) over Text'F4'(819, 824, 839, 846)
+   176 phosphor     words on words, settings Advanced: 73: Text'SHORTCUTS IN ANY APP '(708, 797, 918, 819) over Text'TAB Next line'(720, 791, 850, 813) | Text'SHORTCUTS IN ANY APP '(708, 797, 918, 819) over Text'SPACE Change'(880, 791, 1000, 813) | Text'Search from anywhere'(708, 841, 908, 863) over Text'Files'(675, 846, 725, 868)
+   178 phosphor     words on words, settings Plan: 2: Text'Have it on another computer already? Connect your '(708, 687, 1398, 775) over Text'F9 Tidy Downloads'(1060, 769, 1230, 791) | Text'Have it on another computer already? Connect your '(708, 687, 1398, 775) over Text'F10 Clipboard'(1250, 769, 1380, 791)
+   180 phosphor  -- pages 29s
+   188 phosphor     words on words, App Uninstaller: 248: Text'5.42.1'(422, 755, 482, 777) over Text'Search or command /'(380, 769, 570, 791) | Text'OpenSSL 3.6.5 (64-bit)'(422, 781, 642, 803) over Text'Search or command /'(380, 769, 570, 791) | Text'OpenSSL 3.6.5 (64-bit)'(422, 781, 642, 803) over Text'TAB Next'(470, 791, 550, 813)
+   211 phosphor     words on words, Temperatures and Fans: 9: Text'This PC doesn't share its temperatures with Window'(400, 761, 1150, 805) over Text'Search or command /'(380, 769, 570, 791) | Text'This PC doesn't share its temperatures with Window'(400, 761, 1150, 805) over Text'F9 Tidy Downloads'(1060, 769, 1230, 791) | Text'This PC doesn't share its temperatures with Window'(400, 761, 1150, 805) over Text'You can'(380, 791, 450, 813)
+   222 phosphor     words on words, Game Overlay: 31: Text'Graphics temperature'(400, 763, 600, 785) over Text'Search or command /'(380, 769, 570, 791) | Text'Graphics memory'(400, 851, 550, 873) over Text'Home'(387, 846, 427, 868) | Text'Graphics memory'(400, 851, 550, 873) over Text'Heart'(531, 846, 581, 868)
+   224 phosphor     words on words, Alerts: 13: Text'You hear about it once, then not again until it ha'(400, 741, 1140, 785) over Text'Search or command /'(380, 769, 570, 791) | Text'You hear about it once, then not again until it ha'(400, 741, 1140, 785) over Text'F9 Tidy Downloads'(1060, 769, 1230, 791) | Text'WHERE THEY GO '(400, 807, 540, 829) over Text'TAB Next'(470, 791, 550, 813)
+   224 phosphor  -- tools 44s
+   224 phosphor  !! [window] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 250, in window
+    place(); m = app.main(); a = rect(); step[0] = "maximize"; button("Maximize"); time.sleep(.5)
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   224 phosphor  -- window 0s
+   225 phosphor     panel (1448, 516, 1916, 1028)
+   230 phosphor  -- tray 6s
+   232 phosphor  !! [files] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 348, in files
+    place(); phos = me() == "phosphor"
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   233 phosphor  -- files 2s
+   234 phosphor  !! [apps] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 397, in apps
+    step[0] = "apps"; n = subprocess.Popen(["notepad.exe"]); time.sleep(1.5); place(); nav("Apps", "apps"); r = rect(); time.sleep(2.5); q = lambda: [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "notepad.exe"]
+                                                                              ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   235 phosphor  -- apps 2s
+   235 phosphor  !! [keyboard] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 422, in keyboard
+    step[0] = "keyboard"; place(); nav("Home", "home"); r = rect(); press(r[2]-300, r[3]-3) if 0 else None; seen = []
+                          ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   235 phosphor  -- keyboard 0s
+   235 phosphor  !! [phos] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 443, in phos
+    place()
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   235 phosphor  -- phos 0s
+   235 phosphor  !! [busy] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 490, in busy
+    step[0] = "busy"; place(); b = [subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<14: pass"]) for _ in range(os.cpu_count() or 4)]; time.sleep(6); walk("busy", ["Home","Heart"]); app.tray(); p = until(app.panel, 3); time.sleep(.5); p and pic("busy-panel", "busy", p); app.tray(); [x.wait() for x in b]
+                      ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   236 phosphor  -- busy 0s
+   236 phosphor  !! [small] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 289, in small
+    place(); a = rect(); step[0] = "resize"; drag((a[2]-3, a[3]-3), (a[0]+300, a[1]+200)); r = rect(); log("   smallest", r[2]-r[0], r[3]-r[1])
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   236 phosphor  -- small 0s
+   236 phosphor  -- dark 0s
+   236 phosphor  !! [clicks] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 476, in monkey
+    place(); random.seed(7); end = time.time()+secs; n = 0
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   236 phosphor  -- clicks 0s
+   242 phosphor  ## before switching: processor 10% of one core, private 142 MB, working 284 MB, handles 824, gdi 49, threads 28
+   251 phosphor  !! [switch aqua>phosphor] didn't switch
+   253 phosphor  !! [switch phosphor>win95] errors.log 2026-12-26T15:20:36 saving settings.json: UnauthorizedAccessException Access to the path is denied.
+
+   258 phosphor  !! [switch win11>phosphor] no theme card for Phosphor
+   258 phosphor  !! [switch win11>phosphor] didn't switch
+   258 phosphor  !! [switch phosphor>mac1bit] no theme card for Macintosh
+   258 phosphor  !! [switch phosphor>mac1bit] didn't switch
+   258 phosphor  !! [switch mac1bit>phosphor] no theme card for Phosphor
+   258 phosphor  !! [switch mac1bit>phosphor] didn't switch
+   258 phosphor  !! [switch phosphor>gnome] no theme card for Linux
+   258 phosphor  !! [switch phosphor>gnome] didn't switch
+   258 phosphor  !! [switch gnome>phosphor] no theme card for Phosphor
+   258 phosphor  !! [switch gnome>phosphor] didn't switch
+   258 phosphor  !! [switch phosphor>braun] no theme card for Ulm
+   258 phosphor  !! [switch phosphor>braun] didn't switch
+   258 phosphor  !! [switch braun>phosphor] no theme card for Phosphor
+   258 phosphor  !! [switch braun>phosphor] didn't switch
+   258 phosphor  !! [switch phosphor>rpg] no theme card for Save Point
+   258 phosphor  !! [switch phosphor>rpg] didn't switch
+   258 phosphor  !! [switch rpg>phosphor] no theme card for Phosphor
+   258 phosphor  !! [switch rpg>phosphor] didn't switch
+   258 phosphor  !! [switch phosphor>rig] no theme card for Rig
+   258 phosphor  !! [switch phosphor>rig] didn't switch
+   259 phosphor  !! [switch rig>phosphor] no theme card for Phosphor
+   259 phosphor  !! [switch rig>phosphor] didn't switch
+   259 phosphor  !! [switch phosphor>daybook] no theme card for Daybook
+   259 phosphor  !! [switch phosphor>daybook] didn't switch
+   259 phosphor  !! [switch daybook>phosphor] no theme card for Phosphor
+   259 phosphor  !! [switch daybook>phosphor] didn't switch
+   259 phosphor  !! [switch phosphor>flip] no theme card for Flip
+   259 phosphor  !! [switch phosphor>flip] didn't switch
+   259 phosphor  !! [switch flip>phosphor] no theme card for Phosphor
+   259 phosphor  !! [switch flip>phosphor] didn't switch
+   262 phosphor  ## after 26 switches: processor 5% of one core, private 159 MB, working 308 MB, handles 818, gdi 53, threads 29
+   263 phosphor     words on words, back-Home: 27: past the edge Text'Processor'(714, 867, 773, 887) | past the edge Text'4% busy'(714, 887, 758, 903) | past the edge Text'Processor'(894, 921, 945, 937)
+   263 phosphor  -- switch 27s
+   266 phosphor  ## before 10 reopenings: processor 4% of one core, private 156 MB, working 302 MB, handles 815, gdi 53, threads 27
+   275 phosphor  ## after 10 reopenings: processor 4% of one core, private 155 MB, working 296 MB, handles 815, gdi 70, threads 27
+   275 phosphor  -- reopen 12s
+   278 phosphor  ## at the end: processor 0% of one core, private 153 MB, working 292 MB, handles 815, gdi 70, threads 27
+   284 aqua      ## at the start: processor 8% of one core, private 80 MB, working 193 MB, handles 733, gdi 40, threads 29
+   287 aqua      !! [pages Home] couldn't get to Home: [Button'Home'(368, 193, 416, 251)], at None
+   287 aqua         words on words, pages-Home: 11: past the edge Text'Screen Time, Last 24 Hours'(380, 895, 551, 911) | past the edge Text'It starts counting now.'(393, 927, 502, 941) | past the edge Text'Heart, Last 24 Hours'(672, 895, 797, 911)
+   300 aqua      !! [pages Tools] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   302 aqua         words on words, pages-Settings: 43: past the edge Text'Phosphor'(594, 996, 655, 1012) | past the edge Text'Surprise · CRT terminal'(594, 1012, 711, 1026) | past the edge Text'Save Point'(839, 996, 906, 1012)
+   305 aqua         words on words, settings Phone: 11: past the edge Text'Let your phone through Windows' firewall:'(606, 865, 797, 897) | past the edge Text'Windows has this network marked Public. This lets '(805, 889, 1264, 917) | past the edge Text'Windows' Own Prompts'(592, 939, 741, 955)
+   306 aqua         words on words, settings Alerts: 5: past the edge Text'Shows an alert here, and on your phone.'(805, 879, 1003, 893) | past the edge Text'More about alerts:'(692, 903, 797, 919) | past the edge Text'Open Alerts'(819, 902, 888, 918)
+   311 aqua         words on words, settings AI: 22: past the edge Text'When a long task finishes:'(643, 895, 797, 911) | past the edge Text'Long means more than a few minutes.'(805, 919, 991, 933) | past the edge Text'When'(592, 955, 627, 971)
+   313 aqua         words on words, settings Advanced: 49: past the edge Text'Files: rename:'(687, 880, 762, 894) | past the edge Text'F2'(770, 880, 783, 894) | past the edge Text'Files: Recycle Bin:'(664, 901, 762, 915)
+   317 aqua      -- pages 32s
+   321 aqua      !! [tool Disk Map] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   324 aqua      !! [tool Disk Map] couldn't open the tool Disk Map
+   328 aqua      !! [tool Duplicate Finder] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   330 aqua      !! [tool Duplicate Finder] couldn't open the tool Duplicate Finder
+   334 aqua      !! [tool Forgotten Files] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   336 aqua      !! [tool Forgotten Files] couldn't open the tool Forgotten Files
+   341 aqua      !! [tool App Uninstaller] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   343 aqua      !! [tool App Uninstaller] couldn't open the tool App Uninstaller
+   347 aqua      !! [tool Browser Cleanup] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   349 aqua      !! [tool Browser Cleanup] couldn't open the tool Browser Cleanup
+   353 aqua      !! [tool Startup Items] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   356 aqua      !! [tool Startup Items] couldn't open the tool Startup Items
+   360 aqua      !! [tool Network by App] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   362 aqua      !! [tool Network by App] couldn't open the tool Network by App
+   366 aqua      !! [tool Servers and Ports] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   368 aqua      !! [tool Servers and Ports] couldn't open the tool Servers and Ports
+   373 aqua      !! [tool Tidy Downloads] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   378 aqua      !! [tool PDF Editor] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   383 aqua      !! [tool Converter] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   385 aqua      !! [tool Converter] couldn't open the tool Converter
+   389 aqua      !! [tool Batch Rename] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   392 aqua      !! [tool Batch Rename] couldn't open the tool Batch Rename
+   396 aqua      !! [tool Folder Autopilot] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   398 aqua      !! [tool Folder Autopilot] couldn't open the tool Folder Autopilot
+   402 aqua      !! [tool Clipboard] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   407 aqua      !! [tool Drive Health] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   410 aqua      !! [tool Drive Health] couldn't open the tool Drive Health
+   414 aqua      !! [tool Temperatures and Fans] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   416 aqua      !! [tool Temperatures and Fans] couldn't open the tool Temperatures and Fans
+   421 aqua      !! [tool Health History] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   424 aqua      !! [tool Health History] couldn't open the tool Health History
+   428 aqua      !! [tool Crash History] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   431 aqua      !! [tool Crash History] couldn't open the tool Crash History
+   435 aqua      !! [tool Camera and Mic] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   437 aqua      !! [tool Camera and Mic] couldn't open the tool Camera and Mic
+   441 aqua      !! [tool Wi-Fi] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   443 aqua      !! [tool Wi-Fi] couldn't open the tool Wi-Fi
+   447 aqua      !! [tool Sound Mixer] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   450 aqua      !! [tool Sound Mixer] couldn't open the tool Sound Mixer
+   454 aqua      !! [tool Game Overlay] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   456 aqua      !! [tool Game Overlay] couldn't open the tool Game Overlay
+   460 aqua      !! [tool Alerts] couldn't get to Tools: [MenuItem'Tools'(583, 171, 633, 193), Button'Tools'(706, 193, 754, 251)], at clean
+   462 aqua      -- tools 145s
+   462 aqua      !! [window] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 250, in window
+    place(); m = app.main(); a = rect(); step[0] = "maximize"; button("Maximize"); time.sleep(.5)
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   462 aqua      -- window 0s
+   463 aqua         panel (1584, 583, 1916, 1028)
+   468 aqua      -- tray 6s
+   469 aqua      !! [files] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 348, in files
+    place(); phos = me() == "phosphor"
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   469 aqua      -- files 2s
+   471 aqua      !! [apps] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 397, in apps
+    step[0] = "apps"; n = subprocess.Popen(["notepad.exe"]); time.sleep(1.5); place(); nav("Apps", "apps"); r = rect(); time.sleep(2.5); q = lambda: [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "notepad.exe"]
+                                                                              ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   471 aqua      -- apps 2s
+   471 aqua      !! [keyboard] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 422, in keyboard
+    step[0] = "keyboard"; place(); nav("Home", "home"); r = rect(); press(r[2]-300, r[3]-3) if 0 else None; seen = []
+                          ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   472 aqua      -- keyboard 0s
+   472 aqua      -- phos 0s
+   472 aqua      !! [busy] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 490, in busy
+    step[0] = "busy"; place(); b = [subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<14: pass"]) for _ in range(os.cpu_count() or 4)]; time.sleep(6); walk("busy", ["Home","Heart"]); app.tray(); p = until(app.panel, 3); time.sleep(.5); p and pic("busy-panel", "busy", p); app.tray(); [x.wait() for x in b]
+                      ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   472 aqua      -- busy 0s
+   472 aqua      !! [small] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 289, in small
+    place(); a = rect(); step[0] = "resize"; drag((a[2]-3, a[3]-3), (a[0]+300, a[1]+200)); r = rect(); log("   smallest", r[2]-r[0], r[3]-r[1])
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   472 aqua      -- small 0s
+   472 aqua      -- dark 0s
+   472 aqua      !! [clicks] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 476, in monkey
+    place(); random.seed(7); end = time.time()+secs; n = 0
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   473 aqua      -- clicks 0s
+   478 aqua      ## before switching: processor 12% of one core, private 129 MB, working 222 MB, handles 902, gdi 87, threads 28
+   488 aqua      !! [switch win11>aqua] no theme card for Aqua
+   488 aqua      !! [switch win11>aqua] didn't switch
+   488 aqua      !! [switch aqua>mac1bit] no theme card for Macintosh
+   488 aqua      !! [switch aqua>mac1bit] didn't switch
+   488 aqua      !! [switch mac1bit>aqua] no theme card for Aqua
+   488 aqua      !! [switch mac1bit>aqua] didn't switch
+   488 aqua      !! [switch aqua>gnome] no theme card for Linux
+   488 aqua      !! [switch aqua>gnome] didn't switch
+   488 aqua      !! [switch gnome>aqua] no theme card for Aqua
+   488 aqua      !! [switch gnome>aqua] didn't switch
+   488 aqua      !! [switch aqua>braun] no theme card for Ulm
+   488 aqua      !! [switch aqua>braun] didn't switch
+   488 aqua      !! [switch braun>aqua] no theme card for Aqua
+   488 aqua      !! [switch braun>aqua] didn't switch
+   488 aqua      !! [switch aqua>phosphor] no theme card for Phosphor
+   488 aqua      !! [switch aqua>phosphor] didn't switch
+   489 aqua      !! [switch phosphor>aqua] no theme card for Aqua
+   489 aqua      !! [switch phosphor>aqua] didn't switch
+   489 aqua      !! [switch aqua>rpg] no theme card for Save Point
+   489 aqua      !! [switch aqua>rpg] didn't switch
+   489 aqua      !! [switch rpg>aqua] no theme card for Aqua
+   489 aqua      !! [switch rpg>aqua] didn't switch
+   489 aqua      !! [switch aqua>rig] no theme card for Rig
+   489 aqua      !! [switch aqua>rig] didn't switch
+   489 aqua      !! [switch rig>aqua] no theme card for Aqua
+   489 aqua      !! [switch rig>aqua] didn't switch
+   489 aqua      !! [switch aqua>daybook] no theme card for Daybook
+   489 aqua      !! [switch aqua>daybook] didn't switch
+   489 aqua      !! [switch daybook>aqua] no theme card for Aqua
+   489 aqua      !! [switch daybook>aqua] didn't switch
+   489 aqua      !! [switch aqua>flip] no theme card for Flip
+   489 aqua      !! [switch aqua>flip] didn't switch
+   490 aqua      !! [switch flip>aqua] no theme card for Aqua
+   490 aqua      !! [switch flip>aqua] didn't switch
+   493 aqua      ## after 26 switches: processor 4% of one core, private 161 MB, working 261 MB, handles 910, gdi 101, threads 31
+   494 aqua         words on words, back-Home: 16: past the edge Text'At a glance'(625, 992, 695, 1012) | past the edge Text'Screen time, last 24 hours'(665, 1035, 823, 1055) | past the edge Text'3m'(641, 1063, 670, 1091)
+   494 aqua      -- switch 21s
+   497 aqua      ## before 10 reopenings: processor 5% of one core, private 161 MB, working 258 MB, handles 912, gdi 101, threads 31
+   506 aqua      ## after 10 reopenings: processor 4% of one core, private 163 MB, working 260 MB, handles 912, gdi 118, threads 30
+   506 aqua      -- reopen 12s
+   509 aqua      ## at the end: processor 4% of one core, private 163 MB, working 258 MB, handles 909, gdi 118, threads 29
+   515 mac1bit   ## at the start: processor 9% of one core, private 71 MB, working 183 MB, handles 723, gdi 37, threads 27
+   517 mac1bit   !! [pages Home] couldn't get to Home: [Button'Home'(1468, 175, 1556, 220)], at None
+   518 mac1bit      words on words, pages-Home: 53: Text'Console Window and PTY Host (Open Source)'(1161, 742, 1400, 758) over Text'16 MB'(1324, 742, 1359, 758) | Text'Runner.Listener'(1161, 678, 1241, 694) over Text'Python'(1161, 678, 1197, 694) | Text'Runner.Listener'(1161, 678, 1241, 694) over Text'hosted-compute-agent'(1161, 678, 1280, 694)
+   521 mac1bit      words on words, pages-Heart: 21: Text'Nothing here needs fixing. You can still quit an a'(1161, 227, 1424, 245) over Text'Find a file, or say what you want done'(1187, 229, 1352, 241) | Text'Console Window and PTY Host (Open Source)'(1141, 348, 1380, 364) over Text'16 MB'(1324, 348, 1359, 364) | Text'hosted-compute-agent'(1141, 284, 1260, 300) over Text'ServiceFabricLocalClusterManager'(1141, 284, 1318, 300)
+   525 mac1bit      words on words, pages-Free Up Space: 2: Text'In Temporary files'(1245, 177, 1372, 193) over Text'Find'(1328, 174, 1368, 190) | Text'VSTelem'(1213, 227, 1260, 243) over Text'Find a file, or say what you want done'(1187, 229, 1352, 241)
+   526 mac1bit      words on words, pages-Apps: 1: Text'An app'(1179, 229, 1215, 245) over Text'Find a file, or say what you want done'(1187, 229, 1352, 241)
+   531 mac1bit      words on words, pages-Settings: 34: past the edge Text'Surprise · CRT terminal'(498, 885, 598, 897) | past the edge Text'16-bit role-playing games'(776, 885, 884, 897) | past the edge Text'Gaming PC, today'(1054, 885, 1130, 897)
+   538 mac1bit      words on words, settings AI: 18: past the edge Text'Alerts wait until you've been away from this PC fo'(496, 888, 771, 902) | past the edge Text'Quiet hours'(496, 911, 555, 929) | past the edge Text'Hold alerts overnight, and send them in the mornin'(496, 931, 721, 945)
+   541 mac1bit      words on words, settings Advanced: 49: past the edge Text'Files: rename:'(496, 872, 578, 890) | past the edge Text'F2'(666, 871, 679, 890) | past the edge Text'Files: Recycle Bin:'(496, 899, 601, 917)
+   544 mac1bit   -- pages 29s
+   552 mac1bit      words on words, App Uninstaller: 228: past the edge Text'Git'(425, 893, 442, 909) | past the edge Text'2.56.1.2'(425, 909, 456, 921) | past the edge Text'The Git Development Community'(818, 901, 959, 913)
+   584 mac1bit      words on words, Game Overlay: 17: past the edge Text'Upload'(387, 872, 420, 890) | past the edge Text'Look and place'(387, 920, 475, 936) | past the edge Text'Spot'(387, 947, 411, 965)
+   585 mac1bit   -- tools 41s
+   585 mac1bit   !! [window] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 250, in window
+    place(); m = app.main(); a = rect(); step[0] = "maximize"; button("Maximize"); time.sleep(.5)
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   586 mac1bit   -- window 0s
+   587 mac1bit      panel (1592, 553, 1916, 1028)
+   592 mac1bit   -- tray 6s
+   593 mac1bit   !! [files] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 348, in files
+    place(); phos = me() == "phosphor"
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   594 mac1bit   -- files 2s
+   595 mac1bit   !! [apps] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 397, in apps
+    step[0] = "apps"; n = subprocess.Popen(["notepad.exe"]); time.sleep(1.5); place(); nav("Apps", "apps"); r = rect(); time.sleep(2.5); q = lambda: [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "notepad.exe"]
+                                                                              ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   596 mac1bit   -- apps 2s
+   596 mac1bit   !! [keyboard] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 422, in keyboard
+    step[0] = "keyboard"; place(); nav("Home", "home"); r = rect(); press(r[2]-300, r[3]-3) if 0 else None; seen = []
+                          ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   596 mac1bit   -- keyboard 0s
+   596 mac1bit   -- phos 0s
+   596 mac1bit   !! [busy] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 490, in busy
+    step[0] = "busy"; place(); b = [subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<14: pass"]) for _ in range(os.cpu_count() or 4)]; time.sleep(6); walk("busy", ["Home","Heart"]); app.tray(); p = until(app.panel, 3); time.sleep(.5); p and pic("busy-panel", "busy", p); app.tray(); [x.wait() for x in b]
+                      ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   596 mac1bit   -- busy 0s
+   596 mac1bit   !! [small] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 289, in small
+    place(); a = rect(); step[0] = "resize"; drag((a[2]-3, a[3]-3), (a[0]+300, a[1]+200)); r = rect(); log("   smallest", r[2]-r[0], r[3]-r[1])
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   596 mac1bit   -- small 0s
+   596 mac1bit   -- dark 0s
+   596 mac1bit   !! [clicks] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 476, in monkey
+    place(); random.seed(7); end = time.time()+secs; n = 0
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   597 mac1bit   -- clicks 0s
+   602 mac1bit   ## before switching: processor 1% of one core, private 116 MB, working 257 MB, handles 814, gdi 49, threads 31
+   613 mac1bit   !! [switch win11>mac1bit] no theme card for Macintosh
+   613 mac1bit   !! [switch win11>mac1bit] didn't switch
+   613 mac1bit   !! [switch mac1bit>gnome] no theme card for Linux
+   613 mac1bit   !! [switch mac1bit>gnome] didn't switch
+   613 mac1bit   !! [switch gnome>mac1bit] no theme card for Macintosh
+   613 mac1bit   !! [switch gnome>mac1bit] didn't switch
+   613 mac1bit   !! [switch mac1bit>braun] no theme card for Ulm
+   613 mac1bit   !! [switch mac1bit>braun] didn't switch
+   613 mac1bit   !! [switch braun>mac1bit] no theme card for Macintosh
+   613 mac1bit   !! [switch braun>mac1bit] didn't switch
+   613 mac1bit   !! [switch mac1bit>phosphor] no theme card for Phosphor
+   613 mac1bit   !! [switch mac1bit>phosphor] didn't switch
+   613 mac1bit   !! [switch phosphor>mac1bit] no theme card for Macintosh
+   613 mac1bit   !! [switch phosphor>mac1bit] didn't switch
+   613 mac1bit   !! [switch mac1bit>rpg] no theme card for Save Point
+   613 mac1bit   !! [switch mac1bit>rpg] didn't switch
+   614 mac1bit   !! [switch rpg>mac1bit] no theme card for Macintosh
+   614 mac1bit   !! [switch rpg>mac1bit] didn't switch
+   614 mac1bit   !! [switch mac1bit>rig] no theme card for Rig
+   614 mac1bit   !! [switch mac1bit>rig] didn't switch
+   614 mac1bit   !! [switch rig>mac1bit] no theme card for Macintosh
+   614 mac1bit   !! [switch rig>mac1bit] didn't switch
+   614 mac1bit   !! [switch mac1bit>daybook] no theme card for Daybook
+   614 mac1bit   !! [switch mac1bit>daybook] didn't switch
+   614 mac1bit   !! [switch daybook>mac1bit] no theme card for Macintosh
+   614 mac1bit   !! [switch daybook>mac1bit] didn't switch
+   614 mac1bit   !! [switch mac1bit>flip] no theme card for Flip
+   614 mac1bit   !! [switch mac1bit>flip] didn't switch
+   614 mac1bit   !! [switch flip>mac1bit] no theme card for Macintosh
+   614 mac1bit   !! [switch flip>mac1bit] didn't switch
+   617 mac1bit   ## after 26 switches: processor 5% of one core, private 160 MB, working 304 MB, handles 811, gdi 53, threads 31
+   619 mac1bit      words on words, back-Home: 27: past the edge Text'Processor'(714, 867, 773, 887) | past the edge Text'6% busy'(714, 887, 758, 903) | past the edge Text'Processor'(894, 921, 945, 937)
+   619 mac1bit   -- switch 22s
+   622 mac1bit   ## before 10 reopenings: processor 3% of one core, private 157 MB, working 302 MB, handles 813, gdi 53, threads 31
+   630 mac1bit   ## after 10 reopenings: processor 0% of one core, private 158 MB, working 299 MB, handles 822, gdi 70, threads 31
+   630 mac1bit   -- reopen 12s
+   633 mac1bit   ## at the end: processor 2% of one core, private 154 MB, working 294 MB, handles 817, gdi 70, threads 29
+   640 gnome     ## at the start: processor 6% of one core, private 81 MB, working 189 MB, handles 733, gdi 37, threads 26
+   642 gnome     !! [pages Home] couldn't get to Home: [Button'Home'(366, 201, 585, 237)], at None
+   642 gnome        words on words, pages-Home: 12: past the edge Text'At a Glance'(689, 926, 769, 946) | past the edge Text'Counting'(985, 972, 1049, 992) | past the edge Text'Screen Time, 24 Hours'(730, 972, 885, 992)
+   644 gnome        words on words, pages-Heart: 4: past the edge Text'Health History'(772, 888, 868, 908) | past the edge Text'Days, weeks, and months'(772, 908, 914, 925) | past the edge Text'Temperatures and Fans'(772, 941, 926, 961)
+   649 gnome        words on words, pages-Apps: 3: past the edge Text'Windows'(690, 867, 751, 887) | past the edge Text'1.9%'(1145, 867, 1178, 887) | past the edge Text'716 MB'(1224, 867, 1274, 887)
+   650 gnome        words on words, pages-Hardware: 5: past the edge Text'How It's Held Up'(732, 919, 848, 939) | past the edge Text'On for'(744, 962, 787, 982) | past the edge Text'14 minutes'(1322, 962, 1396, 982)
+   652 gnome        words on words, pages-Tools: 3: past the edge Text'Frames a second, in games'(1117, 882, 1266, 898) | past the edge Text'Alerts'(1117, 909, 1157, 927) | past the edge Text'What to tell you about'(1117, 927, 1244, 943)
+   654 gnome        words on words, pages-Settings: 44: past the edge Text'Phosphor'(825, 896, 892, 916) | past the edge Text'Surprise · CRT terminal'(825, 916, 954, 933) | past the edge Text'Save Point'(1050, 896, 1124, 916)
+   657 gnome        words on words, settings Alerts: 4: past the edge Text'Open Alerts'(1369, 885, 1454, 905) | past the edge Text'More about alerts'(835, 876, 954, 896) | past the edge Text'How long to wait before speaking up, and what you''(835, 897, 1236, 914)
+   661 gnome        words on words, settings AI: 26: past the edge Text'Hands needed'(835, 871, 930, 891) | past the edge Text'Plug something in, touch a security key'(835, 892, 1055, 909) | past the edge Text'Stuck'(835, 926, 872, 946)
+   663 gnome        words on words, settings Advanced: 59: past the edge Text'Back and forward'(823, 872, 940, 892) | past the edge Text'Alt+Left, Alt+Right, or the mouse's side buttons'(1023, 872, 1340, 892) | past the edge Text'Undo the last thing'(823, 902, 950, 922)
+   667 gnome     -- pages 27s
+   674 gnome        words on words, App Uninstaller: 275: Text'Windows Software Development Kit - Windows 10.0.26'(740, 526, 1183, 546) over Text'Microsoft Corporation'(948, 536, 1074, 553) | Text'MongoDB 7.0.50 2008R2Plus SSL (64 bit)'(740, 574, 1020, 594) over Text'MongoDB Inc.'(948, 584, 1027, 601) | past the edge Text'G'(711, 870, 721, 887)
+   719 gnome     !! [tool Game Overlay] couldn't open the tool Game Overlay
+   721 gnome     -- tools 55s
+   721 gnome     !! [window] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 250, in window
+    place(); m = app.main(); a = rect(); step[0] = "maximize"; button("Maximize"); time.sleep(.5)
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   722 gnome     -- window 0s
+   722 gnome        panel (1570, 449, 1916, 1028)
+   727 gnome     -- tray 6s
+   730 gnome     !! [files] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 348, in files
+    place(); phos = me() == "phosphor"
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   730 gnome     -- files 3s
+   732 gnome     !! [apps] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 397, in apps
+    step[0] = "apps"; n = subprocess.Popen(["notepad.exe"]); time.sleep(1.5); place(); nav("Apps", "apps"); r = rect(); time.sleep(2.5); q = lambda: [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "notepad.exe"]
+                                                                              ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   732 gnome     -- apps 2s
+   732 gnome     !! [keyboard] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 422, in keyboard
+    step[0] = "keyboard"; place(); nav("Home", "home"); r = rect(); press(r[2]-300, r[3]-3) if 0 else None; seen = []
+                          ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   733 gnome     -- keyboard 0s
+   733 gnome     -- phos 0s
+   733 gnome     !! [busy] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 490, in busy
+    step[0] = "busy"; place(); b = [subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<14: pass"]) for _ in range(os.cpu_count() or 4)]; time.sleep(6); walk("busy", ["Home","Heart"]); app.tray(); p = until(app.panel, 3); time.sleep(.5); p and pic("busy-panel", "busy", p); app.tray(); [x.wait() for x in b]
+                      ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   733 gnome     -- busy 0s
+   733 gnome     !! [small] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 289, in small
+    place(); a = rect(); step[0] = "resize"; drag((a[2]-3, a[3]-3), (a[0]+300, a[1]+200)); r = rect(); log("   smallest", r[2]-r[0], r[3]-r[1])
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   733 gnome     -- small 0s
+   733 gnome     !! [dark] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 331, in dark
+    place(); nav("Settings", None); tab("Appearance"); r = rect(); c = None
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   733 gnome     -- dark 0s
+   733 gnome     !! [clicks] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 476, in monkey
+    place(); random.seed(7); end = time.time()+secs; n = 0
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   734 gnome     -- clicks 0s
+   739 gnome     ## before switching: processor 1% of one core, private 135 MB, working 279 MB, handles 918, gdi 83, threads 27
+   744 gnome     !! [switch gnome>apple] didn't switch
+   745 gnome     !! [switch apple>gnome] errors.log 2026-12-26T15:28:49 saving settings.json: UnauthorizedAccessException Access to the path is denied.
+
+   753 gnome     !! [switch xp>gnome] didn't switch
+   754 gnome     !! [switch win11>gnome] no theme card for Linux
+   754 gnome     !! [switch win11>gnome] didn't switch
+   754 gnome     !! [switch gnome>mac1bit] no theme card for Macintosh
+   754 gnome     !! [switch gnome>mac1bit] didn't switch
+   754 gnome     !! [switch mac1bit>gnome] no theme card for Linux
+   754 gnome     !! [switch mac1bit>gnome] didn't switch
+   754 gnome     !! [switch gnome>braun] no theme card for Ulm
+   754 gnome     !! [switch gnome>braun] didn't switch
+   754 gnome     !! [switch braun>gnome] no theme card for Linux
+   754 gnome     !! [switch braun>gnome] didn't switch
+   754 gnome     !! [switch gnome>phosphor] no theme card for Phosphor
+   754 gnome     !! [switch gnome>phosphor] didn't switch
+   754 gnome     !! [switch phosphor>gnome] no theme card for Linux
+   754 gnome     !! [switch phosphor>gnome] didn't switch
+   755 gnome     !! [switch gnome>rpg] no theme card for Save Point
+   755 gnome     !! [switch gnome>rpg] didn't switch
+   755 gnome     !! [switch rpg>gnome] no theme card for Linux
+   755 gnome     !! [switch rpg>gnome] didn't switch
+   755 gnome     !! [switch gnome>rig] no theme card for Rig
+   755 gnome     !! [switch gnome>rig] didn't switch
+   755 gnome     !! [switch rig>gnome] no theme card for Linux
+   755 gnome     !! [switch rig>gnome] didn't switch
+   755 gnome     !! [switch gnome>daybook] no theme card for Daybook
+   755 gnome     !! [switch gnome>daybook] didn't switch
+   755 gnome     !! [switch daybook>gnome] no theme card for Linux
+   755 gnome     !! [switch daybook>gnome] didn't switch
+   755 gnome     !! [switch gnome>flip] no theme card for Flip
+   755 gnome     !! [switch gnome>flip] didn't switch
+   755 gnome     !! [switch flip>gnome] no theme card for Linux
+   755 gnome     !! [switch flip>gnome] didn't switch
+   758 gnome     ## after 26 switches: processor 5% of one core, private 175 MB, working 315 MB, handles 919, gdi 89, threads 27
+   760 gnome        words on words, back-Home: 27: past the edge Text'Processor'(714, 867, 773, 887) | past the edge Text'7% busy'(714, 887, 758, 903) | past the edge Text'Processor'(894, 921, 945, 937)
+   760 gnome     -- switch 26s
+   763 gnome     ## before 10 reopenings: processor 2% of one core, private 173 MB, working 315 MB, handles 917, gdi 89, threads 27
+   772 gnome     ## after 10 reopenings: processor 0% of one core, private 183 MB, working 326 MB, handles 916, gdi 106, threads 26
+   772 gnome     -- reopen 12s
+   775 gnome     ## at the end: processor 6% of one core, private 170 MB, working 311 MB, handles 916, gdi 106, threads 26
+   781 braun     ## at the start: processor 7% of one core, private 79 MB, working 187 MB, handles 737, gdi 37, threads 30
+   783 braun     !! [pages Home] couldn't get to Home: [Button'Home'(392, 802, 458, 867)], at None
+   784 braun        words on words, pages-Home: 16: past the edge Text'screen time, last 24 hours'(392, 892, 552, 908) | past the edge Text'Counting'(538, 973, 618, 997) | past the edge Text'Health History'(832, 892, 914, 908)
+   785 braun        words on words, pages-Heart: 7: Text'Sweep old downloads'(420, 854, 556, 870) over Text'Home'(409, 851, 441, 867) | Text'Sweep old downloads'(420, 854, 556, 870) over Text'Heart'(476, 851, 506, 867) | Text'Sweep old downloads'(420, 854, 556, 870) over Text'Files'(544, 851, 570, 867)
+   790 braun        words on words, pages-Apps: 10: Text'.NET Host'(426, 857, 488, 873) over Text'Home'(409, 850, 441, 866) | Text'.NET Host'(426, 857, 488, 873) over Text'Heart'(476, 850, 506, 866) | past the edge Text'Microsoft Defender Session Helper'(426, 898, 642, 914)
+   795 braun        words on words, pages-Settings: 39: past the edge Text'Ulm'(626, 891, 651, 907) | past the edge Text'After the Ulm school · about 1970'(626, 907, 804, 923) | past the edge Text'Phosphor'(849, 891, 910, 907)
+   798 braun        words on words, settings Alerts: 9: past the edge Text'Send alerts to my phone'(624, 901, 765, 921) | past the edge Text'Play a sound'(624, 948, 699, 968) | past the edge Text'Send a Test'(1395, 997, 1464, 1013)
+   802 braun        words on words, settings AI: 32: Text'Payments'(624, 855, 681, 875) over Text'Free Up Space'(594, 850, 674, 866) | past the edge Text'Purchases, renewals, cards to enter'(624, 876, 815, 892) | past the edge Text'Permission prompts'(624, 902, 738, 922)
+   804 braun        words on words, settings Advanced: 66: Text'Things you copied'(624, 838, 729, 858) over Text'Free Up Space'(594, 850, 674, 866) | Text'Things you copied'(624, 838, 729, 858) over Text'Apps'(697, 850, 725, 866) | past the edge Text'shortcuts in Triage'(624, 902, 741, 918)
+   808 braun     -- pages 27s
+   815 braun        words on words, App Uninstaller: 274: past the edge Text'OpenSSL 3.6.5 (64-bit)'(436, 875, 574, 891) | past the edge Text'3.6.5'(436, 891, 463, 907) | past the edge Text'OpenSSL Win64 Installer Team'(1032, 883, 1188, 899)
+   847 braun        words on words, Game Overlay: 30: past the edge Text'Frame time'(392, 871, 457, 891) | past the edge Text'Graphics memory'(392, 918, 495, 938) | past the edge Text'Memory'(392, 965, 439, 985)
+   849 braun        words on words, Alerts: 7: Text'where they go'(392, 842, 479, 858) over Text'Home'(409, 850, 441, 866) | past the edge Text'Send to my phones too'(392, 872, 535, 888) | past the edge Text'No phone is paired yet. Alerts still show on this '(392, 888, 686, 906)
+   849 braun     -- tools 41s
+   849 braun     !! [window] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 250, in window
+    place(); m = app.main(); a = rect(); step[0] = "maximize"; button("Maximize"); time.sleep(.5)
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   849 braun     -- window 0s
+   850 braun        panel (1556, 488, 1916, 1028)
+   855 braun     -- tray 6s
+   856 braun     !! [files] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 348, in files
+    place(); phos = me() == "phosphor"
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   857 braun     -- files 2s
+   858 braun     !! [apps] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 397, in apps
+    step[0] = "apps"; n = subprocess.Popen(["notepad.exe"]); time.sleep(1.5); place(); nav("Apps", "apps"); r = rect(); time.sleep(2.5); q = lambda: [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "notepad.exe"]
+                                                                              ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   859 braun     -- apps 2s
+   859 braun     !! [keyboard] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 422, in keyboard
+    step[0] = "keyboard"; place(); nav("Home", "home"); r = rect(); press(r[2]-300, r[3]-3) if 0 else None; seen = []
+                          ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   859 braun     -- keyboard 0s
+   859 braun     -- phos 0s
+   859 braun     !! [busy] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 490, in busy
+    step[0] = "busy"; place(); b = [subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<14: pass"]) for _ in range(os.cpu_count() or 4)]; time.sleep(6); walk("busy", ["Home","Heart"]); app.tray(); p = until(app.panel, 3); time.sleep(.5); p and pic("busy-panel", "busy", p); app.tray(); [x.wait() for x in b]
+                      ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   859 braun     -- busy 0s
+   859 braun     !! [small] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 289, in small
+    place(); a = rect(); step[0] = "resize"; drag((a[2]-3, a[3]-3), (a[0]+300, a[1]+200)); r = rect(); log("   smallest", r[2]-r[0], r[3]-r[1])
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   860 braun     -- small 0s
+   860 braun     !! [dark] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 331, in dark
+    place(); nav("Settings", None); tab("Appearance"); r = rect(); c = None
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   860 braun     -- dark 0s
+   860 braun     !! [clicks] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 476, in monkey
+    place(); random.seed(7); end = time.time()+secs; n = 0
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   860 braun     -- clicks 0s
+   865 braun     ## before switching: processor 3% of one core, private 130 MB, working 275 MB, handles 925, gdi 81, threads 32
+   876 braun     !! [switch win11>braun] no theme card for Ulm
+   876 braun     !! [switch win11>braun] didn't switch
+   876 braun     !! [switch braun>mac1bit] no theme card for Macintosh
+   876 braun     !! [switch braun>mac1bit] didn't switch
+   876 braun     !! [switch mac1bit>braun] no theme card for Ulm
+   876 braun     !! [switch mac1bit>braun] didn't switch
+   876 braun     !! [switch braun>gnome] no theme card for Linux
+   876 braun     !! [switch braun>gnome] didn't switch
+   876 braun     !! [switch gnome>braun] no theme card for Ulm
+   876 braun     !! [switch gnome>braun] didn't switch
+   877 braun     !! [switch braun>phosphor] no theme card for Phosphor
+   877 braun     !! [switch braun>phosphor] didn't switch
+   877 braun     !! [switch phosphor>braun] no theme card for Ulm
+   877 braun     !! [switch phosphor>braun] didn't switch
+   877 braun     !! [switch braun>rpg] no theme card for Save Point
+   877 braun     !! [switch braun>rpg] didn't switch
+   877 braun     !! [switch rpg>braun] no theme card for Ulm
+   877 braun     !! [switch rpg>braun] didn't switch
+   877 braun     !! [switch braun>rig] no theme card for Rig
+   877 braun     !! [switch braun>rig] didn't switch
+   877 braun     !! [switch rig>braun] no theme card for Ulm
+   877 braun     !! [switch rig>braun] didn't switch
+   877 braun     !! [switch braun>daybook] no theme card for Daybook
+   877 braun     !! [switch braun>daybook] didn't switch
+   877 braun     !! [switch daybook>braun] no theme card for Ulm
+   877 braun     !! [switch daybook>braun] didn't switch
+   877 braun     !! [switch braun>flip] no theme card for Flip
+   877 braun     !! [switch braun>flip] didn't switch
+   877 braun     !! [switch flip>braun] no theme card for Ulm
+   877 braun     !! [switch flip>braun] didn't switch
+   880 braun     ## after 26 switches: processor 6% of one core, private 170 MB, working 320 MB, handles 929, gdi 89, threads 32
+   882 braun        words on words, back-Home: 18: past the edge Text'At a glance'(625, 992, 695, 1012) | past the edge Text'Screen time, last 24 hours'(665, 1035, 823, 1055) | past the edge Text'1m'(641, 1063, 670, 1091)
+   882 braun     -- switch 22s
+   885 braun     ## before 10 reopenings: processor 3% of one core, private 164 MB, working 315 MB, handles 923, gdi 89, threads 31
+   894 braun     ## after 10 reopenings: processor 1% of one core, private 181 MB, working 333 MB, handles 925, gdi 91, threads 31
+   894 braun     -- reopen 12s
+   897 braun     ## at the end: processor 3% of one core, private 170 MB, working 319 MB, handles 922, gdi 91, threads 30
+   903 daybook   ## at the start: processor 12% of one core, private 77 MB, working 188 MB, handles 741, gdi 41, threads 27
+   905 daybook   !! [pages Home] couldn't get to Home: [Button'Home'(1429, 206, 1549, 246)], at None
+   906 daybook      words on words, pages-Home: 10: past the edge Text'At a glance'(424, 954, 488, 972) | past the edge Text'Storage'(410, 985, 459, 1005) | past the edge Text'26.3 GB free of 161 GB'(706, 986, 832, 1004)
+   907 daybook      words on words, pages-Heart: 7: past the edge Text'Only 26.3 GB free. Windows needs room for the page'(442, 856, 719, 892) | past the edge Text'Tidy Downloads'(754, 924, 844, 942) | past the edge Text'Sweep old downloads'(442, 905, 574, 925)
+   909 daybook      words on words, pages-Files: 2: Text'14 things, 7 bytes. 26.3 GB free.'(1189, 833, 1366, 851) over Text'Dec 14'(1209, 832, 1249, 852) | Text'14 things, 7 bytes. 26.3 GB free.'(1189, 833, 1366, 851) over Text'7 bytes'(1330, 832, 1373, 852)
+   913 daybook      words on words, pages-Apps: 4: past the edge Text'Windows'(452, 914, 506, 934) | past the edge Text'1%'(703, 915, 718, 933) | past the edge Text'751 MB'(742, 914, 784, 934)
+   917 daybook      words on words, pages-Settings: 55: past the edge Text'Macintosh'(943, 972, 1006, 992) | past the edge Text'1984–1991 · System 7'(943, 992, 1059, 1010) | past the edge Text'Linux'(1170, 972, 1204, 992)
+   921 daybook      words on words, settings Alerts: 7: past the edge Text'Send a Test'(1299, 910, 1367, 928) | past the edge Text'Try it'(941, 900, 974, 920) | past the edge Text'Shows an alert here, and on your phone.'(941, 921, 1170, 939)
+   925 daybook      words on words, settings AI: 30: past the edge Text'Permission prompts'(941, 894, 1064, 914) | past the edge Text'Allow buttons, admin passwords. Also Claude Code's'(941, 915, 1267, 951) | past the edge Text'Decisions that are yours'(941, 966, 1090, 986)
+   927 daybook      words on words, settings Advanced: 64: past the edge Text'Shortcuts in Triage'(955, 872, 1065, 890) | past the edge Text'Search'(941, 904, 981, 922) | past the edge Text'Ctrl+K'(1088, 904, 1129, 922)
+   931 daybook   -- pages 28s
+   969 daybook      words on words, Game Overlay: 25: past the edge Text'Upload'(941, 917, 984, 937) | past the edge Text'Look and place'(955, 979, 1041, 997) | past the edge Text'Spot'(941, 1015, 970, 1035)
+   971 daybook   -- tools 41s
+   971 daybook   !! [window] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 250, in window
+    place(); m = app.main(); a = rect(); step[0] = "maximize"; button("Maximize"); time.sleep(.5)
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   971 daybook   -- window 0s
+   972 daybook      panel (1540, 472, 1916, 1028)
+   977 daybook   -- tray 6s
+   979 daybook   !! [files] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 348, in files
+    place(); phos = me() == "phosphor"
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   979 daybook   -- files 2s
+   981 daybook   !! [apps] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 397, in apps
+    step[0] = "apps"; n = subprocess.Popen(["notepad.exe"]); time.sleep(1.5); place(); nav("Apps", "apps"); r = rect(); time.sleep(2.5); q = lambda: [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "notepad.exe"]
+                                                                              ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   981 daybook   -- apps 2s
+   981 daybook   !! [keyboard] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 422, in keyboard
+    step[0] = "keyboard"; place(); nav("Home", "home"); r = rect(); press(r[2]-300, r[3]-3) if 0 else None; seen = []
+                          ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   981 daybook   -- keyboard 0s
+   981 daybook   -- phos 0s
+   981 daybook   !! [busy] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 490, in busy
+    step[0] = "busy"; place(); b = [subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<14: pass"]) for _ in range(os.cpu_count() or 4)]; time.sleep(6); walk("busy", ["Home","Heart"]); app.tray(); p = until(app.panel, 3); time.sleep(.5); p and pic("busy-panel", "busy", p); app.tray(); [x.wait() for x in b]
+                      ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   982 daybook   -- busy 0s
+   982 daybook   !! [small] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 289, in small
+    place(); a = rect(); step[0] = "resize"; drag((a[2]-3, a[3]-3), (a[0]+300, a[1]+200)); r = rect(); log("   smallest", r[2]-r[0], r[3]-r[1])
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   982 daybook   -- small 0s
+   982 daybook   !! [dark] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 331, in dark
+    place(); nav("Settings", None); tab("Appearance"); r = rect(); c = None
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   982 daybook   -- dark 0s
+   982 daybook   !! [clicks] the driver stumbled: Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 514, in main
+    try: f()
+         ^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 476, in monkey
+    place(); random.seed(7); end = time.time()+secs; n = 0
+    ^^^^^^^
+  File "D:\a\Triage\Triage\.github\try\drive.py", line 167, in place
+    if win32gui.IsZoomed(m): win32gui.ShowWindow(m, 9); time.sleep(.4)
+       ^^^^^^^^^^^^^^^^^
+AttributeError: module 'win32gui' has no attribute 'IsZoomed'
+
+   982 daybook   -- clicks 0s
+   988 daybook   ## before switching: processor 4% of one core, private 145 MB, working 290 MB, handles 923, gdi 85, threads 28
+   999 daybook   !! [switch win11>daybook] no theme card for Daybook
+   999 daybook   !! [switch win11>daybook] didn't switch
+   999 daybook   !! [switch daybook>mac1bit] no theme card for Macintosh
+   999 daybook   !! [switch daybook>mac1bit] didn't switch
+   999 daybook   !! [switch mac1bit>daybook] no theme card for Daybook
+   999 daybook   !! [switch mac1bit>daybook] didn't switch
+   999 daybook   !! [switch daybook>gnome] no theme card for Linux
+   999 daybook   !! [switch daybook>gnome] didn't switch
+   999 daybook   !! [switch gnome>daybook] no theme card for Daybook
+   999 daybook   !! [switch gnome>daybook] didn't switch
+   999 daybook   !! [switch daybook>braun] no theme card for Ulm
+   999 daybook   !! [switch daybook>braun] didn't switch
+   999 daybook   !! [switch braun>daybook] no theme card for Daybook
+   999 daybook   !! [switch braun>daybook] didn't switch
+   999 daybook   !! [switch daybook>phosphor] no theme card for Phosphor
+   999 daybook   !! [switch daybook>phosphor] didn't switch
+  1000 daybook   !! [switch phosphor>daybook] no theme card for Daybook
+  1000 daybook   !! [switch phosphor>daybook] didn't switch
+  1000 daybook   !! [switch daybook>rpg] no theme card for Save Point
+  1000 daybook   !! [switch daybook>rpg] didn't switch
+  1000 daybook   !! [switch rpg>daybook] no theme card for Daybook
+  1000 daybook   !! [switch rpg>daybook] didn't switch
+  1000 daybook   !! [switch daybook>rig] no theme card for Rig
+  1000 daybook   !! [switch daybook>rig] didn't switch
+  1000 daybook   !! [switch rig>daybook] no theme card for Daybook
+  1000 daybook   !! [switch rig>daybook] didn't switch
+  1000 daybook   !! [switch daybook>flip] no theme card for Flip
+  1000 daybook   !! [switch daybook>flip] didn't switch
+  1000 daybook   !! [switch flip>daybook] no theme card for Daybook
+  1000 daybook   !! [switch flip>daybook] didn't switch
+  1003 daybook   ## after 26 switches: processor 3% of one core, private 161 MB, working 314 MB, handles 917, gdi 90, threads 28
+  1005 daybook      words on words, back-Home: 27: past the edge Text'Processor'(714, 867, 773, 887) | past the edge Text'5% busy'(714, 887, 758, 903) | past the edge Text'Processor'(894, 921, 945, 937)
+  1005 daybook   -- switch 22s
+  1008 daybook   ## before 10 reopenings: processor 3% of one core, private 156 MB, working 309 MB, handles 917, gdi 90, threads 28
+  1016 daybook   ## after 10 reopenings: processor 0% of one core, private 173 MB, working 325 MB, handles 916, gdi 91, threads 27
+  1016 daybook   -- reopen 12s
+  1019 daybook   ## at the end: processor 5% of one core, private 158 MB, working 307 MB, handles 916, gdi 91, threads 27
+driver ended 0
