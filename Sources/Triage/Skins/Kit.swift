@@ -116,7 +116,7 @@ enum KitNames {
         "wrench.and.screwdriver": "tools", "gearshape": "settings", "bell": "alerts", "bell.badge": "alerts", "questionmark.circle": "help", "questionmark": "help",
         "magnifyingglass": "search", "sparkle.magnifyingglass": "search", "square.grid.3x3.square": "diskmap", "doc.on.doc": "dupes", "clock.badge.questionmark": "forgotten",
         "trash.square": "uninstall", "globe": "browsers", "safari": "browsers", "power": "startup", "network": "network", "arrow.up.arrow.down": "network",
-        "chart.xyaxis.line": "history", "clock.arrow.circlepath": "history", "clock": "forgotten", "doc.richtext": "pdf", "arrow.triangle.2.circlepath": "convert",
+        "chart.xyaxis.line": "history", "clock.arrow.circlepath": "history", "clock": "forgotten", "doc.richtext": "pdf", "arrow.triangle.2.circlepath": "convert", "arrow.down.doc": "convert",
         "character.cursor.ibeam": "rename", "doc.on.clipboard": "clips", "tray.and.arrow.down": "tidy", "wand.and.stars": "autopilot", "slider.vertical.3": "sound",
         "wifi": "wifi", "fan": "sensors", "thermometer.medium": "sensors", "stethoscope": "drives", "server.rack": "ports", "video": "privacy", "exclamationmark.triangle": "warning",
         "moon.zzz": "sleep", "memorychip": "memory", "battery.100": "battery", "battery.25": "battery", "battery.100.bolt": "battery", "powerplug": "battery",

@@ -92,7 +92,7 @@ extension AppTheme {
                  swatch: (Color(hex6: 0x5A9BE8), Color(hex6: 0xECE9D8), Color(hex6: 0x0058E6), Color(hex6: 0x3C9A3C))),
         AppTheme(id: "win11", name: "Windows 11", era: "2021 · Fluent",
                  about: "Soft Mica, rounded corners, and window buttons on the right.",
-                 chrome: .win11, scheme: .light,
+                 chrome: .win11, scheme: nil,
                  bg: Color(hex6: 0xF3F3F3), sidebar: Color(hex6: 0xEDEDED), card: Color(hex6: 0xFBFBFB), stroke: Color(hex6: 0xE0E0E0),
                  accent: Color(hex6: 0x0067C0), good: Color(hex6: 0x0F7B0F), heart: Color(hex6: 0x0067C0), cpu: Color(hex6: 0x0067C0),
                  mem: Color(hex6: 0x8764B8), net: Color(hex6: 0xCA5010), heat: Color(hex6: 0xC19C00), warn: Color(hex6: 0xC42B1C),

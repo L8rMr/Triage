@@ -46,6 +46,7 @@ struct SettingsView: View {
         let m = Skins.current.metrics, now = Section.of(section)
         VStack(alignment: .leading, spacing: 10) {
             PageHead(title: "Settings")
+            if m.settingsTabs { tabbed(now) } else {
             HStack(alignment: .top, spacing: narrow ? 20 : 32) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 2) { ForEach(Section.allCases) { s in line(s, on: s == now) } }
@@ -58,12 +59,28 @@ struct SettingsView: View {
                 }
                 .id(now)
             }
+            }
         }
         .padding(.horizontal, m.pad).padding(.top, m.top)
         .frame(maxWidth: m.widest == .infinity ? .infinity : m.widest + m.pad * 2, alignment: .topLeading)
         .frame(width: embedded ? nil : 860.d, height: embedded ? nil : 620.d)
         .frame(maxWidth: embedded ? .infinity : nil, maxHeight: embedded ? .infinity : nil, alignment: .topLeading)
     }
+
+    /// One sheet with its sections along the top.
+    private func tabbed(_ now: Section) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Skins.current.choice(ChoiceParts(options: Section.allCases.enumerated().map { i, s in
+                ChoiceParts.Option(id: i, label: s.title, symbol: nil, on: s == now) { section = s.rawValue }
+            }, iconOnly: false)).zIndex(1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) { page(now) }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .id(now).glass(0, .float)
+        }
+        .padding(.bottom, m0.pad)
+    }
+    private var m0: Metrics { Skins.current.metrics }
 
     private func line(_ s: Section, on: Bool) -> some View {
         Button { section = s.rawValue } label: {
@@ -244,7 +261,7 @@ private struct ThemeTile: View {
             }
             .frame(height: 74).clipped()
             VStack(alignment: .leading, spacing: 1) {
-                Text(theme.name).font(.ui(size: 12, weight: .semibold)).foregroundStyle(Theme.on(selected, Theme.ink)).lineLimit(1)
+                Text(theme.name).font(.ui(size: 12, weight: .semibold)).foregroundStyle(selected ? Theme.selectionText : Theme.ink).lineLimit(1)
                 Text(theme.era).font(.ui(size: 11)).foregroundStyle(selected ? Theme.selectionText.opacity(0.85) : Theme.ink2).lineLimit(2, reservesSpace: true)
             }
             .padding(8)
