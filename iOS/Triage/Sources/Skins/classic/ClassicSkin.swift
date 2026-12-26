@@ -36,7 +36,7 @@ final class ClassicSkin: Skin {
 
     /// The ones the old app used, where today's stand-ins are different. As big and as heavy as the words around them.
     private static let old: [String: String] = [
-        "home": "house.fill", "files": "folder.fill", "folder": "folder.fill", "tools": "wrench.and.screwdriver.fill", "settings": "gearshape.fill",
+        "home": "house.fill", "heart": "waveform.path.ecg", "files": "folder.fill", "folder": "folder.fill", "tools": "wrench.and.screwdriver.fill", "settings": "gearshape.fill",
         "space": "sparkles", "forgotten": "clock.badge.questionmark", "uninstall": "trash.square", "emptytrash": "trash.slash",
         "apps": "square.stack.3d.up.fill", "network": "network", "pdf": "doc.richtext", "sound": "slider.vertical.3", "sensors": "fan",
         "awake": "cup.and.saucer.fill", "sleep": "moon.fill", "storage": "internaldrive.fill", "memory": "memorychip.fill", "battery": "battery.100percent",

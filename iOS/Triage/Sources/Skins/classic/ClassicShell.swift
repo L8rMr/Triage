@@ -126,7 +126,7 @@ struct ClassicBar: View {
     @ViewBuilder private var trailing: some View {
         if b.items != nil || b.alerts != nil || b.help != nil {
             HStack(spacing: 0) {
-                if let i = b.items { HStack(spacing: 0) { i }.foregroundStyle(Color.phosphor) }
+                if let i = b.items { HStack(spacing: 0) { i }.foregroundStyle(Color.phosphor).padding(.leading, 7) }          // words among them need room at the pill's end
                 if let a = b.alerts { BarIcon("alerts", b.waiting == 0 ? "Alerts" : "Alerts, \(b.waiting) waiting", count: b.waiting, a).foregroundStyle(b.waiting == 0 ? Color.quiet : Color.phosphor) }
                 if let h = b.help { BarIcon("help", "Help", h).foregroundStyle(Color.quiet) }
             }
