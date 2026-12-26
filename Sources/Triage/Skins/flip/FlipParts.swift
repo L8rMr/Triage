@@ -188,12 +188,15 @@ struct FlipWindow: NSViewRepresentable {
     static func dismantleNSView(_ v: V, coordinator: ()) { v.giveBack() }
     final class V: NSView {
         private weak var mine: NSWindow?
-        private var was: (opaque: Bool, color: NSColor?) = (true, nil)
+        /// A change of size or color makes the next one before this one goes, so what the window was is kept once, by the first of them.
+        private static var was: [ObjectIdentifier: (count: Int, opaque: Bool, color: NSColor?)] = [:]
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let w = window, mine !== w else { return }
             giveBack()
-            mine = w; was = (w.isOpaque, w.backgroundColor)
+            mine = w
+            let id = ObjectIdentifier(w), old = Self.was[id]
+            Self.was[id] = old.map { ($0.count + 1, $0.opaque, $0.color) } ?? (1, w.isOpaque, w.backgroundColor)
             w.isOpaque = false; w.backgroundColor = .clear
             DispatchQueue.main.async { [weak w] in w?.invalidateShadow() }
         }
@@ -201,7 +204,11 @@ struct FlipWindow: NSViewRepresentable {
         func giveBack() {
             guard let w = mine else { return }
             mine = nil
-            w.isOpaque = was.opaque; w.backgroundColor = was.color ?? .windowBackgroundColor
+            let id = ObjectIdentifier(w)
+            guard let old = Self.was[id] else { return }
+            guard old.count < 2 else { Self.was[id] = (old.count - 1, old.opaque, old.color); return }
+            Self.was[id] = nil
+            w.isOpaque = old.opaque; w.backgroundColor = old.color ?? .windowBackgroundColor
             DispatchQueue.main.async { [weak w] in w?.invalidateShadow() }
         }
         override func layout() { super.layout(); if mine != nil { window?.invalidateShadow() } }
