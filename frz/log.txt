@@ -1,0 +1,21 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (455.69s)
+== check
+ok   our list scrolls (ours(true))
+ok   our blank part doesn't (ours(false))
+ok   Accessibility isn't asked about our own windows
+ok   and the phone hears it scrolls
+ok   closed, it isn't ours any more
+exit 0
+== the old way
+   1 FROZEN: the main thread stopped
+ 264 hit 0 ours false
+  30 hit 0 ours true
+   1 trusted true
+== the new way
+   1 still alive after 45 s
+   1 trusted true
+   1 Timestamp               Ty Process[PID:TID]
