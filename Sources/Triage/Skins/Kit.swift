@@ -32,6 +32,8 @@ final class Kit {
 
     /// False until the kit has this theme: the skin then falls back to SF Symbols and its own colors.
     var exists: Bool { !json.isEmpty }
+    /// Every icon has a `-dark` drawing beside it.
+    lazy var darkIcons: Bool = value("more", "darkIcons") as? Bool ?? false
     var tinted: Bool { json["tint"] as? Bool ?? true }
     /// Above 0: true pixels, scaled only by whole numbers and never smoothed.
     var pixel: Int { (json["pixel"] as? NSNumber)?.intValue ?? 0 }
@@ -68,8 +70,9 @@ final class Kit {
     // MARK: Pictures
 
     /// `on`: the chosen look, when the theme has one. `small`: the 16-pixel drawing of a pixel theme.
-    func icon(_ name: String, on: Bool = false, small: Bool = false) -> NSImage? {
-        let tries = [on ? name + "-on" : nil, small && pixel > 0 ? name + "-s" : nil, name].compactMap { $0 }
+    /// `dark`: the drawing for dark mode, in the themes that have one.
+    func icon(_ name: String, on: Bool = false, small: Bool = false, dark: Bool = false) -> NSImage? {
+        let tries = [on ? name + "-on" : nil, dark && darkIcons ? name + "-dark" : nil, small && pixel > 0 ? name + "-s" : nil, name].compactMap { $0 }
         for t in tries { if let i = picture("icons/\(t).png", template: tinted && name != "appmark") { return i } }
         return nil
     }

@@ -23,6 +23,8 @@ struct Palette {
     var series: [Color]
     /// What main buttons, ticks, and switches are filled with, in a theme whose icons and links have another color. nil: the accent.
     var fill: Color? = nil
+    /// A folder in a list. nil: the accent.
+    var folder: Color? = nil
 
     /// Straight from the kit. A skin changes what it wants afterward.
     init(_ k: Kit) {
@@ -72,6 +74,14 @@ struct Metrics {
     var toolTile: CGFloat = 0
     /// Settings' sections across the top, drawn as a `choice`. False: down the side.
     var settingsTabs = false
+    /// The columns after a file's name. An alphabet of another width may want more or less.
+    var fileDate: CGFloat = 128, fileSize: CGFloat = 104, fileKind: CGFloat = 100
+    /// The menu bar panel's column of names, and the narrowest a box of facts in Hardware may be.
+    var panelName: CGFloat = 76, factBox: CGFloat = 200
+    /// The picture of a file in its preview. `drawn`: how big the theme's own icon is there, when a pixel theme has one that suits.
+    var preview: CGFloat = 164, drawn: CGFloat?
+    /// Files' heading takes two lines: the name and its tools, then the path and the filter.
+    var tallFilesHead = false
 
     init() {}
     init(_ k: Kit) {
@@ -99,6 +109,8 @@ struct PulseStyle {
     var grid: Color? = nil
     /// Pixels: the line is laid in squares of this many points, and nothing is smoothed.
     var snap: CGFloat = 0
+    /// Behind the line in the menu bar panel, for a heart that's a light in the dark.
+    var back: Color? = nil
 }
 
 // MARK: - The pieces, as a page hands them over
@@ -178,6 +190,39 @@ struct Question {
     var cancel = "Cancel"
 }
 
+/// Free Up Space, worked out: a skin that arranges the page itself lays these out and calls them.
+struct SpaceFacts {
+    struct Group: Identifiable {
+        let id: String, title: String, detail: String, symbol: String
+        /// nil: still being measured.
+        let size: Int64?
+        /// What's ticked of it, in bytes and in words when it's only some.
+        let ticked: Int64, some: String?
+        let on: Bool, safe: Bool
+        let parts: [CleanPart]
+        let toggle: () -> Void
+        let has: (CleanPart) -> Bool, flip: (CleanPart) -> Void
+        /// Tick everything in it, or nothing.
+        let all: (Bool) -> Void
+        /// Asks about just this one.
+        let ask: () -> Void
+    }
+    let groups: [Group]
+    let total: Int64, ticked: Int64, measuring: Bool
+    /// "Clearing…" while it is.
+    let working: String?
+    let clear: () -> Void, again: () -> Void
+    /// What the last clear did, with its buttons.
+    let result: AnyView?
+}
+/// Settings: its list of sections, and the one that's open, for a skin that puts them in places of its own. `page` doesn't scroll by itself.
+struct SettingsParts {
+    struct Line: Identifiable { let id: String, title: String, icon: String, symbol: String, on: Bool, pick: () -> Void }
+    let lines: [Line]
+    let title: String
+    let page: AnyView
+}
+
 /// An era's own extra: a switch in Settings, Appearance, and whatever the skin does with it.
 struct Extra: Identifiable {
     let id: String, title: String, text: String
@@ -211,6 +256,8 @@ protocol Skin {
     var metrics: Metrics { get }
     func font(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font
     func pulse(_ place: PulseStyle.Place) -> PulseStyle
+    /// The color of the heart: by default it follows the word. An era with one ink, or one light, says so here.
+    func beat(_ bpm: Double) -> Color
     /// Controls drawn by macOS (the looks from before skins). Skins draw their own.
     var native: Bool { get }
     /// macOS's own three window buttons stay. False: the shell draws the window's frame and its buttons.
@@ -223,6 +270,8 @@ protocol Skin {
     var solidPick: Bool { get }
     /// Where macOS's three buttons go: the first one's left edge, and the middle of the bar. nil: where macOS puts them.
     var windowButtons: CGPoint? { get }
+    /// The shell is a shape of its own, and the desktop shows around it: nothing is laid behind it.
+    var ownShape: Bool { get }
     var extras: [Extra] { get }
     /// A folder in a list: its name in the kit.
     var folderIcon: String { get }
@@ -242,6 +291,12 @@ protocol Skin {
     @MainActor func home() -> AnyView
     /// A page the era has its own way with. nil: the shared one.
     @MainActor func page(_ r: Route) -> AnyView?
+    /// Free Up Space and Settings in the skin's own arrangement. nil: the shared one, drawn from the pieces.
+    @MainActor func spaceFacts(_ p: SpaceFacts) -> AnyView?
+    @MainActor func settings(_ p: SettingsParts) -> AnyView?
+    /// What only this era lets you choose (a faceplate, a cover): shown in Settings, Appearance, under the themes. When it changes
+    /// what's drawn, count `ThemeStore.shared.looks` up.
+    @MainActor func choices() -> AnyView?
     @MainActor func panel() -> AnyView?
     /// Only the top of the shared panel: the pulse and its bpm. nil: the shared one.
     @MainActor func panelHead() -> AnyView?

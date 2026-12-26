@@ -1759,7 +1759,7 @@ struct PDFEditorView: View {
         Button { m.tool = t; m.status = t.hint } label: {
             VStack(spacing: 2) {
                 Icon(t.symbol).font(.ui(size: 13))
-                Text(t.title).font(.ui(size: 9))
+                Text(t.title).font(.ui(size: 9)).lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(width: 58, height: 36)
             .background(m.tool == t ? Theme.accent.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 7))

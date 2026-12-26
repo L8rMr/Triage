@@ -218,7 +218,7 @@ struct HardwareView: View {
             VStack(alignment: .leading, spacing: 20) {
                 PageHead(kicker: "Hardware", title: "\(Clock.computer), with \(chip).", note: "\(Fmt.gb(s.memTotal)) of memory, \(Fmt.gb(s.diskTotal)) of storage, and \(MacFacts.macOS)")
                 ReadingList(readings: Readings.heart(monitor, home, heat.celsius)) { detail = Readings.detail($0.id) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Skins.current.metrics.factBox), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
                     split
                     network
                     facts
@@ -441,7 +441,7 @@ struct MenuPanel: View {
                 Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
             }
             .padding(.horizontal, pad)
-            PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
+            PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58).background(Skins.current.pulse(.panel).back ?? .clear)
         }
     }
 
@@ -449,7 +449,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Readings.panel(monitor, home, heat.celsius)) { r in
                 HStack(spacing: 14) {
-                    Text(r.name).frame(width: 76, alignment: .leading)
+                    Text(r.name).frame(width: Skins.current.metrics.panelName, alignment: .leading)
                     Meter(value: r.value, mark: r.mark, tone: r.tone)
                     Text(r.short + (r.past.map { ", \($0)" } ?? "")).monospacedDigit().foregroundStyle(r.past == nil ? Theme.ink2 : Theme.ink).lineLimit(1).minimumScaleFactor(0.8).frame(width: 96, alignment: .trailing)
                 }
@@ -713,8 +713,8 @@ struct MenuPanel: View {
     private func tool(_ t: String, _ sub: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 1) {
-                Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1)
-                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(min(0.8, Skins.current.leastScale))
+                Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(min(0.7, Skins.current.leastScale))
+                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(min(0.7, Skins.current.leastScale))
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(Skins.current.palette.hover, in: RoundedRectangle(cornerRadius: min(9, Skins.current.metrics.radius), style: .continuous))

@@ -8,7 +8,7 @@ import AppKit
 /// The same three words in every app of ours, on every page.
 enum Beats {
     static func word(_ bpm: Double) -> String { let b = Int(bpm.rounded()); return b < 100 ? "Calm" : b < 140 ? "Busy" : "Working hard" }
-    static func color(_ bpm: Double) -> Color { let b = Int(bpm.rounded()); return b < 100 ? Theme.good : b < 140 ? Theme.hot : Theme.warn }
+    static func color(_ bpm: Double) -> Color { Skins.current.beat(bpm) }
     static func line(_ bpm: Double) -> String { "\(Int(bpm.rounded())) bpm, \(word(bpm))" }
 }
 
