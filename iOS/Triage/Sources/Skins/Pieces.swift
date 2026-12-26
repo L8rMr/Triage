@@ -686,7 +686,7 @@ struct DialogLayer: View {
     }
 }
 /// One answer, taken out of the question again with its style around it: a style put on a piece that's already been taken out
-/// never reaches the button inside, so it was drawn bare and didn't close the question.
+/// never reaches the button inside, so it was drawn bare.
 private struct Answer: View {
     let content: AnyView, at: Int, press: DialogPress
     var body: some View { Group(subviews: content) { all in if at < all.count { all[at] } }.buttonStyle(press) }
