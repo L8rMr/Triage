@@ -610,9 +610,10 @@ struct MenuPanel: View {
     private func fix(_ title: String, _ sub: String, help: String, enabled: Bool, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 1) {
-                Text(title).font(.ui(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                Text(sub).font(.ui(size: 9)).opacity(0.75).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(.ui(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.65)
+                Text(sub).font(.ui(size: 9)).opacity(0.8).lineLimit(1).minimumScaleFactor(0.65)
             }
+            .padding(.horizontal, 5)
             .frame(maxWidth: .infinity, minHeight: 38)
             .background(enabled ? Theme.button : Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             .foregroundStyle(enabled ? Theme.onButton : Theme.ink2)
@@ -678,7 +679,7 @@ struct MenuPanel: View {
                 if showNetworks { WiFiPanel(compact: true) }
             }
 
-            Divider().padding(.vertical, 2)
+            Group { if Skins.current.asBefore { Hairline() } else { Divider() } }.padding(.vertical, 2)
             HStack(spacing: 10) {
                 Icon("wave.3.right").foregroundStyle(Theme.cpu).frame(width: 20)
                 Text("Bluetooth").font(.ui(size: 13, weight: .semibold))

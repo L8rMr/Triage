@@ -115,7 +115,7 @@ private struct ClRail: View {
         GeometryReader { g in
             let room = g.size.height - 24 - 44 * k - 4 - (mine.isEmpty ? 0 : 18)
             let each = (room / CGFloat(max(main.count + mine.count, 1))).rounded(.down) - 4
-            let tall = min(56 * k, max(42 * k, each))
+            let tall = min(56 * k, max(40, each))
             VStack(spacing: 4) {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 4) {
@@ -149,8 +149,9 @@ private struct ClTab: View {
     private var symbol: String { item.id == "hardware" ? "cpu.fill" : item.symbol }
     var body: some View {
         let c = Skins.current.palette, shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let icon = min(22 * k, tall - 14 * k)      // what's left over the word in a short window
         VStack(spacing: tall < 50 * k ? 1 : 4) {
-            Image(systemName: symbol).font(.system(size: 18 * k)).frame(height: 22 * k)
+            Image(systemName: symbol).font(.system(size: icon * 0.82)).frame(height: icon)
             Text(item.title).font(.ui(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(width: 64 * k, height: tall)

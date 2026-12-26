@@ -301,7 +301,10 @@ struct ClApps: View {
         let list = desk.list(monitor).filter(shows)
         GeometryReader { page in
             VStack(alignment: .leading, spacing: 14) {
-                ClTitle(title: "Apps", under: desk.sentence(monitor), trailing: AnyView(ways))
+                if page.size.width < 780 * Cl.grow {
+                    ClTitle(title: "Apps", under: desk.sentence(monitor))
+                    ways
+                } else { ClTitle(title: "Apps", under: desk.sentence(monitor), trailing: AnyView(ways)) }
                 summary(low: page.size.height < 620).padding(.trailing, Self.bar)
                 if narrowed { FilterSummary(shown: list.count, total: monitor.apps.count, bytes: nil) { view = "all"; desk.filter = ""; desk.kinds = []; loads = []; sizes = [] }.padding(.horizontal, 14) }
                 headings

@@ -23,12 +23,15 @@ enum Cl {
 /// Triage as it first was: a rail of icons, the heart in a pill at the top, and a card for everything.
 struct ClassicSkin: Skin {
     let id = "classic"
-    let metrics: Metrics = {
+    private static let usual: Metrics = {
         var m = Metrics(Kit.of("classic"))
         m.fileRow = 28; m.button = 28; m.field = 30; m.radius = 16; m.buttonRadius = 10; m.fieldRadius = 9; m.buttonPad = 12
         m.pad = 28; m.top = 36; m.gap = 14; m.sidebar = 84; m.widest = .infinity; m.toolTile = 250; m.groupRow = 56; m.factBox = 300; m.wholeRows = true; m.tallFilesHead = true
         return m
     }()
+    /// With larger text a file's name needs the room its kind took.
+    private static let large: Metrics = { var m = usual; m.fileKind = 0; return m }()
+    var metrics: Metrics { ThemeStore.shared.textScale > 1.12 ? Self.large : Self.usual }
     private static let colors: Palette = {
         var p = Palette(Kit.of("classic"))
         p.ink = Cl.two("#101820", "#E6EBF8"); p.ink2 = Cl.two("#55606C", "#929EB8"); p.ink3 = Cl.two("#65707C", "#7E8BA6")
@@ -81,8 +84,10 @@ struct ClassicSkin: Skin {
         // the page's name is its title; what it found, and the note, are the line below
         let said = [p.kicker == nil ? nil : p.title, p.note].compactMap { $0 }.filter { !$0.isEmpty }
         let under = said.count > 1 ? said.map(Cl.dot).joined(separator: " ") : said.first ?? ""
-        let symbol = p.icon.map { k in ToolID.allCases.first { $0.kit == k }?.symbol ?? "wrench.and.screwdriver.fill" }
-        return AnyView(ClTitle(title: p.kicker ?? p.title, under: under, symbol: symbol, trailing: p.trailing))
+        let title = p.kicker ?? p.title
+        let tool = ToolID.allCases.first { p.icon == nil ? $0.title == title : $0.kit == p.icon }
+        let symbol = tool?.symbol ?? (p.icon == nil ? nil : "wrench.and.screwdriver.fill")
+        return AnyView(ClTitle(title: title, under: under, symbol: symbol, trailing: p.trailing))
     }
     @MainActor func heading(_ text: String, note: String?) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 2) {
@@ -205,6 +210,17 @@ struct ClassicSkin: Skin {
     }
     @MainActor func tile(_ p: TileParts) -> AnyView { AnyView(ClToolCard(p: p)) }
     @MainActor func dialog(_ q: Question, close: @escaping () -> Void) -> AnyView { AnyView(ClDialog(q: q, close: close)) }
+    /// The two ways to add a place, under the folders. A bigger text size makes them smaller before it cuts them.
+    @MainActor func place(_ p: PlaceParts) -> AnyView? {
+        guard p.kind == .add else { return nil }
+        return AnyView(HStack(spacing: 8) {
+            Image(systemName: "plus").font(.system(size: 12))
+            Text(p.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(palette.ink2).padding(.horizontal, 10).frame(height: 34)
+        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(palette.rule, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))).contentShape(Rectangle()))
+    }
     @MainActor func undo(_ p: UndoParts) -> AnyView {
         // near black in light and dark, as it always was
         AnyView(HStack(spacing: 14) {
