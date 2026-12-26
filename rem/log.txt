@@ -1,83 +1,131 @@
 BUILD SUCCESSFUL in 2m 58s
-### vitalos
-   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|79 bpm, Calm|Heart, 79 beats per minute, calm|Find a tool|Pinned|
-   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 79 beats per minute, calm|79 b
+### apple
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|Search tools|Pinned|Edit|Free Up Space|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Calm|Heart, 81 beats per minute, calm
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 81 beats per minute, calm|81 b
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Calm|Heart, 77 beats per minute, calm
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|77 bpm, Calm|Heart, 77 beats per minute, calm|Find a tool|Pinned|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|Search tools|Pinned|Edit|Free Up Space|
 in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
    Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|75 bpm, Calm|Heart, 75 beats per minute, calm|Find a tool|Pinned|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|Search tools|Pinned|Edit|Free Up Space|
 in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
-### flip
-   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Tools|Search tools|Pinned|Edit|Free Up Space|Apps|
-   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 81 beats per minute, calm|Both|Trackpad|Ke
+### xp
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|Tools|Heart, 79 beats per minute, calm|Alerts|Help|Find a tool|Pinned|Edit…|Free Up Space|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Remote|Heart, 79 beats per minute, calm|Alerts|Help|A picture of a computer's screen|Full screen|Both|Trac
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 81 beats per minute, calm|Both|Trackpad|Ke
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|Remote|Heart, 77 beats per minute, calm|Alerts|Help|A picture of a computer's screen|Full screen|Both|Trac
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Tools|Search tools|Pinned|Edit|Free Up Space|Apps|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Tools|Heart, 74 beats per minute, calm|Alerts|Help|Find a tool|Pinned|Edit…|Free Up Space|
 in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
    Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Tools|Search tools|Pinned|Edit|Free Up Space|Apps|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|Tools|Heart, 79 beats per minute, calm|Alerts|Help|Find a tool|Pinned|Edit…|Free Up Space|
 in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
-### win95
-   Tools|Accessories|Utilities -> Tools - Triage|Heart, 80 beats per minute, calm|Help|MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Find:|Find a tool|Find|Free Up Space|
-   Remote -> Remote - Triage|Help|MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|A picture of a computer's screen|Full screen|Heart, 82 beats per minute, calm|
+### win11
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|On|Heart, 81 beats per minute, calm|Alerts|Help|Tools|Search tools|Make room|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|On|Heart, 81 beats per minute, calm|Alerts|Help|A picture of a computer's screen|Full screen|B
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Keyboard and trackpad -> Remote - Triage|Help|MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|A picture of a computer's screen|Full screen|Heart, 79 beats per minute, calm|
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|On|Heart, 74 beats per minute, calm|Alerts|Help|A picture of a computer's screen|Full screen|B
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Close remote -> Tools - Triage|Heart, 78 beats per minute, calm|Help|MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Find:|Find a tool|Find|Free Up Space|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|On|Heart, 77 beats per minute, calm|Alerts|Help|Tools|Search tools|Make room|
 in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
    Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   BACK -> Tools - Triage|Heart, 74 beats per minute, calm|Help|MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Find:|Find a tool|Find|Free Up Space|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|On|Heart, 77 beats per minute, calm|Alerts|Help|Tools|Search tools|Make room|
 in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
-### aqua
-   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|?|Tools|Heart, 79 beats per minute, calm|Calm, 79 bpm|Search Tools|
-   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|?|Remote|A picture of a computer's screen|Full screen|Heart, 79 beats per minute, 
+### mac1bit
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|▾|Alerts|Help|Heart, 82 beats per minute, calm|Calm|82 bpm|Tools|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|▾|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 79 beats per minute, calm|Ca
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|?|Remote|A picture of a computer's screen|Full screen|Heart, 82 beats per minute, 
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|▾|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 77 beats per minute, calm|Ca
    Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|?|Tools|Heart, 76 beats per minute, calm|Calm, 76 bpm|Search Tools|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|▾|Alerts|Help|Heart, 75 beats per minute, calm|Calm|75 bpm|Tools|
 in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
    Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|?|Tools|Heart, 76 beats per minute, calm|Calm, 76 bpm|Search Tools|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|▾|Alerts|Help|Heart, 78 beats per minute, calm|Calm|78 bpm|Tools|
 in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
-### app mode
-   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|
-   -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 82 beats per minute, calm|82 b
-   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Good afternoon, Alex|MacBook Pro is on and doing well.|Heart, 80 beats per minute,
-in app=null typing=false,start app=null,open app 7,out staying=true,in app=7 typing=false,start app=7,out staying=true,in app=null typing=false,start app=null,out staying=false,
+### gnome
+   Tools|Accessories|Utilities -> Tools. MacBook Pro, connected. Volume, sleep, and your other computers|Tools|MacBook Pro|Alerts|Help|Search tools|Pinned|Pinned|Edit|
+   Remote -> Remote. MacBook Pro, connected. Volume, sleep, and your other computers|Remote|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|79 bpm|Calm|
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Keyboard and trackpad -> Remote. MacBook Pro, connected. Volume, sleep, and your other computers|Remote|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|76 bpm|Calm|
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Close remote -> Tools. MacBook Pro, connected. Volume, sleep, and your other computers|Tools|MacBook Pro|Alerts|Help|Search tools|Pinned|Pinned|Edit|
+in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
-### turning the phone in full screen
-   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 77 beats per minute, calm|77 b
-   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Home|Files|Remote|Tools|Settings|Home|Alerts|
-   -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Good afternoon, Alex|MacBook Pro is on and doing well.|Heart, 79 beats per minute,
-in app=null typing=false,start app=null,out staying=true,in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
-
-### tablet
    Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Home|Files|Remote|Tools|Settings|Alerts|Help|
-   Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
-   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Home|Files|Remote|Tools|Settings|Alerts|Help|
-in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
+   BACK -> Tools. MacBook Pro, connected. Volume, sleep, and your other computers|Tools|MacBook Pro|Alerts|Help|Search tools|Pinned|Pinned|Edit|
+in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
-### theme change keeps the page
-   Settings -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Settings|82 bpm, Calm|Heart, 82 beats per minute, calm|Help|Alerts|
-   Appearance.* -> Back|Appearance|Help|Heart, 80 beats per minute, calm|80 bpm, Calm|Theme|Match Mac|Triage|Apple Pro|
-   Aqua -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|?|Home|Good afternoon, Alex|MacBook Pro is on and doing well.|Heart, 75 beats per 
-   no "Windows 95" :: MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|?|Home|Good afternoon, Alex|MacBook Pro is on and doing well.|Heart, 75 beats per 
-   BACK -> Sat, Dec 26|Sat, Dec 26|Gmail|Gmail|Photos|Photos|YouTube|YouTube|Home|
-   Home -> Sat, Dec 26|Sat, Dec 26|Gmail|Gmail|Photos|Photos|YouTube|YouTube|Home|
-   no "Remote" :: Sat, Dec 26|Sat, Dec 26|Gmail|Gmail|Photos|Photos|YouTube|YouTube|Home|
-   no "Full screen" :: Sat, Dec 26|Sat, Dec 26|Gmail|Gmail|Photos|Photos|YouTube|YouTube|Home|
-   no "Close remote" :: Sat, Dec 26|Sat, Dec 26|Gmail|Gmail|Photos|Photos|YouTube|YouTube|Home|
+### phosphor
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|Heart, 81 beats per minute, calm|81|Calm|Alerts|Help|Tools|Find a tool|PINNED|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Remote|A picture of a computer's screen|Full screen|Heart, 81 beats per minute, calm|81 Calm|B
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Remote|A picture of a computer's screen|Full screen|Heart, 74 beats per minute, calm|74 Calm|B
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Heart, 77 beats per minute, calm|77|Calm|Alerts|Help|Tools|Find a tool|PINNED|
+in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+   Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|Heart, 77 beats per minute, calm|77|Calm|Alerts|Help|Tools|Find a tool|PINNED|
+in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+### braun
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|81|bpm|calm|Heart, 81 beats per minute, calm|find a tool|pinned|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|A picture of a computer's screen|Full screen|79|bpm|calm|Heart, 79 beats per minute, calm|
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|A picture of a computer's screen|Full screen|77|bpm|calm|Heart, 77 beats per minute, calm|
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|75|bpm|calm|Heart, 75 beats per minute, calm|find a tool|pinned|
+in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+   Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|78|bpm|calm|Heart, 78 beats per minute, calm|find a tool|pinned|
+in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+### rpg
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Heart, 79 beats per minute, calm|79|bpm|Calm|Home|Files|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Home|Files|Remote|Tools|Settings|A picture of a computer's screen|
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Home|Files|Remote|Tools|Settings|A picture of a computer's screen|
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Heart, 75 beats per minute, calm|75|bpm|Calm|Home|Files|
+in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+   Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|Alerts|Help|Heart, 79 beats per minute, calm|79|bpm|Calm|Home|Files|
+in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+### rig
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|Find a tool|Heart, 82 beats per minute, calm|82 bpm|Calm|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 80 beats per minute, calm|80 b
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|A picture of a computer's screen|Full screen|Heart, 74 beats per minute, calm|74 b
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|Find a tool|Heart, 77 beats per minute, calm|77 bpm|Calm|
+in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+   Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Alerts|Help|Tools|Find a tool|Heart, 77 beats per minute, calm|77 bpm|Calm|
+in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+### daybook
+   Tools|Accessories|Utilities -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Heart, 80 beats per minute, calm|Alerts|Help|Tools|Find a tool|Pinned|Edit|
+   Remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Heart, 78 beats per minute, calm|Alerts|Help|A picture of a computer's screen|Full screen|Both
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Keyboard and trackpad -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Heart, 77 beats per minute, calm|Alerts|Help|A picture of a computer's screen|Full screen|Both
+   Full screen -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   Close remote -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Heart, 74 beats per minute, calm|Alerts|Help|Tools|Find a tool|Pinned|Edit|
+in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=true,in app=null typing=false,start app=null,out staying=false,
+
+   Remote -> Pointer|Cursor|Cursor|Finger|Finger|Keyboard|Mac keyboard|Mac|Phone keyboard|
+   BACK -> MacBook Pro, connected. Volume, sleep, and your other computers|MacBook Pro|Heart, 80 beats per minute, calm|Alerts|Help|Tools|Find a tool|Pinned|Edit|
+in app=null typing=false,out staying=true,in app=null typing=false,start app=null,out staying=false,
 
