@@ -1,44 +1,341 @@
-BUILD SUCCESSFUL in 4m 4s
-phone anim=0 vitalos [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+BUILD SUCCESSFUL in 3m 27s
+### v0 Close start1 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-phone anim=0 vitalos [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:45:46.345 shell route=home full=false
+12:45:46.589 nav -> home stack=[]
+12:45:46.730 pages in
+12:45:48.290 visible=[home:STARTED]
+12:45:48.348 shell route=home full=false
+12:45:49.186 visible=[home:RESUMED]
+12:45:50.080 shell route=home full=false
+12:45:52.090 shell route=home full=false
+12:45:54.138 shell route=home full=false
+12:45:56.138 shell route=home full=false
+12:45:57.027 nav -> remote stack=[null, home]
+12:45:57.063 shell route=remote full=false
+12:45:57.243 visible=[home:CREATED, remote:STARTED]
+12:45:57.255 shell route=remote full=false
+12:45:57.433 remote in
+12:45:57.890 shell route=remote full=false
+12:45:58.191 visible=[remote:RESUMED]
+12:45:58.226 shell route=remote full=false
+12:46:00.190 shell route=remote full=false
+12:46:02.238 shell route=remote full=false
+12:46:03.293 shell route=remote full=true
+12:46:04.237 shell route=remote full=true
+12:46:06.253 shell route=remote full=true
+12:46:07.728 exit to home
+12:46:07.749 nav -> home stack=[null, home, remote]
+12:46:07.765 shell route=home full=true
+12:46:07.771 visible=[remote:CREATED, home:STARTED]
+12:46:07.793 shell route=home full=true
+12:46:08.253 shell route=home full=true
+12:46:10.254 shell route=home full=true
+12:46:12.270 shell route=home full=true
+### v0 Close start2 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-phone anim=0 win95 [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:46:14.744 shell route=home full=false
+12:46:14.847 nav -> home stack=[]
+12:46:14.896 pages in
+12:46:15.906 visible=[home:STARTED]
+12:46:16.049 shell route=home full=false
+12:46:16.398 visible=[home:RESUMED]
+12:46:16.900 shell route=home full=false
+12:46:18.554 shell route=home full=false
+12:46:20.571 shell route=home full=false
+12:46:22.588 shell route=home full=false
+12:46:24.344 nav -> remote stack=[null, home]
+12:46:24.362 shell route=remote full=false
+12:46:24.522 visible=[home:CREATED, remote:STARTED]
+12:46:24.528 shell route=remote full=false
+12:46:24.733 remote in
+12:46:25.192 shell route=remote full=true
+12:46:26.770 shell route=remote full=true
+12:46:28.787 shell route=remote full=true
+12:46:29.298 exit to home
+12:46:29.303 nav -> home stack=[null, home, remote]
+12:46:29.307 shell route=home full=true
+12:46:29.317 visible=[remote:CREATED, home:STARTED]
+12:46:29.321 shell route=home full=true
+12:46:30.789 shell route=home full=true
+12:46:32.804 shell route=home full=true
+### v0 back start1 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-phone anim=0 win95 [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:46:37.317 shell route=home full=false
+12:46:37.423 nav -> home stack=[]
+12:46:37.505 pages in
+12:46:38.568 visible=[home:STARTED]
+12:46:38.612 shell route=home full=false
+12:46:38.993 visible=[home:RESUMED]
+12:46:39.318 shell route=home full=false
+12:46:41.104 shell route=home full=false
+12:46:43.120 shell route=home full=false
+12:46:45.163 shell route=home full=false
+12:46:45.942 nav -> remote stack=[null, home]
+12:46:45.947 shell route=remote full=false
+12:46:45.994 visible=[home:CREATED, remote:STARTED]
+12:46:46.047 shell route=remote full=false
+12:46:46.155 remote in
+12:46:46.465 shell route=remote full=false
+12:46:46.702 visible=[remote:RESUMED]
+12:46:47.220 shell route=remote full=false
+12:46:49.238 shell route=remote full=false
+12:46:51.259 shell route=remote full=true
+12:46:53.253 shell route=remote full=true
+12:46:55.270 shell route=remote full=true
+12:46:55.737 nav -> home stack=[null, home, remote]
+12:46:55.739 shell route=home full=true
+12:46:55.742 visible=[remote:CREATED, home:STARTED]
+12:46:55.753 shell route=home full=true
+12:46:57.290 shell route=home full=true
+12:46:59.320 shell route=home full=true
+### v0 back start2 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-phone anim=1 vitalos [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:47:03.567 shell route=home full=false
+12:47:03.680 nav -> home stack=[]
+12:47:03.751 pages in
+12:47:04.878 visible=[home:STARTED]
+12:47:04.948 shell route=home full=false
+12:47:05.215 visible=[home:RESUMED]
+12:47:05.607 shell route=home full=false
+12:47:07.388 shell route=home full=false
+12:47:09.404 shell route=home full=false
+12:47:11.404 shell route=home full=false
+12:47:12.229 nav -> remote stack=[null, home]
+12:47:12.237 shell route=remote full=false
+12:47:12.261 visible=[home:CREATED, remote:STARTED]
+12:47:12.263 shell route=remote full=false
+12:47:12.341 remote in
+12:47:12.544 shell route=remote full=true
+12:47:13.404 shell route=remote full=true
+12:47:15.420 shell route=remote full=true
+12:47:16.847 nav -> home stack=[null, home, remote]
+12:47:16.853 shell route=home full=true
+12:47:16.856 visible=[remote:CREATED, home:STARTED]
+12:47:16.870 shell route=home full=true
+12:47:17.420 shell route=home full=true
+12:47:19.437 shell route=home full=true
+12:47:21.437 shell route=home full=true
+### v1 Close start1 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-phone anim=1 vitalos [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:47:23.279 shell route=home full=false
+12:47:23.374 nav -> home stack=[]
+12:47:23.422 pages in
+12:47:24.107 visible=[home:STARTED]
+12:47:24.194 shell route=home full=false
+12:47:24.393 visible=[home:RESUMED]
+12:47:25.104 shell route=home full=false
+12:47:27.120 shell route=home full=false
+12:47:29.121 shell route=home full=false
+12:47:31.120 shell route=home full=false
+12:47:31.370 nav -> remote stack=[null, home]
+12:47:31.374 shell route=remote full=false
+12:47:31.395 visible=[home:CREATED, remote:STARTED]
+12:47:31.403 shell route=remote full=false
+12:47:31.491 remote in
+12:47:31.723 shell route=remote full=false
+12:47:31.874 visible=[remote:RESUMED]
+12:47:33.138 shell route=remote full=false
+12:47:35.153 shell route=remote full=false
+12:47:36.203 shell route=remote full=true
+12:47:37.153 shell route=remote full=true
+12:47:39.153 shell route=remote full=true
+12:47:40.859 exit to home
+12:47:41.170 shell route=remote full=true
+12:47:43.170 shell route=remote full=true
+12:47:45.187 shell route=remote full=true
+### v1 Close start2 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-phone anim=1 win95 [Close] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:47:47.159 shell route=home full=false
+12:47:47.254 nav -> home stack=[]
+12:47:47.301 pages in
+12:47:47.990 visible=[home:STARTED]
+12:47:48.059 shell route=home full=false
+12:47:48.301 visible=[home:RESUMED]
+12:47:49.004 shell route=home full=false
+12:47:51.004 shell route=home full=false
+12:47:53.004 shell route=home full=false
+12:47:55.020 shell route=home full=false
+12:47:55.238 nav -> remote stack=[null, home]
+12:47:55.242 shell route=remote full=false
+12:47:55.262 visible=[home:CREATED, remote:STARTED]
+12:47:55.272 shell route=remote full=false
+12:47:55.346 remote in
+12:47:55.601 shell route=remote full=true
+12:47:57.058 shell route=remote full=true
+12:47:59.087 shell route=remote full=true
+12:47:59.870 exit to home
+12:48:01.104 shell route=remote full=true
+12:48:03.103 shell route=remote full=true
+### v1 back start1 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-   no "Full screen" :: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-phone anim=1 win95 [back] in remote: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:48:06.105 shell route=home full=false
+12:48:06.200 nav -> home stack=[]
+12:48:06.249 pages in
+12:48:06.929 visible=[home:STARTED]
+12:48:06.979 shell route=home full=false
+12:48:07.258 visible=[home:RESUMED]
+12:48:07.937 shell route=home full=false
+12:48:09.937 shell route=home full=false
+12:48:11.954 shell route=home full=false
+12:48:13.970 shell route=home full=false
+12:48:14.137 nav -> remote stack=[null, home]
+12:48:14.141 shell route=remote full=false
+12:48:14.161 visible=[home:CREATED, remote:STARTED]
+12:48:14.169 shell route=remote full=false
+12:48:14.246 remote in
+12:48:14.480 shell route=remote full=false
+12:48:14.696 visible=[remote:RESUMED]
+12:48:15.970 shell route=remote full=false
+12:48:17.989 shell route=remote full=false
+12:48:18.933 shell route=remote full=true
+12:48:19.987 shell route=remote full=true
+12:48:21.987 shell route=remote full=true
+12:48:23.414 nav -> home stack=[null, home, remote]
+12:48:23.420 shell route=home full=true
+12:48:23.423 visible=[remote:CREATED, home:STARTED]
+12:48:23.437 shell route=home full=true
+12:48:24.003 shell route=home full=true
+12:48:26.003 shell route=home full=true
+### v1 back start2 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
    after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
-tablet anim=0 vitalos [Close] in remote: A picture of a computer's screen|
-   no "Close" :: A picture of a computer's screen|
-   after: A picture of a computer's screen|
-tablet anim=0 vitalos [back] in remote: A picture of a computer's screen|
-   after: A picture of a computer's screen|
-tablet anim=0 win95 [Close] in remote: A picture of a computer's screen|
-   no "Close" :: A picture of a computer's screen|
-   after: A picture of a computer's screen|
-tablet anim=0 win95 [back] in remote: A picture of a computer's screen|
-   after: A picture of a computer's screen|
-tablet anim=1 vitalos [Close] in remote: A picture of a computer's screen|
-   no "Close" :: A picture of a computer's screen|
-   after: A picture of a computer's screen|
-tablet anim=1 vitalos [back] in remote: A picture of a computer's screen|
-   after: A picture of a computer's screen|
-tablet anim=1 win95 [Close] in remote: A picture of a computer's screen|
-   no "Close" :: A picture of a computer's screen|
-   after: A picture of a computer's screen|
-tablet anim=1 win95 [back] in remote: A picture of a computer's screen|
-   after: A picture of a computer's screen|
+12:48:29.628 shell route=home full=false
+12:48:29.721 nav -> home stack=[]
+12:48:29.769 pages in
+12:48:30.425 visible=[home:STARTED]
+12:48:30.507 shell route=home full=false
+12:48:30.731 visible=[home:RESUMED]
+12:48:31.470 shell route=home full=false
+12:48:33.470 shell route=home full=false
+12:48:35.487 shell route=home full=false
+12:48:37.487 shell route=home full=false
+12:48:37.647 nav -> remote stack=[null, home]
+12:48:37.653 shell route=remote full=false
+12:48:37.672 visible=[home:CREATED, remote:STARTED]
+12:48:37.675 shell route=remote full=false
+12:48:37.722 remote in
+12:48:37.951 shell route=remote full=true
+12:48:39.504 shell route=remote full=true
+12:48:41.503 shell route=remote full=true
+12:48:42.230 nav -> home stack=[null, home, remote]
+12:48:42.237 shell route=home full=true
+12:48:42.240 visible=[remote:CREATED, home:STARTED]
+12:48:42.254 shell route=home full=true
+12:48:43.520 shell route=home full=true
+12:48:45.520 shell route=home full=true
+### v2 Close start1 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:48:48.523 shell route=home full=false
+12:48:48.614 nav -> home stack=[]
+12:48:48.658 pages in
+12:48:49.361 visible=[home:STARTED]
+12:48:49.449 shell route=home full=false
+12:48:49.691 visible=[home:RESUMED]
+12:48:50.353 shell route=home full=false
+12:48:52.370 shell route=home full=false
+12:48:54.371 shell route=home full=false
+12:48:56.387 shell route=home full=false
+12:48:56.609 nav -> remote stack=[null, home]
+12:48:56.613 shell route=remote full=false
+12:48:56.633 visible=[home:CREATED, remote:STARTED]
+12:48:56.637 shell route=remote full=false
+12:48:56.708 remote in
+12:48:57.114 shell route=remote full=false
+12:48:57.158 visible=[remote:RESUMED]
+12:48:58.404 shell route=remote full=false
+12:49:00.406 shell route=remote full=false
+12:49:01.474 shell route=remote full=true
+12:49:02.420 shell route=remote full=true
+12:49:04.420 shell route=remote full=true
+12:49:05.962 exit to home
+12:49:05.965 nav -> home stack=[null, home, remote]
+12:49:05.971 shell route=home full=true
+12:49:05.975 visible=[remote:CREATED, home:STARTED]
+12:49:05.992 shell route=home full=true
+12:49:06.420 shell route=home full=true
+12:49:08.437 shell route=home full=true
+12:49:10.437 shell route=home full=true
+### v2 Close start2 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:49:12.100 shell route=home full=false
+12:49:12.193 nav -> home stack=[]
+12:49:12.240 pages in
+12:49:13.046 visible=[home:STARTED]
+12:49:13.118 shell route=home full=false
+12:49:13.397 visible=[home:RESUMED]
+12:49:13.938 shell route=home full=false
+12:49:15.937 shell route=home full=false
+12:49:17.937 shell route=home full=false
+12:49:19.953 shell route=home full=false
+12:49:20.233 nav -> remote stack=[null, home]
+12:49:20.237 shell route=remote full=false
+12:49:20.256 visible=[home:CREATED, remote:STARTED]
+12:49:20.260 shell route=remote full=false
+12:49:20.344 remote in
+12:49:20.537 shell route=remote full=true
+12:49:21.970 shell route=remote full=true
+12:49:24.004 shell route=remote full=true
+12:49:24.817 exit to home
+12:49:24.820 nav -> home stack=[null, home, remote]
+12:49:24.825 shell route=home full=true
+12:49:24.830 visible=[remote:CREATED, home:STARTED]
+12:49:24.837 shell route=home full=true
+12:49:26.003 shell route=home full=true
+12:49:28.020 shell route=home full=true
+### v2 back start1 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:49:31.417 shell route=home full=false
+12:49:31.514 nav -> home stack=[]
+12:49:31.564 pages in
+12:49:32.258 visible=[home:STARTED]
+12:49:32.297 shell route=home full=false
+12:49:32.635 visible=[home:RESUMED]
+12:49:33.239 shell route=home full=false
+12:49:35.253 shell route=home full=false
+12:49:37.271 shell route=home full=false
+12:49:39.287 shell route=home full=false
+12:49:39.488 nav -> remote stack=[null, home]
+12:49:39.492 shell route=remote full=false
+12:49:39.510 visible=[home:CREATED, remote:STARTED]
+12:49:39.514 shell route=remote full=false
+12:49:39.560 remote in
+12:49:39.982 shell route=remote full=false
+12:49:39.997 visible=[remote:RESUMED]
+12:49:41.287 shell route=remote full=false
+12:49:43.287 shell route=remote full=false
+12:49:44.344 shell route=remote full=true
+12:49:45.303 shell route=remote full=true
+12:49:47.303 shell route=remote full=true
+12:49:48.806 nav -> home stack=[null, home, remote]
+12:49:48.820 shell route=home full=true
+12:49:48.823 visible=[remote:CREATED, home:STARTED]
+12:49:48.837 shell route=home full=true
+12:49:49.320 shell route=home full=true
+12:49:51.321 shell route=home full=true
+12:49:53.321 shell route=home full=true
+### v2 back start2 in: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+   after: A picture of a computer's screen|This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.|Close|
+12:49:55.040 shell route=home full=false
+12:49:55.134 nav -> home stack=[]
+12:49:55.181 pages in
+12:49:55.844 visible=[home:STARTED]
+12:49:55.912 shell route=home full=false
+12:49:56.189 visible=[home:RESUMED]
+12:49:56.870 shell route=home full=false
+12:49:58.870 shell route=home full=false
+12:50:00.887 shell route=home full=false
+12:50:02.904 shell route=home full=false
+12:50:03.051 nav -> remote stack=[null, home]
+12:50:03.056 shell route=remote full=false
+12:50:03.075 visible=[home:CREATED, remote:STARTED]
+12:50:03.080 shell route=remote full=false
+12:50:03.164 remote in
+12:50:03.357 shell route=remote full=true
+12:50:04.905 shell route=remote full=true
+12:50:06.920 shell route=remote full=true
+12:50:07.615 nav -> home stack=[null, home, remote]
+12:50:07.620 shell route=home full=true
+12:50:07.622 visible=[remote:CREATED, home:STARTED]
+12:50:07.637 shell route=home full=true
+12:50:08.920 shell route=home full=true
+12:50:10.920 shell route=home full=true
