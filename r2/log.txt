@@ -1,0 +1,291 @@
+     0 -         themes {'vitalos': 'Triage', 'apple': 'Apple Pro', 'aqua': 'Aqua', 'win95': 'Windows 95', 'xp': 'Windows XP', 'win11': 'Windows 11', 'mac1bit': 'Macintosh', 'gnome': 'Linux', 'braun': 'Ulm', 'phosphor': 'Phosphor', 'rpg': 'Save Point', 'rig': 'Rig', 'daybook': 'Daybook', 'flip': 'Flip'}
+     2 -         screen (1920, 1080) asked 0 Windows 26100
+    12 apple     ## at the start: processor 44% of one core, private 98 MB, working 208 MB, handles 750, gdi 38, threads 28
+    43 apple     -- pages 31s, handles 863
+    51 apple     !! [tool Browser Cleanup] couldn't get to Tools: [], at tool:uninstaller
+    61 apple     !! [tool Browser Cleanup] couldn't open the tool Browser Cleanup
+    97 apple     -- tools 54s, handles 2174
+   104 apple        title bar held at 434 26
+   111 apple        snapped to (0, 0, 960, 1032)
+   117 apple     -- window 20s, handles 3425
+   118 apple        panel (1560, 506, 1916, 1028)
+   125 apple     -- tray 8s, handles 922
+   145 apple     !! [row menu] no row photo.png
+   145 apple     !! [row menu] a right click opened no menu
+   151 apple     -- files 26s, handles 1017
+   162 apple     -- apps 11s, handles 1009
+   165 apple        Tab goes: See Settings > Hide this > Set It Up > Hide this > Hide this. It stays in Set > iPhone > Android > Free Up Space > See Apps > See Apps > Tidy Downloads > Nothing old is waiting the > See All > Back (Alt+Left) > Find a file, or say what y > Alerts > Speed Up. See what's slowi > Volume. Louder, softer, or
+   176 apple     -- keyboard 14s, handles 1037
+   176 apple     -- phos 0s, handles 1037
+   191 apple     -- busy 14s, handles 1035
+   192 apple        smallest 900 600
+   219 apple     -- small 28s, handles 1032
+   231 apple     -- two 12s, handles 1029
+   242 apple     -- tour 11s, handles 1034
+   265 apple     -- dark 22s, handles 1032
+   272 apple        text size 1.3
+   279 apple     !! [big Apps] couldn't get to Apps: [Button'Apps'(78, 272, 339, 308)], at home
+   285 apple        smallest with big letters
+   292 apple     -- text 28s, handles 717
+   297 apple        a press answers in 0.00 s on average, 0.00 at worst
+   302 apple        with the processor full, 0.00 s on average, 0.00 at worst
+   307 apple     -- speed 15s, handles 883
+   320 apple     !! [clicking about] couldn't get to Apps: [], at tool:alerts
+   328 apple        32 clicks
+   328 apple     -- clicks 21s, handles 893
+   328 apple     !! [switch] couldn't get to Settings: [], at home
+   329 apple     !! [switch] no settings tab Appearance
+   332 apple     ## before switching: processor 27% of one core, private 199 MB, working 337 MB, handles 895, gdi 84, threads 32
+   332 apple     !! [switch apple>vitalos] couldn't get to Settings: [], at home
+   333 apple     !! [switch apple>vitalos] no theme card for Triage
+   333 apple     !! [switch apple>vitalos] didn't switch
+   334 apple     !! [switch vitalos>apple] couldn't get to Settings: [], at home
+   334 apple     !! [switch vitalos>apple] no theme card for Apple Pro
+   334 apple     !! [switch vitalos>apple] didn't switch
+   335 apple     !! [switch apple>aqua] couldn't get to Settings: [], at home
+   335 apple     !! [switch apple>aqua] no theme card for Aqua
+   335 apple     !! [switch apple>aqua] didn't switch
+   336 apple     !! [switch aqua>apple] couldn't get to Settings: [], at home
+   337 apple     !! [switch aqua>apple] no theme card for Apple Pro
+   337 apple     !! [switch aqua>apple] didn't switch
+   337 apple     !! [switch apple>win95] couldn't get to Settings: [], at home
+   338 apple     !! [switch apple>win95] no theme card for Windows 95
+   338 apple     !! [switch apple>win95] didn't switch
+   338 apple     !! [switch win95>apple] couldn't get to Settings: [], at home
+   339 apple     !! [switch win95>apple] no theme card for Apple Pro
+   339 apple     !! [switch win95>apple] didn't switch
+   339 apple     !! [switch apple>xp] couldn't get to Settings: [], at home
+   340 apple     !! [switch apple>xp] no theme card for Windows XP
+   340 apple     !! [switch apple>xp] didn't switch
+   340 apple     !! [switch xp>apple] couldn't get to Settings: [], at home
+   341 apple     !! [switch xp>apple] no theme card for Apple Pro
+   341 apple     !! [switch xp>apple] didn't switch
+   341 apple     !! [switch apple>win11] couldn't get to Settings: [], at home
+   342 apple     !! [switch apple>win11] no theme card for Windows 11
+   342 apple     !! [switch apple>win11] didn't switch
+   342 apple     !! [switch win11>apple] couldn't get to Settings: [], at home
+   343 apple     !! [switch win11>apple] no theme card for Apple Pro
+   343 apple     !! [switch win11>apple] didn't switch
+   344 apple     !! [switch apple>mac1bit] couldn't get to Settings: [], at home
+   344 apple     !! [switch apple>mac1bit] no theme card for Macintosh
+   344 apple     !! [switch apple>mac1bit] didn't switch
+   345 apple     !! [switch mac1bit>apple] couldn't get to Settings: [], at home
+   346 apple     !! [switch mac1bit>apple] no theme card for Apple Pro
+   346 apple     !! [switch mac1bit>apple] didn't switch
+   346 apple     !! [switch apple>gnome] couldn't get to Settings: [], at home
+   347 apple     !! [switch apple>gnome] no theme card for Linux
+   347 apple     !! [switch apple>gnome] didn't switch
+   347 apple     !! [switch gnome>apple] couldn't get to Settings: [], at home
+   348 apple     !! [switch gnome>apple] no theme card for Apple Pro
+   348 apple     !! [switch gnome>apple] didn't switch
+   348 apple     !! [switch apple>braun] couldn't get to Settings: [], at home
+   349 apple     !! [switch apple>braun] no theme card for Ulm
+   349 apple     !! [switch apple>braun] didn't switch
+   349 apple     !! [switch braun>apple] couldn't get to Settings: [], at home
+   350 apple     !! [switch braun>apple] no theme card for Apple Pro
+   350 apple     !! [switch braun>apple] didn't switch
+   350 apple     !! [switch apple>phosphor] couldn't get to Settings: [], at home
+   351 apple     !! [switch apple>phosphor] no theme card for Phosphor
+   351 apple     !! [switch apple>phosphor] didn't switch
+   351 apple     !! [switch phosphor>apple] couldn't get to Settings: [], at home
+   352 apple     !! [switch phosphor>apple] no theme card for Apple Pro
+   352 apple     !! [switch phosphor>apple] didn't switch
+   353 apple     !! [switch apple>rpg] couldn't get to Settings: [], at home
+   353 apple     !! [switch apple>rpg] no theme card for Save Point
+   353 apple     !! [switch apple>rpg] didn't switch
+   354 apple     !! [switch rpg>apple] couldn't get to Settings: [], at home
+   354 apple     !! [switch rpg>apple] no theme card for Apple Pro
+   354 apple     !! [switch rpg>apple] didn't switch
+   355 apple     !! [switch apple>rig] couldn't get to Settings: [], at home
+   356 apple     !! [switch apple>rig] no theme card for Rig
+   356 apple     !! [switch apple>rig] didn't switch
+   356 apple     !! [switch rig>apple] couldn't get to Settings: [], at home
+   357 apple     !! [switch rig>apple] no theme card for Apple Pro
+   357 apple     !! [switch rig>apple] didn't switch
+   357 apple     !! [switch apple>daybook] couldn't get to Settings: [], at home
+   358 apple     !! [switch apple>daybook] no theme card for Daybook
+   358 apple     !! [switch apple>daybook] didn't switch
+   358 apple     !! [switch daybook>apple] couldn't get to Settings: [], at home
+   359 apple     !! [switch daybook>apple] no theme card for Apple Pro
+   359 apple     !! [switch daybook>apple] didn't switch
+   359 apple     !! [switch apple>flip] couldn't get to Settings: [], at home
+   360 apple     !! [switch apple>flip] no theme card for Flip
+   360 apple     !! [switch apple>flip] didn't switch
+   360 apple     !! [switch flip>apple] couldn't get to Settings: [], at home
+   361 apple     !! [switch flip>apple] no theme card for Apple Pro
+   361 apple     !! [switch flip>apple] didn't switch
+   364 apple     ## after 26 switches: processor 3% of one core, private 189 MB, working 327 MB, handles 897, gdi 86, threads 29
+   365 apple     !! [back Home] couldn't get to Home: [], at home
+   365 apple     -- switch 37s, handles 897
+   368 apple     ## before 10 reopenings: processor 2% of one core, private 189 MB, working 327 MB, handles 897, gdi 86, threads 29
+   377 apple     ## after 10 reopenings: processor 2% of one core, private 201 MB, working 340 MB, handles 900, gdi 120, threads 29
+   377 apple     -- reopen 12s, handles 900
+   380 apple     ## at the end: processor 4% of one core, private 193 MB, working 333 MB, handles 900, gdi 120, threads 29
+   387 aqua      ## at the start: processor 10% of one core, private 78 MB, working 195 MB, handles 776, gdi 40, threads 29
+   422 aqua      -- pages 34s, handles 888
+   473 aqua      -- tools 51s, handles 906
+   480 aqua         title bar held at 616 10
+   487 aqua         snapped to (0, 0, 960, 1032)
+   494 aqua      -- window 21s, handles 909
+   494 aqua         panel (1584, 583, 1916, 1028)
+   502 aqua      -- tray 8s, handles 933
+   538 aqua      -- files 36s, handles 1010
+   548 aqua      -- apps 11s, handles 1000
+   551 aqua         Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Open Heart > Search > runnervm8z2it. This PC, an > Help > Alerts > Speed Up. See what's slowi > Volume. Louder, softer, or > Sleep. Rest until you're b
+   563 aqua      -- keyboard 15s, handles 1033
+   563 aqua      -- phos 0s, handles 1033
+   577 aqua      -- busy 14s, handles 1023
+   579 aqua         smallest 900 600
+   606 aqua      -- small 28s, handles 1023
+   618 aqua      -- two 12s, handles 1023
+   630 aqua      -- tour 11s, handles 1028
+   630 aqua      -- dark 0s, handles 1028
+   638 aqua         text size 1.3
+   650 aqua         smallest with big letters
+   657 aqua      -- text 27s, handles 728
+   662 aqua         a press answers in 0.00 s on average, 0.00 at worst
+   667 aqua         with the processor full, 0.00 s on average, 0.00 at worst
+   672 aqua      -- speed 16s, handles 897
+   693 aqua         26 clicks
+   693 aqua      -- clicks 21s, handles 903
+   699 aqua      ## before switching: processor 18% of one core, private 204 MB, working 344 MB, handles 903, gdi 85, threads 34
+   733 aqua      ## after 26 switches: processor 14% of one core, private 258 MB, working 411 MB, handles 899, gdi 135, threads 32
+   735 aqua      -- switch 42s, handles 899
+   738 aqua      ## before 10 reopenings: processor 6% of one core, private 253 MB, working 405 MB, handles 899, gdi 135, threads 32
+   747 aqua      ## after 10 reopenings: processor 4% of one core, private 251 MB, working 405 MB, handles 903, gdi 184, threads 32
+   747 aqua      -- reopen 12s, handles 903
+   750 aqua      ## at the end: processor 7% of one core, private 247 MB, working 402 MB, handles 900, gdi 184, threads 31
+   758 mac1bit   ## at the start: processor 4% of one core, private 81 MB, working 185 MB, handles 771, gdi 37, threads 28
+   790 mac1bit   -- pages 33s, handles 800
+   838 mac1bit   -- tools 47s, handles 855
+   845 mac1bit      title bar held at 604 10
+   852 mac1bit      snapped to (0, 0, 960, 1032)
+   859 mac1bit   -- window 21s, handles 862
+   860 mac1bit      panel (1592, 553, 1916, 1028)
+   867 mac1bit   -- tray 8s, handles 886
+   894 mac1bit   -- files 27s, handles 1000
+   904 mac1bit   -- apps 10s, handles 995
+   907 mac1bit      Tab goes: Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Settings > Recycle Bin > Quit Windows Explorer > All Apps > Windows Explorer, 46 MB, 0 > Runner.Listener, 19 MB, 0% > Console Window and PTY Hos > provjobd, 13 MB, 0% > runnervm8z2it. This PC, an
+   918 mac1bit      no Volume on Home
+   918 mac1bit   -- keyboard 13s, handles 1011
+   918 mac1bit   -- phos 0s, handles 1011
+   932 mac1bit   -- busy 14s, handles 1009
+   934 mac1bit      smallest 900 600
+   960 mac1bit   -- small 28s, handles 1005
+   972 mac1bit   -- two 12s, handles 1005
+   983 mac1bit   -- tour 11s, handles 1013
+   983 mac1bit   -- dark 0s, handles 1013
+   991 mac1bit      text size 1.3
+  1002 mac1bit      smallest with big letters
+  1009 mac1bit   -- text 26s, handles 722
+  1015 mac1bit      a press answers in 0.00 s on average, 0.00 at worst
+  1020 mac1bit      with the processor full, 0.00 s on average, 0.00 at worst
+  1025 mac1bit   -- speed 16s, handles 806
+  1045 mac1bit      26 clicks
+  1046 mac1bit   -- clicks 21s, handles 809
+  1051 mac1bit   ## before switching: processor 3% of one core, private 180 MB, working 311 MB, handles 812, gdi 46, threads 33
+  1085 mac1bit   ## after 26 switches: processor 1% of one core, private 240 MB, working 386 MB, handles 813, gdi 62, threads 31
+  1087 mac1bit   -- switch 41s, handles 813
+  1090 mac1bit   ## before 10 reopenings: processor 6% of one core, private 237 MB, working 380 MB, handles 810, gdi 62, threads 30
+  1099 mac1bit   ## after 10 reopenings: processor 2% of one core, private 245 MB, working 390 MB, handles 812, gdi 99, threads 30
+  1099 mac1bit   -- reopen 12s, handles 812
+  1102 mac1bit   ## at the end: processor 5% of one core, private 238 MB, working 383 MB, handles 812, gdi 99, threads 30
+  1109 gnome     ## at the start: processor 4% of one core, private 83 MB, working 190 MB, handles 781, gdi 37, threads 27
+  1140 gnome     -- pages 31s, handles 893
+  1188 gnome     -- tools 48s, handles 923
+  1195 gnome        title bar held at 656 23
+  1202 gnome        snapped to (0, 0, 960, 1032)
+  1208 gnome     -- window 20s, handles 920
+  1209 gnome        panel (1570, 449, 1916, 1028)
+  1216 gnome     -- tray 8s, handles 933
+  1241 gnome     -- files 25s, handles 1011
+  1252 gnome     -- apps 11s, handles 1010
+  1255 gnome        Tab goes: Search (Ctrl+K) > Main menu > runnervm8z2it. This PC, an > Home > Heart > Files > Free Up Space > Apps > Hardware > Tools > Tidy Downloads > Clipboard > PDF Editor > Alerts > Help > Settings > See Settings > Hide this
+  1265 gnome        no Volume on Home
+  1265 gnome     -- keyboard 13s, handles 1036
+  1265 gnome     -- phos 0s, handles 1036
+  1280 gnome     -- busy 14s, handles 1034
+  1281 gnome        smallest 900 600
+  1307 gnome     -- small 27s, handles 1027
+  1319 gnome     -- two 12s, handles 1030
+  1330 gnome     -- tour 11s, handles 1035
+  1352 gnome     -- dark 22s, handles 1031
+  1360 gnome        text size 1.3
+  1371 gnome        smallest with big letters
+  1378 gnome     -- text 25s, handles 716
+  1383 gnome        a press answers in 0.00 s on average, 0.01 at worst
+  1387 gnome        with the processor full, 0.00 s on average, 0.00 at worst
+  1393 gnome     -- speed 15s, handles 889
+  1413 gnome        28 clicks
+  1413 gnome     -- clicks 21s, handles 887
+  1419 gnome     ## before switching: processor 6% of one core, private 190 MB, working 329 MB, handles 889, gdi 81, threads 30
+  1453 gnome     ## after 26 switches: processor 8% of one core, private 240 MB, working 390 MB, handles 892, gdi 100, threads 30
+  1455 gnome     -- switch 42s, handles 890
+  1458 gnome     ## before 10 reopenings: processor 3% of one core, private 238 MB, working 387 MB, handles 890, gdi 100, threads 30
+  1467 gnome     ## after 10 reopenings: processor 6% of one core, private 244 MB, working 394 MB, handles 894, gdi 102, threads 30
+  1467 gnome     -- reopen 12s, handles 894
+  1470 gnome     ## at the end: processor 4% of one core, private 237 MB, working 387 MB, handles 891, gdi 102, threads 29
+  1477 phosphor  ## at the start: processor 4% of one core, private 83 MB, working 196 MB, handles 777, gdi 39, threads 28
+  1479 phosphor     only 0 words on pages-Home
+  1511 phosphor  -- pages 34s, handles 823
+  1521 phosphor     only 0 words on App Uninstaller
+  1564 phosphor  -- tools 53s, handles 874
+  1572 phosphor     title bar held at 230 15
+  1578 phosphor     snapped to (0, 0, 960, 1032)
+  1585 phosphor  -- window 21s, handles 874
+  1586 phosphor     panel (1448, 516, 1916, 1028)
+  1593 phosphor  -- tray 8s, handles 894
+  1604 phosphor  !! [rename] rename didn't: {'Sub folder', 'photo.png', 'big.bin', 'song.mp3', 'aaa notes.txt', 'A very long file name that goes on and on, to see how it is cut off in every theme, final version 2.txt'}
+  1608 phosphor  !! [new folder] New Folder didn't: {'Sub folder', 'photo.png', 'big.bin', 'song.mp3', 'aaa notes.txt', 'A very long file name that goes on and on, to see how it is cut off in every theme, final version 2.txt'}
+  1608 phosphor  !! [copy] no row aaa notes
+  1609 phosphor  !! [copy] copy and paste made 0
+  1610 phosphor  !! [delete] no row photo.png
+  1611 phosphor  !! [delete] Delete didn't
+  1612 phosphor  !! [row menu] no row photo.png
+  1613 phosphor  !! [row menu] a right click opened no menu
+  1616 phosphor  !! [enter and back] Backspace didn't go up
+  1619 phosphor  -- files 26s, handles 955
+  1634 phosphor  !! [apps] Quit didn't close Notepad
+  1634 phosphor  -- apps 16s, handles 947
+  1638 phosphor     Tab goes: Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Good to know about Triage > Heart, 68 bpm, Calm > Storage, 29.5 GB free of 1 > Memory, 3.3 GB used of 16  > Screen time, 2m in 24 hour > Screen time, 2m. Heart, av > Downloads. Open Tidy Downl > Triage > Sleep. Rest until you're b > Volume. Louder, softer, or > Speed Up. See what's slowi > Good to know about Triage > Heart, 75 bpm, Calm > Storage, 29.5 GB free of 1 > Memory, 3.3 GB used of 16 
+  1649 phosphor  -- keyboard 15s, handles 987
+  1657 phosphor     Return on Home opened home
+  1658 phosphor     Esc went to home
+  1659 phosphor     4 on Home opened apps
+  1662 phosphor     search, Return opened tool:diskhealth
+  1670 phosphor  !! [clean keys] F asked nothing
+  1692 phosphor     caught up 0.5 s after 60 keys
+  1693 phosphor  -- phos 44s, handles 1031
+  1707 phosphor  -- busy 14s, handles 1028
+  1709 phosphor     smallest 900 600
+  1712 phosphor     only 0 words on small-Heart
+  1718 phosphor  !! [small Hardware] couldn't get to Hardware: [], at apps
+  1735 phosphor  -- small 28s, handles 1023
+  1748 phosphor  -- two 13s, handles 1023
+  1752 phosphor  !! [tour] the tour closed at 0
+  1752 phosphor  -- tour 5s, handles 1023
+  1752 phosphor  -- dark 0s, handles 1023
+  1761 phosphor     text size 1.3
+  1773 phosphor     smallest with big letters
+  1780 phosphor  -- text 28s, handles 722
+  1785 phosphor     a press answers in 0.00 s on average, 0.00 at worst
+  1790 phosphor     with the processor full, 0.00 s on average, 0.00 at worst
+  1795 phosphor  -- speed 16s, handles 820
+  1816 phosphor     28 clicks
+  1817 phosphor  -- clicks 21s, handles 856
+  1823 phosphor  ## before switching: processor 9% of one core, private 194 MB, working 331 MB, handles 854, gdi 47, threads 33
+  1862 phosphor  ## after 26 switches: processor 9% of one core, private 249 MB, working 399 MB, handles 850, gdi 62, threads 28
+  1864 phosphor  -- switch 47s, handles 846
+  1867 phosphor  ## before 10 reopenings: processor 12% of one core, private 253 MB, working 404 MB, handles 852, gdi 62, threads 28
+  1876 phosphor  ## after 10 reopenings: processor 0% of one core, private 253 MB, working 405 MB, handles 855, gdi 88, threads 30
+  1876 phosphor  -- reopen 12s, handles 855
+  1879 phosphor  ## at the end: processor 19% of one core, private 260 MB, working 409 MB, handles 852, gdi 88, threads 30
+  1887 braun     ## at the start: processor 4% of one core, private 77 MB, working 194 MB, handles 807, gdi 38, threads 29
+  1917 braun     -- pages 31s, handles 901
+  1963 braun     -- tools 46s, handles 911
+  1963 braun     out of time at window
+  1966 braun     ## at the end: processor 2% of one core, private 191 MB, working 334 MB, handles 911, gdi 77, threads 30
+  1973 daybook   ## at the start: processor 11% of one core, private 90 MB, working 209 MB, handles 801, gdi 41, threads 29
+  1973 daybook   out of time at pages
+  1976 daybook   ## at the end: processor 38% of one core, private 93 MB, working 215 MB, handles 811, gdi 41, threads 30
+driver ended 0
