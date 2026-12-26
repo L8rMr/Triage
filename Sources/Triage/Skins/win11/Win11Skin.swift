@@ -93,7 +93,7 @@ struct Win11Skin: Skin {
 
     @MainActor func head(_ p: HeadParts) -> AnyView {
         // the page's name is its title; what it found is the line below
-        let title = p.kicker ?? p.title, under = [p.kicker == nil ? nil : p.title, p.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+        let title = p.kicker ?? p.title, under = WinPlace.line(p)
         return AnyView(W11Title(title: title, under: under, trailing: p.trailing))
     }
     @MainActor func heading(_ text: String, note: String?) -> AnyView {

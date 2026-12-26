@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-private func hour(_ d: Date) -> String { d.formatted(.dateTime.hour()) }
+private func hour(_ d: Date) -> String { d.formatted(.dateTime.hour()).replacingOccurrences(of: "\u{202F}", with: " ") }
 
 // MARK: - Home
 

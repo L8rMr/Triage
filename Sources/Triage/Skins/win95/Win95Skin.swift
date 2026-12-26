@@ -66,7 +66,7 @@ struct Win95Skin: Skin {
 
     @MainActor func head(_ p: HeadParts) -> AnyView {
         // the page's name is its title; what it found goes on the line below
-        let name = p.kicker ?? p.title, said = [p.kicker == nil ? nil : p.title, p.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+        let name = p.kicker ?? p.title, said = WinPlace.line(p)
         return AnyView(W95Title(icon: p.icon ?? WinPlace.icon(name) ?? "appmark", title: name, under: said, trailing: p.trailing))
     }
     @MainActor func heading(_ text: String, note: String?) -> AnyView {

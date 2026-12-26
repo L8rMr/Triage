@@ -38,9 +38,16 @@ struct WinPlace {
             return WinPlace(title: n.title, icon: n.icon)
         }
     }
+    /// What a page found and its note, as one line of whole sentences.
+    static func line(_ p: HeadParts) -> String {
+        let said = [p.kicker == nil ? nil : p.title, p.note].compactMap { $0 }.filter { !$0.isEmpty }
+        guard said.count > 1 else { return said.first ?? "" }
+        return said.map { ".?!:".contains($0.last ?? ".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
     /// The picture that goes with a page's name.
     static func icon(_ title: String) -> String? {
-        (Nav.all + [Nav.settings]).first { $0.title == title }?.icon ?? ToolID.allCases.first { $0.title == title }?.kit
+        if let other = ["Help": "help", "Search": "search", "Processor": "processor", "Memory": "memory", "Heat": "sensors", "Disk": "storage", "Battery": "battery"][title] { return other }
+        return (Nav.all + [Nav.settings]).first { $0.title == title }?.icon ?? ToolID.allCases.first { $0.title == title }?.kit
     }
 }
 
