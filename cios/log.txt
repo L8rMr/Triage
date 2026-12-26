@@ -1,0 +1,8 @@
+** TEST BUILD SUCCEEDED **
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-26 21:33:58.665463+0000 Triage[21800:63056] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-26 21:33:59.348306+0000 Triage[21800:63056] fopen failed for data file: errno = 2 (No such file or directory)
+	 Executed 35 tests, with 1 test skipped and 0 failures (0 unexpected) in 12.094 (12.180) seconds
+	 Executed 35 tests, with 1 test skipped and 0 failures (0 unexpected) in 12.094 (12.181) seconds
+	 Executed 35 tests, with 1 test skipped and 0 failures (0 unexpected) in 12.094 (12.182) seconds
+** TEST EXECUTE SUCCEEDED **
