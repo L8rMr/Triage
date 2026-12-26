@@ -458,7 +458,7 @@ private struct W11FileFoot: View {
 // MARK: - Free Up Space: the bar
 
 struct W11Disk: View {
-    let p: SpaceParts
+    let p: DiskParts
     @EnvironmentObject var model: AppModel
     var body: some View {
         let used = max(0, p.total - p.free - p.ticked - p.untouched), all = Double(max(p.total, 1))
@@ -505,6 +505,6 @@ struct W11PanelHead: View {
             .lineLimit(1).padding(.horizontal, 16)
             PulseLine(bpm: monitor.bpm, color: W11.beat(monitor.bpm), place: .panel).frame(height: 50)
         }
-        .padding(.top, 14)
+        .contentShape(Rectangle()).padding(.top, -2)
     }
 }

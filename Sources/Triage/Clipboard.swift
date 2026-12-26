@@ -388,14 +388,14 @@ struct ClipRow: View {
     let selected: Bool
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Icon(clip.symbol).foregroundStyle(Theme.accent).frame(width: 18).padding(.top, 2)
+            Icon(clip.symbol).foregroundStyle(Theme.on(selected, Theme.accent)).frame(width: 18).padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(clip.title).font(.ui(size: 12)).lineLimit(2)
                 Text("\(clip.source ?? "Unknown") · \(clip.date.formatted(.relative(presentation: .named)))")
-                    .font(.ui(size: 10)).foregroundStyle(Theme.ink2)
+                    .font(.ui(size: 10)).foregroundStyle(Theme.on(selected, Theme.ink2))
             }
             Spacer(minLength: 0)
-            if clip.pinned { Icon("pin.fill").font(.ui(size: 10)).foregroundStyle(Theme.accent) }
+            if clip.pinned { Icon("pin.fill").font(.ui(size: 10)).foregroundStyle(Theme.on(selected, Theme.accent)) }
         }
         .padding(8)
         .rowLook(selected)

@@ -210,6 +210,8 @@ enum Clock {
         let name = Shots.firstName ?? NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName()
         return (h < 12 ? "Good morning, " : h < 18 ? "Good afternoon, " : "Good evening, ") + name
     }
+    /// "9:12 AM", with a space every typeface has: macOS puts a narrow one there that older ones draw as nothing.
+    static func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened).replacingOccurrences(of: "\u{202F}", with: "\u{A0}") }
     /// "9:12 AM", "Yesterday", "Dec 2".
     static func short(_ d: Date) -> String {
         guard d > .distantPast else { return "" }
@@ -218,8 +220,6 @@ enum Clock {
         if let y = c.date(byAdding: .day, value: -1, to: now), c.isDate(d, inSameDayAs: y) { return "Yesterday" }
         return c.isDate(d, equalTo: now, toGranularity: .year) ? d.formatted(.dateTime.month(.abbreviated).day()) : d.formatted(.dateTime.month(.abbreviated).day().year())
     }
-    /// "4:10 PM", with a space every font has.
-    static func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened).replacingOccurrences(of: "\u{202F}", with: " ") }
     static var computer: String { Shots.active ? "MacBook Pro" : Host.current().localizedName ?? "This Mac" }
     /// "3 days, 2 hours", and when that began.
     static var upFor: String {

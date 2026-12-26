@@ -119,6 +119,7 @@ import com.alenlvovich.triage.ui.skin.ButtonSpec
 import com.alenlvovich.triage.ui.skin.CoverSpec
 import com.alenlvovich.triage.ui.skin.DialogSpec
 import com.alenlvovich.triage.ui.skin.EveryEdge
+import com.alenlvovich.triage.ui.skin.pastEdge
 import com.alenlvovich.triage.ui.skin.FieldSpec
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.IconSpec
@@ -330,8 +331,9 @@ internal fun AquaAlert(d: DialogSpec) = Dialog(d.close, DialogProperties(usePlat
                 d.title?.let { t -> ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center).raised()) { Box(Modifier.semantics { heading() }) { t() } } }
                 d.text?.let { t -> ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center).raised()) { Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { t() } } }
                 FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
-                    d.no?.let { n -> Box(Modifier.weight(1f).widthIn(min = 120.dp), propagateMinConstraints = true) { n() } }
-                    Box(Modifier.weight(1f).widthIn(min = 120.dp), propagateMinConstraints = true) { d.yes() }
+                    val least = (112 * LocalDensity.current.fontScale).dp
+                    d.no?.let { n -> Box(Modifier.weight(1f).widthIn(min = least), propagateMinConstraints = true) { n() } }
+                    Box(Modifier.weight(1.5f).widthIn(min = least), propagateMinConstraints = true) { d.yes() }
                 }
             }
         }
@@ -353,7 +355,7 @@ internal fun AquaSheet(close: () -> Unit, content: @Composable ColumnScope.() ->
 internal fun AquaCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     EveryEdge()
     val call = c.pulse && c.pad
-    Column(Modifier.fillMaxSize().striped().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().pastEdge(if (call) hex(0x171B20) else Triage.palette.bg).striped().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         AquaBar(if (call) "Permission" else c.title, left = { if (c.back != null) BarButton(c.back, back = true) { Text("Back") } else BarButton(c.close) { Text(c.leave) } }, right = c.actions?.let { a -> { a() } })
         if (c.pulse) AquaStrip(rememberHeart(), Modifier, null)
         val under = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -378,7 +380,7 @@ internal fun AquaLevel(l: LevelSpec, modifier: Modifier) {
     Row(modifier.fillMaxWidth().let { m -> l.open?.let { m.clickable(touch, null, onClickLabel = "Open ${l.title}", role = Role.Button, onClick = it) } ?: m }.background(if (down) hex(0x3568C4).copy(alpha = 0.18f) else Color.Transparent).semantics(mergeDescendants = true) {}.heightIn(min = 53.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Art("aqua", "icons/$art.png", Modifier.size(36.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(l.title, style = MaterialTheme.typography.titleMedium, color = Color.Black); Text(l.value, style = MaterialTheme.typography.bodyLarge, color = Aq.value) }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(l.title, Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium, color = Color.Black); Text(l.value, style = MaterialTheme.typography.bodyLarge, color = Aq.value) }
             GelBar(l.fraction, fill)
             l.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (l.stress >= 0.6) Triage.palette.heat else Aq.detail) }
         }

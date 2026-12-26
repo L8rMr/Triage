@@ -27,6 +27,8 @@ enum Theme {
     static func series(_ i: Int) -> Color { p.series[i % p.series.count] }
     static var selection: Color { p.pick }
     static var selectionText: Color { p.pickInk }
+    /// A color for words in a line that may be the chosen one.
+    static func on(_ picked: Bool, _ c: Color) -> Color { picked && Skins.current.solidPick ? p.pickInk : c }
 
     /// A color of Home's own (the purple of screen time, say), except in looks with a strict palette.
     static func own(_ c: Color, _ themed: Color) -> Color {

@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.ui.skins.apple
 
+import com.alenlvovich.triage.ui.skin.ownLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,7 +48,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -145,7 +145,7 @@ internal fun Accessory(h: HeartNow, name: String?, open: () -> Unit) {
             Text(h.word, style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1)
             if (name != null && !large) Text(name, style = MaterialTheme.typography.labelSmall, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        PulseButton(h, Modifier.weight(1f).height(32.dp).graphicsLayer(), open = open)
+        PulseButton(h, Modifier.weight(1f).height(32.dp).feather(glass.fill), open = open)
         h.number?.let { Text(buildAnnotatedString { append("$it"); pushStyle(SpanStyle(fontSize = 13.sp, color = p.secondary)); append(" bpm"); pop() }, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = p.text, maxLines = 1) }
     }
 }
@@ -181,7 +181,7 @@ private fun SideBar(s: ShellState) {
             }
         }
         if (!s.pulseInPage) Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(glass.search).clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = s.openHeart).padding(12.dp)) {
-            PulseButton(s.heart, Modifier.fillMaxWidth().height(32.dp).graphicsLayer(), open = s.openHeart); HeartWord(s.heart)
+            PulseButton(s.heart, Modifier.fillMaxWidth().height(32.dp).ownLayer(), open = s.openHeart); HeartWord(s.heart)
         }
     }
 }

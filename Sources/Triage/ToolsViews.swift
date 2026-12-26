@@ -173,25 +173,37 @@ struct CleanView: View {
     private var total: Int64 { targets.compactMap(\.size).reduce(0, +) }
 
     var body: some View {
+        Group { if let own = Skins.current.space(parts) { own } else { page } }
+            .task { await refresh() }
+            .onAppear { Permissions.shared.askWhenNeeded(.files) }
+            .question($asking) { question($0.list) }
+    }
+
+    private var parts: SpaceParts {
+        SpaceParts(list: shown, measuring: measuring, total: total, picked: pickedBytes, working: working,
+                   on: { pickedIDs.contains($0.id) }, some: { pickedIDs.contains($0.id) && partPicks[$0.id] != nil }, bytes: { bytes($0) }, partOn: { isPartPicked($0, $1) },
+                   toggle: { toggle($0) }, togglePart: { togglePart($0, $1) }, setAll: { t, all in setParts(t, all ? Set(t.parts.map(\.url)) : []) },
+                   ask: { asking = Clear(list: picked) }, askOne: { asking = Clear(list: [$0]) }, measure: { Task { await refresh() } },
+                   result: result == nil ? nil : AnyView(resultCard))
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PageHead(kicker: "Free Up Space",
                          title: measuring ? "Looking for what could go." : total == 0 ? "Nothing to clear. This disk is tidy." : "You could get \(Fmt.gb(total, 1)) back.",
                          note: "Triage ticked what's safe. The rest is your call.")
-                if !measuring && total > 0 { if let own = Skins.current.space(disk) { own } else { strip } }
+                if !measuring && total > 0 { if let own = Skins.current.disk(disk) { own } else { strip } }
                 resultCard
                 VStack(spacing: 0) { ForEach(shown) { row($0) } }.glass(12, .table, inset: 0)
                 foot
             }
             .pagePad()
         }
-        .task { await refresh() }
-        .onAppear { Permissions.shared.askWhenNeeded(.files) }
-        .question($asking) { question($0.list) }
     }
 
-    private var disk: SpaceParts {
-        SpaceParts(groups: shown.map { t in SpaceParts.Group(id: t.id, title: t.title, bytes: pickedIDs.contains(t.id) ? bytes(t) : t.size ?? 0, on: pickedIDs.contains(t.id)) },
+    private var disk: DiskParts {
+        DiskParts(groups: shown.map { t in DiskParts.Group(id: t.id, title: t.title, bytes: pickedIDs.contains(t.id) ? bytes(t) : t.size ?? 0, on: pickedIDs.contains(t.id)) },
                    free: monitor.snap.diskFree, total: monitor.snap.diskTotal) { id in if let t = targets.first(where: { $0.id == id }) { toggle(t) } }
     }
 

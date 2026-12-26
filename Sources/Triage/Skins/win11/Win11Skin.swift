@@ -88,7 +88,7 @@ struct Win11Skin: Skin {
     // MARK: Pieces
 
     @MainActor func panelHead() -> AnyView? { AnyView(W11PanelHead()) }
-    @MainActor func space(_ p: SpaceParts) -> AnyView? { AnyView(W11Disk(p: p)) }
+    @MainActor func disk(_ p: DiskParts) -> AnyView? { AnyView(W11Disk(p: p)) }
     @MainActor func reading(_ r: Reading) -> AnyView { AnyView(W11ReadingRow(r: r)) }
 
     @MainActor func head(_ p: HeadParts) -> AnyView {

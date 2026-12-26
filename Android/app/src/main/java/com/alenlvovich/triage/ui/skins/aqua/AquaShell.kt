@@ -1,5 +1,7 @@
 package com.alenlvovich.triage.ui.skins.aqua
 
+import com.alenlvovich.triage.ui.skin.ownLayer
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +57,6 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -66,6 +67,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alenlvovich.triage.ui.nav.Pane
@@ -126,12 +129,13 @@ internal fun AquaBar(title: String, about: String? = null, left: @Composable () 
         val r = m[2].measure(loose); val l = m[0].measure(loose.copy(maxWidth = (c.maxWidth - r.width - gap).coerceAtLeast(0)))
         // the name sits in the middle of the bar when it fits there, else between its neighbors; with no room left it goes
         val room = c.maxWidth - l.width - r.width - 2 * gap
-        val t = m[1].measure(loose.copy(maxWidth = room.coerceAtLeast(0)))
+        // larger words draw in a little before they lose a letter
+        val t = m[1].measure(loose.copy(maxWidth = (room.coerceAtLeast(0) / 0.7f).toInt())); val k = if (t.width > room && room > 0) room.toFloat() / t.width else 1f; val wide = (t.width * k).toInt()
         val h = maxOf(44.dp.roundToPx(), l.height, r.height, t.height)
         layout(c.maxWidth, h) {
             l.place(0, (h - l.height) / 2); r.place(c.maxWidth - r.width, (h - r.height) / 2)
-            val mid = (c.maxWidth - t.width) / 2
-            if (room > 40.dp.roundToPx()) t.place(mid.coerceIn(l.width + gap, maxOf(l.width + gap, c.maxWidth - r.width - gap - t.width)), (h - t.height) / 2)
+            val mid = (c.maxWidth - wide) / 2
+            if (room > 40.dp.roundToPx()) t.placeWithLayer(mid.coerceIn(l.width + gap, maxOf(l.width + gap, c.maxWidth - r.width - gap - wide)), (h - t.height) / 2) { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0.5f) }
         }
     }
 }
@@ -159,7 +163,7 @@ internal fun Badge(n: Int) = Box(Modifier.offset(3.dp, (-3).dp).heightIn(min = 2
 /** The display as a strip under the bar: the pulse on every page. [open] null: only a picture. */
 @Composable
 internal fun AquaStrip(h: HeartNow, modifier: Modifier, open: (() -> Unit)?) = Row(modifier.fillMaxWidth().glass(false).let { m -> if (open == null) m else m.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClickLabel = "Open Heart", onClick = open) }.heightIn(min = 34.dp).padding(end = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-    PulseButton(h, Modifier.weight(1f).height(33.dp).graphicsLayer(), open = open)
+    PulseButton(h, Modifier.weight(1f).height(33.dp).ownLayer(), open = open)
     Text(buildAnnotatedString { append(h.word); h.number?.let { append(", "); pushStyle(SpanStyle(fontWeight = FontWeight.Bold)); append("$it"); pop(); append(" bpm") } }, style = MaterialTheme.typography.bodySmall, color = Aq.ink, maxLines = 1)
     if (open != null) Chev(hex(0x46532F))
 }
@@ -174,14 +178,14 @@ private val Shapes = mapOf(
 )
 
 @Composable
-private fun TabArt(route: String, on: Boolean) {
+private fun TabArt(route: String, on: Boolean, tall: Dp) {
     val shape = remember(route) { PathParser().parsePathString(Shapes[route] ?: Shapes.getValue("home")).toPath().apply { fillType = PathFillType.EvenOdd } }
-    Canvas(Modifier.size(30.dp)) { val k = size.height / 31; scale(k, k, Offset.Zero) { drawPath(shape, if (on) Brush.verticalGradient(0f to hex(0xE3F3FF), .5f to hex(0x7DBDF5), .52f to hex(0x3E90E4), 1f to hex(0x8FD0FF), startY = 3f, endY = 27f) else Brush.verticalGradient(listOf(hex(0xC4C4C4), hex(0x6F6F6F)), startY = 3f, endY = 27f)) } }
+    Canvas(Modifier.size(tall)) { val k = size.height / 31; scale(k, k, Offset.Zero) { drawPath(shape, if (on) Brush.verticalGradient(0f to hex(0xE3F3FF), .5f to hex(0x7DBDF5), .52f to hex(0x3E90E4), 1f to hex(0x8FD0FF), startY = 3f, endY = 27f) else Brush.verticalGradient(listOf(hex(0xC4C4C4), hex(0x6F6F6F)), startY = 3f, endY = 27f)) } }
 }
 
 @Composable
 private fun TabButton(t: Pane, on: Boolean, modifier: Modifier, go: () -> Unit) = Column(modifier.clip(RoundedCornerShape(4.dp)).let { if (on) it.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.12f)))) else it }.selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = go).padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    TabArt(t.route, on)
+    TabArt(t.route, on, if (LocalDensity.current.fontScale > 1.1f) 27.dp else 30.dp)      // larger words need the room
     TabWord(t.title, MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 13.sp), if (on) Color.White else hex(0xA8A8A8))
 }
 

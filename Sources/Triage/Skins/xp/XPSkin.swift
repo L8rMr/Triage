@@ -59,7 +59,7 @@ struct XPSkin: Skin {
     // MARK: Pieces
 
     @MainActor func panelHead() -> AnyView? { AnyView(XPPanelHead()) }
-    @MainActor func space(_ p: SpaceParts) -> AnyView? { AnyView(XPDisk(p: p)) }
+    @MainActor func disk(_ p: DiskParts) -> AnyView? { AnyView(XPDisk(p: p)) }
     @MainActor func picked(_ name: AnyView, _ on: Bool) -> AnyView {
         AnyView(name.foregroundStyle(on ? Color.white : Color.black).padding(.horizontal, 2).padding(.vertical, 1).background { if on { XP.select; XPDots() } })
     }

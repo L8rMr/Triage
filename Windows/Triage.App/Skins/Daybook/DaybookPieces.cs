@@ -176,7 +176,7 @@ public sealed partial class DaybookSkin
 
     // MARK: Slips
 
-    static Effect Soft(double blur, double depth, double o) { var e = new DropShadowEffect { Color = ((DaybookSkin)Current).Shade2, BlurRadius = blur, ShadowDepth = depth, Direction = 270, Opacity = o, RenderingBias = RenderingBias.Performance }; e.Freeze(); return e; }
+    static Effect Soft(double blur, double depth, double o) { var e = new DropShadowEffect { Color = Worn<DaybookSkin>.Now.Shade2, BlurRadius = blur, ShadowDepth = depth, Direction = 270, Opacity = o, RenderingBias = RenderingBias.Performance }; e.Freeze(); return e; }
     protected override void Float(FrameworkElement e) { if (e is Box) e.Effect = Soft(40, 14, 0.4); }
     /// A slip taped over the right page, so the left one can still be read.
     public override FrameworkElement Dialog(Question q, Action<string?> done)

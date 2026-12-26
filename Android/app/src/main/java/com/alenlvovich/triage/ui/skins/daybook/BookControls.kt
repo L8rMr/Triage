@@ -92,6 +92,7 @@ import com.alenlvovich.triage.ui.skin.Place
 import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.SliderSpec
 import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.skin.pastEdge
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import com.alenlvovich.triage.ui.skin.stopTaps
@@ -281,7 +282,7 @@ internal fun BookCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit
         Column(Modifier.padding(top = 12.dp, bottom = if (wide) 24.dp else 0.dp).widthIn(max = 640.dp).fillMaxSize().let { if (wide) it else it.pastEdge(p.bg) }.clip(shape).paper().stopTaps().let { if (wide) it else it.navigationBarsPadding() }) {
             if (c.pulse) Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 10.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 val h = rememberHeart()
-                BarFit({ w -> PulseButton(h, Modifier.width(w).height(28.dp), open = null) }, { BeatWord(h) }, wide = 50.dp) {
+                BarFit({ w -> PulseButton(h, Modifier.width(w).height(28.dp).ownLayer(), open = null) }, { BeatWord(h) }, wide = 50.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(c.back ?: c.close) { Text(if (c.back != null) "Back" else c.leave) }
                         Text(c.title, Modifier.padding(start = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -560,7 +560,7 @@ private struct W95Drop: View {
 // MARK: - Free Up Space: a square for every gigabyte
 
 struct W95DiskMap: View {
-    let p: SpaceParts
+    let p: DiskParts
     var body: some View {
         W95Group("Macintosh HD, \(Fmt.gb(p.total))") {
             VStack(alignment: .leading, spacing: 7) {
@@ -642,5 +642,6 @@ struct W95PanelHead: View {
             }
             .padding(.horizontal, 12)
         }
+        .contentShape(Rectangle()).padding(.top, -16)
     }
 }

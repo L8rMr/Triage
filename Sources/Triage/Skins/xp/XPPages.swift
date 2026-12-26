@@ -344,7 +344,7 @@ struct XPFilesPage: View {
 // MARK: - Free Up Space: the disk
 
 struct XPDisk: View {
-    let p: SpaceParts
+    let p: DiskParts
     @EnvironmentObject var model: AppModel
     var body: some View {
         let t = Double(max(p.total, 1)), staying = max(0, p.total - p.free - p.ticked - p.untouched)
@@ -395,5 +395,6 @@ struct XPPanelHead: View {
             .frame(height: 68).padding(.horizontal, 16)
             if !needs.list.isEmpty { Text(Needs.sentence(needs.list.count)).font(XP.font(12, bold: true)).foregroundStyle(Color.black).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16) }
         }
+        .contentShape(Rectangle()).padding(.top, -16)
     }
 }

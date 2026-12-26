@@ -61,7 +61,7 @@ struct Win95Skin: Skin {
     // MARK: Pieces
 
     @MainActor func panelHead() -> AnyView? { AnyView(W95PanelHead()) }
-    @MainActor func space(_ p: SpaceParts) -> AnyView? { AnyView(W95DiskMap(p: p)) }
+    @MainActor func disk(_ p: DiskParts) -> AnyView? { AnyView(W95DiskMap(p: p)) }
     @MainActor func picked(_ name: AnyView, _ on: Bool) -> AnyView { AnyView(W95Name(view: name, on: on)) }
 
     @MainActor func head(_ p: HeadParts) -> AnyView {
