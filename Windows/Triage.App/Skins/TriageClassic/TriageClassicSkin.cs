@@ -66,7 +66,7 @@ public sealed partial class TriageClassicSkin : Skin
         PulseSize.Heart => new() { Width = 2, Speed = 220, Gap = 40, Old = 0.55, Fade = 14, Base = 0.68, Top = 0.14, Dot = 1.75, Color = Glow },
         PulseSize.Big => new() { Width = 1.75, Speed = 80, Gap = 18, Old = 0.55, Fade = 10, Base = 0.74, Top = 0.05, Dot = 1.75, Color = Beat },
         PulseSize.Panel => new() { Width = 1.75, Speed = 80, Gap = 18, Old = 0.55, Fade = 10, Base = 0.72, Top = 0.05, Dot = 1.75, Color = Beat },
-        _ => new() { Width = 1.5, Speed = 18, Gap = 6, Old = 0.55, Fade = 4, Base = 0.72, Top = 0.06, Dot = 1.25, Color = Beat },
+        _ => new() { Width = 1.4, Speed = 20, Gap = 5, Old = 0.55, Fade = 4, Base = 0.72, Top = 0.06, Dot = 1.25, Color = Beat },
     };
 
     // MARK: Painting
@@ -101,10 +101,11 @@ public sealed partial class TriageClassicSkin : Skin
             case Part.Tick or Part.Radio when !s.On && !s.Partial: Fill(dc, r, s.Hover ? T.Hover : null, s.Off ? T.Edge : T.Faint, c, 1.5); break;
             case Part.Field or Part.Search or Part.Popup: Fill(dc, r, T.Dark || part == Part.Search ? T.Field : T.Surface, s.Focus ? Accent : s.Hover ? T.Faint : T.Edge, c, s.Focus ? 1.5 : 1); return;
             case Part.Thumb: Fill(dc, r, T.Dark ? Color.FromArgb((byte)(s.Hover || s.Down ? 0x88 : 0x55), 255, 255, 255) : Color.FromArgb((byte)(s.Hover || s.Down ? 0x77 : 0x44), 0, 0, 0), radius: 3); break;
-            case Part.Knob: var q = new Rect(r.X + (r.Width - 16) / 2, r.Y + (r.Height - 16) / 2, 16, 16); Fill(dc, new Rect(q.X - 0.5, q.Y + 0.5, 17, 17), Color.FromArgb(60, 0, 0, 0), radius: 99); Fill(dc, q, s.Off ? T.Faint : Colors.White, radius: 99); break;
+            case Part.Knob: var q = new Rect(r.X + (r.Width - 16) / 2, r.Y + (r.Height - 16) / 2, 16, 16); Fill(dc, new Rect(q.X - 1, q.Y - 0.5, 18, 18), Color.FromArgb((byte)(T.Dark ? 60 : 105), 0, 0, 0), radius: 99); Fill(dc, q, s.Off ? T.Faint : Colors.White, radius: 99); break;
             case Part.Menu or Part.Tip or Part.Dialog: Fill(dc, r, T.Surface, T.WindowEdge, c); break;
             case Part.Panel: Fill(dc, r, T.Bg, T.WindowEdge, c); break;
             case Part.Toast: Fill(dc, r, C(T.Dark ? 0x22272Eu : 0x1D1D1F), T.Dark ? T.WindowEdge : null, c); break;
+            case Part.Side: Fill(dc, r, T.Sidebar); Fill(dc, new Rect(r.Right - 1, r.Y, 1, r.Height), T.Line); break;
             case Part.Tag: Fill(dc, r, T.Hover, radius: c); break;
             case Part.CaptionClose when !s.Hover && !s.Down: break;
             default: base.Paint(dc, part, r, s); return;
@@ -249,7 +250,7 @@ sealed class CircleTc : FrameworkElement
     readonly Color color; public CircleTc(Color color) { this.color = color; IsHitTestVisible = false; }
     protected override void OnRender(DrawingContext dc)
     {
-        var a = Skin.Current.T.Dark ? 0.17 : 0.10; var b = new RadialGradientBrush(new GradientStopCollection { new(TriageClassicSkin.Soft(color, a * 1.1), 0), new(TriageClassicSkin.Soft(color, a), 0.93), new(TriageClassicSkin.Soft(color, 0), 1) }); b.Freeze();
+        var a = Skin.Current.T.Dark ? 0.17 : 0.10; var b = new RadialGradientBrush(new GradientStopCollection { new(TriageClassicSkin.Soft(color, a), 0), new(TriageClassicSkin.Soft(color, a), 0.95), new(TriageClassicSkin.Soft(color, 0), 1) }); b.Freeze();
         dc.PushClip(new RectangleGeometry(new Rect(1, 1, Math.Max(0, ActualWidth - 2), Math.Max(0, ActualHeight - 2)), 15, 15)); dc.DrawEllipse(b, null, new Point(ActualWidth - 40, 30), 92, 92); dc.Pop();
     }
 }

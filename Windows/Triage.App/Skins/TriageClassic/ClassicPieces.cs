@@ -19,7 +19,7 @@ public sealed partial class TriageClassicSkin
     public override FrameworkElement Label(string text) => text.Contains('\\') || text.Contains('/') ? W(text, 12, FontWeights.SemiBold, Dim) : Caps(text);
     public override FrameworkElement Tag(string text, string tone)
     {
-        var c = tone switch { "good" => Series("good"), "warm" => Series("heat"), "warn" => T.Warn, _ => T.Dim }; return new Border { Background = B(c, 0.15), CornerRadius = new CornerRadius(99), Padding = new Thickness(9, 0, 9, 1), Height = HeightOf(Part.Tag), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Child = W(text, 12, FontWeights.SemiBold, Say(c)).Also(t => t.VerticalAlignment = VerticalAlignment.Center) };
+        var c = tone switch { "good" => Series("good"), "warm" => Series("heat"), "warn" => T.Warn, _ => T.Dim }; return new Border { Background = B(c, 0.15), CornerRadius = new CornerRadius(HeightOf(Part.Tag) / 2), Padding = new Thickness(9, 0, 9, 1), Height = HeightOf(Part.Tag), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Child = W(text, 12, FontWeights.SemiBold, Say(c)).Also(t => t.VerticalAlignment = VerticalAlignment.Center) };
     }
     public override FrameworkElement Link(string text, Action act) => new Press(Part.Link, Ui.Lbl(text, 13, FontWeights.SemiBold), act, text) { Height = HeightOf(Part.Link) }.Also(p => p.Changed += s => ((TextBlock)p.Content).TextDecorations = s.Hover ? TextDecorations.Underline : null);
     /// "78 bpm" in the heart's own color, its word under it.
@@ -45,16 +45,19 @@ public sealed partial class TriageClassicSkin
     public override UIElement Page(PageSpec p)
     {
         if (p.Name == "Settings" && p.Body.Count > 0) return p.Body[0];      // it's a list and a page of its own
-        var head = PageHead(p); head.Margin = new Thickness(0, 0, 0, 18); var k = Look.Density;
+        // a first section brings its own room above it
+        var head = PageHead(p); var k = Look.Density; head.Margin = new Thickness(0, 0, 0, p.Name != "Apps" && p.Body.Count > 0 && p.Body[0] is FrameworkElement { Margin.Top: > 12 } ? 0 : 18);
         if (p.Fill)
         {
             var d = new DockPanel { Margin = new Thickness(28 * k, 24 * k, 28 * k, 20) }; DockPanel.SetDock(head, Dock.Top); d.Children.Add(head); if (p.Foot is FrameworkElement foot) { DockPanel.SetDock(foot, Dock.Bottom); d.Children.Add(foot); }
             for (var i = 0; i < p.Body.Count; i++) { if (i < p.Body.Count - 1) DockPanel.SetDock(p.Body[i], Dock.Top); d.Children.Add(p.Body[i]); } return d;
         }
         var col = new StackPanel(); col.Children.Add(head); if (p.Name == "Apps" && TriageApplication.Current?.Main is { } shell) col.Children.Add(new Live(() => WhoUses(shell)) { Margin = new Thickness(0, 0, 0, 16) });
-        foreach (var b in p.Body) col.Children.Add(b); if (p.Foot is not FrameworkElement f) return Flow(col);
+        foreach (var b in p.Body) col.Children.Add(b is UniformGridAuto { Children.Count: 2 } two ? Pair(two) : b); if (p.Foot is not FrameworkElement f) return Flow(col);
         var s = Flow(col, 12); f.Margin = new Thickness(28 * k, 0, 28 * k, 14); f.MaxWidth = PageWidth; return new FootPanel(s, new LeftColumn { Child = f });
     }
+    /// Two charts side by side share the whole width.
+    static TilesTc Pair(UniformGridAuto g) { var l = g.Children.Cast<UIElement>().ToList(); g.Children.Clear(); return new TilesTc(300, Gap, l); }
     /// What's picked and the main button, on a card of their own.
     public override FrameworkElement Foot(string title, string note, UIElement? button) => new Box(Part.Card, Ui.Row(Ui.V(1, W(title, 14, FontWeights.SemiBold), W(note, 12, ink: Dim, wrap: true)), button)) { Padding = new Thickness(16, 11, 14, 11) };
 
@@ -149,7 +152,7 @@ public sealed partial class TriageClassicSkin
             UIElement words = v == 0 ? Ui.H(10, W(n.Title, 13, FontWeights.SemiBold), W(n.Detail, 12, ink: Dim)) : Ui.V(0, W(n.Title, 13, FontWeights.SemiBold, wrap: true), W(n.Detail, 12, ink: Dim, wrap: true)); ((FrameworkElement)words).VerticalAlignment = VerticalAlignment.Center; d.Children.Add(words); return d;
         }));
     }
-    internal Border StripBox(UIElement inside) => new() { Child = inside, MinHeight = Up(40), Background = B(T.Surface), BorderBrush = LineB, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 6, 8, 6), MaxWidth = 900, SnapsToDevicePixels = true };
+    internal FrameworkElement StripBox(UIElement inside) => new LeftColumn { Child = new Border { Child = inside, MinHeight = Up(40), Background = B(T.Surface), BorderBrush = LineB, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 6, 8, 6), MaxWidth = 900, SnapsToDevicePixels = true } };
 
     // MARK: Settings: the list on the rail's color, each section with a colored tile
 

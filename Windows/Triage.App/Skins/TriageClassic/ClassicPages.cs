@@ -52,11 +52,11 @@ public sealed partial class TriageClassicSkin
     Press HeartCard(Shell shell) => BigCard("Heart", () => ($"{Vitals.Bpm:0} bpm", Beat(Vitals.Bpm), Status, BpmWord.Level(Vitals.Bpm) > 0 ? "See why" : "Open"), Ui.Pulse(PulseSize.Big).Also(l => l.Height = 32), () => shell.Go("heart"));
     Press StorageCard(Shell shell)
     {
-        (double part, double? mark, Color c) Look_() { var r = Readings.Storage("Storage", null); return (r.Fraction, r.Mark, (double)Vitals.Snap.DiskFree / Math.Max(1, Vitals.Snap.DiskTotal) < 0.12 || r.Past ? r.Past ? T.Warn : Series("heat") : Series("good")); }
-        return BigCard("Storage", () => (Fmt.Gb(Vitals.Snap.DiskFree), Look_().c, $"free of {Fmt.Gb(Vitals.Snap.DiskTotal)}", "Free up space"), new Live(() => { var x = Look_(); return new BarTc(x.part, x.c, x.mark); }, seconds: 10) { VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Stretch }, () => shell.Go("clean"));
+        (double part, Color c) Look_() { var r = Readings.Storage("Storage", null); return (r.Fraction, (double)Vitals.Snap.DiskFree / Math.Max(1, Vitals.Snap.DiskTotal) < 0.12 || r.Past ? r.Past ? T.Warn : Series("heat") : Series("good")); }
+        return BigCard("Storage", () => (Fmt.Gb(Vitals.Snap.DiskFree), Look_().c, $"free of {Fmt.Gb(Vitals.Snap.DiskTotal)}", "Free up space"), new Live(() => { var x = Look_(); return new BarTc(x.part, x.c); }, seconds: 10) { VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Stretch }, () => shell.Go("clean"));
     }
     Press MemoryCard(Shell shell) => BigCard("Memory", () => { var s = Vitals.Snap; var r = Readings.Memory(null); return (Fmt.Ram(s.MemUsed), r.Past || s.MemFraction > 0.85 ? T.Warn : Series("mem"), $"of {Fmt.Ram(s.MemTotal)}{(s.SwapUsed > 0 ? $", and {Fmt.Ram(s.SwapUsed)} on disk" : "")}", "See apps"); },
-        new Live(() => new SparkTc(Vitals.Mem, 100, Series("mem")) { Height = 30, Mark = Readings.Memory(null).Mark }) { HorizontalContentAlignment = HorizontalAlignment.Stretch }, () => { Store.Set("apps.sort", "memory"); shell.Go("apps"); });
+        new Live(() => new SparkTc(Vitals.Mem, 100, Series("mem")) { Height = 30 }) { HorizontalContentAlignment = HorizontalAlignment.Stretch }, () => { Store.Set("apps.sort", "memory"); shell.Go("apps"); });
 
     // MARK: At a glance
 
@@ -170,8 +170,8 @@ public sealed partial class TriageClassicSkin
         var left = new StackPanel { Margin = new Thickness(18, 15, 18, 16), Children = { new Live(() => Ui.Row(M("ECG  II", 12, FontWeights.Medium, B(Glow(Vitals.Bpm))), M("×1  25 mm/s", 12))), pulse.Also(p => p.Margin = new Thickness(0, 6, 0, 6)), new Live(() => { var (low, high) = HeartPage.Lately90; return Ui.V(5, Ui.Row(M("HR, last 90 s", 11), M($"{low} to {high}", 11)), new SparkTc(Vitals.BpmHistory, 180, Glow(Vitals.Bpm)) { Height = 34 }); }) } };
         var right = new Live(() =>
         {
-            var c = B(Glow(Vitals.Bpm)); var v = Ui.V(0, M("HR", 14, FontWeights.Bold, c), M($"{Vitals.Bpm:0}", 76, FontWeights.SemiBold, c).Also(t => { t.LineHeight = 80 * Look.TextScale; t.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; }), M("bpm", 13), M(Status.ToUpperInvariant(), 14, FontWeights.Bold, c).Also(t => t.Margin = new Thickness(0, 26, 0, 0)), M($"HEALTH {HeartPage.Health}/100", 12).Also(t => t.Margin = new Thickness(0, 2, 0, 0)));
-            foreach (FrameworkElement e in v.Children) e.HorizontalAlignment = HorizontalAlignment.Right; AutomationProperties.SetName(v, $"{Vitals.Bpm:0} beats a minute, {Status.ToLowerInvariant()}. Health {HeartPage.Health} of 100."); return v;
+            var c = B(Glow(Vitals.Bpm)); var v = Ui.V(0, M("HR", 14, FontWeights.Bold, c), M($"{Vitals.Bpm:0}", 76, FontWeights.SemiBold, c).Also(t => { t.LineHeight = 80 * Look.TextScale; t.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; }), M("bpm", 13)); var end = Ui.V(2, M(Status.ToUpperInvariant(), 14, FontWeights.Bold, c), M($"HEALTH {HeartPage.Health}/100", 12)); end.VerticalAlignment = VerticalAlignment.Bottom;
+            foreach (FrameworkElement e in v.Children.Cast<FrameworkElement>().Concat(end.Children.Cast<FrameworkElement>())) e.HorizontalAlignment = HorizontalAlignment.Right; AutomationProperties.SetName(v, $"{Vitals.Bpm:0} beats a minute, {Status.ToLowerInvariant()}. Health {HeartPage.Health} of 100."); return new Grid { Children = { v, end } };
         }) { Margin = new Thickness(18, 15, 30, 16) };
         var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200 * Big) }); g.Children.Add(left); var rule = new Border { Background = B(Colors.White, 0.09) }; Grid.SetColumn(rule, 1); g.Children.Add(rule); Grid.SetColumn(right, 2); g.Children.Add(right);
         return new Border { Child = g, Background = Brushes.Black, BorderBrush = B(T.Dark ? T.Line : Colors.Black), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16) };
