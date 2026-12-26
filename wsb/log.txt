@@ -1,0 +1,10 @@
+Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
+     0s screen 0 1920 1080 26100
+Traceback (most recent call last):
+  File "D:\drive.py", line 614, in <module>
+    play_(); threading.Thread(target=watchdog, daemon=True).start(); screen(); weigh = {t: (len(SPEC[t]) * 0.09 if SPEC[t] else 1) for t in THEMES}; share = (LIMIT - 60) / sum(weigh.values()); upto = 0; all_ = list(THEMES)
+                                                                                                                                                             ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: float division by zero
+ERROR: The process "python.exe" not found.
+ERROR: The process "Triage.exe" not found.
+ERROR: The process "mspaint.exe" not found.
