@@ -215,8 +215,9 @@ class ThemeModel(private val prefs: Prefs) {
     val followsMac get() = _choice.value == "mac"
     fun activeID(choice: String = _choice.value, mac: String = _mac.value) = if (choice == "mac") mac else choice
     fun palette(id: String, systemDark: Boolean, mode: String = _mode.value): Palette {
-        val dark = when (mode) { "dark" -> true; "light" -> false; else -> systemDark }
-        return com.alenlvovich.triage.ui.skin.Skins.of(id).palette(dark)
+        val skin = com.alenlvovich.triage.ui.skin.Skins.of(id)
+        val dark = when (mode) { "dark" -> true; "light" -> false; else -> systemDark || skin.darkOnAuto }
+        return skin.palette(dark)
     }
 }
 
