@@ -107,7 +107,7 @@ final class ClassicSkin: Skin {
 
     func foot(_ content: AnyView, answer: Bool) -> AnyView {
         AnyView(content.padding(.horizontal, self.t.pad).padding(.vertical, 10).frame(maxWidth: 640).frame(maxWidth: .infinity)
-            .background { ClassicFade(from: .top, solid: 0.35).padding(.top, -16).ignoresSafeArea() })
+            .background { ClassicFade(from: .top, solid: 0.08).padding(.top, -16).padding(.bottom, -140).ignoresSafeArea() })          // on down behind the tabs
     }
 
     // MARK: Controls
@@ -139,6 +139,8 @@ final class ClassicSkin: Skin {
     private func big(_ b: ButtonLook) -> some View {
         b.label.type(.headline).multilineTextAlignment(.center).padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: b.wide ? .infinity : nil, minHeight: t.buttonHeight)
     }
+
+    func toggle(_ on: Bool, enabled: Bool) -> AnyView? { AnyView(ClassicSwitch(on: on, enabled: enabled)) }
 
     func check(_ s: CheckState, enabled: Bool) -> AnyView {
         AnyView(Image(systemName: s == .on ? "checkmark.circle.fill" : s == .some ? "minus.circle.fill" : "circle")
@@ -218,19 +220,7 @@ final class ClassicSkin: Skin {
         .foregroundStyle(self.t.ink).padding(14).frame(maxWidth: .infinity, alignment: .leading).modifier(ClassicCard()))
     }
 
-    func fileRow(_ f: FileLook) -> AnyView {
-        AnyView(HStack(spacing: 12) {
-            if f.picking { self.check(f.picked ? .on : .off, enabled: true) }
-            Group { if let x = f.thumb { x } else { Icon(f.icon).font(.system(size: 22)).foregroundStyle(f.folder ? Color.folder : self.t.dim) } }.frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(f.name).type(.body).lineLimit(1).truncationMode(.middle)
-                if !f.detail.isEmpty { Text(f.detail).type(.caption).foregroundStyle(self.t.dim).lineLimit(1) }
-            }
-            Spacer(minLength: 4)
-            if !f.size.isEmpty { Text(f.size).type(.caption.monospacedDigit()).foregroundStyle(self.t.dim) }
-        }
-        .foregroundStyle(self.t.ink).contentShape(Rectangle()))
-    }
+    func fileRow(_ f: FileLook) -> AnyView { AnyView(ClassicFile(f: f)) }
 
     func fileCell(_ f: FileLook) -> AnyView {
         AnyView(VStack(spacing: 6) {

@@ -49,6 +49,40 @@ struct ClassicLevel: View {
     }
 }
 
+/// iOS's switch, in the middle of its row whatever's beside it.
+struct ClassicSwitch: View {
+    let on: Bool, enabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        Capsule().fill(on ? Skins.tokens.action : Palette.duo(0xC3CAD3, 0x43547F)).frame(width: 62, height: 28)
+            .overlay(alignment: on ? .trailing : .leading) { Capsule().fill(Color.white).frame(width: 38, height: 24).padding(2) }
+            .opacity(enabled ? 1 : 0.45).animation(still ? nil : .snappy(duration: 0.2), value: on)
+    }
+}
+
+/// One file: its picture, name, when, and how big. The biggest text puts the size under the name.
+struct ClassicFile: View {
+    let f: FileLook
+    @Environment(\.dynamicTypeSize) private var type
+    var body: some View {
+        let t = Skins.tokens, tall = type >= .accessibility1
+        HStack(spacing: 12) {
+            if f.picking { Worn { $0.check(f.picked ? .on : .off, enabled: true) } }
+            Group { if let x = f.thumb { x } else { Icon(f.icon).font(.system(size: 22)).foregroundStyle(f.folder ? Color.folder : t.dim) } }.frame(width: 36, height: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(f.name).type(.body).lineLimit(tall ? 3 : 1).truncationMode(.middle)
+                if !f.detail.isEmpty { Text(f.detail).type(.caption).foregroundStyle(t.dim).lineLimit(tall ? 3 : 1) }
+                if tall && !f.size.isEmpty { size }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 4)
+            if !tall && !f.size.isEmpty { size }
+        }
+        .foregroundStyle(t.ink).contentShape(Rectangle())
+    }
+    private var size: some View { Text(f.size).type(.caption.monospacedDigit()).foregroundStyle(Color.quiet).lineLimit(1) }
+}
+
 /// A small card with an icon and a word: Home's four, and pinned tools.
 struct ClassicQuick: View {
     let look: RoundLook
@@ -418,7 +452,7 @@ struct ClassicHeart: View {
         if h.count > 5, let low = h.min(), let high = h.max() {
             VStack(spacing: 6) {
                 HStack { Text(h.count >= 55 ? "HR, last 90 s" : "HR, just now"); Spacer(minLength: 8); Text("\(Int(low.rounded())) to \(Int(high.rounded()))") }
-                    .type(.caption2.monospaced()).foregroundStyle(Color.quiet)
+                    .lineLimit(1).minimumScaleFactor(0.6).type(.caption2.monospaced()).foregroundStyle(Color.quiet)
                 ZStack {
                     ClassicHills(values: h).fill(LinearGradient(colors: [tint.opacity(0.35), tint.opacity(0)], startPoint: .top, endPoint: .bottom))
                     SparkLine(values: h).stroke(tint, style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
@@ -544,6 +578,7 @@ private struct ClassicHills: Shape {
 struct ClassicApps: View {
     let m: AppsModel
     @EnvironmentObject private var link: MacLink
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -566,7 +601,12 @@ struct ClassicApps: View {
 
     private func row(_ a: AppInfo) -> some View {
         let can = m.canEdit && a.system != true, mem = m.byMemory.wrappedValue
-        let work = Color.vital(min(a.cpu / 100, 1)), shown = mem ? Color.vital(share(a)) : work
+        let work = Color.vital(min(a.cpu / 100, 1)), shown = mem ? Color.vital(share(a)) : work, tall = type >= .accessibility1
+        let numbers = VStack(alignment: tall ? .leading : .trailing, spacing: 2) {
+            // the number you sorted by is the big one
+            Text(mem ? Fmt.mem(a.memory) : Fmt.pct(a.cpu)).type(.body.monospacedDigit()).foregroundStyle(shown)
+            Text(mem ? "\(Fmt.pct(a.cpu)) processor" : Fmt.mem(a.memory)).type(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
+        }
         return Button { if can { m.quit(a) } } label: {
             HStack(spacing: 12) {
                 Text(String(a.name.prefix(1)).uppercased()).type(.headline).foregroundStyle(work).frame(width: 36, height: 36)
@@ -574,15 +614,11 @@ struct ClassicApps: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(a.name).type(.body).lineLimit(2)
                     Text(a.system == true ? "\(W.os) itself" : "\(a.processes ?? 1) process\((a.processes ?? 1) == 1 ? "" : "es")").type(.caption).foregroundStyle(Color.quiet)
+                    if tall { numbers }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 2) {
-                    // the number you sorted by is the big one
-                    Text(mem ? Fmt.mem(a.memory) : Fmt.pct(a.cpu)).type(.body.monospacedDigit()).foregroundStyle(shown)
-                    Text(mem ? "\(Fmt.pct(a.cpu)) processor" : Fmt.mem(a.memory)).type(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
-                }
-                .fixedSize()
+                if !tall { numbers.fixedSize() }
             }
         }
         .buttonStyle(RowPress()).accessibilityElement(children: .combine).accessibilityHint(can ? "Quits it, after asking" : "")

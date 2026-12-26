@@ -107,8 +107,9 @@ struct ClassicBar: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else { Spacer(minLength: 0) }
-            trailing
+            HStack(spacing: 8) { trailing }.fixedSize().layoutPriority(2)
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)          // iOS's own bars don't grow either
         .overlay { if b.computer == nil { middle } }
         .foregroundStyle(Color.ink).padding(.horizontal, 16).padding(.top, b.close != nil ? 14 : 2).padding(.bottom, 6).frame(minHeight: 52)
         .background { ClassicFade(from: .bottom, solid: 0.45).padding(.bottom, -8).ignoresSafeArea() }
@@ -119,7 +120,7 @@ struct ClassicBar: View {
             if named { Text(b.title).type(.headline).lineLimit(1).accessibilityAddTraits(.isHeader) }
             if let w = b.whose { Text(w).type(.caption2).foregroundStyle(Color.quiet).lineLimit(1) }
         }
-        .padding(.horizontal, 104)
+        .padding(.horizontal, 104).dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     @ViewBuilder private var trailing: some View {
