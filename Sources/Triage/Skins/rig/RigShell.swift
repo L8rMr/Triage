@@ -26,7 +26,7 @@ struct RigShell: View {
             HStack(spacing: 8) {
                 Icon(kit: "appmark", "waveform.path.ecg", size: 24).padding(.trailing, 2)
                 ComputerMenu {
-                    HStack(spacing: 7) { Text(Clock.computer).font(Rig.font(18, .bold)).lineLimit(1); Icon("chevron.down", size: 13) }
+                    HStack(spacing: 7) { Text(Clock.computer).font(Rig.font(18, .bold)).lineLimit(1).frame(maxWidth: 220); Icon("chevron.down", size: 13) }
                         .foregroundStyle(Rig.ink).padding(.horizontal, 6).frame(height: 32).contentShape(Rectangle())
                 }
                 .fixedSize()

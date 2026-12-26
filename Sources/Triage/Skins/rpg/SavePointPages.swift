@@ -91,7 +91,7 @@ struct SPHome: View {
             Button { model.route = .heart } label: {
                 HStack(alignment: .top, spacing: 14) {
                     SPPulse(place: .home).frame(height: 92)
-                    VStack(alignment: .leading, spacing: 4) { SPText("Heart", SP.gold); SPHeartRate() }.frame(width: 146, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) { SPText("Heart", SP.gold); SPHeartRate() }.fixedSize(horizontal: true, vertical: false).frame(minWidth: 146, alignment: .leading)
                 }
                 .contentShape(Rectangle())
             }

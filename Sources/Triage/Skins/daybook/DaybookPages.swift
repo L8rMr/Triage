@@ -24,7 +24,7 @@ private struct DBDay<A: View, B: View, C: View, D: View>: View {
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
                             corner(a).padding(.top, 26)
-                            if !skips { corner(b).padding(.top, 14) }
+                            if !skips { corner(b).padding(.top, place == .heart ? 26 : 14) }
                             line.padding(.vertical, 12)
                             corner(c(true))
                         }

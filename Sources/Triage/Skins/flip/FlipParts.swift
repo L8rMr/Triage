@@ -379,7 +379,7 @@ struct FlipBeating: View {
                 (Text("bpm, ").foregroundStyle(Clam.onWellDim) + Text(Beats.word(monitor.bpm)).foregroundStyle(.white).bold()).font(Clam.font(health ? 17 : 14)).fixedSize()
                 if health { Text("Health \(HeartWords.health(monitor)) of 100").font(Clam.font(14)).foregroundStyle(Clam.onWellDim).fixedSize() }
             }
-            .padding(.leading, 18).frame(width: side, alignment: .leading)
+            .padding(.leading, 18).padding(.trailing, 8).frame(minWidth: side, alignment: .leading)      // "147 bpm, Working hard" takes more
             PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: place).padding(.vertical, 6)
         }
         .frame(height: height).background { FlipWell() }.clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
