@@ -154,6 +154,7 @@ struct TriageApp: App {
                 .environmentObject(monitor)
                 .environmentObject(model)
                 .themedPanel()
+                .wholeSize()
         } label: {
             MenuBarLabel(monitor: monitor)
         }
@@ -466,6 +467,17 @@ enum RenameMigration {
     }
 }
 
+/// The panel's window takes its size from here: whole points, and the same whatever size the window has right now. A precaution: once, on
+/// a build machine with a small screen, opening the panel froze Triage while macOS was setting this window's frame (Dec 2026).
+struct WholeSize: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let s = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: s.width.rounded(.up), height: s.height.rounded(.up))
+    }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: b.origin, proposal: ProposedViewSize(b.size))
+    }
+}
 /// Command+Z: typing first, where there's typing to take back. Otherwise the last thing Triage did. The search field often still has the
 /// cursor after a file is moved, so asking only whether a text field is in use left the file in the Trash.
 enum EditUndo {
@@ -475,6 +487,8 @@ enum EditUndo {
         UndoCenter.shared.undoLast()
     }
 }
+
+extension View { func wholeSize() -> some View { WholeSize { self } } }
 
 /// The menu bar panel: the skin's own when it has one.
 struct PanelRoot: View {
