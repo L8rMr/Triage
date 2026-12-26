@@ -40,7 +40,7 @@ struct ClHeart: View {
     private var raising: some View {
         let total = Double(max(monitor.snap.memTotal, 1))
         func weight(_ a: AppUsage) -> Double { a.cpu / 100 + Double(a.memory) / total }
-        let top = Array(monitor.apps.filter(\.canQuit).sorted { weight($0) > weight($1) }.prefix(3)), swap = monitor.snap.swapUsed
+        let top = Array(monitor.apps.filter { $0.canQuit && $0.bundlePath != Bundle.main.bundlePath }.sorted { weight($0) > weight($1) }.prefix(3)), swap = monitor.snap.swapUsed
         return VStack(alignment: .leading, spacing: 8) {
             Heading("What's raising it")
             ForEach(top) { a in

@@ -227,7 +227,7 @@ struct TourOverlay: View {
             }
             .padding(18)
             .frame(width: 500)
-            .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Skins.current.asBefore ? AnyShapeStyle(Theme.panel) : AnyShapeStyle(.thickMaterial), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accent.opacity(0.35)))
             .shadow(color: .black.opacity(0.4), radius: 30, y: 10)
             .padding(.bottom, 26)
