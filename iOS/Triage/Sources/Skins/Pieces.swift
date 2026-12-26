@@ -673,14 +673,23 @@ struct DialogLayer: View {
         let cancels = subs.filter { $0.containerValues.askCancel }
         let rest = subs.filter { !$0.containerValues.askField && !$0.containerValues.askCancel }
         var buttons: [AnyView] = []
+        func answer(_ x: Subview, main: Bool) -> AnyView {
+            AnyView(Answer(content: i.content, at: subs.firstIndex(where: { $0.id == x.id }) ?? 0, press: DialogPress(close: close, main: main)))
+        }
         if cancels.isEmpty, let c = i.cancel {
             buttons.append(AnyView(Button(c, role: .cancel) {}.keyboardShortcut(.cancelAction).buttonStyle(DialogPress(close: close, main: rest.isEmpty))))
         }
-        for c in cancels { buttons.append(AnyView(c.buttonStyle(DialogPress(close: close, main: rest.isEmpty)))) }
-        for r in rest { buttons.append(AnyView(r.buttonStyle(DialogPress(close: close, main: r.id == rest.last?.id)))) }
+        for c in cancels { buttons.append(answer(c, main: rest.isEmpty)) }
+        for r in rest { buttons.append(answer(r, main: r.id == rest.last?.id)) }
         return DialogLook(title: i.title, message: i.message, fields: fields.isEmpty ? nil : AnyView(VStack(spacing: 10) { ForEach(fields) { f in f.fielded() } }),
                           buttons: buttons, close: close)
     }
+}
+/// One answer, taken out of the question again with its style around it: a style put on a piece that's already been taken out
+/// never reaches the button inside, so it was drawn bare.
+private struct Answer: View {
+    let content: AnyView, at: Int, press: DialogPress
+    var body: some View { Group(subviews: content) { all in if at < all.count { all[at] } }.buttonStyle(press) }
 }
 /// A dialog's button does its thing, then the dialog goes.
 private struct DialogPress: PrimitiveButtonStyle {

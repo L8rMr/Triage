@@ -29,6 +29,8 @@ struct Palette: Identifiable {
     var oneBit: Bool { cardStyle == .oneBit }
     /// Folders and files (the icon's glass folder); nil means the accent.
     var folder: Color? = nil
+    /// Which of light and dark a look that has both starts in, until someone picks. nil: the phone's.
+    var starts: ColorScheme? = nil
 
     static func hex(_ v: UInt32) -> Color {
         Color(.sRGB, red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
@@ -40,6 +42,11 @@ struct Palette: Identifiable {
                 bg: duo(0xF4F6F5, 0x051230), card: duo(0xFFFFFF, 0x0F2048), stroke: duo(0xD9DFDC, 0x2A3B6B),
                 accent: duo(0x0B7A5C, 0x00B49B), good: duo(0x0B7A5C, 0x00B49B), warn: duo(0xB83A14, 0xF15A30), heat: duo(0x9A4F0C, 0xF68C50),
                 radius: 22, cardStyle: .quiet),
+        Palette(id: "classic", name: "Triage Classic", era: "Triage, December 2026", scheme: nil,
+                // the icon's night blue with sea green, peach red, and apricot yellow, and its glass folder in calamine blue
+                bg: duo(0xF4F6F8, 0x051230), card: duo(0xFFFFFF, 0x0C1D3E), stroke: duo(0xD9DEE5, 0x1A2D52),
+                accent: duo(0x0A7A54, 0x00B49B), good: duo(0x0A7A54, 0x00B49B), warn: duo(0xC5353B, 0xF15A30), heat: duo(0x9A4F0C, 0xFFDD00),
+                folder: duo(0x23788E, 0x78CDD0), starts: .dark),
         Palette(id: "apple", name: "Apple Pro", era: "First-party, today", scheme: nil,
                 bg: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground), stroke: Color(.separator),
                 accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14, cardStyle: .glass),
@@ -137,10 +144,14 @@ final class ThemeModel: ObservableObject {
 
     /// "auto" (follow the phone), "light", or "dark", for the themes that come in both.
     @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }
+    /// What's worn now: `mode` once someone has picked one, and until then the look's own start.
+    var wornMode: String { start(palette) == .dark ? "dark" : start(palette) == .light ? "light" : mode }
+    /// How this look starts, while nobody has picked light or dark.
+    func start(_ p: Palette) -> ColorScheme? { d.string(forKey: "theme.mode") == nil ? p.starts : nil }
     /// What the look allows, then what you picked. The look says (Skins sets it): the widgets don't know the skins.
     static var allows: (String) -> ColorScheme? = { id in Palette.all.first { $0.id == id }?.scheme }
     var fixed: ColorScheme? { Self.allows(activeID) }
-    var scheme: ColorScheme? { fixed ?? (mode == "light" ? .light : mode == "dark" ? .dark : nil) }
+    var scheme: ColorScheme? { fixed ?? (wornMode == "light" ? .light : wornMode == "dark" ? .dark : nil) }
 
     var followsMac: Bool { choice == "mac" }
     var activeID: String { followsMac ? macThemeID : choice }

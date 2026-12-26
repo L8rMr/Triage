@@ -459,6 +459,7 @@ struct SpaceScreen: View {
 struct SpaceLayout: View {
     let m: SpaceModel
     @State private var open: Set<String> = []
+    @Environment(\.dynamicTypeSize) private var type
     private var pad: CGFloat { Skins.tokens.pad }
 
     var body: some View {
@@ -501,10 +502,12 @@ struct SpaceLayout: View {
                             Text(g.title).type(.body.weight(.semibold))
                             Text(g.detail).type(.footnote).foregroundStyle(Color.quiet)
                             Text(g.safe ? "Safe to clear" : "Your call").type(.footnote).foregroundStyle(Color.quiet)
+                            // the biggest text needs the row's whole width for its words
+                            if type >= .accessibility1 { Text(Fmt.bytes(g.size)).type(.body.weight(.semibold).monospacedDigit()) }
                         }
                         .multilineTextAlignment(.leading)
                         Spacer(minLength: 4)
-                        Text(Fmt.bytes(g.size)).type(.body.weight(.semibold).monospacedDigit())
+                        if type < .accessibility1 { Text(Fmt.bytes(g.size)).type(.body.weight(.semibold).monospacedDigit()) }
                         Icon("down").type(.footnote).foregroundStyle(Color.quiet).rotationEffect(.degrees(shown ? 180 : 0))
                     }
                 }
