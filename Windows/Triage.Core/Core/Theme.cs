@@ -21,6 +21,12 @@ public sealed record AppTheme(
             Chrome.Triage, true, 0x051230, 0x040E28, 0x0C1D3E, 0x1A2D52,
             0x00B49B, 0x00B49B, 0xF15A30, 0x5A82B3, 0xB5B1D8, 0xF3A257, 0xFFDD00, 0xF15A30, 0x12354E, 0x78CDD0,
             null, null, 1, 16, CardStyle.Flat),
+        // Triage as it was before the redesign (1.1.14): the colors here, and the drawing in Triage.App/Skins/TriageClassic.
+        new("classic", "Triage Classic", "Triage, December 2026",
+            "Triage as it first was: cards, a rail of icons, and a heart pill at the top, in night blue and sea green.",
+            Chrome.Triage, true, 0x051230, 0x040E28, 0x0C1D3E, 0x1A2D52,
+            0x00B49B, 0x00B49B, 0xF15A30, 0x5A82B3, 0xB5B1D8, 0xF3A257, 0xFFDD00, 0xF15A30, 0x12354E, 0x78CDD0,
+            null, null, 1, 16, CardStyle.Flat),
         new("apple", "Apple Pro", "First-party, today",
             "As if Apple made it: system colors, translucent sidebar, and pill buttons. Follows Light and Dark mode.",
             Chrome.Apple, null, 0x1E1E1E, 0x262626, 0x2A2A2A, 0x3A3A3A,
@@ -89,14 +95,16 @@ public sealed record AppTheme(
             null, null, 1, 12, CardStyle.Flat),
     };
 
-    public static readonly AppTheme LightApple = All[1] with
+    static AppTheme Of(string id) => All.First(t => t.Id == id);
+
+    public static readonly AppTheme LightApple = Of("apple") with
     {
         Dark = false, Bg = 0xECECEC, Sidebar = 0xE3E3E6, Card = 0xF6F6F7, Stroke = 0xD4D4D8,
         Accent = 0x0071E3, Good = 0x28A745, Heart = 0xFF2D55, Cpu = 0x007AFF, Mem = 0xAF52DE, Net = 0xFF9500, Heat = 0xFFCC00, Warn = 0xFF3B30,
         Selection = 0xCFE3FB, SelectionText = 0x1D1D1F,
     };
 
-    // Light and Dark in Settings › Appearance: Triage gets a light version when you pick Light (Auto keeps its dark,
+    // Light and Dark in Settings › Appearance: Triage (and Triage Classic) gets a light version when you pick Light (Auto keeps its dark,
     // which is its look); Windows 11 gets Fluent's dark when you pick Dark, or when Windows is dark and Mode is Auto.
     public static readonly AppTheme LightTriage = All[0] with
     {
@@ -105,7 +113,7 @@ public sealed record AppTheme(
         Selection = 0xD3F1E4, SelectionText = 0x0B3D2A,
     };
 
-    public static readonly AppTheme DarkWin11 = All[5] with
+    public static readonly AppTheme DarkWin11 = Of("win11") with
     {
         Dark = true, Bg = 0x202020, Sidebar = 0x1C1C1C, Card = 0x2B2B2B, Stroke = 0x3A3A3A,
         Accent = 0x4CC2FF, Good = 0x6CCB5F, Heart = 0x4CC2FF, Cpu = 0x4CC2FF, Mem = 0xB4A0E5, Net = 0xFCA35B, Heat = 0xFCE100, Warn = 0xFF99A4,
@@ -113,7 +121,7 @@ public sealed record AppTheme(
     };
 
     /// Themes that come in light and dark (the rest have one look of their own, so Mode doesn't apply).
-    public static bool HasModes(string id) => id is "vitalos" or "apple" or "win11";
+    public static bool HasModes(string id) => id is "vitalos" or "classic" or "apple" or "win11";
 }
 
 public static class Theme

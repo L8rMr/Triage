@@ -36,11 +36,11 @@ public static class Look
         }
     }
 
-    /// Dark or light for a theme: its one scheme when it has one, else Mode in Settings. Triage's Auto is dark, which is its look.
+    /// Dark or light for a theme: its one scheme when it has one, else Mode in Settings. The Auto of Triage and Triage Classic is dark, which is their look.
     public static bool DarkFor(string id) => Tokens.Scheme(id) switch
     {
         "dark" => true, "light" => false,
-        _ => id == "vitalos" && (Store.Str("theme.mode") ?? "auto") == "auto" || SystemDark,
+        _ => id is "vitalos" or "classic" && (Store.Str("theme.mode") ?? "auto") == "auto" || SystemDark,
     };
     public static bool HasModes(string id) => Tokens.Scheme(id) == "both";
     public static bool Dark => Skin.Current.T.Dark;
