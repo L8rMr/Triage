@@ -1,0 +1,14 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (292.32s)
+ok   ps times read right, commas too
+ok   apps add up to the Mac: 68% of 67% (macOS 36%, of it no process's 9.6%)
+ok   including the parts macOS keeps private
+ok   macOS says which app a process works for
+ok   a simulator's programs are told apart
+ok   what's macOS's own
+ok   nothing working for an app hides under macOS
+     all: macOS 483, Safari 2, SoftwareUpdateNotificationManager 2, Spotlight 2, Control Center 3, Simulator 4, Dock 2, Finder 2, Software Update 2, Weather 1, WindowManager 2, WiFiAgent 2, News 2, Calendar 2, Runner.Worker 1, Runner.Listener 1, Home 2, Wallpaper 2, AccessibilityUIServer 1, Find My 2, Journal 2, identityservicesd 2, TextInputMenuAgent 1, AppSSOAgent 1, CoreLocationAgent 1, SystemUIServer 1, CoreServicesUIAgent 1, imagent 1, Photos 1, Screenshot 1, BackgroundTaskManagementAgent 1, Triage 1, Reminders 1, UIKitSystem 1, Contacts 1, TextInputSwitcher 1, Clock 1, IOUIAgent 1, Stocks 1, Screen Time 1
+exit 0
