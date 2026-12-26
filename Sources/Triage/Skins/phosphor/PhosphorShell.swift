@@ -230,7 +230,7 @@ private struct PhosBar1: View {
                     key("[_]", "Minimize") { act { $0.miniaturize(nil) } }
                     key("[+]", "Zoom") { act { $0.zoom(nil) } }
                 }
-                Text("TRIAGE  \(CraftWords.title(model.route))").padding(.leading, own ? Phos.cw * 2 : 70).allowsHitTesting(false).accessibilityAddTraits(.isHeader)
+                Text((small ? "" : "TRIAGE  ") + "\(CraftWords.title(model.route))").padding(.leading, own ? Phos.cw * 2 : 70).allowsHitTesting(false).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Phos.cw)
                 key(n == 0 ? "! Alerts" : "! \(n) alert\(n == 1 ? "" : "s")", n == 0 ? "Alerts" : "Alerts, \(n) waiting") { deck.alerts = true }
                     .popover(isPresented: $deck.alerts, arrowEdge: .bottom) { AlertsList { deck.alerts = false }.themedPanel() }
@@ -253,7 +253,7 @@ private struct PhosBar1: View {
             Button("Sleep") { QuickAction.sleep() }
             Button("Remind Me to Restart Tonight") { QuickFix.remindRestartTonight() }
         } label: {
-            HStack(spacing: Phos.cw) { Text(Clock.computer).lineLimit(1); PhosArrow(way: .down) }.foregroundStyle(Phos.onLit).frame(maxWidth: Phos.cw * 26).contentShape(Rectangle())
+            HStack(spacing: Phos.cw) { Text(Clock.computer).lineLimit(1); PhosArrow(way: .down) }.foregroundStyle(Phos.onLit).frame(maxWidth: Phos.cw * (small ? 20 : 26)).contentShape(Rectangle())
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel("\(Clock.computer), on for \(Clock.upFor)")
     }

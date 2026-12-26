@@ -552,7 +552,7 @@ struct BitHardware: View {
     private var inside: some View {
         let s = monitor.snap
         var rows: [(String, String)] = [("Computer", Clock.computer), ("Processor", chip), ("Cores", "\(ProcessInfo.processInfo.activeProcessorCount)"), ("Memory", Fmt.gb(s.memTotal)), ("Storage", Fmt.gb(s.diskTotal)), ("System", MacFacts.macOS), ("On for", Clock.upFor)]
-        if !Shots.active { rows.append(("Model", MacFacts.model)); if let d = MacFacts.setupDate { rows.append(("Set up", d.formatted(date: .abbreviated, time: .omitted) + ", " + MacFacts.age(since: d) + " ago")) } }
+        if !Shots.active { rows.append(("Model", MacFacts.model)); if let d = MacFacts.setupDate { rows.append(("Set up", MacFacts.setUp(d))) } }
         if let b = s.battery {
             if let h = b.health { rows.append(("Battery", "Holds \(Int(h))% of new")) }
             if let c = b.cycles { rows.append(("Charged", "\(c) of 1,000 times")) }

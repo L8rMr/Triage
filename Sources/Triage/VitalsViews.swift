@@ -285,7 +285,7 @@ struct HardwareView: View {
             FactRow("Cores", "\(ProcessInfo.processInfo.activeProcessorCount)")
             FactRow("Model", Shots.active ? "MacBook Pro" : MacFacts.model)
             FactRow("On for", Clock.upFor)
-            if !Shots.active, let d = MacFacts.setupDate { FactRow("Set up", "\(d.formatted(date: .abbreviated, time: .omitted)), \(MacFacts.age(since: d)) ago") }
+            if !Shots.active, let d = MacFacts.setupDate { FactRow("Set up", MacFacts.setUp(d)) }
         }
         .padding(14).glass(12, .tile)
     }
