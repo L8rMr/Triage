@@ -98,12 +98,17 @@ import com.alenlvovich.triage.ui.skin.rememberHeart
 import com.alenlvovich.triage.ui.theme.LocalPalette
 import com.alenlvovich.triage.ui.theme.Triage
 
+@Composable
+private fun digitStyle(cap: Int): androidx.compose.ui.text.TextStyle {
+    val size = with(LocalDensity.current) { (cap / 0.67f).dp.toSp() }
+    return LocalSkin.current.number(Triage.palette, 10f).copy(fontSize = size, lineHeight = size, letterSpacing = size * -0.012f)
+}
+
 /** Digits [cap] tall, and only that tall: they're read from across the room, so they don't grow with the phone's text. */
 @Composable
 private fun Digits(text: String, cap: Int, modifier: Modifier = Modifier) {
-    val size = with(LocalDensity.current) { (cap / 0.67f).dp.toSp() }
     // a glyph this large is drawn from its outline: once is enough
-    Text(text, modifier.capHeight(cap.dp).let { if (cap > 60) it.asPicture() else it }, style = LocalSkin.current.number(Triage.palette, 10f).copy(fontSize = size, lineHeight = size, letterSpacing = size * -0.012f), color = Triage.palette.text, maxLines = 1, softWrap = false)
+    Text(text, modifier.capHeight(cap.dp).let { if (cap > 60) it.asPicture() else it }, style = digitStyle(cap), color = Triage.palette.text, maxLines = 1, softWrap = false)
 }
 
 /** "268 GB free": the number large, the rest beside its foot. */
@@ -194,7 +199,18 @@ private fun Giant(h: HeartNow, side: String?, foot: String?, wide: Boolean, larg
         Plate(Modifier.fillMaxWidth(), open, "Open Heart") {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 17.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 top()
-                Row(verticalAlignment = Alignment.Bottom) { Box(Modifier.weight(1f)) { number(if (large) 110 else 134) }; Text(h.word, style = MaterialTheme.typography.headlineLarge, color = p.text) }
+                // "72 bpm, Calm" fits on one line; "150 bpm, Working hard" doesn't, so then the words go under it. A digit is never cut
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val ruler = androidx.compose.ui.text.rememberTextMeasurer(); val d = LocalDensity.current; val room = constraints.maxWidth
+                    val full = if (large) 110 else 134; val word = MaterialTheme.typography.headlineLarge
+                    val bpm = ruler.measure("bpm", MaterialTheme.typography.titleSmall, maxLines = 1).size.width + with(d) { 12.dp.roundToPx() }
+                    val digits = ruler.measure(h.number?.toString() ?: "–", digitStyle(full), maxLines = 1, softWrap = false).size.width
+                    if (digits + bpm + with(d) { 12.dp.roundToPx() } + ruler.measure(h.word, word, maxLines = 1).size.width <= room)
+                        Row(verticalAlignment = Alignment.Bottom) { Box(Modifier.weight(1f)) { number(full) }; Text(h.word, style = word, color = p.text) }
+                    else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        number(if (digits + bpm <= room) full else (full.toFloat() * (room - bpm) / digits).toInt().coerceAtLeast(24)); Text(h.word, style = word, color = p.text)
+                    }
+                }
             }
         }
         if (pulse) Plate(Modifier.fillMaxWidth(), open, "Open Heart") { PulseButton(h, Modifier.fillMaxWidth().height(80.dp).ownLayer().padding(horizontal = 14.dp, vertical = 8.dp), PulsePlace.Page, open) }

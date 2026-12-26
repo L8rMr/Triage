@@ -236,11 +236,12 @@ internal fun Scale(h: HeartNow, modifier: Modifier) {
     val at by animateFloatAsState(((h.number ?: 40).toFloat()).coerceIn(40f, 180f), tween(600), label = "needle")
     Canvas(modifier.height(40.dp).clearAndSetSemantics {}) {
         val each = size.width / 140f; val top = 20.dp.toPx(); val line = 1.dp.toPx()
+        // the words keep their size: at large text, or beside "150 working hard", only every other number has room
+        val roomy = m.measure("180", style).size.width + 5.dp.toPx() <= 20 * each
         for (v in 40..180 step 5) {
             val big = v % 20 == 0; val x = (v - 40) * each
             drawRect(if (big) k.lit else k.litDim, Offset(x - line / 2, top), Size(line, (if (big) 14 else if (v % 10 == 0) 10 else 6).dp.toPx()))
-            // the words keep their size: at large text only every other number has room
-            if (big && (fontScale < 1.2f || v % 40 == 20)) { val t = m.measure("$v", style); drawText(t, topLeft = Offset((x - t.size.width / 2f).coerceAtMost(size.width + 10.dp.toPx() - t.size.width), top - t.size.height - 3.dp.toPx())) }
+            if (big && (roomy || v % 40 == 20)) { val t = m.measure("$v", style); drawText(t, topLeft = Offset((x - t.size.width / 2f).coerceAtMost(size.width + 10.dp.toPx() - t.size.width), top - t.size.height - 3.dp.toPx())) }
         }
         drawRect(k.needle, Offset((at - 40) * each - line, top - 6.dp.toPx()), Size(2 * line, 25.dp.toPx()))
     }

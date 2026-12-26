@@ -335,8 +335,12 @@ internal fun FlipHeart(s: HeartState) {
             Column(Modifier.fillMaxWidth().well(c).padding(bottom = 10.dp)) {
                 Row(Modifier.fillMaxWidth().padding(start = 15.dp, end = 15.dp, top = 6.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                     Text(s.heart.number?.toString() ?: "–", color = Color.White, style = LocalSkin.current.number(p, 72f), maxLines = 1)
-                    Text("bpm", Modifier.padding(start = 8.dp, top = 24.dp).weight(1f), color = c.onWellDim, style = t.bodyLarge, maxLines = 1)
-                    Text(s.heart.word, color = Color.White, style = t.titleLarge, textAlign = TextAlign.End)
+                    // "150" leaves no room beside it for "bpm" and "Working hard": the two go one over the other
+                    if (s.heart.word.length > 6) Column(Modifier.padding(start = 10.dp).weight(1f)) { Text("bpm", color = c.onWellDim, style = t.bodyLarge, maxLines = 1); Text(s.heart.word, color = Color.White, style = t.titleLarge) }
+                    else {
+                        Text("bpm", Modifier.padding(start = 8.dp, top = 24.dp).weight(1f), color = c.onWellDim, style = t.bodyLarge, maxLines = 1)
+                        Text(s.heart.word, color = Color.White, style = t.titleLarge, textAlign = TextAlign.End)
+                    }
                 }
                 EcgView(v.bpm, if (s.offline) c.onWellDim else pulseColor(v.bpm), Modifier.fillMaxWidth().height(if (wide) 160.dp else 124.dp).ownLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
             }
