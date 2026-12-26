@@ -663,9 +663,7 @@ struct DialogLayer: View {
     }
     private func one(_ i: DialogHost.Item) -> some View {
         let close = { host.drop(i.id); i.closed() }
-        // the style goes around all of it: put on an answer that's already made, it never reaches the button inside
         return Group(subviews: i.content) { subs in Worn { s in s.dialog(look(i, Array(subs), close)) } }
-            .buttonStyle(DialogPress(close: close))
             .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal).accessibilityAction(.escape, close)
             .onAppear { UIAccessibility.post(notification: .screenChanged, argument: nil) }
     }
@@ -675,22 +673,27 @@ struct DialogLayer: View {
         let cancels = subs.filter { $0.containerValues.askCancel }
         let rest = subs.filter { !$0.containerValues.askField && !$0.containerValues.askCancel }
         var buttons: [AnyView] = []
-        if cancels.isEmpty, let c = i.cancel {
-            buttons.append(AnyView(Button(c, role: .cancel) {}.keyboardShortcut(.cancelAction).environment(\.dialogMain, rest.isEmpty)))
+        func answer(_ x: Subview, main: Bool) -> AnyView {
+            AnyView(Answer(content: i.content, at: subs.firstIndex(where: { $0.id == x.id }) ?? 0, press: DialogPress(close: close, main: main)))
         }
-        for c in cancels { buttons.append(AnyView(c.environment(\.dialogMain, rest.isEmpty))) }
-        for r in rest { buttons.append(AnyView(r.environment(\.dialogMain, r.id == rest.last?.id))) }
+        if cancels.isEmpty, let c = i.cancel {
+            buttons.append(AnyView(Button(c, role: .cancel) {}.keyboardShortcut(.cancelAction).buttonStyle(DialogPress(close: close, main: rest.isEmpty))))
+        }
+        for c in cancels { buttons.append(answer(c, main: rest.isEmpty)) }
+        for r in rest { buttons.append(answer(r, main: r.id == rest.last?.id)) }
         return DialogLook(title: i.title, message: i.message, fields: fields.isEmpty ? nil : AnyView(VStack(spacing: 10) { ForEach(fields) { f in f.fielded() } }),
                           buttons: buttons, close: close)
     }
 }
-private struct DialogMainKey: EnvironmentKey { static let defaultValue = false }
-extension EnvironmentValues { fileprivate var dialogMain: Bool { get { self[DialogMainKey.self] } set { self[DialogMainKey.self] = newValue } } }
+/// One answer, taken out of the question again with its style around it: a style put on a piece that's already been taken out
+/// never reaches the button inside, so it was drawn bare and didn't close the question.
+private struct Answer: View {
+    let content: AnyView, at: Int, press: DialogPress
+    var body: some View { Group(subviews: content) { all in if at < all.count { all[at] } }.buttonStyle(press) }
+}
 /// A dialog's button does its thing, then the dialog goes.
 private struct DialogPress: PrimitiveButtonStyle {
-    let close: () -> Void
-    @Environment(\.dialogMain) private var main
-    init(close: @escaping () -> Void) { self.close = close }
+    let close: () -> Void, main: Bool
     func makeBody(configuration c: Configuration) -> some View {
         Button(role: c.role) { c.trigger(); close() } label: { c.label }
             .buttonStyle(SkinButton(kind: c.role == .destructive ? .danger : main ? .main : .soft))
