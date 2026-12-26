@@ -697,6 +697,7 @@ private struct DialogPress: PrimitiveButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
         Button(role: c.role) { c.trigger(); close() } label: { c.label }
             .buttonStyle(SkinButton(kind: c.role == .destructive ? .danger : main ? .main : .soft))
+            .accessibilityAction { c.trigger(); close() }          // VoiceOver pressed only the answer, and the question stayed
     }
 }
 extension ContainerValues {

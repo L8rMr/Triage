@@ -393,8 +393,7 @@ extension TriageTests {
         guard let b = find(win), b.accessibilityActivate() || ran else { throw XCTSkip("this simulator doesn't offer the button to a test") }
         try await Task.sleep(for: .seconds(1))
         XCTAssertTrue(ran)
-        // Known, December 26, 2026: pressed this way (as VoiceOver does), the answer runs and the question stays up. Take this away once it's mended.
-        XCTExpectFailure("an answer pressed through accessibility doesn't close its question") { XCTAssertTrue(host.items.isEmpty) }
+        XCTAssertTrue(host.items.isEmpty, "the question goes away once it's answered")
     }
 
     /// Going back by swiping from the edge still works with the look's own bar in place of iOS's.
