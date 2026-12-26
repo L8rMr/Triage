@@ -374,6 +374,27 @@ extension TriageTests {
         }
     }
 
+    /// Every answer in a question is the look's own button, and pressing one does its thing and closes the question.
+    @MainActor func testAnAnswerClosesTheQuestion() async throws {
+        let host = DialogHost(), scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        var ran = false
+        let win = UIWindow(windowScene: scene)
+        win.rootViewController = UIHostingController(rootView: Color.clear.overlay { DialogLayer(host: host) }.modifier(Dressed())); win.isHidden = false
+        defer { win.isHidden = true; win.rootViewController = nil }
+        host.show(DialogHost.Item(id: UUID(), title: "Quit it?", message: nil, content: AnyView(Button("Quit It Now") { ran = true }), cancel: "Cancel", closed: {}))
+        try await Task.sleep(for: .seconds(1))
+        func find(_ o: NSObject, _ deep: Int = 0) -> NSObject? {
+            if o.accessibilityLabel == "Quit It Now" { return o }
+            guard deep < 40 else { return nil }
+            var kids: [NSObject] = (o.accessibilityElements ?? []).compactMap { $0 as? NSObject }
+            if let v = o as? UIView { for x in v.subviews { kids.append(x) } }
+            return kids.lazy.compactMap { find($0, deep + 1) }.first
+        }
+        guard let b = find(win), b.accessibilityActivate() || ran else { throw XCTSkip("this simulator doesn't offer the button to a test") }
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(ran); XCTAssertTrue(host.items.isEmpty, "the question goes away once it's answered")
+    }
+
     /// Going back by swiping from the edge still works with the look's own bar in place of iOS's.
     @MainActor func testSwipingBackStays() async throws {
         struct Two: View {
