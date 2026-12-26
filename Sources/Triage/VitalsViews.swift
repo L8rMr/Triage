@@ -98,6 +98,7 @@ struct AppsView: View {
                 }
                 .padding(.bottom, 30)
             }
+            .modifier(WholeRows(row: Skins.current.metrics.appRow.d, above: 29))
         }
         .pagePad()
         .onAppear { SystemMonitor.liveApps = true }
@@ -146,7 +147,7 @@ struct AppRow: View {
                     .help(app.canQuit ? "Ask \(app.name) to close" : "macOS needs this one").accessibilityLabel("Quit \(app.name)")
             }
             .font(.ui(size: 14)).monospacedDigit()
-            .frame(minHeight: 48.d)
+            .frame(minHeight: Skins.current.metrics.appRow.d)
             .contentShape(Rectangle())
             .onTapGesture(perform: onToggle)
             .accessibilityElement(children: .contain).accessibilityAction(named: expanded ? "Hide processes" : "Show processes", onToggle)
@@ -270,7 +271,7 @@ struct HardwareView: View {
                 Trend(values: monitor.netInHistory, color: Theme.series(0)).frame(height: 28)
                 FactRow("Going out", Fmt.rate(monitor.snap.netOut))
                 Trend(values: monitor.netOutHistory, color: Theme.series(1)).frame(height: 28)
-                Text(probe.summary).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                Text(probe.summary).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(Skins.current.leastScale < 1 ? 1 : nil)
             }
             .padding(14).glass(12, .tile).contentShape(Rectangle())
         }
@@ -389,17 +390,7 @@ struct MenuPanel: View {
         let pad = min(16, Skins.current.metrics.pad)
         return VStack(alignment: .leading, spacing: 12) {
             Button { openMain(.heart) } label: {
-                if let own = Skins.current.panelHead() { own } else { VStack(spacing: 8) {
-                    HStack(alignment: .bottom, spacing: 6) {
-                        Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
-                        Spacer(minLength: 4)
-                        Text("\(Int(monitor.bpm.rounded()))").font(.ui(size: 30, weight: .medium)).monospacedDigit().fixedSize()
-                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
-                    }
-                    .padding(.horizontal, pad)
-                    PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
-                }
-                .contentShape(Rectangle()) }
+                Group { if let own = Skins.current.panelHead() { own } else { panelTop(pad) } }.contentShape(Rectangle())
             }
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
             Group {
@@ -439,6 +430,19 @@ struct MenuPanel: View {
         }
         .padding(.top, 16).padding(.bottom, 12)
         .frame(width: 340)
+    }
+
+    private func panelTop(_ pad: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 6) {
+                Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
+                Spacer(minLength: 4)
+                Text("\(Int(monitor.bpm.rounded()))").font(.ui(size: 30, weight: .medium)).monospacedDigit().fixedSize()
+                Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
+            }
+            .padding(.horizontal, pad)
+            PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
+        }
     }
 
     private var readings: some View {
@@ -710,7 +714,7 @@ struct MenuPanel: View {
         Button(action: run) {
             VStack(spacing: 1) {
                 Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1)
-                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(min(0.8, Skins.current.leastScale))
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(Skins.current.palette.hover, in: RoundedRectangle(cornerRadius: min(9, Skins.current.metrics.radius), style: .continuous))

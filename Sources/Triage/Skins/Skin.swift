@@ -21,6 +21,8 @@ struct Palette {
     var ruleRaised: Color, trackRaised: Color
     /// Things a chart has to tell apart, in order.
     var series: [Color]
+    /// What main buttons, ticks, and switches are filled with, in a theme whose icons and links have another color. nil: the accent.
+    var fill: Color? = nil
 
     /// Straight from the kit. A skin changes what it wants afterward.
     init(_ k: Kit) {
@@ -60,6 +62,10 @@ struct Metrics {
     var widest: CGFloat = .infinity
     /// Lists and groups sit in boxes. False: rules inside them stop at the page's margin.
     var boxed = true
+    /// An app on Apps, and a group on Free Up Space.
+    var appRow: CGFloat = 48, groupRow: CGFloat = 62
+    /// Files and Apps show whole rows only: what doesn't fit at the foot waits for a scroll.
+    var wholeRows = false
     /// Kit icons beside text, against the text's own size.
     var iconScale: CGFloat = 1.25
 
@@ -215,6 +221,8 @@ protocol Skin {
     func worn(_ on: Bool)
     /// What Settings, Appearance offers to hide on this skin's Home. The skin asks `ThemeStore.shared.shown("home.<id>")`.
     var homeParts: [HomePart] { get }
+    /// How far a word on one line may shrink before it's cut, 0 to 1. 1: not at all.
+    var leastScale: CGFloat { get }
 
     // The window, and the pages a skin arranges itself
     @MainActor func shell(_ s: ShellParts) -> AnyView

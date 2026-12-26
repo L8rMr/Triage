@@ -93,7 +93,7 @@ struct RootControls: ViewModifier {
         else {
             content.buttonStyle(DrawnButton(kind: .normal)).menuStyle(.button).toggleStyle(SkinSwitch())
                 .foregroundStyle(Theme.ink, Theme.ink2, Theme.ink3)
-                .font(skin.font(13, .regular, .default))
+                .font(skin.font(13, .regular, .default)).environment(\.minimumScaleFactor, skin.leastScale)
         }
     }
 }
@@ -232,11 +232,15 @@ struct Choose<T: Hashable>: View {
                     Icon("chevron.down").font(.system(size: 9))
                 }
             }
-            .menuIndicator(.hidden).fixedSize()
+            .menuIndicator(.hidden).fixedSize().environment(\.opensList, true)
             .accessibilityLabel(title)
         }
     }
 }
+
+/// Set around a button that opens a list of choices, for a skin that draws those another way.
+private struct OpensListKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var opensList: Bool { get { self[OpensListKey.self] } set { self[OpensListKey.self] = newValue } } }
 
 /// Around a text field or anything typed into. `focused` draws the ring.
 struct FieldLook: ViewModifier {
@@ -298,6 +302,16 @@ private struct RowLook: ViewModifier {
     @State private var hover = false
     func body(content: Content) -> some View {
         skin.row(AnyView(content), RowParts(selected: selected, hover: hover, odd: odd, inset: inset)).onHover { hover = $0 }
+    }
+}
+
+/// Around a list that scrolls, `row` high each, with `above` over the first: no row is cut at the foot, in a theme that asks for it.
+struct WholeRows: ViewModifier {
+    let row: CGFloat, above: CGFloat
+    func body(content: Content) -> some View {
+        if skin.metrics.wholeRows {
+            GeometryReader { g in content.frame(height: max(row, ((g.size.height - above) / row).rounded(.down) * row + above), alignment: .top) }
+        } else { content }
     }
 }
 

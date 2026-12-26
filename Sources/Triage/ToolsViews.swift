@@ -272,7 +272,7 @@ struct CleanView: View {
                 Group { if let s = t.size { Text(Fmt.gb(s, 1)).font(.ui(size: 14, weight: .semibold)).monospacedDigit() } else { Busy() } }.frame(width: 90, alignment: .trailing)
                 Icon(open ? "chevron.down" : "chevron.right", size: 16).foregroundStyle(Theme.ink3).opacity(t.parts.isEmpty ? 0 : 1)
             }
-            .frame(minHeight: 62.d)
+            .frame(minHeight: Skins.current.metrics.groupRow.d)
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !t.parts.isEmpty else { return }

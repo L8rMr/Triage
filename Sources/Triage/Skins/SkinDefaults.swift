@@ -17,6 +17,7 @@ extension Skin {
     var extras: [Extra] { [] }
     var folderIcon: String { "folder" }
     var showsPlaces: Bool { false }
+    var leastScale: CGFloat { 1 }
     func heard(_ m: SystemMonitor) {}
     func worn(_ on: Bool) {}
     var homeParts: [HomePart] {

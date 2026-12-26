@@ -124,17 +124,28 @@ struct Crumbs: View {
     @ObservedObject var pane: Pane
     var body: some View {
         HStack(spacing: 4) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(pane.crumbs, id: \.self) { u in
-                        Button(u.path == "/" ? "This Mac" : Places.name(u)) { pane.go(u) }.buttonStyle(.plain)
-                        if u.path != pane.url.standardizedFileURL.path { Text("›").accessibilityHidden(true) }
-                    }
+            if Skins.current.leastScale < 1 {
+                // Whole names only: the first folders go before the last one is cut.
+                let all = pane.crumbs
+                ViewThatFits(in: .horizontal) {
+                    ForEach(0..<max(1, all.count), id: \.self) { n in parts(Array(all.dropFirst(n)), cut: n > 0).fixedSize() }
+                    parts(Array(all.suffix(1)), cut: false).lineLimit(1).truncationMode(.middle)
                 }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) { parts(pane.crumbs, cut: false) }
             }
             if let b = pane.gitBranch { Text("on \(b)").font(.ui(size: 11, design: .monospaced)).lineLimit(1).help("The project's branch in Git") }
         }
         .font(.ui(size: 12)).foregroundStyle(Theme.ink2).frame(height: 20)
+    }
+    private func parts(_ list: [URL], cut: Bool) -> some View {
+        HStack(spacing: 4) {
+            if cut { Text("… ›").accessibilityHidden(true) }
+            ForEach(list, id: \.self) { u in
+                Button(u.path == "/" ? "This Mac" : Places.name(u)) { pane.go(u) }.buttonStyle(.plain)
+                if u.path != pane.url.standardizedFileURL.path { Text("›").accessibilityHidden(true) }
+            }
+        }
     }
 }
 
@@ -334,6 +345,7 @@ struct FileListView: View {
                 }
                 .padding(.vertical, 4).padding(.leading, pad - 10).padding(.trailing, 6)
             }
+            .modifier(WholeRows(row: Skins.current.metrics.fileRow.d, above: 4))
             .background(Color.clear.contentShape(Rectangle()).onTapGesture { pane.selection = [] })
         }
     }
