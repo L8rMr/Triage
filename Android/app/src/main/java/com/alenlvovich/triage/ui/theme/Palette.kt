@@ -81,6 +81,11 @@ data class Palette(
                 hex(0xF4F6F5), Color.White, hex(0xD9DFDC), hex(0x0B7A5C), hex(0x0B7A5C), hex(0xB83A14), hex(0x9A4F0C),
                 hex(0x0A1411), hex(0x4A5954), radius = 22f, cardStyle = CardStyle.Quiet, onAccent = Color.White, onWarn = Color.White, hint = hex(0x5E6C67), edge = hex(0x75837E),
                 line = hex(0xD9DFDC), track = hex(0xD5DBD8), pick = hex(0xD8E2DE), side = hex(0xE9EDEB)),
+            // Triage as it was before the redesign (1.1.14): the light colors here, classicDark below, and the drawing in ui/skins/classic
+            Palette("classic", "Triage Classic", "Triage, December 2026", Scheme.System,
+                hex(0xF4F6F8), Color.White, hex(0xD9DEE5), hex(0x0A7A54), hex(0x0A7A54), hex(0xC5353B), hex(0x9A4F0C),
+                hex(0x101820), hex(0x55606C), radius = 16f, onAccent = Color.White, onWarn = Color.White, hint = hex(0x5E6C67), edge = hex(0x75837E),
+                track = hex(0xE3E7EC), pick = hex(0xD3F1E4), onPick = hex(0x0B3D2A), side = hex(0xEBEEF2)),
             // "Apple Pro" follows the phone's light or dark setting: these are its light colors (appleDark below)
             Palette("apple", "Apple Pro", "First-party, today", Scheme.System,
                 hex(0xF2F2F7), Color.White, hex(0xC6C6C8), hex(0x007AFF), hex(0x34C759), hex(0xFF3B30), hex(0xFF9500),
@@ -125,13 +130,19 @@ data class Palette(
                 hex(0x22134A), hex(0x574782), radius = 14f, pick = hex(0xD9CBFA)),
         )
 
-        // Light and Dark in Settings › Theme: Triage, Apple Pro, and Windows 11 follow the phone on Auto.
+        // Light and Dark in Settings › Theme: Triage, Apple Pro, and Windows 11 follow the phone on Auto; Triage Classic is dark on Auto.
+        private fun of(id: String) = all.first { it.id == id }
         val triageDark = all[0].copy(
             scheme = Scheme.Dark, bg = hex(0x051230), card = hex(0x0F2048), stroke = hex(0x2A3B6B), accent = hex(0x00B49B), good = hex(0x00B49B),
             warn = hex(0xF15A30), heat = hex(0xF68C50), text = hex(0xF2F5FA), secondary = hex(0xA9B4CC), onAccent = hex(0x051230), onWarn = hex(0x051230), hint = hex(0x8A97B5),
             edge = hex(0x6B7AA0), line = hex(0x1B2950), track = hex(0x33457A), pick = hex(0x1A2B58), onPick = hex(0xF2F5FA), side = hex(0x030C22),
         )
-        val win11Dark = all[5].copy(
+        val classicDark = of("classic").copy(
+            scheme = Scheme.Dark, bg = hex(0x051230), card = hex(0x0C1D3E), stroke = hex(0x1A2D52), accent = hex(0x00B49B), good = hex(0x00B49B),
+            warn = hex(0xF15A30), heat = hex(0xF3A257), text = hex(0xF2F5FA), secondary = hex(0xA9B4CC), onAccent = hex(0x051230), onWarn = hex(0x051230), hint = hex(0x8A97B5),
+            edge = hex(0x6B7AA0), line = hex(0x1A2D52), track = hex(0x233557), pick = hex(0x12354E), onPick = hex(0x78CDD0), side = hex(0x040E28),
+        )
+        val win11Dark = of("win11").copy(
             scheme = Scheme.Dark, bg = hex(0x202020), card = hex(0x2B2B2B), stroke = hex(0x3A3A3A), accent = hex(0x4CC2FF), good = hex(0x6CCB5F),
             warn = hex(0xFF99A4), heat = hex(0xFCE100), text = darkText, secondary = darkSecondary,
         ).fresh()
@@ -141,6 +152,7 @@ data class Palette(
             return when (p.id) {
                 "apple" -> if (dark) appleDark else p
                 "vitalos" -> if (dark) triageDark else p
+                "classic" -> if (dark) classicDark else p
                 "win11" -> if (dark) win11Dark else p
                 else -> p
             }
@@ -148,7 +160,7 @@ data class Palette(
         /** Themes that come in light and dark; the rest have one look of their own. */
         fun hasModes(id: String) = com.alenlvovich.triage.ui.skin.Skins.of(id).modes
 
-        val appleDark = all[1].copy(
+        val appleDark = of("apple").copy(
             bg = Color.Black, card = hex(0x1C1C1E), stroke = hex(0x38383A), accent = hex(0x0A84FF), good = hex(0x30D158),
             warn = hex(0xFF453A), heat = hex(0xFF9F0A), text = darkText, secondary = hex(0x98989F),
         ).fresh()

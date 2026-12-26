@@ -1,7 +1,7 @@
 # Android: building a skin
-All 14 themes are registered already. Yours is `Android/app/src/main/java/com/alenlvovich/triage/ui/skins/<folder>/<Name>Skin.kt`, a class that extends `ClassicSkin("<id>")` and looks like today's app until you draw something.
+All 15 themes are registered already. Yours is `Android/app/src/main/java/com/alenlvovich/triage/ui/skins/<folder>/<Name>Skin.kt`, a class that extends `ClassicSkin("<id>")` and looks like today's app until you draw something.
 **Stay in the theme's own folder.** `ui/skin/` and `feature/` are shared by all 14.
-Folders: vitalos (Triage, done: the reference), apple, aqua, win95, xp, win11, mac1bit, gnome, ulm (id `braun`), phosphor, rpg, rig, daybook (design: planner), flip (design: y2k).
+Folders: vitalos (Triage, done: the reference), classic (Triage Classic: Triage before the redesign; the starting class `ClassicSkin` is something else), apple, aqua, win95, xp, win11, mac1bit, gnome, ulm (id `braun`), phosphor, rpg, rig, daybook (design: planner), flip (design: y2k).
 
 ## The files
 | File in ui/skin/ | What's in it |
