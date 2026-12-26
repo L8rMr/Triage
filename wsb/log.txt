@@ -1,15 +1,15 @@
 Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
      0s screen 0 1920 1080 26100
-     5s == win95 up in 5.4 s
-    11s    at the start 81 MB private, 4.4% cpu, 816 handles, 43 user, 74 gdi
-    22s    pages: 12 s, 16 looks took 5 s
-    37s    win95 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
-    46s    win95 drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
-    56s    win95 drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
-    58s    sections: 36 s, 62 looks took 14 s
-    59s    maximize True (-8, -8, 1928, 1040)
-    67s    drag by the title: moved 60,40
-    70s    caps: 11 s, 6 looks took 2 s
+     7s == win95 up in 6.8 s
+    12s    at the start 93 MB private, 12.1% cpu, 825 handles, 42 user, 74 gdi
+    27s    pages: 15 s, 16 looks took 7 s
+    46s    win95 drop-down "When a long task finishes" on Settings AI: 3 choices; 'Never' then 'Always' by pointer shown; Home and Enter go back to the first
+    56s    win95 drop-down "Full control turns off after" on Settings Privacy: 6 choices; 'Never' then 'Custom…' by pointer shown; Home and Enter go back to the first
+    69s    win95 drop-down "" on Settings Advanced: 4 choices; '1 s' then '5 s' by pointer shown; Home and Enter go back to the first
+    72s    sections: 45 s, 62 looks took 23 s
+    73s    maximize True (-8, -8, 1928, 1040)
+    82s    drag by the title: moved 60,40
+    85s    caps: 13 s, 6 looks took 3 s
   Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
   Triage!Triage.App.Program.Main(class System.String[])
@@ -18,21 +18,14 @@ Tool 'dotnet-stack' (version '11.0.756701') was successfully installed.
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
   Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
-  Triage!Triage.App.Adapt.MeasureOverride(value class System.Windows.Size)
-  Triage!Triage.App.Adapt.MeasureOverride(value class System.Windows.Size)
-  Triage!Triage.App.Tall+Fit.MeasureOverride(value class System.Windows.Size)
-  Triage!Triage.App.Tall.MeasureOverride(value class System.Windows.Size)
+  Triage!Triage.App.Program.Main(class System.String[])
   Triage!Triage.App.Program+<>c__DisplayClass4_0.<Main>b__4()
-    75s !! SLOW 0.9 s at win95 resizing by 40,0
-    84s !! SLOW 7.7 s at win95 resizing by 0,30
-    88s !! SLOW 3.1 s at win95 resizing by 80,60
-    88s !! win95: resize from the bottom right corner: pointer ns, moved (0, 0, 80, 60)
-    90s    smallest 900x600
-   108s    resize: 38 s, 18 looks took 4 s
-   110s    real tray icon "Triage 1 thing needs you. 73 bpm, Calm": panel opens
-   111s    icon: 3 s, 3 looks took 0 s
-   114s    at the end 257 MB private, 0.7% cpu, 903 handles, 49 user, 83 gdi
-   114s all done
+    94s    smallest 900x600
+   115s    resize: 30 s, 19 looks took 8 s
+   118s    real tray icon "Triage runnervm8z2it is on and doing well. 64 bpm, Calm": panel opens
+   118s    icon: 3 s, 3 looks took 0 s
+   121s    at the end 221 MB private, 0.9% cpu, 885 handles, 48 user, 83 gdi
+   121s all done
 ERROR: The process "python.exe" not found.
 ERROR: The process "Triage.exe" not found.
 ERROR: The process "mspaint.exe" not found.
