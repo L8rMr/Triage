@@ -21,24 +21,40 @@ public static class Needs
     /// The set changed (not just a number inside it).
     public static event Action? Changed;
     static string key = ""; static DateTime changedAt;
-    static readonly HashSet<string> later = new();
+    /// "Not Now", and until when: kept through a restart. A day for what passes by itself, a week for what doesn't (a full drive, a worn battery).
+    static Dictionary<string, double>? later;
+    static Dictionary<string, double> Put => later ??= Store.Load<Dictionary<string, double>>("not-now.json") ?? new();
+    static bool PutOff(string id) => Put.TryGetValue(id, out var until) && until > Time.Now;
+    public static void NotNow(string id, Shell shell)
+    {
+        foreach (var old in Put.Where(p => p.Value <= Time.Now).Select(p => p.Key).ToList()) Put.Remove(old);
+        Put[id] = Time.Now + (id is "disk" or "service" ? 7 : 1) * 86_400;
+        Store.Save("not-now.json", Put);
+        // off the page at once, and nothing takes its place right away: Look waits 30 seconds after a change before the next
+        Set(Now.Where(n => n.Id != id).ToList(), shell);
+    }
 
     /// Called with every beat. A reading has to have changed 30 seconds ago before the list changes again, so Home never twitches; an
     /// agent's question shows at once.
     public static void Look(Shell shell)
     {
         var asks = Demo.On ? Demo.Asks : Asks.Shared.Pending;
-        var now = asks.Where(a => a.Kind != "reply" && !later.Contains(a.Id)).Select(a => new Need("ask:" + a.Id, "ai", Title(a), Detail(a), "Review", () => AskDialog.Review(shell, a), Level: 1)).ToList();
+        var now = asks.Where(a => a.Kind != "reply").Select(a => new Need("ask:" + a.Id, "ai", Title(a), Detail(a), "Review", () => AskDialog.Review(shell, a), Level: 1)).ToList();
         var warn = new List<Need>();
         if (!Demo.On && Vitals.Heart is { } h)
-            foreach (var s in Coach.Suggestions(h, Vitals.Snap, Vitals.Apps, shell).Where(s => s.Id is not ("iphone" or "tidy" or "general" or "restart") && !later.Contains(s.Id)))
-                warn.Add(new Need(s.Id, s.Symbol, s.Title, s.Detail, s.ActionLabel ?? "See Why", s.Action ?? (() => shell.Go("heart")), Later: () => { later.Add(s.Id); Look(shell); }, Level: 2));
+            foreach (var s in Coach.Suggestions(h, Vitals.Snap, Vitals.Apps, shell).Where(s => s.Id is not ("iphone" or "tidy" or "general" or "restart") && !PutOff(s.Id)))
+                warn.Add(new Need(s.Id, s.Symbol, s.Title, s.Detail, s.ActionLabel ?? "See Why", s.Action ?? (() => shell.Go("heart")), Later: () => NotNow(s.Id, shell), Level: 2));
         now.AddRange(warn.Take(3));
         var k = string.Join("|", now.Select(n => n.Id));
         if (k == key) return;
         var asked = string.Join("|", now.Where(n => n.Id.StartsWith("ask:")).Select(n => n.Id)) != string.Join("|", Now.Where(n => n.Id.StartsWith("ask:")).Select(n => n.Id));
-        if (!asked && Now.Count > 0 && (DateTime.Now - changedAt).TotalSeconds < 30) return;
-        key = k; changedAt = DateTime.Now; Now = now;
+        if (!asked && (DateTime.Now - changedAt).TotalSeconds < 30) return;
+        Set(now, shell);
+    }
+
+    static void Set(List<Need> now, Shell shell)
+    {
+        key = string.Join("|", now.Select(n => n.Id)); changedAt = DateTime.Now; Now = now;
         Skin.Current.Notice("alert", now.Count, shell);
         Changed?.Invoke();
     }
