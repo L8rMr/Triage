@@ -284,7 +284,7 @@ internal fun MacHeart(s: HeartState) = BoxWithConstraints(Modifier.fillMaxSize()
                 Text(s.heart.number?.toString() ?: "–", style = LocalSkin.current.number(Triage.palette, 64f), color = Ink, maxLines = 1)
                 Column(Modifier.align(Alignment.Bottom).padding(bottom = 13.d)) { Text("bpm", style = MaterialTheme.typography.bodyLarge.solid(), color = Ink); Text(s.heart.word, style = MaterialTheme.typography.titleMedium.solid(), color = Ink) }
             }
-            if (!s.offline) Column(Modifier.align(Alignment.Bottom).padding(bottom = 13.d), horizontalAlignment = Alignment.End) {
+            if (!s.offline) Column(Modifier.align(Alignment.Bottom).padding(bottom = 13.d), horizontalAlignment = if (!wide && s.heart.word.length > 6) Alignment.Start else Alignment.End) {      // below the number then, not beside it
                 s.vitals.health?.let { Text("Health $it of 100", style = MaterialTheme.typography.bodyLarge.solid(), color = Ink) }
                 s.vitals.uptime?.let { Text("On for ${Fmt.span(it)}", style = MaterialTheme.typography.bodyLarge.solid(), color = Ink) }
             }

@@ -128,7 +128,7 @@ private fun First(s: HomeState, trace: Dp) {
         PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 8.dp).height(trace).graphicsLayer(), PulsePlace.Page, s.openHeart)
         Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, Reverse, role = Role.Button, onClickLabel = "Open Heart", onClick = s.openHeart).padding(start = Words, end = Words - 3.dp), verticalAlignment = Alignment.Bottom) {
             Text(heartLine(s.heart), Modifier.weight(1f), color = Bold, style = MaterialTheme.typography.bodyLarge)
-            Text("Open Heart", Modifier.padding(bottom = 1.dp), color = Normal, style = MaterialTheme.typography.bodyLarge)
+            Text(if (s.heart.word.length > 6) "Heart" else "Open Heart", Modifier.padding(bottom = 1.dp), color = Normal, style = MaterialTheme.typography.bodyLarge)
             Tri(false, Normal, Modifier.padding(start = 6.dp))
         }
     }

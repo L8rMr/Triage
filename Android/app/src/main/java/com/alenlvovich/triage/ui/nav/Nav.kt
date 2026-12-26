@@ -134,6 +134,9 @@ fun TitleBar(title: String?, help: String? = null, back: (() -> Unit)? = null, a
 @Composable
 fun Pinned() = DisposableEffect(Unit) { ScreenBar.pinned++; onDispose { ScreenBar.pinned-- } }
 
+/** The theme and the page last on screen. */
+private object LastLook { var skin: String? = null; var route = Routes.HOME }
+
 /** Go to a tab the way the tab bar does (one copy of each tab, state kept). */
 fun NavHostController.tab(route: String) = navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
@@ -161,7 +164,12 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val reconnecting by link.reconnecting.collectAsState()
     val step by link.step.collectAsState()
     val name by link.macName.collectAsState()
-    LaunchedEffect(route) { TabMemory.saw(route) }
+    // a new theme makes the whole app again, at Home: back to Settings, where it was picked (Settings knows its page)
+    LaunchedEffect(Unit) {
+        if (LastLook.skin != null && LastLook.skin != skin.id && LastLook.route == Routes.SETTINGS) nav.tab(Routes.SETTINGS)
+        LastLook.skin = skin.id
+    }
+    LaunchedEffect(route) { LastLook.route = route; TabMemory.saw(route) }
     val inner = ScreenBar.back
     val here = Pane.tabs.firstOrNull { it.route == route && inner == null }
     var under by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Routes.HOME) }
