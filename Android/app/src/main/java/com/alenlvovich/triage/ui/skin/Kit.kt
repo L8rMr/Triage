@@ -39,7 +39,8 @@ import kotlinx.serialization.json.intOrNull
 object Kit {
     /** Where the files are read from: the app's assets, or the folder itself in tests. */
     var read: (String) -> ByteArray? = { null }
-    private var assets: AssetManager? = null
+    /** For a skin that builds a face of its own from the kit's font files. */
+    internal var assets: AssetManager? = null; private set
 
     fun init(a: AssetManager) { assets = a; read = { p -> runCatching { a.open(p).use { it.readBytes() } }.getOrNull() } }
 

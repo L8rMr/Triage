@@ -16,7 +16,7 @@ the wire protocol is byte-identical to it (checked by `app/src/test` against vec
 | `core.pro` | `LicenseKey` (offline Ed25519 check), `Pro` (trial, key, Pro-through-computer, `allow`) | Foundation |
 | `core.store` | `Prefs` (SharedPreferences), `Secrets` (EncryptedSharedPreferences + Keystore) | Foundation |
 | `core.Core` | the app's one set of services: `Core.repo`, `Core.links`, `Core.pro`, `Core.theme`, `Core.prefs`, `Core.discovery` | Foundation |
-| `ui.theme` | `Palette` (the 15 themes' colors, same ids as the Mac), `ThemeModel`, `TriageTheme`, `Triage.palette` | Foundation |
+| `ui.theme` | `Palette` (the 16 themes' colors, same ids as the Mac), `ThemeModel`, `TriageTheme`, `Triage.palette` | Foundation |
 | `ui.skin` | `Skin` (every shared piece, the shell, and Home, Heart, Tools, and Free Up Space, drawn by the theme), `ClassicSkin` (the default), `Pieces` (what screens call: Material's names, the skin's look), `Kit` (Themes/ at the top of the repo), `Skins` (the registry). How to build one: SKINS.md | Foundation |
 | `ui.skins.<theme>` | one folder for each theme | its builder |
 | `ui.components` | `TriageCard`, `Modifier.themedCard()`, `ThemeBackdrop`, `SectionLabel`, `VitalFill`, `Pulse`, `ProGate`, `ProLocked`, `LicenseField`, `ReachVerdict`, `Badge`, `levelColor/vitalColor/pulseColor`, `SwipeRow` (the iPhone's `.swipeActions`) | Foundation |
