@@ -84,7 +84,7 @@ struct Metrics {
     var tallFilesHead = false
     /// With two folders open, both fit in the window: the preview waits over the list until a file is picked, "Delete?" goes, and in a
     /// narrow window so does the list of folders.
-    var snugPanes = false
+    var snugPanes = true
 
     init() {}
     init(_ k: Kit) {

@@ -430,11 +430,9 @@ struct PanesRow: View {
     @EnvironmentObject var model: AppModel
     @AppStorage("viewMode") private var mode = "list"
     var body: some View {
-        HStack(spacing: 1) {
-            ForEach(Array(model.panes.enumerated()), id: \.element.id) { i, pane in
-                PaneView(pane: pane, isActive: i == model.activePane, mode: Pro.isUnlocked ? mode : "list")
-                    .simultaneousGesture(TapGesture().onEnded { model.activePane = i })
-            }
+        PaneRow { i, pane in
+            PaneView(pane: pane, isActive: i == model.activePane, mode: Pro.isUnlocked ? mode : "list")
+                .simultaneousGesture(TapGesture().onEnded { model.activePane = i })
         }
         .quickLookPreview($model.peek)
     }
