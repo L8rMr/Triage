@@ -58,6 +58,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -77,6 +78,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -131,6 +133,8 @@ private fun dangerFill(): List<Color> { val e = MaterialTheme.colorScheme.error;
 
 // MARK: Buttons
 
+private val LocalTrimmed = compositionLocalOf { false }
+
 @Composable
 internal fun SlumberButton(b: ButtonSpec, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     val c = coat; val t = MaterialTheme.typography; val scheme = MaterialTheme.colorScheme
@@ -144,6 +148,11 @@ internal fun SlumberButton(b: ButtonSpec, modifier: Modifier, content: @Composab
     }
     val fill = if (danger) dangerFill() else candyFill(); val custom = danger && scheme.error != Triage.palette.warn
     val ink = if (!main) c.softInk else if (custom) scheme.onError else scheme.onPrimary
+    // the page's main button runs from side to side on a phone; on a tablet it stops at a size a hand would make it
+    if (b.big && LocalConfiguration.current.screenWidthDp >= 600 && !LocalTrimmed.current) {
+        Box(modifier, contentAlignment = Alignment.Center) { CompositionLocalProvider(LocalTrimmed provides true) { SlumberButton(b, Modifier.widthIn(max = 440.dp).fillMaxWidth(), content) } }
+        return
+    }
     Row(modifier.let { if (b.big) it else it.minimumInteractiveComponentSize() }.heightIn(min = if (b.big) 54.dp else 44.dp).widthIn(min = 64.dp).alpha(if (b.enabled) 1f else 0.45f).candy(c, main, fill, down, 27.dp, focus)
         .clickable(touch, null, b.enabled, role = Role.Button, onClick = b.onClick).padding(horizontal = if (b.big) 18.dp else 17.dp, vertical = 9.dp).offset(y = if (down) 2.dp else 0.dp), Arrangement.Center, Alignment.CenterVertically) {
         Said(if (b.big) t.labelLarge.copy(fontSize = 18.sp, lineHeight = 22.sp) else t.labelLarge, ink) { content() }
@@ -286,11 +295,18 @@ private fun Coat.panOn(route: String) = when (about(route)) { "help", "space", "
 /** A small pink case over a plum shade: a pan, the question, plain words, and the main answer last. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SlumberDialog(d: DialogSpec) = Dialog(d.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+internal fun SlumberDialog(d: DialogSpec) {
+    Veil()
+    Dialog(d.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { Question(d) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Question(d: DialogSpec) {
     val c = coat; val t = MaterialTheme.typography; val route = LocalRoute.current; val stack = LocalDensity.current.fontScale > 1.3f
     EveryEdge(0f, light = !c.dark)
     OnPage {
-        Box(Modifier.fillMaxSize().drawBehind { val past = 96.dp.toPx(); drawRect(c.shade, Offset(0f, -past), Size(size.width, size.height + 2 * past)) }.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = d.close).statusBarsPadding().navigationBarsPadding().imePadding().padding(18.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = d.close).statusBarsPadding().navigationBarsPadding().imePadding().padding(18.dp), contentAlignment = Alignment.Center) {
             Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().smallCase(c, 28.dp).stopTaps().padding(7.dp).clip(RoundedCornerShape(22.dp)).background(c.page).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp)) {
                 val pan = @Composable { Pan(null, c.panOn(route), 50.dp) { CompositionLocalProvider(LocalContentColor provides Color.White) { val own = d.icon; if (own != null) own() else LocalSkin.current.Icon(kitIcon(about(route)), null, Modifier.size(28.dp), Color.White) } } }
                 val words = @Composable { m: Modifier ->

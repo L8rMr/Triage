@@ -106,7 +106,9 @@ internal fun SlumberShell(s: ShellState, page: @Composable () -> Unit) {
                 if (side) Tray(s, low, clips)
                 Column(Modifier.weight(1f).fillMaxHeight().let { if (bare) it else it.padding(start = if (side) 14.dp else 10.dp, end = if (side) 16.dp else 10.dp, top = 2.dp, bottom = if (under) 8.dp else 12.dp).let { m -> if (side) m.sunk(26.dp) else m.sunk(34.dp, 34.dp, 30.dp, 30.dp) } }) {
                     if (!bare) Heading(s, side)
-                    Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars), contentAlignment = Alignment.TopCenter) {
+                    // a page of the app's own keeps 16 at the sides; the wide page's title stands at 24
+                    val inset = side && s.route !in setOf("home", "heart", "tools", "space", "tool/space", "remote", "pdf")
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (inset) 8.dp else 0.dp).consumeWindowInsets(WindowInsets.navigationBars), contentAlignment = Alignment.TopCenter) {
                         CompositionLocalProvider(LocalHoused provides true, LocalBare provides bare) { page() }
                         StatusPill(s.status, Modifier.align(Alignment.TopCenter).padding(top = 6.dp))
                     }
@@ -153,7 +155,7 @@ private fun TopBar(s: ShellState, side: Boolean, low: Boolean, clip: Boolean) = 
 
 @Composable
 private fun Bell(s: ShellState) = AlertsButton(s, badge = { n ->
-    Box(Modifier.offset(5.dp, (-6).dp).background(Color(0xFF7A0F4C), CircleShape).heightIn(min = 19.dp).widthIn(min = 19.dp).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) { TabWord(if (n > 9) "9+" else "$n", MaterialTheme.typography.labelSmall, Color.White) }
+    Box(Modifier.offset(5.dp, (-6).dp).background(if (coat.dark) coat.rasp else Color(0xFF7A0F4C), CircleShape).heightIn(min = 19.dp).widthIn(min = 19.dp).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) { TabWord(if (n > 9) "9+" else "$n", MaterialTheme.typography.labelSmall, if (coat.dark) coat.onRasp else Color.White) }
 }) { CaseIcon("alerts") }
 
 /** A picture on one of the case's round buttons. */
@@ -279,7 +281,7 @@ private fun Heading(s: ShellState, side: Boolean) {
     val c = coat; val t = MaterialTheme.typography; val named = s.route != "home" && s.route != "heart" && s.route != "remote"
     val about = s.about?.takeIf { it != s.computer?.name }; val actions = s.actions; val large = LocalDensity.current.fontScale > 1.3f
     if (!named && actions == null) return
-    Column(Modifier.fillMaxWidth().padding(start = if (side) 24.dp else 16.dp, end = if (side) 20.dp else 12.dp, top = if (side) 12.dp else 13.dp, bottom = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = if (side) 24.dp else 16.dp, end = if (side) 20.dp else 12.dp, top = if (side) 12.dp else 13.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = if (actions != null) 48.dp else 36.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (named) Text(s.title, Modifier.semantics { heading() }, color = c.rasp, style = t.headlineLarge, maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis)

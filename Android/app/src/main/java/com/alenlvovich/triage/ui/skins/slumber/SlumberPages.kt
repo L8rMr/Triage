@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -119,7 +120,7 @@ private fun Glass(h: HeartNow, wide: Boolean, tall: Dp, number: Float, line: Dp,
     val c = coat; val p = Triage.palette; val digits = LocalSkin.current.number(p, number)
     Mirror(modifier.fillMaxWidth(), bulbs = if (wide) 7 else 5, level = level(h)) {
         if (wide) Row(Modifier.fillMaxWidth().heightIn(min = tall), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.padding(start = 24.dp, end = 18.dp).widthIn(min = 116.dp).clearAndSetSemantics {}) { h.number?.let { Text("$it", color = c.rasp, style = digits, maxLines = 1) }; BpmWord(h, Modifier.padding(start = 3.dp, top = 6.dp)) }
+            Column(Modifier.padding(start = 24.dp, end = 18.dp).widthIn(min = 116.dp).clearAndSetSemantics {}) { h.number?.let { Text("$it", color = c.rasp, style = digits, maxLines = 1) }; BpmWord(h, Modifier.padding(start = 3.dp)) }
             pulse(Modifier.weight(1f).height(line).padding(end = 14.dp))
         }
         else Column(Modifier.fillMaxWidth().heightIn(min = tall), Arrangement.SpaceBetween) {
@@ -150,7 +151,7 @@ private fun Compact(s: HomeState) {
                 for (n in s.needs) skin.Need(n, Modifier.padding(top = 11.dp))
                 if (s.shows("heart")) Glass(s.heart, false, 172.dp, 52f, 112.dp, Modifier.padding(top = 24.dp)) { PulseButton(s.heart, it.ownLayer(), PulsePlace.Page, s.openHeart) }
             }
-            if (glitter) Glint(9.dp, Modifier.align(Alignment.TopEnd).offset((-20).dp, 6.dp))
+            if (glitter && !c.dark) Glint(9.dp, Modifier.align(Alignment.TopEnd).offset((-20).dp, 6.dp))
         }
         Box(Modifier.fillMaxWidth().height(16.dp).zIndex(1f)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 50.dp), Arrangement.SpaceBetween) { repeat(2) { Box(Modifier.size(78.dp, 16.dp).hinge(c)) } }
@@ -179,7 +180,7 @@ private fun Vanity(s: HomeState) {
     val c = coat; val t = MaterialTheme.typography; val skin = LocalSkin.current; val large = LocalDensity.current.fontScale > 1.3f
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val roomy = maxWidth >= 720.dp && !large
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 26.dp, end = 26.dp, top = 14.dp, bottom = 22.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 22.dp)) {
             val words = @Composable { m: Modifier -> Column(m) { Text(s.greeting, color = c.dim, style = t.bodyLarge); Headline(s.sentence); HomeNotes(s) } }
             val rounds = @Composable { m: Modifier -> Row(m) { for (a in s.actions) skin.Round(a, Modifier.weight(1f)) } }
             if (roomy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) { words(Modifier.weight(1f)); rounds(Modifier.width(384.dp)) } else words(Modifier)
@@ -201,7 +202,7 @@ private fun Vanity(s: HomeState) {
 internal fun SlumberHeart(s: HeartState) {
     val p = Triage.palette; val c = coat; val v = s.vitals; val t = MaterialTheme.typography
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 640.dp; val side = if (wide) 26.dp else 16.dp
+        val wide = maxWidth >= 640.dp; val side = if (wide) 24.dp else 16.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = side, end = side, top = 14.dp, bottom = 24.dp)) {
             Headline(s.sentence)
             listOfNotNull(v.health?.let { "Health $it of 100." }, v.uptime?.let { "On for ${Fmt.span(it)}." }).joinToString(" ").takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 2.dp), color = c.dim, style = t.bodyMedium) }
@@ -248,7 +249,7 @@ private fun Coat.panOf(group: String) = when (group) { "Make room" -> pan("makeR
 internal fun SlumberTools(s: ToolsState) {
     val c = coat; val t = MaterialTheme.typography; val scale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 640.dp; val across = if (wide) (if (scale > 1.3f) 2 else if (maxWidth >= 860.dp) 4 else 3) else if (scale > 1.5f) 2 else if (scale > 1.15f) 3 else 4; val side = if (wide) 26.dp else 16.dp
+        val wide = maxWidth >= 640.dp; val across = if (wide) (if (scale > 1.3f) 2 else if (maxWidth >= 860.dp) 4 else 3) else if (scale > 1.5f) 2 else if (scale > 1.15f) 3 else 4; val side = if (wide) 24.dp else 16.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = side, end = side, top = 4.dp, bottom = 20.dp)) {
             SearchField(s.query, s.search, "Find a tool", Modifier.widthIn(max = 560.dp))
             val found = s.found
@@ -290,7 +291,7 @@ private fun Shelf(s: ToolsState, list: List<ToolEntry>, group: String, across: I
 internal fun SlumberSpace(s: SpaceState) {
     val c = coat; val t = MaterialTheme.typography; val link by Core.repo.link.collectAsState(); val v by link.vitals.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val side = if (maxWidth >= 640.dp) 26.dp else 16.dp
+        val side = if (maxWidth >= 640.dp) 24.dp else 16.dp
         Column(Modifier.fillMaxSize()) {
             SpacePull(s, Modifier.weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = side, end = side, top = 4.dp, bottom = 20.dp)) {
@@ -304,8 +305,8 @@ internal fun SlumberSpace(s: SpaceState) {
                             }
                         }
                     }
-                    itemsIndexed(s.groups, key = { _, g -> g.id }) { i, g -> Column { if (i > 0) LocalSkin.current.Divider(Modifier); Pile(s, g) } }
-                    if (s.trash != null) item(key = "trash") { Column { LocalSkin.current.Divider(Modifier); Bin(s) } }
+                    itemsIndexed(s.groups, key = { _, g -> g.id }) { i, g -> Column(LocalSkin.current.surface(Modifier.fillMaxWidth(), i == 0, i == s.groups.lastIndex && s.trash == null).padding(start = 8.dp, end = 12.dp)) { if (i > 0) LocalSkin.current.Divider(Modifier.padding(start = 4.dp)); Pile(s, g) } }
+                    if (s.trash != null) item(key = "trash") { Column(LocalSkin.current.surface(Modifier.fillMaxWidth(), s.groups.isEmpty(), true).padding(start = 8.dp, end = 12.dp)) { if (s.groups.isNotEmpty()) LocalSkin.current.Divider(Modifier.padding(start = 4.dp)); Bin(s) } }
                 }
             }
             SpaceFoot(s, Modifier.padding(start = side, end = side, top = 8.dp, bottom = 16.dp))
@@ -321,8 +322,9 @@ private fun Pile(s: SpaceState, g: SpaceGroup) {
     val c = coat; val t = MaterialTheme.typography; val touch = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clickable(touch, null, onClickLabel = if (g.open) "Hide its files" else "See its files") { s.unfold(g) }.padding(end = 2.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            TriCheckbox(g.state, { s.tick(g) }, Modifier.offset(x = (-8).dp).semantics { contentDescription = g.title })
-            if (LocalDensity.current.fontScale <= 1.5f) Pan(kitIcon(pileIcon(g.id, g.title)), if (g.state == ToggleableState.Off) c.pan("pinned") else c.pan("makeRoom"), 38.dp)
+            // a finger gets 48 here, and the row keeps only what the box needs
+            Box(Modifier.width(34.dp), contentAlignment = Alignment.Center) { TriCheckbox(g.state, { s.tick(g) }, Modifier.wrapContentWidth(unbounded = true).semantics { contentDescription = g.title }) }
+            if (LocalDensity.current.fontScale <= 1.5f) Pan(kitIcon(pileIcon(g.id, g.title)), if (g.state == ToggleableState.Off) c.pan("pinned") else c.pan("makeRoom"), 34.dp, Modifier.padding(start = 6.dp))
             Column(Modifier.weight(1f).padding(start = 11.dp, end = 8.dp)) { Text(g.title, color = c.ink, style = rowTitle()); Text(g.detail, color = c.dim, style = t.bodySmall) }
             Text(Fmt.bytes(g.size), color = c.ink, style = t.titleMedium)
             Icon(kitIcon(if (g.open) "up" else "down").vector, null, Modifier.padding(start = 8.dp).size(16.dp), tint = c.softInk, name = if (g.open) "up" else "down")

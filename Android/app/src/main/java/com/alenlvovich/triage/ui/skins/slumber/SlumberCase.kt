@@ -1,9 +1,13 @@
 package com.alenlvovich.triage.ui.skins.slumber
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,10 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +47,12 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
@@ -100,7 +111,7 @@ internal class Coat(val name: String, val dark: Boolean) {
     val case: List<Color> = if (!dark) own.take(3) else if (plain) listOf(t("case1", 0xFF8E2A66), t("case2", 0xFF6E1A4D), t("case3", 0xFF4C0D34)) else listOf(lerp(low(0.25f), Color.White, 0.08f), low(0.42f), low(0.6f))
     val edge = if (!dark) own[3] else if (plain) t("caseEdge", 0xFF22051A) else low(0.8f)
     /** Around a page sunk in the case. */
-    val rim = if (!dark) lerp(own[2], own[3], 0.4f) else lerp(case[0], Color.White, 0.12f)
+    val rim = if (!dark) lerp(lerp(own[2], own[3], 0.4f), Color.White, 0.12f) else lerp(case[0], Color.White, 0.12f)
     val well = if (dark) Color.Black else Color(0xFFB00A62)
     /** The dark lower edge of something raised. */
     val under = if (dark) lerp(candy[2], Color.Black, 0.55f) else Color(0xFF7A0F4C)
@@ -109,9 +120,9 @@ internal class Coat(val name: String, val dark: Boolean) {
     val onCase = if (dark) Color.White else Color(0xFF5C0838)
 
     // metal, light, and gloss: the same in every case
-    private fun dimmed(l: List<Color>) = if (dark) l.map { lerp(it, Color(0xFF1E0A18), 0.5f) } else l
+    private fun dimmed(l: List<Color>) = if (dark) l.map { Color(it.red * 0.6f, it.green * 0.53f, it.blue * 0.61f) } else l
     val metal = dimmed(list(more, "metal").takeIf { it.size == 6 } ?: listOf(Color.White, Color(0xFFC9CFDA), Color(0xFFF7F9FB), Color(0xFFA8B0BE), Color(0xFFEEF1F5), Color(0xFFB7BFCC)))
-    val metalEdge = if (dark) Color(0xFF6B6275) else Kit.color("#8892A2") ?: Color.Gray
+    val metalEdge = if (dark) Color(0xFF3D3144) else Kit.color("#8892A2") ?: Color.Gray
     val ring = if (dark) Color(0xFF7D7387) else Color(0xFFA8B0BE)
     val flecks = list(more, "glitter").ifEmpty { listOf(Color.White) }
     val beads = list(more, "beads").ifEmpty { listOf(Color(0xFFFF5FAE)) }
@@ -163,7 +174,7 @@ private fun grow(r: CornerRadius, by: Float) = CornerRadius((r.x + by).coerceAtL
 
 /** The soft shade just inside the edge of something sunk: a few faint outlines, each wider than the last, so nothing is blurred. */
 private class Shade(shape: RoundRect, private val color: Color, reach: Float, private val down: Float) {
-    private val clip = shape.path(); private val steps = 5; private val pens = (1..steps).map { Stroke(2 * reach * it / steps) }; private val each = color.alpha / steps
+    private val clip = shape.path(); private val steps = 9; private val pens = (1..steps).map { Stroke(2 * reach * it / steps) }; private val each = color.alpha / steps
     fun draw(s: DrawScope) = s.clipPath(clip) { translate(0f, down) { for (p in pens) drawPath(clip, color.copy(alpha = each), style = p) } }
 }
 private fun parse(d: String) = PathParser().parsePathString(d).toPath()
@@ -198,16 +209,34 @@ private object Moulding {
     }
 }
 
-/** The glittery case, from edge to edge. A window over the app is measured short of the screen's edges, so its color goes on past them. */
+/**
+ * The glittery case, from edge to edge. [over]: a window over the app, which Android measures short of the screen's edges: it
+ * shows the app's own case, in the same place, so nothing changes where the window ends.
+ */
 @Composable
 internal fun Modifier.vanity(over: Boolean = false): Modifier {
     val c = coat; val glitter = rememberExtra(GLITTER)
-    return drawWithCache {
-        val pic = Moulding.of(size, density, c, glitter); val all = IntSize(size.width.roundToInt(), size.height.roundToInt()); val past = 96.dp.toPx()
-        onDrawBehind {
-            if (over) { drawRect(c.case[0], Offset(0f, -past), Size(size.width, past + 1)); drawRect(c.case[2], Offset(0f, size.height - 1), Size(size.width, past + 1)) }
-            drawImage(pic, dstSize = all)
-        }
+    if (!over) return drawWithCache {
+        val pic = Moulding.of(size, density, c, glitter); val all = IntSize(size.width.roundToInt(), size.height.roundToInt())
+        onDrawBehind { drawImage(pic, dstSize = all) }
+    }
+    val view = LocalView.current; val app = LocalContext.current.activity()?.window?.decorView; val at = remember { mutableStateOf(IntOffset.Zero) }
+    return onGloballyPositioned { val w = IntArray(2); view.getLocationOnScreen(w); val q = it.positionInWindow(); val m = IntOffset(w[0] + q.x.roundToInt(), w[1] + q.y.roundToInt()); if (at.value != m) at.value = m }.drawWithCache {
+        val all = if (app != null && app.width > 0) IntSize(app.width, app.height) else IntSize(size.width.roundToInt(), size.height.roundToInt())
+        val pic = Moulding.of(Size(all.width.toFloat(), all.height.toFloat()), density, c, glitter)
+        onDrawBehind { drawImage(pic, dstOffset = IntOffset(-at.value.x, -at.value.y), dstSize = all) }
+    }
+}
+private fun Context.activity(): Activity? { var c: Context? = this; while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }; return null }
+
+/** The plum shade under a question. It's laid over the window the question came from, so it reaches every edge, and goes when the question does. */
+@Composable
+internal fun Veil() {
+    val view = LocalView.current; val color = coat.shade
+    DisposableEffect(view, color) {
+        val root = view.rootView; val veil = ColorDrawable(color.toArgb()).apply { setBounds(0, 0, root.width, root.height) }
+        root.overlay.add(veil)
+        onDispose { root.overlay.remove(veil) }
     }
 }
 
@@ -216,14 +245,15 @@ internal fun Modifier.vanity(over: Boolean = false): Modifier {
 internal fun Modifier.sunk(tl: Dp, tr: Dp = tl, br: Dp = tl, bl: Dp = tl, fill: Color = coat.page): Modifier {
     val c = coat
     return drawWithCache {
-        val at = round(Rect(Offset.Zero, size), tl.toPx(), tr.toPx(), br.toPx(), bl.toPx()); val rim = at.out(2.dp.toPx()).path(); val body = at.path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.5f else 0.36f), 7.dp.toPx(), 2.dp.toPx())
-        onDrawBehind { drawPath(rim, c.rim); drawPath(body, fill); shade.draw(this) }
+        val at = round(Rect(Offset.Zero, size), tl.toPx(), tr.toPx(), br.toPx(), bl.toPx()); val rim = at.out(2.dp.toPx()).path(); val body = at.path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.5f else 0.34f), 5.dp.toPx(), 1.5.dp.toPx())
+        // the shade lies over what's in it, so a page that paints its own ground doesn't cut it off
+        onDrawWithContent { drawPath(rim, c.rim); drawPath(body, fill); drawContent(); shade.draw(this) }
     }.clip(RoundedCornerShape(tl, tr, br, bl))
 }
 
 /** A white card with a thin pink edge. */
 internal fun Modifier.card(c: Coat, corner: Dp = 20.dp, fill: Color = c.white, edge: Color = c.line, line: Dp = 1.5.dp): Modifier = drawWithCache {
-    val w = line.toPx(); val at = round(Rect(Offset.Zero, size), minOf(corner.toPx(), size.minDimension / 2)); val body = at.path(); val pen = at.out(-w / 2).path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.35f else 0.2f), 5.dp.toPx(), 2.dp.toPx())
+    val w = line.toPx(); val at = round(Rect(Offset.Zero, size), minOf(corner.toPx(), size.minDimension / 2)); val body = at.path(); val pen = at.out(-w / 2).path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.35f else 0.18f), 3.5.dp.toPx(), 1.5.dp.toPx())
     onDrawBehind { drawPath(body, fill); shade.draw(this); drawPath(pen, edge, style = Stroke(w)) }
 }
 
@@ -253,14 +283,14 @@ internal fun Mirror(modifier: Modifier, corner: Dp = 30.dp, frame: Dp = 7.dp, bu
         val silver = slant(135f, size, 0f to metal[0], 0.22f to metal[1], 0.4f to metal[2], 0.62f to metal[3], 0.8f to metal[4], 1f to metal[5])
         val pane = round(Rect(f, f, size.width - f, size.height - f), (corner - frame).toPx()); val glass = pane.path(); val room = Size(size.width - 2 * f, size.height - 2 * f)
         val tint = slant(160f, room, 0f to c.mirror[0], 0.55f to c.mirror[1], 1f to c.mirror[2]); val shine = Color.White.copy(alpha = if (c.dark) 0.07f else 0.69f); val none = shine.copy(alpha = 0f)
-        val gleam = slant(118f, room, 0f to none, 0.56f to none, 0.56f to shine, 0.63f to shine, 0.63f to none, 0.66f to none, 0.66f to shine, 0.68f to shine, 0.68f to none, 1f to none)
-        val hole = Path().also { it.addPath(glass, Offset(-f, -f)) }; val shade = Shade(pane, c.deepShade(), 7 * d, 2 * d); val drop = (1..4).map { at.out(1.5f * d + it * 2 * d).path() }
+        val gleam = slant(118f, room, 0f to none, 0.558f to none, 0.562f to shine, 0.628f to shine, 0.632f to none, 0.658f to none, 0.662f to shine, 0.678f to shine, 0.682f to none, 1f to none)
+        val hole = Path().also { it.addPath(glass, Offset(-f, -f)) }; val shade = Shade(pane, c.deepShade(), 5 * d, 1.5f * d); val drop = (0..7).map { at.out(it * d).path() }
         val lamp = c.bulb(level); val light = c.bulbLight(level); val r = 10 * d; val first = size.width * if (bulbs > 5) 0.068f else 0.132f
         val spots = List(bulbs) { i -> Offset(first + (size.width - 2 * first) * i / (bulbs - 1).coerceAtLeast(1), -d) }
         val halos = spots.map { s -> light?.let { Brush.radialGradient(0f to it.copy(alpha = 0.85f), 0.5f to it.copy(alpha = 0.6f), 1f to it.copy(alpha = 0f), center = s, radius = 24 * d) } }
         val globes = spots.map { s -> Brush.radialGradient(0f to lamp[0], 0.3f to lamp[0], 0.55f to lamp[1], 1f to lamp[2], center = Offset(s.x - 2 * d, s.y - 3 * d), radius = 13 * d) }
         onDrawBehind {
-            translate(0f, 4 * d) { for (p in drop) drawPath(p, c.drop) }
+            translate(0f, 4 * d) { for (p in drop) drawPath(p, c.drop.copy(alpha = if (c.dark) 0.06f else 0.035f)) }
             drawPath(rim, c.metalEdge); drawPath(body, silver)
             spots.forEachIndexed { i, s -> halos[i]?.let { drawCircle(it, 24 * d, s) }; drawCircle(c.metal[1], r + 2 * d, s); drawCircle(globes[i], r, s) }
             translate(f, f) { clipPath(hole) { drawRect(tint, size = room); drawRect(gleam, size = room) } }
@@ -394,9 +424,9 @@ internal fun Butterfly(wide: Dp, turn: Float, modifier: Modifier = Modifier, lim
 
 /** A four-pointed glint, [reach] from its middle to a tip. */
 @Composable
-internal fun Glint(reach: Dp, modifier: Modifier = Modifier) = Box(modifier.size(reach * 2).drawWithCache {
+internal fun Glint(reach: Dp, modifier: Modifier = Modifier, dark: Boolean = coat.dark) = Box(modifier.size(reach * 2).drawWithCache {
     val star = parse("M10 0C10.9 7.8 12.2 9.1 20 10 12.2 10.9 10.9 12.2 10 20 9.1 12.2 7.8 10.9 0 10 7.8 9.1 9.1 7.8 10 0z"); val k = size.width / 20f
-    onDrawBehind { scale(k, k, Offset.Zero) { drawPath(star, Color.White) } }
+    onDrawBehind { scale(k, k, Offset.Zero) { drawPath(star, Color.White.copy(alpha = if (dark) 0.5f else 1f)) } }
 })
 
 /** Our mark on a tablet's bar: a little pink screen with the pulse on it. */

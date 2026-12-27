@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
@@ -118,7 +119,7 @@ class SlumberSkin : ClassicSkin("slumber") {
             labelLarge = s(15f, 20, 800), labelMedium = s(13f, 16, 800), labelSmall = s(12f, 15, 800),
         )
     }
-    override fun number(p: Palette, size: Float) = TextStyle(fontFamily = Faces.title ?: p.font, fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = (size * 0.94f).sp)
+    override fun number(p: Palette, size: Float) = TextStyle(fontFamily = Faces.title ?: p.font, fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = (size * 0.88f).sp)
 
     override fun pulseInk(p: Palette, level: Level) = kit?.pulseState(level, p.dark) ?: super.pulseInk(p, level)
     /** Raspberry on the glass, with a soft light around it that costs no blur. */
@@ -158,13 +159,12 @@ class SlumberSkin : ClassicSkin("slumber") {
 
     @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = SlumberBackdrop(modifier, content)
 
-    /** A white card. A long list lies flat on a phone's page; on a tablet it's one tall card, drawn a row at a time. */
+    /** A white card. A long list is one tall card, drawn a row at a time. */
     @Composable
     override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier {
         val c = coat
         if (LocalAsk.current) return modifier.card(c, 20.dp, if (c.dark) c.field else Color(0xFFFFEAF4)).clip(RoundedCornerShape(20.dp))
         if (first && last) return modifier.card(c).clip(RoundedCornerShape(20.dp))
-        if (LocalConfiguration.current.screenWidthDp < 600) return modifier.clip(RoundedCornerShape(14.dp))
         val a = if (first) 20.dp else 0.dp; val b = if (last) 20.dp else 0.dp
         return modifier.drawWithCache {
             val more = 40.dp.toPx(); val w = 1.5.dp.toPx(); val at = round(Rect(0f, if (first) 0f else -more, size.width, size.height + if (last) 0f else more), 20.dp.toPx()); val body = at.path(); val pen = at.out(-w / 2).path()
@@ -196,14 +196,16 @@ class SlumberSkin : ClassicSkin("slumber") {
     }
     @Composable override fun code(style: TextStyle) = super.code(style).copy(color = coat.ink, fontSize = 15.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
     @Composable override fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit) = PulseBar(h, modifier.padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 9.dp), open)
-    @Composable override fun Need(n: NeedSpec, modifier: Modifier) = SlumberNeed(n, modifier)
+    @Composable override fun Need(n: NeedSpec, modifier: Modifier) = SlumberNeed(n, modifier, across = LocalConfiguration.current.screenWidthDp >= 600 && LocalDensity.current.fontScale <= 1.3f)
     @Composable override fun Level(l: LevelSpec, modifier: Modifier) = SlumberLevel(l, modifier)
     @Composable override fun Meter(m: MeterSpec, modifier: Modifier) {
-        val c = coat; val p = Triage.palette; val own = m.color
+        val c = coat; val p = Triage.palette; val own = m.color; val route = LocalRoute.current
+        // a bar that doesn't say what it measures takes the color of its page's reading
+        val gloss = c.gloss(when { "network" in route || "wifi" in route -> "network"; "sensors" in route -> "heat"; "apps" in route -> "processor"; else -> "storage" })
         // a row's own small bar is thin and flat; a color made from the words' ink is only "some color", so it's the heart's
         if (own != null) ThinBar(m.fraction.toFloat(), if (own.copy(alpha = 1f) == p.text) c.pan("heart") else own, modifier)
-        else if ((m.height ?: 20.dp) < 12.dp && m.mark == null) Tube(m.fraction.toFloat(), c.gloss("processor"), modifier, tall = 16.dp, cap = false)
-        else Tube(m.fraction.toFloat(), c.gloss("storage"), modifier, m.mark?.toFloat(), tall = 24.dp)
+        else if ((m.height ?: 20.dp) < 12.dp && m.mark == null) Tube(m.fraction.toFloat(), gloss, modifier, tall = 16.dp, cap = false)
+        else Tube(m.fraction.toFloat(), gloss, modifier, m.mark?.toFloat(), tall = 24.dp)
     }
     @Composable override fun Progress(fraction: Float?, modifier: Modifier) = SlumberProgress(fraction, modifier)
     @Composable override fun Empty(title: String, line: String?, modifier: Modifier) = SlumberEmpty(title, line, modifier)
