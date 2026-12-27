@@ -57,7 +57,7 @@ struct SlumberHome: View {
             base
             if !m.tiles.isEmpty { more.padding(.top, 12) }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 10).padding(.top, -4)
     }
 
     private var lid: some View {
@@ -72,15 +72,15 @@ struct SlumberHome: View {
             if custom.shown("home.heart") {
                 SlumberMirror(bulbs: 5, reading: m.pulse) {
                     ZStack(alignment: .topLeading) {
-                        m.line(112).padding(.horizontal, 6).padding(.top, 52)
+                        m.line(106).padding(.horizontal, 6).padding(.top, 52)
                         SlumberCount(p: m.pulse, size: 52).padding(.leading, 18).padding(.top, 12).allowsHitTesting(false)
                     }
-                    .padding(.bottom, 8).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 6).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.top, 11)
+                .padding(.top, 8)
             }
         }
-        .padding(.horizontal, 14).padding(.top, 15).padding(.bottom, 20)
+        .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 15)
         .background { SlumberLeaf(top: 34, foot: 14) }
     }
 
@@ -100,11 +100,11 @@ struct SlumberHome: View {
     }
 
     private var base: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: 8) {
             FourAcross(data: m.actions, gap: 2) { a in act(a) }.padding(.horizontal, -6)
             levels(1)
         }
-        .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 18)
+        .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 16)
         .background { SlumberLeaf(top: 14, foot: 30) }
     }
     private func act(_ a: HomeModel.Action) -> some View {
@@ -112,7 +112,7 @@ struct SlumberHome: View {
     }
     @ViewBuilder private func levels(_ across: Int) -> some View {
         if !m.levels.isEmpty {
-            PairedRows(data: m.levels, columns: across, gap: 24, line: 10) { l in
+            PairedRows(data: m.levels, columns: across, gap: 24, line: 7) { l in
                 Button(action: l.go) { SlumberLevel(title: l.title, value: l.value, meter: l.meter, gloss: l.id) }.buttonStyle(PlainPress())
             }
             .redacted(reason: m.vitals == nil ? .placeholder : [])
@@ -140,7 +140,7 @@ struct SlumberHome: View {
                 .padding(.top, 10)
             }
             levels(m.levels.count == 2 || m.width < 560 ? 2 : 3)
-            if m.width > 560 && !large {
+            if m.width > 760 && !large {
                 HStack(spacing: 10) { ForEach(m.actions) { a in Button(action: a.go) { SlumberTile(title: a.title, icon: a.icon, color: Vanity.pan(icon: a.icon)) }.buttonStyle(PlainPress()).disabled(!a.enabled).opacity(a.enabled ? 1 : 0.45) } }
                     .fixedSize(horizontal: false, vertical: true)
             } else { FourAcross(data: m.actions, gap: 2) { a in act(a) } }
@@ -180,7 +180,7 @@ struct SlumberHome: View {
         Button(action: x.go) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    SlumberHeading(x.title); Spacer(minLength: 0)
+                    SlumberHeading(x.id == "screentime" ? "Screen time" : x.title); Spacer(minLength: 0)
                     if x.id == "screentime", let g = m.glance { Text(Fmt.span(g.todayTotal)).type(.body.weight(.heavy)) }
                 }
                 inside(x)
@@ -212,8 +212,8 @@ struct SlumberHome: View {
                     HStack(spacing: 10) {
                         SlumberGem(colors: [color, color])
                         Text(a.name).type(.subheadline).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        SlumberBar9(part: a.secs / most, color: color).frame(width: 84)
-                        Text(Fmt.span(a.secs)).type(.subheadline.weight(.heavy)).lineLimit(1).frame(width: 66, alignment: .trailing)
+                        SlumberBar9(part: a.secs / most, color: color).frame(width: wide && m.width < 800 ? 40 : 84)
+                        Text(Fmt.span(a.secs)).type(.subheadline.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 62, alignment: .trailing)
                     }
                 }
             }
@@ -470,23 +470,29 @@ struct SlumberApps: View {
 
     private func row(_ a: AppInfo) -> some View {
         let can = m.canEdit && a.system != true, mem = m.byMemory.wrappedValue, tall = type >= .accessibility1
-        let numbers = VStack(alignment: tall ? .leading : .trailing, spacing: 0) {
-            // the number you sorted by is the big one
-            Text(mem ? Fmt.mem(a.memory) : Fmt.pct(a.cpu)).type(.body.weight(.heavy))
-            Text(mem ? "\(Fmt.pct(a.cpu)) processor" : Fmt.mem(a.memory)).type(.caption).foregroundStyle(Color.quiet)
-        }
+        // the number you sorted by is the big one
+        let first = Text(mem ? Fmt.mem(a.memory) : Fmt.pct(a.cpu)).type(.body.weight(.heavy))
+        let second = Text(mem ? "\(Fmt.pct(a.cpu)) processor" : Fmt.mem(a.memory)).type(.caption).foregroundStyle(Color.quiet)
+        let name = Text(a.name).type(.body.weight(.heavy)).lineLimit(tall ? 3 : 1)
+        let what = Text(a.system == true ? "\(W.os) itself" : "\(a.processes ?? 1) process\((a.processes ?? 1) == 1 ? "" : "es")").type(.caption).foregroundStyle(Color.quiet).lineLimit(tall ? 2 : 1)
         let tube = SlumberGloss(part: (mem ? a.memory : a.cpu) / most, colors: Vanity.gloss(mem ? "memory" : "processor"), tall: wide ? 24 : 16, cap: wide)
         return HStack(spacing: 10) {
             Button { if can { m.quit(a) } } label: {
                 HStack(spacing: 11) {
                     if !tall { SlumberPan(letter: String(a.name.prefix(1)).uppercased(), color: color(a), side: 34).padding(-2) }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(a.name).type(.body.weight(.heavy)).lineLimit(tall ? 3 : 1)
-                        Text(a.system == true ? "\(W.os) itself" : "\(a.processes ?? 1) process\((a.processes ?? 1) == 1 ? "" : "es")").type(.caption).foregroundStyle(Color.quiet).lineLimit(tall ? 2 : 1)
-                        if tall { numbers; tube }
+                    if tall { VStack(alignment: .leading, spacing: 2) { name; what; first; second; tube }.multilineTextAlignment(.leading) }
+                    else if wide {
+                        VStack(alignment: .leading, spacing: 0) { name; what }.frame(maxWidth: .infinity, alignment: .leading)
+                        tube.frame(width: 150)
+                        VStack(alignment: .trailing, spacing: 0) { first; second }.lineLimit(1).fixedSize().frame(minWidth: 88, alignment: .trailing)
+                    } else {
+                        // a phone hasn't the width for a tube beside a name, so it lies between them
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 8) { name; Spacer(minLength: 4); first.lineLimit(1).fixedSize() }
+                            tube
+                            HStack(spacing: 8) { what; Spacer(minLength: 4); second.lineLimit(1).fixedSize() }
+                        }
                     }
-                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                    if !tall { tube.frame(width: wide ? 190 : 72); numbers.lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing) }
                 }
                 .foregroundStyle(Color.ink)
             }

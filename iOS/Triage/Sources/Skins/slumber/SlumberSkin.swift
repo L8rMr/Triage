@@ -23,7 +23,7 @@ final class SlumberSkin: Skin {
     func makeTokens() -> Tokens {
         var t = Tokens.from(id)
         t.headline = t.accent; t.danger = t.accent; t.dangerInk = t.accentInk
-        t.hint = t.dim; t.edge = Vanity.edge; t.track = Vanity.c("glass3"); t.folder = t.accent
+        t.hint = t.dim; t.edge = Vanity.edge; t.track = Vanity.c("glass3"); t.folder = t.accent; t.file = t.accent; t.bleed = 0
         t.shadow = Vanity.plum.opacity(0.3)
         // ten points of case on each side, then the page's own margin
         t.pad = Self.pad ? 36 : 26; t.gap = 14; t.inset = 14; t.radius = 20; t.border = 1.5; t.row = 56; t.buttonHeight = 54; t.field_ = 46
@@ -77,7 +77,7 @@ final class SlumberSkin: Skin {
         p.tip = .white; p.old = 0.35; p.soft = 1; p.softByDay = true
         switch size {
         case .small: p.width = 2; p.gap = 18; p.speed = 95; p.ends = 5; p.base = 0.72; p.top = 0.14
-        case .home: p.width = 2.6; p.gap = 26; p.speed = 125; p.ends = 6; p.base = 0.78; p.top = 0.09
+        case .home: p.width = 2.6; p.gap = 26; p.speed = 125; p.ends = 6; p.base = 0.79; p.top = 0.16
         case .heart: p.width = 3; p.gap = 26; p.speed = 150; p.ends = 6; p.base = 0.76; p.top = 0.09
         }
         return p
@@ -193,19 +193,7 @@ final class SlumberSkin: Skin {
 
     func need(_ n: Need) -> AnyView {
         let pans = ["ai": "ai", "memory": "speedUp", "battery": "filesAndPDFs"], color = Vanity.pan(pans[n.icon] ?? "space")
-        return AnyView(VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 11) {
-                SlumberPan(icon: n.icon, color: color, side: 38).padding(-2)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(n.title).type(.body.weight(.heavy))
-                    if !n.line.isEmpty { Text(n.line).type(.footnote).foregroundStyle(self.t.dim) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
-            n.actions
-        }
-        .foregroundStyle(self.t.ink).padding(14).modifier(SlumberNote()))
+        return AnyView(SlumberNeed(n: n, color: color))
     }
 
     /// Plain words in the yellow note.
@@ -330,7 +318,7 @@ struct SlumberShell: View {
             let foot = max(2, 20 - g.safeAreaInsets.bottom)
             HStack(spacing: 0) {
                 if !s.full {
-                    VStack(alignment: .leading, spacing: 11) {
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 9) {
                             if let i = Vanity.kit.icon("appmark") { Image(uiImage: i).resizable().scaledToFit().frame(width: 34, height: 34) }
                             SlumberSign(text: "Triage", size: 25)
@@ -338,7 +326,7 @@ struct SlumberShell: View {
                         .frame(height: 44).padding(.leading, 8).accessibilityElement(children: .ignore).accessibilityLabel("Triage").accessibilityAddTraits(.isHeader)
                         SlumberTray(s: s.sidebar)
                     }
-                    .padding(.top, 4).padding(.leading, 14).padding(.bottom, foot).frame(width: 214)
+                    .padding(.top, 2).padding(.leading, 14).padding(.bottom, foot).frame(width: 214)
                 }
                 VStack(spacing: 0) {
                     s.page(0).frame(maxWidth: .infinity, maxHeight: .infinity).overlay(alignment: .bottom) { if !s.full { SlumberEnd(top: false) } }
@@ -443,12 +431,12 @@ struct SlumberBar: View {
             if let h = b.help { SlumberDot(icon: "help", label: "Help", go: h) }
             if let d = b.done { pill(d) }
         }
-        .padding(.horizontal, 11).padding(.top, b.close != nil ? 14 : 4).padding(.bottom, 11)
+        .padding(.horizontal, 11).padding(.top, b.close != nil ? 14 : 2).padding(.bottom, 10)
         .background { SlumberCase().ignoresSafeArea() }
         .overlay(alignment: .bottom) {
             if wide || (b.title != "Home" && b.title != "Remote") {          // Home has its own shapes, and Remote's picture is as wide as the phone
                 SlumberEnd(top: true)
-                    .overlay(alignment: .topTrailing) { if wide { Worn { k in if k.extraOn("clips") { SlumberClip(size: 42).offset(x: 1, y: -13) } } } }
+                    .overlay(alignment: .topTrailing) { if wide { Worn { k in if k.extraOn("clips") { SlumberClip(size: 40).offset(x: 2, y: -4) } } } }
                     .offset(y: 34)
             }
         }
@@ -497,6 +485,31 @@ struct SlumberHead: View {
             if let p = h.pulse { SlumberPulseBar(p: p, line: h.line).padding(.top, 6) }
         }
         .padding(.horizontal, Skins.tokens.pad).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Something that needs you, in a yellow note. With room to spare its button sits at the end, as on the desktop.
+struct SlumberNeed: View {
+    let n: Need, color: Color
+    @Environment(\.wideShell) private var wide
+    @Environment(\.dynamicTypeSize) private var type
+    var body: some View {
+        Group {
+            if wide && type < .xxLarge { HStack(spacing: 12) { words; n.actions.fixedSize() } }
+            else { VStack(alignment: .leading, spacing: 12) { words; n.actions } }
+        }
+        .foregroundStyle(Color.ink).padding(14).modifier(SlumberNote())
+    }
+    private var words: some View {
+        HStack(alignment: .top, spacing: 11) {
+            SlumberPan(icon: n.icon, color: color, side: 38).padding(-2)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(n.title).type(.body.weight(.heavy))
+                if !n.line.isEmpty { Text(n.line).type(.footnote).foregroundStyle(Color.quiet) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
     }
 }
 

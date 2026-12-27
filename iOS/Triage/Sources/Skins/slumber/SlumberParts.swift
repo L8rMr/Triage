@@ -185,12 +185,12 @@ struct SlumberEnd: View {
     }
 }
 
-/// The soft shade just inside an edge: four faint lines, one inside the other, so there's nothing to blur.
+/// The soft shade just inside an edge: eight faint lines, one inside the other, so there's nothing to blur.
 struct SlumberShade<S: Shape>: View {
     let shape: S
     var strong = 1.0
     var body: some View {
-        ZStack { ForEach(0..<4, id: \.self) { i in shape.stroke(Vanity.sunk.opacity(0.055 * strong), lineWidth: 2.5 + CGFloat(i) * 2.5) } }
+        ZStack { ForEach(0..<8, id: \.self) { i in shape.stroke(Vanity.sunk.opacity(0.018 * strong), lineWidth: 1.6 + CGFloat(i) * 1.3) } }
             .offset(y: 1).clipShape(shape).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
@@ -302,7 +302,7 @@ private struct SlumberBulbs: View {
             let edge = min(62, g.size.width * 0.132), step = (g.size.width - edge * 2) / CGFloat(max(count - 1, 1))
             ForEach(0..<count, id: \.self) { i in
                 ZStack {
-                    if let glow = lamp.glow { Circle().fill(RadialGradient(stops: [.init(color: glow.opacity(0.85), location: 0.4), .init(color: glow.opacity(0), location: 1)], center: .center, startRadius: 0, endRadius: 24)).frame(width: 48, height: 48) }
+                    if let glow = lamp.glow { Circle().fill(RadialGradient(stops: [.init(color: glow.opacity(0.75), location: 0.42), .init(color: glow.opacity(0), location: 1)], center: .center, startRadius: 0, endRadius: 24)).frame(width: 48, height: 48) }
                     Circle().fill(Vanity.metal.count > 1 ? Vanity.metal[1] : .gray).frame(width: 24, height: 24)
                     Circle().fill(RadialGradient(stops: [.init(color: lamp.colors[0], location: 0.3), .init(color: lamp.colors[1], location: 0.55), .init(color: lamp.colors[2], location: 1)], center: UnitPoint(x: 0.4, y: 0.35), startRadius: 0, endRadius: 14)).frame(width: 20, height: 20)
                 }
@@ -327,7 +327,7 @@ struct SlumberPulseBar: View {
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
-                Text(p.number).font(Vanity.big(21)).foregroundStyle(p.color)
+                Text(p.number).type(.title2).foregroundStyle(p.color)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(p.live ? "bpm," : "No").type(.body)
                     Text(p.live ? p.word : "reading").type(.body.weight(.heavy))
