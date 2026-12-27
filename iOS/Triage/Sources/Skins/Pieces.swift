@@ -689,15 +689,24 @@ struct DialogLayer: View {
 /// never reaches the button inside, so it was drawn bare.
 private struct Answer: View {
     let content: AnyView, at: Int, press: DialogPress
-    var body: some View { Group(subviews: content) { all in if at < all.count { all[at] } }.buttonStyle(press) }
+    @State private var way = AnswerWay()
+    var body: some View {
+        var p = press; p.way = way
+        // VoiceOver presses the button inside, past the style, so the answer ran and the question stayed: here it takes the same way as a tap
+        return Group(subviews: content) { all in if at < all.count { all[at] } }.buttonStyle(p)
+            .accessibilityElement(children: .combine).accessibilityAction { way.go?() }
+    }
 }
+/// What pressing an answer does, for VoiceOver.
+@MainActor private final class AnswerWay { var go: (() -> Void)? }
 /// A dialog's button does its thing, then the dialog goes.
 private struct DialogPress: PrimitiveButtonStyle {
     let close: () -> Void, main: Bool
+    var way: AnswerWay? = nil
     func makeBody(configuration c: Configuration) -> some View {
         Button(role: c.role) { c.trigger(); close() } label: { c.label }
             .buttonStyle(SkinButton(kind: c.role == .destructive ? .danger : main ? .main : .soft))
-            .accessibilityAction { c.trigger(); close() }          // VoiceOver pressed only the answer, and the question stayed
+            .background { Color.clear.onAppear { way?.go = { c.trigger(); close() } } }
     }
 }
 extension ContainerValues {
