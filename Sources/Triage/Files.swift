@@ -373,6 +373,53 @@ final class Pane: ObservableObject, Identifiable {
     init(_ url: URL) {
         self.url = url
         reload()
+        awake = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            if self.accessDenied { self.reload() } else { self.refresh() }
+        }
+    }
+    deinit { eye?.cancel(); awake.map(NotificationCenter.default.removeObserver) }
+
+    // MARK: Changes made by other apps
+
+    private var awake: NSObjectProtocol?
+    private var eye: DispatchSourceFileSystemObject?, watched: URL?, due = false
+
+    /// A download that lands here, or a file another app removes, shows up by itself.
+    private func watch(_ u: URL) {
+        guard watched != u else { return }
+        eye?.cancel(); eye = nil; watched = u
+        Work.quick.async {
+            let f = open(u.path, O_EVTONLY)      // only its changes: the disk can still be ejected
+            guard f >= 0 else { return }
+            let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: f, eventMask: [.write, .delete, .rename], queue: .main)
+            s.setCancelHandler { close(f) }
+            s.setEventHandler { [weak self] in self?.soon() }
+            s.resume()
+            DispatchQueue.main.async { [weak self] in
+                if let self, self.watched == u, self.eye == nil { self.eye = s; self.soon() } else { s.cancel() }
+            }
+        }
+    }
+    /// Many changes at once are one look.
+    private func soon() {
+        guard !due else { return }
+        due = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.due = false; self?.refresh() }
+    }
+    /// Reads the folder again without clearing the list, and touches nothing when nothing changed.
+    private func refresh() {
+        guard !waiting, watched == url else { return }
+        let u = url, hidden = showHidden, t = loadToken
+        Work.quick.async { [weak self] in
+            let list = FS.list(u, showHidden: hidden)
+            DispatchQueue.main.async {
+                guard let self, self.url == u, self.loadToken == t, self.showHidden == hidden, Set(list) != Set(self.items) else { return }
+                self.items = Self.sorted(list, by: self.sortOrder)
+                let present = Set(list.map(\.url))
+                self.selection = self.selection.filter { present.contains($0) }
+            }
+        }
     }
 
     func go(_ u: URL) {
@@ -445,6 +492,7 @@ final class Pane: ObservableObject, Identifiable {
                 self.accessDenied = denied
                 self.items = Self.sorted(list, by: self.sortOrder)
                 self.gitBranch = branch
+                if denied { self.eye?.cancel(); self.eye = nil; self.watched = nil } else { self.watch(u) }
                 let present = Set(list.map(\.url))
                 self.selection = self.selection.filter { present.contains($0) }
             }
