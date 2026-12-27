@@ -98,7 +98,7 @@ sealed class SlumberShell : ShellView
     /// 0: as designed. 1: smaller pans. 2: and the pulse is one line of words. After that the list scrolls.
     int Fits()
     {
-        double room = Tall - Top - 22 - (clips ? 32 : 24), main = Nav.Main.Count, pins = Nav.Pinned.Count; double Need(int m) => (m == 0 ? main * 48 + pins * 38 + 48 : main * 41 + pins * 32 + 40) + (pins > 0 ? m == 0 ? 18 : 12 : 0) + (m == 2 ? 26 * G : 46 + 24 * G); return Need(0) <= room ? 0 : Need(1) <= room ? 1 : 2;
+        double room = Tall - Top - 22 - (clips ? 32 : 24), main = Nav.Main.Count, pins = Nav.Pinned.Count; double Need(int m) => (m == 0 ? main * 48 + pins * 38 + 48 : main * (m == 2 ? 40 : 41) + pins * (m == 2 ? 31 : 32) + 40) + (pins > 0 ? m == 0 ? 18 : 12 : 0) + (m == 2 ? 26 * G : 46 + 24 * G); return Need(0) <= room ? 0 : Need(1) <= room ? 1 : 2;
     }
     string drawn = "";
     void Tray()
@@ -114,7 +114,7 @@ sealed class SlumberShell : ShellView
         var d = new DockPanel(); DockPanel.SetDock(pan, Dock.Left); d.Children.Add(pan); d.Children.Add(name); var p = k.Own((dc, r, s) =>
         {
             var c = Math.Min(22, r.Height / 2); if (s.On) { SlumberSkin.Under(dc, r, c, 3, 5, SlumberSkin.A(k.Shady, 0.27)); SlumberSkin.Box(dc, r, c, Skin.B(k.T.Dark ? k.T.Selection : Colors.White)); SlumberSkin.Ring(dc, SlumberSkin.In(r, -2.5), c + 2.5, k.T.Accent, 2.5); } else if (s.Hover || s.Down) SlumberSkin.Box(dc, r, c, Skin.B(SlumberSkin.A(k.T.Dark ? k.T.Selection : Colors.White, s.Down ? 0.75 : 0.5))); if (s.Focus) SlumberSkin.Ring(dc, SlumberSkin.In(r, s.On ? 1.5 : -2), c, k.T.Ink, 2.5);
-        }, d, () => Shell.Go(i.Route), i.Title); p.MinHeight = tall; p.Margin = new Thickness(0, 0, 0, low ? 3 : 4); if (i.Id == "settings") { p.ToolTip = "Settings (Ctrl+comma)"; p.Margin = default; }
+        }, d, () => Shell.Go(i.Route), i.Title); p.MinHeight = tall; p.Margin = new Thickness(0, 0, 0, mode == 2 ? 2 : low ? 3 : 4); if (i.Id == "settings") { p.ToolTip = "Settings (Ctrl+comma)"; p.Margin = default; }
         if (Tools.Find(i.Id) != null) p.ContextMenu = new ContextMenu { Items = { Shell.Menu("Open", () => Shell.Go(i.Route)), Shell.Menu("Unpin", () => { Tools.Pin(i.Id, false); Shell.Rebuild(); }) } }; rows.Add((i, p, name)); return p;
     }
     void Light()

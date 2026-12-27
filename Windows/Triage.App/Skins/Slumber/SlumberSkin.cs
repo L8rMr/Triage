@@ -142,7 +142,7 @@ public sealed partial class SlumberSkin : Skin
 
     public override double Corner(Part p) => p switch
     {
-        Part.Tick => 8, Part.Field or Part.Search or Part.Popup or Part.ChoiceFrame => 18, Part.Choice => 15, Part.Need => 18, Part.Menu or Part.Well => 16, Part.Card or Part.Side or Part.Tile => 20, Part.Dialog => 28, Part.Panel => 22, Part.MenuItem or Part.Tip => 10,
+        Part.Tick => 8, Part.Field or Part.Search or Part.Popup or Part.ChoiceFrame => 18 * Grow, Part.Choice => 15 * Grow, Part.Need => 18, Part.Menu or Part.Well => 16, Part.Card or Part.Side or Part.Tile => 20, Part.Dialog => 28, Part.Panel => 22, Part.MenuItem or Part.Tip => 10,
         Part.Row or Part.Line or Part.Nav or Part.NavChild or Part.Code or Part.Act => 14, Part.Page or Part.Window => 0, _ => 99,
     };
     readonly Dictionary<string, Brush> made = new();
