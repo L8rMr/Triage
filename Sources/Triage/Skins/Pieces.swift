@@ -202,8 +202,9 @@ struct Meter: View {
     let value: Double
     var mark: Double? = nil
     var tone: MeterParts.Tone = .reading
+    var id: String? = nil
     @Environment(\.onRaised) private var raised
-    var body: some View { skin.meter(MeterParts(value: value.isFinite ? min(max(value, 0), 1) : 0, mark: mark, tone: tone, raised: raised)) }
+    var body: some View { skin.meter(MeterParts(value: value.isFinite ? min(max(value, 0), 1) : 0, mark: mark, tone: tone, raised: raised, id: id)) }
 }
 
 /// Something under way, by how much of it is done.

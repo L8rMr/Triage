@@ -450,7 +450,7 @@ struct MenuPanel: View {
             ForEach(Readings.panel(monitor, home, heat.celsius)) { r in
                 HStack(spacing: 14) {
                     Text(r.name).frame(width: Skins.current.metrics.panelName, alignment: .leading)
-                    Meter(value: r.value, mark: r.mark, tone: r.tone)
+                    Meter(value: r.value, mark: r.mark, tone: r.tone, id: r.id)
                     Text(r.short + (r.past.map { ", \($0)" } ?? "")).monospacedDigit().foregroundStyle(r.past == nil ? Theme.ink2 : Theme.ink).lineLimit(1).minimumScaleFactor(0.8).frame(width: 96, alignment: .trailing)
                 }
                 .font(.ui(size: 13)).frame(height: 29)

@@ -328,6 +328,7 @@ struct FileListView: View {
     private var safe: Bool { !showInspector && !narrow && !(Skins.current.metrics.snugPanes && model.panes.count > 1) }
     /// No room for the kind, or a theme that leaves it out (a width of 0).
     private var tight: Bool { narrow || model.panes.count > 1 || wKind == 0 }
+    private var dated: Bool { Skins.current.metrics.snugDates || model.panes.count < 2 }
 
     private var sortBinding: Binding<ColumnSort> {
         Binding(get: { ColumnSort(key: pane.sortKey, ascending: pane.sortAscending) },
@@ -340,8 +341,10 @@ struct FileListView: View {
             HStack(spacing: 12) {
                 Color.clear.frame(width: 20, height: 1)
                 ColumnHeader("Name", sortKey: "name", sort: sortBinding, text: $pane.filterText)
-                ColumnHeader("Changed", width: wDate, sortKey: "modified", sort: sortBinding,
-                             options: pane.dateOptions, selection: $pane.filterDates, defaultAscending: false)
+                if dated {
+                    ColumnHeader("Changed", width: wDate, sortKey: "modified", sort: sortBinding,
+                                 options: pane.dateOptions, selection: $pane.filterDates, defaultAscending: false)
+                }
                 ColumnHeader("Size", width: wSize, sortKey: "size", sort: sortBinding,
                              options: pane.sizeOptions, selection: $pane.filterSizes, defaultAscending: false, right: true)
                 if !tight {
@@ -373,8 +376,10 @@ struct FileListView: View {
             FileIcon(url: item.url, folder: item.isDir, size: 18).frame(width: 20)
             Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle).nameLook(selected)
                 .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
-            Text(Clock.short(item.modified)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1)
-                .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
+            if dated {
+                Text(Clock.short(item.modified)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1)
+                    .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
+            }
             Text(item.isDir ? "" : Fmt.gb(item.size, 1)).monospacedDigit().frame(width: wSize, alignment: .trailing)
             if !tight { Text(FileWords.kind(item.url.pathExtension, folder: item.isDir)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1).frame(width: wKind, alignment: .leading) }
             if safe { SafetyBadge(url: item.url).frame(width: 74, alignment: .leading) }
