@@ -1,0 +1,10 @@
+** TEST BUILD SUCCEEDED **
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-27 20:50:34.107547+0000 Triage[13733:42461] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-27 20:50:38.429398+0000 Triage[13733:42461] fopen failed for data file: errno = 2 (No such file or directory)
+/Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:24: -[TriageTests.TriageTests testPhotos] : Test skipped - Photos isn't allowed in this simulator
+Test Case '-[TriageTests.TriageTests testPhotos]' skipped (0.102 seconds).
+	 Executed 38 tests, with 1 test skipped and 0 failures (0 unexpected) in 14.511 (14.718) seconds
+	 Executed 38 tests, with 1 test skipped and 0 failures (0 unexpected) in 14.511 (14.718) seconds
+	 Executed 38 tests, with 1 test skipped and 0 failures (0 unexpected) in 14.511 (14.719) seconds
+** TEST EXECUTE SUCCEEDED **
