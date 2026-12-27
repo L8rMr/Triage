@@ -1,7 +1,7 @@
-BUILD SUCCESSFUL in 7m 6s
-no "Done" to tap (cold)
-no "Open Remote" to tap (warm)
-no "Done" to tap (cold)
-no "Open Remote" to tap (warm)
-no "Done" to tap (cold)
-no "Open Remote" to tap (warm)
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+BUILD SUCCESSFUL in 4m 5s
+again: vitalos-question
+died at vitalos-question
+again: vitalos-diskcold
+died at vitalos-diskcold
+died at win95-cold
