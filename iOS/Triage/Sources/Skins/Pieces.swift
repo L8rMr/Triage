@@ -164,6 +164,7 @@ struct PageFrame: ViewModifier {
             .environment(\.openHeart, { heart = true })              // the top bar too: some looks keep the pulse there
             .background { Worn { $0.backdrop() }.ignoresSafeArea() }
             .background { SwipeBack(pushed: $pushed).frame(width: 0, height: 0).accessibilityHidden(true) }
+            .environment(\.pageTitle, title)
             .navigationTitle(title)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $alerts) { AlertsScreen() }
@@ -759,10 +760,10 @@ struct SheetDress: ViewModifier {
     @ObservedObject private var theme = ThemeModel.shared
     func body(content: Content) -> some View {
         content.modifier(Dressed())
-            .environment(\.dialogs, host).environment(\.under, 0).environment(\.tabRoot, false).environment(\.wideShell, false).environment(\.stackRoot, false).environment(\.sheetClose, nil)
+            .environment(\.dialogs, host).environment(\.under, 0).environment(\.tabRoot, false).environment(\.wideShell, false).environment(\.stackRoot, false).environment(\.sheetClose, nil).environment(\.pageTitle, nil)
             .overlay { Worn { s in if let o = s.sheetOverlay() { o } }.modifier(Dressed()) }
             .overlay { DialogLayer(host: host).modifier(Dressed()) }
-            .presentationBackground { Skins.current.backdrop() }
+            .presentationBackground { Skins.current.backdrop().environment(\.pageTitle, nil) }
             .presentationCornerRadius(Skins.tokens.radius >= 12 ? 28 : Skins.tokens.radius)
             .preferredColorScheme(theme.scheme)
     }

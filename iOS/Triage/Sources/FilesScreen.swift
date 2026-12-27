@@ -640,7 +640,7 @@ struct ThumbView: View {
                 Image(uiImage: image).resizable().scaledToFill()
                     .clipShape(RoundedRectangle(cornerRadius: min(6, Skins.tokens.radius), style: .continuous))
             } else {
-                GeometryReader { g in Icon(FileIcons.file(entry)).font(.system(size: g.size.width * 0.66)).foregroundStyle(entry.isDir ? Color.folder : Color.quiet).frame(width: g.size.width, height: g.size.height) }
+                GeometryReader { g in Icon(FileIcons.file(entry)).font(.system(size: g.size.width * 0.66)).foregroundStyle(entry.isDir ? Color.folder : Skins.tokens.file ?? Color.quiet).frame(width: g.size.width, height: g.size.height) }
             }
         }
         .task(id: entry.path) {

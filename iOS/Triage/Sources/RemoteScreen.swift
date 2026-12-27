@@ -873,7 +873,7 @@ struct RemoteScreen: View {
         VStack(spacing: 10) {
             if compact { deckHeader } else {
                 PulseOf(link) { r in
-                    HStack(alignment: .bottom, spacing: 12) { PulseLine(reading: r, height: 40) { heart = true }.padding(.leading, -Skins.tokens.pad); PulseWords(r) }
+                    HStack(alignment: .bottom, spacing: 12) { PulseLine(reading: r, height: 40) { heart = true }.padding(.leading, 0 - (Skins.tokens.bleed ?? Skins.tokens.pad)); PulseWords(r) }
                 }
                 deckTabs
             }
