@@ -3,7 +3,7 @@ from asc import *
 if sys.argv[1] == "read":
     for v in get(f"/apps/{app()}/appStoreVersions?limit=4")["data"]:
         a = v["attributes"]; print("VERSION", a["versionString"], a["appVersionState"], a["releaseType"])
-        if a["versionString"] in ("1.1.14",):
+        if a["versionString"] in ("1.1.15",):
             for l in get(f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:
                 print("LOC", json.dumps(l["attributes"], ensure_ascii=False))
                 for s in get(f"/appStoreVersionLocalizations/{l['id']}/appScreenshotSets?include=appScreenshots")["data"]:
