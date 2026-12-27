@@ -18,7 +18,7 @@ struct NavItem: Identifiable {
     let id: String, title: String, icon: String, symbol: String, route: Route
     func isOn(_ now: Route?) -> Bool {
         switch (now ?? .home, route) {
-        case (.place, .files), (.files, .files), (.extra, .heart): return true
+        case (.place, .files), (.files, .files), (.heart, .home), (.extra, .home), (.extra, .heart): return true      // Heart opens from Home's pulse
         case (.tool(let t), .utilities): return !Favorites.list.contains(t.rawValue)      // a pinned tool lights up by itself
         case let (a, b): return a == b
         }
@@ -29,13 +29,14 @@ struct NavItem: Identifiable {
 enum Nav {
     static let all: [NavItem] = [
         NavItem(id: "home", title: "Home", icon: "home", symbol: "house.fill", route: .home),
-        NavItem(id: "heart", title: "Heart", icon: "heart", symbol: "heart.fill", route: .heart),
         NavItem(id: "files", title: "Files", icon: "files", symbol: "folder.fill", route: .files),
         NavItem(id: "space", title: "Free Up Space", icon: "space", symbol: "internaldrive.fill", route: .clean),
         NavItem(id: "apps", title: "Apps", icon: "apps", symbol: "square.grid.2x2.fill", route: .apps),
         NavItem(id: "hardware", title: "Hardware", icon: "hardware", symbol: "cpu", route: .hardware),
         NavItem(id: "tools", title: "Tools", icon: "tools", symbol: "wrench.and.screwdriver.fill", route: .utilities),
     ]
+    /// Not in the sidebar: Home's pulse opens it.
+    static let heart = NavItem(id: "heart", title: "Heart", icon: "heart", symbol: "heart.fill", route: .heart)
     static let settings = NavItem(id: "settings", title: "Settings", icon: "settings", symbol: "gearshape.fill", route: .settings)
     /// Without the ones hidden in Settings, Appearance.
     static var main: [NavItem] { all.filter { $0.id == "home" || ThemeStore.shared.shown("rail.\($0.id)") } }

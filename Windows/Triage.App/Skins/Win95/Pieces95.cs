@@ -277,7 +277,7 @@ public sealed partial class Win95Skin
     }
     public override FrameworkElement PageHead(PageSpec p)
     {
-        var icon = Nav.All.Append(Nav.Settings).FirstOrDefault(i => i.Title == p.Name)?.Icon ?? Tools.All.FirstOrDefault(t => t.Title == p.Name)?.Symbol ?? "appmark"; if (p.Actions is FrameworkElement a) a.VerticalAlignment = VerticalAlignment.Center;
+        var icon = Nav.All.Append(Nav.Heart).Append(Nav.Settings).FirstOrDefault(i => i.Title == p.Name)?.Icon ?? Tools.All.FirstOrDefault(t => t.Title == p.Name)?.Symbol ?? "appmark"; if (p.Actions is FrameworkElement a) a.VerticalAlignment = VerticalAlignment.Center;
         return Title95(icon, p.Name, $"{p.Sentence} {p.Note}".Trim(), p.Actions as FrameworkElement);
     }
     public override UIElement Page(PageSpec p)

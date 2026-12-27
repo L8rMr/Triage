@@ -279,7 +279,7 @@ struct WorkbenchRail: View {
     }
 
     @ViewBuilder private func badge(_ item: NavItem) -> some View {
-        if item.id == "heart", (monitor.heart?.stress ?? 0) >= 0.65 {
+        if item.id == "home", (monitor.heart?.stress ?? 0) >= 0.65 {
             Circle().fill(Theme.warn).frame(width: 9, height: 9).offset(x: -10, y: 8)
         } else if item.id == "space", monitor.snap.diskTotal > 0, Double(monitor.snap.diskFree) / Double(monitor.snap.diskTotal) < 0.12 {
             Circle().fill(Theme.heat).frame(width: 9, height: 9).offset(x: -10, y: 8)

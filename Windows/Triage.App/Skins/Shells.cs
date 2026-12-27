@@ -69,28 +69,29 @@ public static class Nav
 {
     static readonly NavItem[] all =
     {
-        new("home", "Home", "home", "home"), new("heart", "Heart", "heart", "heart"), new("files", "Files", "files", "files"), new("space", "Free Up Space", "space", "clean"),
+        new("home", "Home", "home", "home"), new("files", "Files", "files", "files"), new("space", "Free Up Space", "space", "clean"),
         new("apps", "Apps", "apps", "apps"), new("hardware", "Hardware", "hardware", "hardware"), new("tools", "Tools", "tools", "utilities"),
     };
-    /// Home, Heart, Files, Free Up Space, Apps, Hardware, Tools, without the ones hidden in Settings.
+    /// Home, Files, Free Up Space, Apps, Hardware, Tools, without the ones hidden in Settings.
     public static List<NavItem> Main => all.Where(i => i.Id == "home" || HomePage.Shown("rail." + i.Id)).ToList();
     public static NavItem[] All => all;
     /// Tidy Downloads, Clipboard, PDF Editor, or what the person pinned.
     public static List<NavItem> Pinned => Tools.Favorites.Where(f => f != "clean").Select(Tools.Find).OfType<ToolDef>().Select(t => new NavItem(t.Id, t.Title, t.Id, Tools.Route(t))).ToList();
-    public static readonly NavItem Settings = new("settings", "Settings", "settings", "settings"), Alerts = new("alerts", "Alerts", "alerts", "tool:alerts");
+    /// Heart isn't in the sidebar: Home's pulse opens it.
+    public static readonly NavItem Heart = new("heart", "Heart", "heart", "heart"), Settings = new("settings", "Settings", "settings", "settings"), Alerts = new("alerts", "Alerts", "alerts", "tool:alerts");
 
     public static bool IsOn(string item, string route) => item switch
     {
         "files" => IsFiles(route),
         "utilities" => route == "utilities" || route.StartsWith("tool:") && route != "tool:alerts" && Pinned.All(p => p.Route != route) || route.StartsWith("pro:"),
-        "heart" => route is "heart" or "slow",
+        "home" => route is "home" or "heart" or "slow",      // Heart opens from Home's pulse
         "settings" => route.StartsWith("settings"),
         _ => route == item,
     };
     public static bool IsFiles(string route) => route == "files" || route.StartsWith("place:") || route.StartsWith("phone:");
 
     /// What a page is called, for a title bar or a tree.
-    public static string TitleOf(string route) => all.Append(Settings).FirstOrDefault(i => i.Route == route)?.Title ?? (route.StartsWith("tool:") ? Tools.Find(route[5..])?.Title : route.StartsWith("settings") ? "Settings" : route.StartsWith("place:") ? Folders.Name(route[6..]) : route == "search" ? "Search" : route == "slow" ? "That Felt Slow" : null) ?? "Files";
+    public static string TitleOf(string route) => all.Append(Heart).Append(Settings).FirstOrDefault(i => i.Route == route)?.Title ?? (route.StartsWith("tool:") ? Tools.Find(route[5..])?.Title : route.StartsWith("settings") ? "Settings" : route.StartsWith("place:") ? Folders.Name(route[6..]) : route == "search" ? "Search" : route == "slow" ? "That Felt Slow" : null) ?? "Files";
 
     /// The folders under Files.
     public static List<PlaceItem> Places()

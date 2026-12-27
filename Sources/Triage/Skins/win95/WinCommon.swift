@@ -32,7 +32,7 @@ struct WinPlace {
         case .search: return WinPlace(title: "Search", icon: "search")
         case .tidy: return WinPlace(title: ToolID.tidy.title, icon: ToolID.tidy.kit)
         case .tool(let t): return WinPlace(title: t.title, icon: t.kit)
-        case .extra: return WinPlace(title: "Heart", icon: "heart")
+        case .heart, .extra: return WinPlace(title: "Heart", icon: "heart")
         default:
             let n = (Nav.all + [Nav.settings]).first { $0.route == r } ?? Nav.all[0]
             return WinPlace(title: n.title, icon: n.icon)
@@ -46,7 +46,7 @@ struct WinPlace {
     }
     /// The picture that goes with a page's name.
     static func icon(_ title: String) -> String? {
-        if let other = ["Help": "help", "Search": "search", "Processor": "processor", "Memory": "memory", "Heat": "sensors", "Disk": "storage", "Battery": "battery"][title] { return other }
+        if let other = ["Heart": "heart", "Help": "help", "Search": "search", "Processor": "processor", "Memory": "memory", "Heat": "sensors", "Disk": "storage", "Battery": "battery"][title] { return other }
         return (Nav.all + [Nav.settings]).first { $0.title == title }?.icon ?? ToolID.allCases.first { $0.title == title }?.kit
     }
 }
