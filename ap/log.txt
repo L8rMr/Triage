@@ -1,0 +1,2 @@
+** BUILD SUCCEEDED **
+device com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-8GB
