@@ -673,21 +673,40 @@ struct DialogLayer: View {
         let cancels = subs.filter { $0.containerValues.askCancel }
         let rest = subs.filter { !$0.containerValues.askField && !$0.containerValues.askCancel }
         var buttons: [AnyView] = []
+        func answer(_ x: Subview, main: Bool) -> AnyView {
+            AnyView(Answer(content: i.content, at: subs.firstIndex(where: { $0.id == x.id }) ?? 0, press: DialogPress(close: close, main: main)))
+        }
         if cancels.isEmpty, let c = i.cancel {
             buttons.append(AnyView(Button(c, role: .cancel) {}.keyboardShortcut(.cancelAction).buttonStyle(DialogPress(close: close, main: rest.isEmpty))))
         }
-        for c in cancels { buttons.append(AnyView(c.buttonStyle(DialogPress(close: close, main: rest.isEmpty)))) }
-        for r in rest { buttons.append(AnyView(r.buttonStyle(DialogPress(close: close, main: r.id == rest.last?.id)))) }
+        for c in cancels { buttons.append(answer(c, main: rest.isEmpty)) }
+        for r in rest { buttons.append(answer(r, main: r.id == rest.last?.id)) }
         return DialogLook(title: i.title, message: i.message, fields: fields.isEmpty ? nil : AnyView(VStack(spacing: 10) { ForEach(fields) { f in f.fielded() } }),
                           buttons: buttons, close: close)
     }
 }
+/// One answer, taken out of the question again with its style around it: a style put on a piece that's already been taken out
+/// never reaches the button inside, so it was drawn bare.
+private struct Answer: View {
+    let content: AnyView, at: Int, press: DialogPress
+    @State private var way = AnswerWay()
+    var body: some View {
+        var p = press; p.way = way
+        // VoiceOver presses the button inside, past the style, so the answer ran and the question stayed: here it takes the same way as a tap
+        return Group(subviews: content) { all in if at < all.count { all[at] } }.buttonStyle(p)
+            .accessibilityElement(children: .combine).accessibilityAction { way.go?() }
+    }
+}
+/// What pressing an answer does, for VoiceOver.
+@MainActor private final class AnswerWay { var go: (() -> Void)? }
 /// A dialog's button does its thing, then the dialog goes.
 private struct DialogPress: PrimitiveButtonStyle {
     let close: () -> Void, main: Bool
+    var way: AnswerWay? = nil
     func makeBody(configuration c: Configuration) -> some View {
         Button(role: c.role) { c.trigger(); close() } label: { c.label }
             .buttonStyle(SkinButton(kind: c.role == .destructive ? .danger : main ? .main : .soft))
+            .background { Color.clear.onAppear { way?.go = { c.trigger(); close() } } }
     }
 }
 extension ContainerValues {

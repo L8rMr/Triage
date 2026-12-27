@@ -312,7 +312,7 @@ struct ProAsk: Identifiable { let id = UUID(); let feature: String }
 enum Pro {
     static var isUnlocked: Bool { License.isUnlocked }
     static let freeTools: Set<ToolID> = [.clean]
-    static let freeThemes: Set<String> = ["vitalos", "apple"]
+    static let freeThemes: Set<String> = ["vitalos", "classic", "apple"]
 
     static func locks(_ t: ToolID) -> String? { isUnlocked || freeTools.contains(t) ? nil : t.title }
     static func allowsTheme(_ id: String) -> Bool { isUnlocked || freeThemes.contains(id) }

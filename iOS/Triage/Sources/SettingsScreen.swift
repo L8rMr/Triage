@@ -133,7 +133,7 @@ struct SettingsScreen: View {
     @ViewBuilder private var appearance: some View {
         if theme.fixed == nil {
             Section {
-                Choose("Light or dark", $theme.mode, [("Automatic", "auto"), ("Light", "light"), ("Dark", "dark")]).clearRow()
+                Choose("Light or dark", Binding(get: { theme.wornMode }, set: { theme.mode = $0 }), [("Automatic", "auto"), ("Light", "light"), ("Dark", "dark")]).clearRow()
             } header: { Text("Light or dark") }
         }
         Section {
@@ -252,6 +252,7 @@ struct SettingsScreen: View {
 struct Swatch: View {
     let p: Palette
     var big = false
+    @Environment(\.colorScheme) private var now
     var body: some View {
         let w: CGFloat = big ? 92 : 40, h: CGFloat = big ? 58 : 28
         ZStack(alignment: .bottomLeading) {
@@ -264,6 +265,7 @@ struct Swatch: View {
         }
         .frame(width: w, height: h)
         .overlay(RoundedRectangle(cornerRadius: big ? 12 : 7).stroke(Color.edge.opacity(0.6)))
+        .environment(\.colorScheme, ThemeModel.shared.start(p) ?? now)          // as it will look when it's picked
     }
 }
 

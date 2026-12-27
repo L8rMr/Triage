@@ -301,7 +301,7 @@ struct MixerPanel: View {
                 Text("Output").font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1).fixedSize()
                 Choose("Output", selection: Binding(get: { mixer.output }, set: { mixer.setOutput($0) }), options: mixer.devices.map { ($0.id, $0.name) })
             }
-            Divider()
+            if Skins.current.asBefore { Hairline() } else { Divider() }
             HStack {
                 Heading("Apps")
                 Spacer()

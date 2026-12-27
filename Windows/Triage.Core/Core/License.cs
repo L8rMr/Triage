@@ -199,7 +199,7 @@ public sealed class License
         return $"Part of Triage Pro: {feature}. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.";
     }
     public static readonly HashSet<string> FreeTools = new() { "clean" };
-    public static readonly HashSet<string> FreeThemes = new() { "vitalos", "apple" };
+    public static readonly HashSet<string> FreeThemes = new() { "vitalos", "classic", "apple" };
     public static bool AllowsTheme(string id) => IsUnlocked || FreeThemes.Contains(id);
 
     /// Returns an error to show, or null when the key took.

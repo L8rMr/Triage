@@ -588,7 +588,9 @@ public sealed class Adapt : Decorator
     public Adapt(Func<bool, UIElement> build, double at = 860) { this.build = build; this.at = at; }
     protected override Size MeasureOverride(Size a)
     {
-        var n = !double.IsInfinity(a.Width) && a.Width <= at;
+        // once narrow it stays narrow until there's clearly room: a scroll bar coming and going would otherwise switch it back and
+        // forth for good, building the page again each time, and the window stops answering
+        var n = !double.IsInfinity(a.Width) && a.Width <= at + (narrow == true ? 24 : 0);
         if (narrow != n || Child == null) { narrow = n; Child = build(n); }
         return base.MeasureOverride(a);
     }

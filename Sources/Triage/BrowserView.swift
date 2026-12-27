@@ -7,6 +7,8 @@ struct BrowserView: View {
     @AppStorage("viewMode") private var mode = "list"
     @AppStorage("inspector") private var showInspector = true
     @Environment(\.narrow) private var narrow
+    /// The preview goes over the list: there's no room beside it.
+    private var over: Bool { narrow || (Skins.current.metrics.snugPanes && model.panes.count > 1) }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -21,10 +23,10 @@ struct BrowserView: View {
                 FilesFoot(pane: model.active)
             }
             // beside the list, or over it when there's no room for both
-            if showInspector && !narrow { side }
+            if showInspector && !over { side }
         }
         .overlay(alignment: .trailing) {
-            if showInspector && narrow && !model.active.selection.isEmpty { side.background(Theme.bg).clipped().shadow(color: Skins.current.palette.shadow, radius: 16).padding(.top, 72) }      // under the buttons, so it can be closed
+            if showInspector && over && !model.active.selection.isEmpty { side.background(Theme.bg).clipped().shadow(color: Skins.current.palette.shadow, radius: 16).padding(.top, Skins.current.metrics.tallFilesHead ? 92 : 72) }      // under the buttons, so it can be closed
         }
         .quickLookPreview($model.peek)
     }
@@ -323,7 +325,7 @@ struct FileListView: View {
     private var wSize: CGFloat { Skins.current.metrics.fileSize }
     private var wDate: CGFloat { Skins.current.metrics.fileDate }
     /// The preview says whether a file is safe to delete; without it, the list does.
-    private var safe: Bool { !showInspector && !narrow }
+    private var safe: Bool { !showInspector && !narrow && !(Skins.current.metrics.snugPanes && model.panes.count > 1) }
     /// No room for the kind, or a theme that leaves it out (a width of 0).
     private var tight: Bool { narrow || model.panes.count > 1 || wKind == 0 }
 
@@ -456,7 +458,7 @@ struct FileCard: View {
     var body: some View {
         VStack(spacing: 7) {
             Group {
-                if item.isDir { if Skins.current.native { FolderGlyph().frame(width: 64, height: 56) } else { FileIcon(url: item.url, folder: true, size: 54) } } else { Thumb(url: item.url, size: 96) }
+                if item.isDir { if Skins.current.asBefore { FolderGlyph().frame(width: 64, height: 56) } else { FileIcon(url: item.url, folder: true, size: 54) } } else { Thumb(url: item.url, size: 96) }
             }
             .frame(height: 82)
             Text(item.name)

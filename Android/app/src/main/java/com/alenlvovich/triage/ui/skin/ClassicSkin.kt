@@ -139,6 +139,7 @@ open class ClassicSkin(final override val id: String) : Skin {
     protected val kit: KitTheme? get() = Kit.theme(id)
 
     override val modes: Boolean get() = id == "vitalos" || id == "apple" || id == "win11" || kit?.scheme == "both"
+    override val darkOnAuto: Boolean get() = false
     override val extras: List<Extra> get() = emptyList()
     override val titlesInShell: Boolean get() = false
     override val roundInList: Boolean get() = false

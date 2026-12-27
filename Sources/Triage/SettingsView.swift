@@ -199,7 +199,7 @@ private struct AppearancePage: View {
 
         Group_(title: "Look") {
             Row(title: "Light and dark", hint: store.current.scheme == nil ? "Auto follows your Mac" : "This theme comes in one") {
-                ThemeSegments(selection: $store.mode, options: [("auto", "Auto"), ("light", "Light"), ("dark", "Dark")])
+                ThemeSegments(selection: Binding(get: { store.lightOrDark }, set: { store.mode = $0 }), options: [("auto", "Auto"), ("light", "Light"), ("dark", "Dark")])
                     .frame(width: 220.d).disabled(store.current.scheme != nil).opacity(store.current.scheme != nil ? 0.5 : 1)
             }
             Row(title: "All buttons", hint: "One color for buttons, switches, and highlights. The first uses the theme's own") {
@@ -282,6 +282,7 @@ private struct ThemeTile: View {
         .background(selected ? Theme.selection : .clear)
         .clipShape(RoundedRectangle(cornerRadius: min(10, Skins.current.metrics.radius), style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: min(10, Skins.current.metrics.radius), style: .continuous).strokeBorder(selected ? Theme.accent : Theme.stroke, lineWidth: selected ? 2 : 1))
+        .contentShape(Rectangle())          // the empty space beside its name picks it too
         .accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -992,6 +993,7 @@ private struct AdvancedPage: View {
                 let s = ThemeStore.shared
                 s.themeID = "apple"; s.accentHex = ""; s.buttonHex = ""; s.highlightHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.chromeOn = true; s.glowOn = true
                 s.followSystemMotion()
+                UserDefaults.standard.removeObject(forKey: "theme.mode")      // nothing picked: a theme opens in its own again
             }])
         }
     }

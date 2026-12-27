@@ -864,7 +864,7 @@ struct UninstallerView: View {
             }
             .padding(14).glass(12)
         } else {
-            empty("Pick an app to see everything it installed.").glass(12)
+            empty("Pick an app to see everything it installed.").padding(.horizontal, Skins.current.asBefore ? 14 : 0).glass(12)
         }
     }
 }

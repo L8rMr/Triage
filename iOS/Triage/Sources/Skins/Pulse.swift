@@ -140,6 +140,9 @@ struct PulseTrace: View {
         }
         for (p, a, b, old) in [(stale, head, 1.0, true), (fresh, 0.0, max(head, 0.001), false)] where !p.isEmpty {
             if look.glow > 0 { g.drawLayer { l in l.addFilter(.blur(radius: look.glow)); l.stroke(p, with: fade(a, b), style: StrokeStyle(lineWidth: look.width * 2, lineCap: .round, lineJoin: .round)) } }
+            if look.soft > 0, scheme == .dark {
+                for (wide, a) in [(CGFloat(6), 0.05), (4, 0.08), (2.4, 0.14)] { g.stroke(p, with: .color(ink.opacity(a * look.soft)), style: StrokeStyle(lineWidth: look.width * wide, lineCap: .round, lineJoin: .round)) }
+            }
             guard let ahead = look.ahead else { g.stroke(p, with: fade(a, b), style: style); continue }
             if !old, let h = look.halo {
                 g.stroke(p, with: .color(h.opacity(0.04)), style: StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round))
@@ -150,7 +153,8 @@ struct PulseTrace: View {
         if s != nil, look.dot > 0 {
             let r = look.width * look.dot, at = CGPoint(x: box.width * CGFloat(head), y: base - CGFloat(e.signal(start + pen)) * up)
             let dot = CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2)
-            g.fill(look.snap > 0 ? Path(dot) : Path(ellipseIn: dot), with: .color(look.tip ?? ink))
+            g.fill(look.snap > 0 ? Path(dot) : Path(ellipseIn: dot), with: .color(look.ring ?? look.tip ?? ink))
+            if look.ring != nil { g.stroke(Path(ellipseIn: dot), with: .color(ink), lineWidth: 1.5) }
         }
     }
 

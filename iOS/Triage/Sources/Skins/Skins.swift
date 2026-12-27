@@ -1,12 +1,13 @@
 import SwiftUI
 
-// MARK: - The 14 looks
+// MARK: - The 15 looks
 //
 // One line each. A look lives in its own folder under Skins/; whoever builds one edits only that folder.
 
 enum Skins {
     static let makers: [(id: String, make: @MainActor () -> any Skin)] = [
         ("vitalos", { TriageSkin() }),
+        ("classic", { ClassicSkin() }),
         ("apple", { AppleSkin() }),
         ("aqua", { AquaSkin() }),
         ("win95", { Win95Skin() }),
