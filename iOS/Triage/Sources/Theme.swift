@@ -92,6 +92,10 @@ struct Palette: Identifiable {
         Palette(id: "flip", name: "Flip", era: "Clear plastic · about 2001", scheme: .light,
                 bg: hex(0xF8F6FF), card: .white, stroke: hex(0xCDC0EE),
                 accent: hex(0x574782), good: hex(0x3F857C), warn: hex(0xB3261E), heat: hex(0xB0664C), radius: 10),
+        Palette(id: "slumber", name: "Slumber Party", era: "Vanity case · 1998", scheme: nil,
+                bg: duo(0xFFF7FB, 0x2B0A20), card: duo(0xFFFFFF, 0x3A112C), stroke: duo(0xF3BCD8, 0x6B2A50),
+                accent: duo(0xC80F72, 0xFF6DB4), good: duo(0xC80F72, 0xFF6DB4), warn: duo(0x6B2FC4, 0xC9A2FF), heat: duo(0xA84A00, 0xFFB05C), radius: 20,
+                rim: duo(0xFF8DC5, 0x7E225B), starts: .light),
     ]
 }
 

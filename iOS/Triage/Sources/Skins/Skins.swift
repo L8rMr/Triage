@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - The 15 looks
+// MARK: - The 16 looks
 //
 // One line each. A look lives in its own folder under Skins/; whoever builds one edits only that folder.
 
@@ -21,6 +21,7 @@ enum Skins {
         ("rig", { RigSkin() }),
         ("daybook", { DaybookSkin() }),
         ("flip", { FlipSkin() }),
+        ("slumber", { SlumberSkin() }),
     ]
 
     @MainActor static func make(_ id: String) -> any Skin { (makers.first { $0.id == id } ?? makers[0]).make() }
