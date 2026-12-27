@@ -54,7 +54,7 @@ sealed class SlumberShell : ShellView
         list.Margin = new Thickness(3); foot.Margin = new Thickness(3); var inner = new DockPanel { Margin = new Thickness(7, 9, 7, clips ? 17 : 9) }; DockPanel.SetDock(foot, Dock.Bottom); inner.Children.Add(foot); inner.Children.Add(scroll); tray.Children.Add(inner); tray.HorizontalAlignment = HorizontalAlignment.Left; tray.Width = Side; tray.Margin = new Thickness(20, Top, 0, 22); KeyboardNavigation.SetDirectionalNavigation(tray, KeyboardNavigationMode.Contained); Children.Add(tray);
 
         // the page
-        page = new SlumberSkin.Sunk(k, Skin.B(k.T.Bg), 26, 2, 7) { Margin = Room }; Children.Add(page); Host.Margin = new Thickness(Left, Top + 5, 26, 27); Host.ClipToBounds = true; Children.Add(Host);
+        page = new SlumberSkin.Sunk(k, Skin.B(k.T.Bg), 26, 2, 7) { Margin = Room }; Children.Add(page); Host.Margin = new Thickness(Left, Top + 4, 27, 25); Host.ClipToBounds = true; Children.Add(Host);
         if (k.Glitters) Children.Add(glints);
         if (clips)
         {

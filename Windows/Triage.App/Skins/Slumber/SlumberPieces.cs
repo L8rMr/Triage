@@ -83,7 +83,7 @@ public sealed partial class SlumberSkin
         var words = Mid(Ui.V(0, Say(title, 14, 8, wrap: true))); if (!string.IsNullOrEmpty(sub)) words.Children.Add(Small(sub, true, tone switch { "warn" => T.Warn, "warm" => T.Busy, _ => null })); var side = click == null ? 0 : 12; var d = new DockPanel { MinHeight = 34 * Look.Density, Margin = new Thickness(side, 8 * Look.Density, side, 8 * Look.Density) };
         if (icon is FrameworkElement i) { i.Margin = new Thickness(0, 0, 13, 0); Mid(i); DockPanel.SetDock(i, Dock.Left); d.Children.Add(i); } if (right is FrameworkElement r) { r.Margin = new Thickness(14, 0, 0, 0); Mid(r); DockPanel.SetDock(r, Dock.Right); d.Children.Add(r); } d.Children.Add(words); return click == null ? d : new Press(Part.Line, d, click, title) { Padding = default };
     }
-    public override FrameworkElement Fact(string name, string value) { var g = Cols(-0.9, -2); g.ColumnDefinitions[0].MaxWidth = 200 * Grow; g.Margin = new Thickness(0, 3, 0, 3); At(g, Say(name, 14, c: T.Dim, wrap: true), 0).Also(t => { t.Margin = new Thickness(0, 0, 10, 0); t.VerticalAlignment = VerticalAlignment.Top; }); At(g, Say(value, 14, 7, wrap: true), 1).ToolTip = value; return g; }
+    public override FrameworkElement Fact(string name, string value) { var g = Cols(-0.9, -2); g.ColumnDefinitions[0].MaxWidth = 200 * Grow; g.Margin = new Thickness(0, 3, 0, 3); At(g, Say(name, 14, c: T.Dim, wrap: true), 0).Also(t => { t.Margin = new Thickness(0, 0, 10, 0); t.VerticalAlignment = VerticalAlignment.Top; }); At(g, Say(value, 14, 7, wrap: true), 1).Also(t => { t.ToolTip = value; t.VerticalAlignment = VerticalAlignment.Top; }); return g; }
 
     /// "23 of 36 GB", "268 GB free": the number and what it's of, in one breath.
     internal static string Said(Reading r) => r.Of.StartsWith("used of") ? $"{r.Value.Split(' ')[0]} {r.Of[5..]}" : r.Id == "disk" ? $"{r.Value} free" : r.Past && r.Of.Length > 0 ? $"{r.Value}, {r.Of}" : r.Value;
@@ -121,8 +121,8 @@ public sealed partial class SlumberSkin
     // MARK: Tables
 
     public override Col[] FileColumns { get; } = { new("", 34), new("Name", 0, "name"), new("Changed", 88, "date", true), new("Kind", 100, "kind"), new("Size", 76, "size", true) };
-    public override double KindRoom => 486 * Grow;
-    public override Thickness ListPad => new(0, 0, 0, 4);
+    public override double KindRoom => 530 * Grow;
+    public override Thickness ListPad => new(0, 0, 0, 4); public override Thickness HeadPad => new(0, 0, 12, 0);
     static Col[] Fitted(Col[] cols) => cols.Select(c => c.SortKey == "kind" ? c with { Width = Math.Min(c.Width, 100) } : c).ToArray();
     public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort)
     {

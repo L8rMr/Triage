@@ -84,7 +84,7 @@ public sealed partial class SlumberSkin
         readonly SlumberSkin k; readonly double wide, round; public Frame(SlumberSkin k, double wide = 7, double round = 30) { this.k = k; this.wide = wide; this.round = round; IsHitTestVisible = false; }
         protected override void OnRender(DrawingContext dc)
         {
-            var r = new Rect(RenderSize); if (r.Width < 30 || r.Height < 20) return; Under(dc, r, round, wide > 5 ? 5 : 2, wide > 5 ? 11 : 4, A(k.Shady, k.T.Dark ? 0.45 : 0.27), 5); Box(dc, In(r, -1.5), round + 1.5, B(k.MetalEdge));
+            var r = new Rect(RenderSize); if (r.Width < 30 || r.Height < 20) return; Under(dc, r, round, wide > 5 ? 5 : 2, wide > 5 ? 11 : 4, A(k.Shady, k.T.Dark ? 0.45 : 0.27), 10); Box(dc, In(r, -1.5), round + 1.5, B(k.MetalEdge));
             Box(dc, r, round, Slant(r, 135, (k.Metal(0), 0), (k.Metal(1), 0.22), (k.Metal(2), 0.4), (k.Metal(3), 0.62), (k.Metal(4), 0.8), (k.Metal(5), 1))); k.Glass(dc, In(r, wide), round - wide);
         }
     }
@@ -124,7 +124,7 @@ public sealed partial class SlumberSkin
             var r = new Rect(0, 0, w, h); var c = k.Case; var v = new DrawingVisual(); var quiet = Quiet?.Invoke(new Size(w, h)).ToList() ?? new();
             using (var dc = v.RenderOpen())
             {
-                dc.DrawRectangle(Slant(r, 170, (c[0], 0), (c[1], 0.4), (c[2], 1)), null, r); Inner(dc, r, round, -8, 16, A(Tokens.Blend(c[3], c[2], 0.15), k.T.Dark ? 0.8 : 0.53), 9);
+                dc.DrawRectangle(Slant(r, 170, (c[0], 0), (c[1], 0.4), (c[2], 1)), null, r); Inner(dc, r, round, -8, 16, A(Tokens.Blend(c[3], c[2], 0.15), k.T.Dark ? 0.8 : 0.53), 20);
                 if (k.Glitters)
                 {
                     // 40 flecks to every 200 by 200: they keep their places while the window grows
@@ -153,7 +153,7 @@ public sealed partial class SlumberSkin
     internal sealed class Sunk : FrameworkElement
     {
         readonly SlumberSkin k; readonly Brush fill; readonly double round, down, blur; public Sunk(SlumberSkin k, Brush fill, double round, double down, double blur) { this.k = k; this.fill = fill; this.round = round; this.down = down; this.blur = blur; IsHitTestVisible = false; }
-        protected override void OnRender(DrawingContext dc) { var r = new Rect(RenderSize); if (r.Width < 20 || r.Height < 20) return; Box(dc, Move(r, 0, 1), round, B(A(Colors.White, k.T.Dark ? 0.12 : 0.5))); Box(dc, r, round, fill); Inner(dc, r, round, down, blur, A(Tokens.Blend(k.Case[3], k.Inside, 0.5), k.T.Dark ? 0.7 : 0.4), 7); }
+        protected override void OnRender(DrawingContext dc) { var r = new Rect(RenderSize); if (r.Width < 20 || r.Height < 20) return; Box(dc, Move(r, 0, 1), round, B(A(Colors.White, k.T.Dark ? 0.12 : 0.5))); Box(dc, r, round, fill); Inner(dc, r, round, down, blur, A(Tokens.Blend(k.Case[3], k.Inside, 0.5), k.T.Dark ? 0.7 : 0.4), 12); }
     }
 
     // MARK: Sparkles and clips
@@ -243,7 +243,7 @@ public sealed partial class SlumberSkin
         var face = new Skinned(paint, inside); var p = new Press(Part.Act, face, act, name) { Width = w, Height = h, Padding = default, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center }; p.Changed += s => face.State = s; face.State = p.State; return p;
     }
     /// A round button for the plastic: white to pink, with the case's dark edge.
-    internal Press Round(string icon, double size, double pic, Action? act, string name) => Own((dc, r, s) => { PaintSoft(dc, In(r, 1), 99, s, Case[3], true); if (s.Focus) Ring(dc, In(r, -3), 99, Colors.White, 2.5); }, new KitIcon(Kit.Name(icon) ?? icon, pic) { Foreground = B(T.Dark ? T.ButtonInk : T.Accent) }, act, name, size, size);
+    internal Press Round(string icon, double size, double pic, Action? act, string name) => Own((dc, r, s) => { PaintSoft(dc, In(r, 1), 99, s, Case[3], true); if (s.Focus) Ring(dc, In(r, -3), 99, Colors.White, 2.5); }, new KitIcon(Kit.Name(icon) ?? icon, pic) { Foreground = B(T.Dark ? T.ButtonInk : T.Accent) }, act, name, size, size).Also(p => { void Fade() => p.Opacity = p.IsEnabled ? 1 : 0.6; p.IsEnabledChanged += (_, _) => Fade(); Fade(); });
     /// A window button in Windows' own order: a gold gem.
     internal Press Gold(Window w, Caption.Do what)
     {

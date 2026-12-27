@@ -120,8 +120,8 @@ public sealed partial class SlumberSkin : Skin
     public override double IconSize(double asked) => asked <= 11 ? 16 : asked <= 13 ? 18 : asked <= 18 ? 20 : asked;
     public override FrameworkElement Icon(string symbol, double asked, Brush? brush, bool on = false)
     {
-        // quiet pictures are raspberry here, not gray
-        if (brush is SolidColorBrush s && (s.Color == T.Dim || s.Color == T.Faint)) brush = B(T.Accent);
+        // quiet pictures are raspberry here, not gray or black
+        if (brush is SolidColorBrush s && (s.Color == T.Dim || s.Color == T.Faint || s.Color == T.Ink)) brush = B(T.Accent);
         return base.Icon(symbol, asked, brush, false);
     }
     public override FrameworkElement FileIcon(string path, string kind, bool dir, double size)
@@ -162,20 +162,22 @@ public sealed partial class SlumberSkin : Skin
     internal static void Box(DrawingContext dc, Rect r, double c, Brush? fill, Pen? pen = null) { c = Fits(r, c); dc.DrawRoundedRectangle(fill, pen, r, c, c); }
     /// A line of this width just inside the edge.
     internal static void Ring(DrawingContext dc, Rect r, double c, Color ink, double w) { if (r.Width > w && r.Height > w) Box(dc, In(r, w / 2), c - w / 2, null, P(ink, w)); }
+    /// Where each of the steps of a soft shade lies, so together they fall off the way a real blur does.
+    static double Step(int i, int steps, double blur) { var p = (i + 0.5) / steps; return blur * 0.5 * Math.Log(p / (1 - p)) / 1.7; }
     /// A soft shade cast inside a shape from its edge.
     internal static void Inner(DrawingContext dc, Rect r, double c, double down, double blur, Color k, int steps = 5)
     {
         if (r.Width < 4 || r.Height < 4) return; c = Fits(r, c); var clip = new RectangleGeometry(r, c, c); clip.Freeze(); dc.PushClip(clip); var ink = B(k, 1.0 / steps);
         for (var i = 0; i < steps; i++)
         {
-            var d = blur * 0.85 * (-1 + 2 * (i + 0.5) / steps); var q = Move(In(r, d), 0, down); if (q.Width <= 0 || q.Height <= 0) continue; var g = new GeometryGroup { FillRule = FillRule.EvenOdd }; g.Children.Add(new RectangleGeometry(In(r, -40))); g.Children.Add(new RectangleGeometry(q, Fits(q, c - d), Fits(q, c - d))); g.Freeze(); dc.DrawGeometry(ink, null, g);
+            var d = Step(i, steps, blur); var q = Move(In(r, d), 0, down); if (q.Width <= 0 || q.Height <= 0) continue; var g = new GeometryGroup { FillRule = FillRule.EvenOdd }; g.Children.Add(new RectangleGeometry(In(r, -40))); g.Children.Add(new RectangleGeometry(q, Fits(q, c - d), Fits(q, c - d))); g.Freeze(); dc.DrawGeometry(ink, null, g);
         }
         dc.Pop();
     }
     /// A soft shade cast outside it.
-    internal static void Under(DrawingContext dc, Rect r, double c, double down, double blur, Color k, int steps = 4)
+    internal static void Under(DrawingContext dc, Rect r, double c, double down, double blur, Color k, int steps = 6)
     {
-        var ink = B(k, 1.0 / steps); c = Fits(r, c); for (var i = 0; i < steps; i++) { var d = blur * 0.85 * (-1 + 2 * (i + 0.5) / steps); var q = Move(In(r, -d), 0, down); if (q.Width > 0 && q.Height > 0) Box(dc, q, c + d, ink); }
+        var ink = B(k, 1.0 / steps); c = Fits(r, c); for (var i = 0; i < steps; i++) { var d = Step(i, steps, blur); var q = Move(In(r, -d), 0, down); if (q.Width > 0 && q.Height > 0) Box(dc, q, c + d, ink); }
     }
     /// A shape whose corners differ.
     internal static StreamGeometry Corners(Rect r, double tl, double tr, double br, double bl)
@@ -249,7 +251,7 @@ public sealed partial class SlumberSkin : Skin
             case Part.Panel: Box(dc, r, c, B(T.Bg)); Ring(dc, r, c, Edge, 1.5); break;
             case Part.Menu: Box(dc, r, c, B(T.Surface)); Ring(dc, r, c, T.Dark ? Edge : Rim, 1.5); break;
             case Part.Dialog: SmallCase(dc, r, c, 7); break;
-            case Part.Toast: Under(dc, r, c, 6, 14, A(Shady, 0.4), 6); Box(dc, r, c, B(T.Surface)); Ring(dc, r, c, T.Dark ? Edge : Rim, 1.5); break;
+            case Part.Toast: Under(dc, r, c, 6, 14, A(Shady, 0.35), 14); Box(dc, r, c, B(T.Surface)); Ring(dc, r, c, T.Dark ? Edge : Rim, 1.5); break;
             case Part.Tip: Box(dc, r, c, B(plum)); if (T.Dark) Ring(dc, r, c, Edge, 1); break;
             case Part.Tag: Box(dc, r, c, B(T.Hover)); Ring(dc, r, c, T.Line, 1.5); break;
             case Part.Badge: Box(dc, r, c, B(T.Dark ? T.Accent : plum)); break;
@@ -265,12 +267,12 @@ public sealed partial class SlumberSkin : Skin
     internal void Glass(DrawingContext dc, Rect r, double c)
     {
         Box(dc, r, c, Slant(r, 160, (More("mirror1", C(0xFFF9FC)), 0), (More("mirror2", C(0xFBE4F2)), 0.55), (More("mirror3", C(0xE9E1FA)), 1))); var on = A(Colors.White, T.Dark ? 0.06 : 0.69); var off = A(Colors.White, 0);
-        Box(dc, r, c, Slant(r, 118, (off, 0), (off, 0.56), (on, 0.56), (on, 0.63), (off, 0.63), (off, 0.66), (on, 0.66), (on, 0.68), (off, 0.68), (off, 1))); Inner(dc, r, c, 2, 8, A(Shady, T.Dark ? 0.6 : 0.27), 6);
+        Box(dc, r, c, Slant(r, 118, (off, 0), (off, 0.56), (on, 0.56), (on, 0.63), (off, 0.63), (off, 0.66), (on, 0.66), (on, 0.68), (off, 0.68), (off, 1))); Inner(dc, r, c, 2, 8, A(Shady, T.Dark ? 0.6 : 0.27), 9);
     }
     /// A small pink case with its page inside: questions, the tray's panel.
     void SmallCase(DrawingContext dc, Rect r, double c, double frame)
     {
-        Under(dc, r, c, 18, 36, A(C(0x3D0A2B), T.Dark ? 0.8 : 0.4), 10); var k = Case; Box(dc, r, c, B(k[3])); var q = In(r, 2); Box(dc, q, c - 2, Slant(q, 170, (k[0], 0), (k[2], 1))); Inner(dc, q, c - 2, 2, 2, A(Colors.White, T.Dark ? 0.3 : 0.9), 3); var page = In(q, frame); Box(dc, page, 22, B(T.Bg));
+        Under(dc, r, c, 18, 36, A(C(0x3D0A2B), T.Dark ? 0.8 : 0.4), 26); var k = Case; Box(dc, r, c, B(k[3])); var q = In(r, 2); Box(dc, q, c - 2, Slant(q, 170, (k[0], 0), (k[2], 1))); Inner(dc, q, c - 2, 2, 2, A(Colors.White, T.Dark ? 0.3 : 0.9), 3); var page = In(q, frame); Box(dc, page, 22, B(T.Bg));
     }
     /// The dotted pink rule.
     internal void Dots(DrawingContext dc, double x, double y, double w) { var p = new Pen(B(Rim), 2) { DashStyle = new DashStyle(new double[] { 0, 2 }, 0), DashCap = PenLineCap.Round, StartLineCap = PenLineCap.Round }; p.Freeze(); if (w > 3) dc.DrawLine(p, new Point(x + 1, y), new Point(x + w - 1, y)); }
