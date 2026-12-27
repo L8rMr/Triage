@@ -370,6 +370,7 @@ enum Skins {
         case "rig": return RigSkin()
         case "daybook": return DaybookSkin()
         case "flip": return FlipSkin()
+        case "slumber": return SlumberSkin()
         default: return TriageSkin()
         }
     }

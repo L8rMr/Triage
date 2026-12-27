@@ -1,5 +1,5 @@
 # Themes: the shared kit
-Icons, fonts, and tokens for all 15 looks. Every app reads the same files.
+Icons, fonts, and tokens for all 16 looks. Every app reads the same files.
 
 - `names.json`: every icon name and what it's for. All themes have all of them. `ownColors` keep their own colors even in a one-color theme. `aliases` turns the desktop's tool ids into these names.
 - `<id>/theme.json`: tokens. The same keys in every theme. Sizes are points (px at 1x). Colors are `#RRGGBB` or `#RRGGBBAA`, alpha last.
