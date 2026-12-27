@@ -1,0 +1,11 @@
+** TEST BUILD SUCCEEDED **
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-27 17:50:20.602659+0000 Triage[17723:53435] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-27 17:50:20.870260+0000 Triage[17723:53435] fopen failed for data file: errno = 2 (No such file or directory)
+objc[17723]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10d07c398) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x111b74310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+/Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:24: -[TriageTests.TriageTests testPhotos] : Test skipped - Photos isn't allowed in this simulator
+Test Case '-[TriageTests.TriageTests testPhotos]' skipped (0.068 seconds).
+	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 13.889 (13.904) seconds
+	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 13.889 (13.905) seconds
+	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 13.889 (13.907) seconds
+** TEST EXECUTE SUCCEEDED **
