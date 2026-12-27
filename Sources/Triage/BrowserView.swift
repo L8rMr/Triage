@@ -342,7 +342,7 @@ struct FileListView: View {
     /// No room for the kind, or a theme that leaves it out (a width of 0).
     private var tight: Bool { narrow || model.panes.count > 1 || wKind == 0 }
     /// Two folders in a small window: the name and the size stay, and the date is in the preview.
-    private var dated: Bool { model.panes.count < 2 || room >= Skins.current.metrics.pad + 222 + wDate + wSize }
+    private var dated: Bool { model.panes.count < 2 || Skins.current.metrics.snugDates && room >= Skins.current.metrics.pad + 222 + wDate + wSize }
     @Environment(\.paneRoom) private var room
 
     private var sortBinding: Binding<ColumnSort> {

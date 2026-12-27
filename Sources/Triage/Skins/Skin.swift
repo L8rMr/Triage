@@ -85,6 +85,8 @@ struct Metrics {
     /// With two folders open, both fit in the window: the preview waits over the list until a file is picked, "Delete?" goes, and in a
     /// narrow window so does the list of folders.
     var snugPanes = true
+    /// With two folders open, the list still says when each file changed. False: the names take that room.
+    var snugDates = true
 
     init() {}
     init(_ k: Kit) {
@@ -137,6 +139,8 @@ struct SlideParts { let value: Double, enabled: Bool, small: Bool, move: (Double
 struct MeterParts {
     enum Tone { case reading, progress, heat, strain }
     let value: Double, mark: Double?, tone: Tone, raised: Bool
+    /// Which reading it is ("memory"), where the page knows, for a look with a color for each.
+    var id: String? = nil
 }
 struct HeadParts {
     /// The page's name, small, when `title` is a sentence about what it found.
@@ -366,6 +370,7 @@ enum Skins {
         case "rig": return RigSkin()
         case "daybook": return DaybookSkin()
         case "flip": return FlipSkin()
+        case "slumber": return SlumberSkin()
         default: return TriageSkin()
         }
     }

@@ -199,7 +199,9 @@ internal class Rim(private val at: RoundRect, private val color: Color, reach: F
             if (k < 1f) return
             val all = if (outside) k + r else k; val e = if (outside) k / all else ((k - r) / k).coerceAtLeast(0f); val m = Offset(x, y)
             val brush = if (outside) Brush.radialGradient(0f to color, e to color, e + (1 - e) * 0.45f to soft, 1f to clear, center = m, radius = all) else Brush.radialGradient(0f to clear, e to clear, e + (1 - e) * 0.55f to soft, 1f to color, center = m, radius = all)
-            parts.add(Part(brush, Offset(x - all, y - all), Size(all * 2, all * 2), from))
+            // outside it fades to nothing by itself, so a plain square does: an arc's own edge showed as a dotted line
+            if (outside) parts.add(Part(brush, Offset(if (from == 180f || from == 90f) x - all else x, if (from >= 180f) y - all else y), Size(all, all), -1f))
+            else parts.add(Part(brush, Offset(x - all, y - all), Size(all * 2, all * 2), from))
         }
         corner(at.left + tl, at.top + tl, tl, 180f); corner(at.right - tr, at.top + tr, tr, 270f); corner(at.right - br, at.bottom - br, br, 0f); corner(at.left + bl, at.bottom - bl, bl, 90f)
     }
