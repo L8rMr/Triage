@@ -9,7 +9,7 @@ def head():
 def go(m, path, **k):
     r = requests.request(m, API + path, headers=head(), **k)
     if not r.ok:
-        print("PROBLEM", m, path.split("?")[0], r.status_code, [(e.get("title"), e.get("detail")) for e in r.json().get("errors", [])]); return None
+        print("PROBLEM", m, path.split("?")[0], r.status_code, [(e.get("title"), e.get("detail")) for e in r.json().get("errors", [])], [(k, [(x.get("code"), x.get("detail")) for x in v]) for e in r.json().get("errors", []) for k, v in ((e.get("meta") or {}).get("associatedErrors") or {}).items()]); return None
     return r.json() if r.content else {}
 def get(path): 
     r = go("GET", path)
