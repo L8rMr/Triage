@@ -256,27 +256,27 @@ internal fun SlumberTools(s: ToolsState) {
             if (found != null) { Spacer(Modifier.height(12.dp)); FoundTools(s, found) }
             else {
                 Row(Modifier.fillMaxWidth().padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) { Label("Pinned", Modifier.weight(1f)); TextButton(s.editPins) { Text("Edit") } }
-                if (s.pins.isEmpty()) Text("Touch and hold a tool to pin it here.", Modifier.padding(start = 2.dp), color = c.dim, style = t.bodyMedium) else Shelf(s, s.pins, "", across, wide)
-                for ((g, list) in s.groups) { Label(g, Modifier.padding(start = 2.dp, top = 12.dp, bottom = 8.dp)); Shelf(s, list, g, across, wide) }
+                if (s.pins.isEmpty()) Text("Touch and hold a tool to pin it here.", Modifier.padding(start = 2.dp), color = c.dim, style = t.bodyMedium) else Shelf(s, s.pins, across, wide)
+                for ((g, list) in s.groups) { Label(g, Modifier.padding(start = 2.dp, top = 12.dp, bottom = 8.dp)); Shelf(s, list, across, wide) }
                 s.note?.let { Text(it, Modifier.padding(top = 14.dp), color = c.dim, style = t.bodyMedium) }
             }
         }
     }
 }
 
-/** Pans in fours; on a tablet each lies on a card of its own with its name beside it. */
+/** Pans in fours; on a tablet each lies on a card of its own with its name beside it. A pinned tool keeps its own group's color. */
 @Composable
-private fun Shelf(s: ToolsState, list: List<ToolEntry>, group: String, across: Int, wide: Boolean) {
-    val c = coat; val t = MaterialTheme.typography; val color = c.panOf(group)
+private fun Shelf(s: ToolsState, list: List<ToolEntry>, across: Int, wide: Boolean) {
+    val c = coat; val t = MaterialTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(if (wide) 9.dp else 6.dp)) {
         for (row in list.chunked(across)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(if (wide) 9.dp else 2.dp)) {
             for (x in row) ToolButton(s, x, Modifier.weight(1f), RoundedCornerShape(18.dp)) {
                 val state = @Composable { if (x.id == "awake") Text(s.brief(x), color = if (s.on(x)) c.rasp else c.dim, style = t.labelSmall) }
                 if (wide) Row(Modifier.fillMaxWidth().card(c, 18.dp).heightIn(min = 58.dp).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Pan(IconSpec(x.icon, x.kit), color, 36.dp); Column(Modifier.weight(1f)) { Text(s.title(x), color = c.ink, style = t.titleSmall); state() }
+                    Pan(IconSpec(x.icon, x.kit), c.panOf(x.group), 36.dp); Column(Modifier.weight(1f)) { Text(s.title(x), color = c.ink, style = t.titleSmall); state() }
                 }
                 else Column(Modifier.fillMaxWidth().padding(top = 1.dp, bottom = 3.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-                    Pan(IconSpec(x.icon, x.kit), color, 50.dp); Text(s.title(x), Modifier.heightIn(min = 30.dp), color = c.ink, style = t.labelSmall, textAlign = TextAlign.Center); state()
+                    Pan(IconSpec(x.icon, x.kit), c.panOf(x.group), 50.dp); Text(s.title(x), Modifier.heightIn(min = 30.dp), color = c.ink, style = t.labelSmall, textAlign = TextAlign.Center); state()
                 }
             }
             repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
