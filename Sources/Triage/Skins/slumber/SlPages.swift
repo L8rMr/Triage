@@ -97,7 +97,7 @@ struct SlHome: View {
                             .popover(isPresented: $allNeeds, arrowEdge: .bottom) { AlertsList { allNeeds = false }.environmentObject(model).environmentObject(monitor).themedPanel() }
                     }
                     if HomeNotices.any { HomeNotices().padding(.top, 10) }
-                    Button { model.route = .heart } label: { SlPulse(place: .home, height: mirror(g.size.height, slim), digits: slim ? 62 : 84) }.buttonStyle(.plain).help("Your Mac's heart rate. Click for more.").padding(.top, 7)
+                    Button { model.route = .heart } label: { SlPulse(place: .home, height: mirror(g.size.height, slim), digits: slim ? 62 : 84) }.buttonStyle(.plain).help("Your Mac's heart rate. Click for more.").padding(.top, 3)
                     meters(slim).padding(.top, 8)
                     palette(slim || Face.scale > 1.08).padding(.top, 13)
                 }
@@ -168,8 +168,8 @@ struct SlHome: View {
                         if old || files { HStack(spacing: 8) { if old { cell { downloads } }; if files { cell { recent } } }.fixedSize(horizontal: false, vertical: true) }
                     } else {
                         HStack(spacing: 8) {
-                            if day { cell { screen }.frame(maxWidth: 222); cell { hearts }.frame(maxWidth: 232) }
-                            if old { cell { downloads }.frame(maxWidth: 174) }
+                            if day { cell { screen }.frame(maxWidth: 218); cell { hearts }.frame(maxWidth: 222) }
+                            if old { cell { downloads }.frame(maxWidth: 170) }
                             if files { cell { recent } }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -240,10 +240,10 @@ struct SlHome: View {
             if home.recent.isEmpty { Text("Files you add or change show up here.").font(Sl.font(13)).foregroundStyle(Sl.dim).fixedSize(horizontal: false, vertical: true) }
             ForEach(home.recent) { f in
                 SlLine(radius: 9, go: { NSWorkspace.shared.open(f.url) }) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Icon(kit: FileWords.icon(f.url.pathExtension), "doc", size: 20).foregroundStyle(Theme.accent)
                         Text(f.name).font(Sl.font(14)).foregroundStyle(Sl.ink).lineLimit(1).truncationMode(.middle)
-                        Spacer(minLength: 4)
+                        Spacer(minLength: 0)
                         Text(Clock.short(f.modified)).font(Sl.font(13)).foregroundStyle(Sl.dim).fixedSize()
                     }
                     .frame(minHeight: 30)
@@ -309,7 +309,7 @@ struct SlHeart: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     SlHead(title: HeartWords.sentence(monitor), under: Text("Health \(HeartWords.health(monitor)) of 100. On for \(Clock.upFor).")) { Button("Health History") { model.route = .tool(.history) }.fixedSize() }
-                    SlPulse(place: .heart, height: tall, digits: slim ? 72 : 112).help("Your Mac's heart rate").padding(.top, 5)
+                    SlPulse(place: .heart, height: tall, digits: slim ? 72 : 112).help("Your Mac's heart rate").padding(.top, 1)
                     SlHeading("What’s driving it").padding(.top, 12).padding(.bottom, 5)
                     let list = Readings.heart(monitor, home, heat.celsius)
                     VStack(spacing: 0) {
@@ -755,10 +755,10 @@ struct SlSettings: View {
                     }
                     .padding(6)
                 }
-                .frame(width: narrow ? 146 : 172).frame(maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 20, style: .circular)).slPlate(fill: Sl.list)
-                ScrollView { p.page.padding(.bottom, 20).padding(.trailing, 4).padding(.top, 1) }.id(p.title)
+                .frame(width: narrow ? 146 : 172).frame(maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 20, style: .circular)).slPlate(fill: Sl.list).padding(.bottom, 14)
+                ScrollView { p.page.padding(.bottom, 26).padding(.trailing, 4).padding(.top, 1) }.id(p.title)
             }
         }
-        .padding(.leading, 26).padding(.trailing, 18).padding(.top, 13).padding(.bottom, 14)
+        .padding(.leading, 26).padding(.trailing, 18).padding(.top, 13)
     }
 }

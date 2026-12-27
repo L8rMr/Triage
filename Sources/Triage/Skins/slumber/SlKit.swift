@@ -245,7 +245,7 @@ struct SlPan: View {
     }
     @ViewBuilder private var face: some View {
         if let letter { Text(letter).font(Sl.fixed(side * 0.46)).lineLimit(1).fixedSize() }
-        else { Icon(kit: icon, symbol, size: (side * 0.57).rounded()) }
+        else { Icon(kit: icon, symbol, size: (side * 0.6).rounded()) }
     }
 }
 
@@ -257,7 +257,7 @@ struct SlMirror: View {
     var bulbs = true
     var corner: CGFloat = 30, frame: CGFloat = 7
     /// The room the bulbs take over the frame.
-    static let over: CGFloat = 16
+    static let over: CGFloat = 20
     var body: some View { Canvas { g, s in draw(g, s) }.allowsHitTesting(false).accessibilityHidden(true) }
 
     private func draw(_ g: GraphicsContext, _ s: CGSize) {
@@ -270,6 +270,7 @@ struct SlMirror: View {
         let silver = Sl.metal.count == places.count ? zip(Sl.metal, places).map { Gradient.Stop(color: $0, location: $1) } : [Gradient.Stop(color: Sl.silver, location: 0)]
         let slant = Sl.way(135, box)
         g.fill(round(box, corner), with: .linearGradient(Gradient(stops: silver), startPoint: slant.from, endPoint: slant.to))
+        g.fill(round(box, corner), with: .color(Color(light: "#FFFFFF00", dark: "#2B0A2080")))      // with the lights down, only the bulbs stay bright
         if bulbs { for i in 0..<7 { bulb(g, CGPoint(x: box.minX + 60 + (box.width - 120) * CGFloat(i) / 6, y: box.minY - 2)) } }
 
         let pane = box.insetBy(dx: frame, dy: frame), glass = round(pane, corner - frame), fall = Sl.way(160, pane), cut = Sl.way(118, pane)
@@ -285,7 +286,7 @@ struct SlMirror: View {
     private func bulb(_ g: GraphicsContext, _ c: CGPoint) {
         let light = ["#FFE48F", "#FFB05C", "#C9A2FF"][state], tones = [["#FFFFFF", "#FFF1B8", "#FFD36B"], ["#FFFFFF", "#FFDDA6", "#FF9A2E"], ["#FFFFFF", "#E6D2FF", "#A877F0"]][state]
         func disc(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)) }
-        g.fill(disc(21), with: .radialGradient(Gradient(colors: [Color(kit: light).opacity(0.85), Color(kit: light).opacity(0)]), center: c, startRadius: 9, endRadius: 21))
+        g.fill(disc(18), with: .radialGradient(Gradient(colors: [Color(kit: light).opacity(0.8), Color(kit: light).opacity(0)]), center: c, startRadius: 10, endRadius: 18))
         g.fill(disc(12), with: .color(Color(kit: "#C9CFDA")))
         let spot = CGPoint(x: c.x - 2, y: c.y - 3)
         g.fill(disc(10), with: .radialGradient(Gradient(stops: [.init(color: Color(kit: tones[0]), location: 0), .init(color: Color(kit: tones[0]), location: 0.3), .init(color: Color(kit: tones[1]), location: 0.58), .init(color: Color(kit: tones[2]), location: 1)]), center: spot, startRadius: 0, endRadius: 15))
@@ -364,7 +365,10 @@ struct SlTube: View {
         }
         let shineBox = CGRect(x: 12 * f, y: 5 * f, width: max(0, wide - 20 * f), height: max(1.5, 5 * f))
         g.fill(Path(roundedRect: shineBox, cornerRadius: shineBox.height / 2), with: .color(Color(light: "#FFFFFFB8", dark: "#FFFFFF55")))
-        if let mark, mark > 0, mark < 1 { g.fill(Path(CGRect(x: (wide * CGFloat(mark)).rounded() - 1, y: 0, width: 2, height: tall)), with: .color(Sl.deep)) }
+        if let mark, mark > 0, mark < 1 {
+            let x = min(max((wide * CGFloat(mark)).rounded() - 1, left * 0.5), wide - max(right * 0.6, 4) - 2)
+            g.drawLayer { l in l.clip(to: glass); l.fill(Path(CGRect(x: x, y: 0, width: 2, height: tall)), with: .color(Sl.deep)) }
+        }
         g.stroke(shape(box.insetBy(dx: 0.75, dy: 0.75), left - 0.75, max(1, right - 0.75)), with: .color(Sl.edge), lineWidth: 1.5)
     }
     private func drawLid(_ g: GraphicsContext, _ r: CGRect, _ f: CGFloat, _ under: Color) {
@@ -390,6 +394,7 @@ struct SlBeads: View {
     let name: String
     /// 22, or 16 when the name is long.
     let side: CGFloat
+    @Environment(\.colorScheme) private var light
     private struct Bead { let letter: String, color: String, wide: CGFloat }
     private var list: [Bead] {
         let six = Sl.kit.value("more", "beads") as? [String] ?? ["#FF5FAE"], ball = side * 15 / 22
@@ -411,7 +416,7 @@ struct SlBeads: View {
             var x = tail
             for b in beads { draw(g, b, CGRect(x: x, y: mid - b.wide / 2, width: b.wide, height: b.wide)); x += b.wide + gap }
         }
-        .frame(width: wide, height: side + 4)
+        .frame(width: wide, height: side + 4).opacity(light == .dark ? 0.86 : 1)
     }
     private func draw(_ g: GraphicsContext, _ b: Bead, _ r: CGRect) {
         let c = Color(kit: b.color), k = side / 22

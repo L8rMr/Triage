@@ -23,7 +23,7 @@ struct SlumberSkin: Skin {
         if let s = Self.sized, s.k == k { return s.m }
         var m = Metrics(Sl.kit)
         m.row = 51; m.fileRow = 42; m.buttonRadius = 18; m.fieldRadius = 18; m.buttonPad = 18; m.pad = 26; m.top = 13; m.gap = 14; m.appRow = 52; m.groupRow = 62; m.toolTile = 184 * k
-        m.wholeRows = true; m.iconScale = 1.3; m.fileDate = 76 * k; m.fileSize = 62 * k; m.fileKind = 90 * k; m.snugPanes = true; m.snugDates = false; m.preview = 138; m.panelName = 74 * k; m.factBox = 250
+        m.wholeRows = true; m.iconScale = 1.3; m.fileDate = 76 * k; m.fileSize = 62 * k; m.fileKind = 90 * k; m.snugPanes = true; m.snugDates = false; m.preview = 138; m.panelName = 74 * k; m.factBox = 190 * k
         Self.sized = (k: k, m: m)
         return m
     }
@@ -176,7 +176,10 @@ struct SlumberSkin: Skin {
         let ink = p.id.map { Sl.gloss($0) } ?? Sl.gloss(p.tone == .heat ? "heat" : p.tone == .strain ? "processor" : "storage")
         return AnyView(SlTube(value: p.value, mark: p.mark, ink: ink, tall: 16, moving: p.tone == .progress))
     }
-    @MainActor func reading(_ r: Reading) -> AnyView { AnyView(SlReading(r: r).padding(.horizontal, -8)) }
+    @MainActor func reading(_ r: Reading) -> AnyView {
+        let last = SystemMonitor.shared.snap.battery == nil ? "storage" : "battery"
+        return AnyView(SlReading(r: r).padding(.horizontal, -4).overlay(alignment: .bottom) { if r.id != last { SlHair().padding(.horizontal, -8) } })
+    }
     @MainActor func tag(_ p: TagParts) -> AnyView {
         let c: Color = p.tone == .good ? palette.good : p.tone == .heat ? palette.heat : p.tone == .strain ? palette.strain : palette.ink2
         return AnyView(Text(p.text).font(Sl.font(13, p.tone == .plain ? 6 : 8)).foregroundStyle(c).lineLimit(1))
@@ -333,7 +336,7 @@ private struct SlQuestion: View {
         .ignoresSafeArea(edges: .top)
     }
     private var icon: String {
-        let t = q.title.lowercased(), by: [(String, String)] = [("quit", "apps"), ("space", "space"), ("move", "space"), ("clear", "space"), ("trash", "trash"), ("delete", "trash"), ("reset", "settings")]
+        let t = q.title.lowercased(), by: [(String, String)] = [("free up", "space"), ("quit", "apps"), ("space", "space"), ("move", "space"), ("clear", "space"), ("trash", "trash"), ("delete", "trash"), ("reset", "settings")]
         return by.first { t.contains($0.0) }?.1 ?? "help"
     }
     private var small: some View {
@@ -368,8 +371,7 @@ private struct SlQuestion: View {
         .padding(8)
         .background {
             ZStack {
-                out.fill(Sl.night.opacity(0.4)).padding(-3).offset(y: 9)
-                out.fill(LinearGradient(colors: [c.stops[0], c.stops[2]], startPoint: .top, endPoint: .bottom))
+                out.fill(LinearGradient(colors: [c.stops[0], c.stops[2]], startPoint: .top, endPoint: .bottom)).shadow(color: Sl.night.opacity(0.45), radius: 20, y: 14)
                 out.inset(by: 2).strokeBorder(LinearGradient(colors: [.white, c.lip.opacity(0.4)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)), lineWidth: 1.5)
                 out.strokeBorder(c.edge, lineWidth: 2)
             }

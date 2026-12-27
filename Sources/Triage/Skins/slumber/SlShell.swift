@@ -39,7 +39,7 @@ struct SlShell: View {
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }
-    private func glint(_ side: CGFloat, _ at: CGPoint) -> some View { SlStar().fill(Color.white).frame(width: side, height: side).position(at) }
+    private func glint(_ side: CGFloat, _ at: CGPoint) -> some View { SlStar().fill(Color(light: "#FFFFFF", dark: "#FFFFFF8C")).frame(width: side, height: side).position(at) }
 }
 
 // MARK: - The bar
@@ -69,7 +69,7 @@ private struct SlBar: View {
                     .overlay(alignment: .topTrailing) {
                         if n > 0 {
                             Text(n > 9 ? "9+" : "\(n)").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 4).frame(minWidth: 18, minHeight: 18)
-                                .background(Sl.plum, in: Capsule()).offset(x: 5, y: -5).allowsHitTesting(false).accessibilityHidden(true)
+                                .background(Color(light: "#7A0F4C", dark: "#C80F72"), in: Capsule()).offset(x: 5, y: -5).allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
                     .iconHelp(n == 0 ? "Alerts" : "Alerts, \(n) waiting")
@@ -92,6 +92,7 @@ private struct SlBar: View {
 private struct SlGem: View {
     let icon: String
     @State private var hover = false
+    @Environment(\.colorScheme) private var light
     var body: some View {
         ZStack {
             Circle().fill(Sl.plum).padding(-1.5)
@@ -99,7 +100,7 @@ private struct SlGem: View {
             if hover { Circle().fill(Color.white.opacity(0.35)) }
             Icon(kit: icon, "circle", size: 13).foregroundStyle(Sl.plum)
         }
-        .frame(width: 22, height: 22).onHover { hover = $0 }
+        .frame(width: 22, height: 22).opacity(light == .dark && !hover ? 0.85 : 1).onHover { hover = $0 }
     }
 }
 
@@ -210,7 +211,8 @@ private struct SlTray: View {
         .takesTools()
     }
     private func spot(_ i: NavItem, _ high: CGFloat, _ pan: CGFloat, _ pin: Bool) -> some View {
-        NavButton(item: i) { on, hover in
+        let pill = Capsule(style: .circular)
+        return NavButton(item: i) { on, hover in
             HStack(spacing: 11) {
                 SlPan(icon: i.icon, symbol: i.symbol, color: Sl.pan(i), side: pan)
                 Text(i.title).font(Sl.font(pin ? 13.5 : 15, 8)).foregroundStyle(on ? Theme.accent : Sl.ink).lineLimit(1).minimumScaleFactor(0.65)
@@ -219,8 +221,8 @@ private struct SlTray: View {
             .padding(.leading, pin ? 13 : 8).padding(.trailing, 8).frame(height: high)
             .background {
                 if on {
-                    ZStack { Capsule().fill(Sl.plum.opacity(0.2)).offset(y: 3); Capsule().fill(Sl.white); Capsule().strokeBorder(Theme.accent, lineWidth: 2.5) }.padding(-1)
-                } else if hover { Capsule().fill(Sl.white.opacity(0.55)) }
+                    ZStack { pill.fill(Sl.plum.opacity(0.2)).offset(y: 3); pill.fill(Sl.white); pill.strokeBorder(Theme.accent, lineWidth: 2.5) }.padding(-1)
+                } else if hover { pill.fill(Sl.white.opacity(0.55)) }
             }
         }
     }
