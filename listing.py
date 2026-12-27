@@ -35,7 +35,7 @@ if sys.argv[1] == "ship":
     if not b: print("NO BUILD YET", [x["attributes"]["processingState"] for x in bs], "- setting up the listing only")
     if b and b["attributes"].get("usesNonExemptEncryption") is None: print("NOTE: export compliance not answered on the build")
     if old: print("NOT YET:", old["attributes"]["versionString"], "is", old["attributes"]["appVersionState"]); raise SystemExit(0)
-    v = v or must(go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "MANUAL"},
+    v = v or must(go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "AFTER_APPROVAL"},
                                                       "relationships": {"app": {"data": {"type": "apps", "id": app()}}}}}))["data"]
     patch = lambda kind, id, **a: must(go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}}))
     if b: must(go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": b["id"]}})); print("BUILD", b and b["attributes"]["version"])
