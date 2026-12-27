@@ -2,106 +2,54 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (407.12s)
+Build complete! (335.09s)
 
 /Users/runner/Applications/Triage.app: replacing existing signature
-used 436 s, driving for up to 1624 s
-    1s display 0
+used 362 s, driving for up to 1698 s
+    0s display 0
     4s screen now 1920.0 1080.0 could be [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
     4s trusted True screen <CoreFoundation.CGRect origin=<CoreFoundation.CGPoint x=0.0 y=0.0> size=<CoreFoundation.CGSize width=1920.0 height=1080.0>> scale 1.0 themes ['vitalos', 'classic', 'apple', 'aqua', 'win95', 'xp', 'win11', 'mac1bit', 'gnome', 'braun', 'phosphor', 'rpg', 'rig', 'daybook', 'flip'] tools 23
-    5s ===== rpg Save Point
-   11s   started rpg pid 12463 Window"Triage"(360,149 1200x736) using 140672  17.4   0:02.11
-   12s  -- switch
-   18s   BAD [rpg/switch] did not change to vitalos from rpg
-   18s       tile Button"Triage, Clinical, today"(578,206 190x151) under the pointer Button"Triage, Clinical, today"(578,206 190x151) scrolled [ScrollBar""(1180,205 19x474)]
-   24s       again from the top: False rpg
-   29s   BAD [rpg/switch] did not change to classic from rpg
-   29s       tile Button"Triage Classic, Triage, December 2026"(780,206 191x151) under the pointer Button"Triage Classic, Triage, December 2026"(780,206 191x151) scrolled [ScrollBar""(1180,205 19x474)]
-   35s       again from the top: False rpg
-   40s   BAD [rpg/switch] did not change to apple from rpg
-   40s       tile Button"Apple Pro, First-party, today"(983,206 190x151) under the pointer Button"Apple Pro, First-party, today"(983,206 190x151) scrolled [ScrollBar""(1180,205 19x474)]
-   46s       again from the top: False rpg
-   51s   BAD [rpg/switch] did not change to aqua from rpg
-   51s       tile Button"Aqua, Mac OS X · 2001–2007"(578,369 190x151) under the pointer Button"Aqua, Mac OS X · 2001–2007"(578,369 190x151) scrolled [ScrollBar""(1180,205 19x474)]
-   57s       again from the top: False rpg
-   61s   BAD [rpg/switch] did not change to win95 from rpg
-   62s       tile Button"Windows 95, 1995 · beveled gray"(780,369 191x151) under the pointer Button"Windows 95, 1995 · beveled gray"(780,369 191x151) scrolled [ScrollBar""(1180,205 19x474)]
-   67s       again from the top: False rpg
-   72s   BAD [rpg/switch] did not change to xp from rpg
-   72s       tile Button"Windows XP, 2001 · Luna"(983,369 190x151) under the pointer Button"Windows XP, 2001 · Luna"(983,369 190x151) scrolled [ScrollBar""(1180,205 19x474)]
-   78s       again from the top: False rpg
-   83s   BAD [rpg/switch] did not change to win11 from rpg
-   83s       tile Button"Windows 11, 2021 · Fluent"(578,532 190x151) under the pointer Button"Windows 11, 2021 · Fluent"(578,532 190x151) scrolled [ScrollBar""(1180,205 19x474)]
-   89s       again from the top: False rpg
-   94s   BAD [rpg/switch] did not change to mac1bit from rpg
-   94s       tile Button"Macintosh, 1984–1991 · System 7"(780,532 191x151) under the pointer Button"Macintosh, 1984–1991 · System 7"(780,532 191x151) scrolled [ScrollBar""(1180,205 19x474)]
-  100s       again from the top: False rpg
-  105s   BAD [rpg/switch] did not change to gnome from rpg
-  105s       tile Button"Linux, Ubuntu · GNOME"(983,532 190x151) under the pointer Button"Linux, Ubuntu · GNOME"(983,532 190x151) scrolled [ScrollBar""(1180,205 19x474)]
-  111s       again from the top: False rpg
-  116s   BAD [rpg/switch] did not change to braun from rpg
-  116s       tile Button"Ulm, After the Ulm school · about 1970"(578,695 191x151) under the pointer Image""(324,38 896x848) scrolled [ScrollBar""(1180,205 19x474)]
-  122s       again from the top: False rpg
-  127s   BAD [rpg/switch] did not change to phosphor from rpg
-  127s       tile Button"Phosphor, Green screen · 1987"(780,695 191x151) under the pointer Image""(324,38 896x848) scrolled [ScrollBar""(1180,205 19x474)]
-  133s       again from the top: False rpg
-  138s   BAD [rpg/switch] did not change to rig from rpg
-  138s       tile Button"Rig, Gaming PC · now"(578,527 190x151) under the pointer Group"desktop"(0,0 1920x1080) scrolled [ScrollBar""(1180,205 19x474)]
-  144s       again from the top: False rpg
-  149s   BAD [rpg/switch] did not change to daybook from rpg
-  149s       tile Button"Daybook, A paper planner"(780,527 191x151) under the pointer Button"Daybook, A paper planner"(780,527 191x151) scrolled [ScrollBar""(1180,205 19x474)]
-  155s       again from the top: False rpg
-  160s   BAD [rpg/switch] did not change to flip from rpg
-  160s       tile Button"Flip, Clear plastic · about 2000"(983,527 190x151) under the pointer Button"Flip, Clear plastic · about 2000"(983,527 190x151) scrolled [ScrollBar""(1180,205 19x474)]
-  166s       again from the top: False rpg
-  167s    switched through all; slow: [('vitalos', 3.6), ('classic', 3.5), ('apple', 3.6), ('aqua', 3.5), ('win95', 3.6), ('xp', 3.5), ('win11', 3.6), ('mac1bit', 3.5), ('gnome', 3.5), ('braun', 3.7), ('phosphor', 3.5), ('rig', 3.9), ('daybook', 3.5), ('flip', 3.4)] using 165248   8.8   0:13.35
-  183s    mode light
-  183s  -- switch took 172s
-  183s   end rpg using 183344   0.7   0:17.68
-  185s    log 1 E  Triage[#:#] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
-  185s    stderr: 
-  185s ===== phosphor Phosphor
-  190s   started phosphor pid 18695 Window"Triage"(360,149 1200x736) using 124704   4.9   0:01.32
-  190s  -- switch
-  196s   BAD [phosphor/switch] did not change to vitalos from phosphor
-  196s       tile Button"Triage, Clinical, today"(262,284 170x166) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1160,283 19x345)]
-  202s       again from the top: False phosphor
-  204s   BAD [phosphor/switch] no tile for classic in phosphor
-  216s   BAD [phosphor/switch] did not change to aqua from phosphor
-  216s       tile Button"Aqua, Mac OS X · 2001–2007"(807,284 170x166) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1160,283 19x345)]
-  222s       again from the top: False phosphor
-  224s   BAD [phosphor/switch] no tile for win95 in phosphor
-  243s   BAD [phosphor/switch] did not change to gnome from phosphor
-  243s       tile Button"Linux, Ubuntu · GNOME"(807,462 170x166) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1160,283 19x345)]
-  249s       again from the top: False phosphor
-  251s   BAD [phosphor/switch] no tile for braun in phosphor
-  256s   BAD [phosphor/switch] did not change to braun from phosphor
-  256s       tile Button"Ulm, After the Ulm school · about 1970"(989,462 170x166) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1160,283 19x345)]
-  262s       again from the top: False phosphor
-  263s   BAD [phosphor/switch] no tile for rpg in phosphor
-  268s   BAD [phosphor/switch] did not change to rpg from phosphor
-  268s       tile ""(0,0 0x0) under the pointer Group""(20,40 1200x736) scrolled []
-  274s       again from the top: False phosphor
-  275s   BAD [phosphor/switch] no tile for phosphor in phosphor
-  277s   BAD [phosphor/switch] no tile for rig in phosphor
-  282s   BAD [phosphor/switch] did not change to rig from phosphor
-  282s       tile ""(0,0 0x0) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1180,299 19x288)]
-  288s       again from the top: False phosphor
-  288s   BAD [phosphor/switch] no tile for phosphor in phosphor
-  291s   BAD [phosphor/switch] no tile for daybook in phosphor
-  296s   BAD [phosphor/switch] did not change to daybook from phosphor
-  296s       tile ""(0,0 0x0) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1180,225 19x403)]
-  302s       again from the top: False phosphor
-  302s   BAD [phosphor/switch] no tile for phosphor in phosphor
-  305s   BAD [phosphor/switch] no tile for flip in phosphor
-  310s   BAD [phosphor/switch] did not change to flip from phosphor
-  310s       tile Button"Flip, Clear plastic · about 2000"(989,640 170x166) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1160,283 19x345)]
-  316s       again from the top: False phosphor
-  318s    switched through all; slow: [('vitalos', 3.5), ('aqua', 3.5), ('gnome', 3.5), ('braun', 3.5), ('rpg', 3.5), ('rig', 3.5), ('daybook', 3.5), ('flip', 3.4)] using 227376  36.6   0:34.71
-  318s    mode light
-  318s  -- switch took 128s
-  318s   end phosphor using 227376  37.9   0:34.84
-  319s    log 1 E  Triage[#:f#] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
-  319s    stderr: 
-  319s BAD in all: 32
+    4s ===== rpg Save Point
+    9s   started rpg pid 10324 Window"Triage"(360,149 1200x736) using 138816   4.9   0:01.23
+    9s  -- switch
+   49s   BAD [rpg/switch] did not change to braun from rpg
+   49s       tile Button"Ulm, After the Ulm school · about 1970"(578,695 191x151) under the pointer Image""(324,38 896x848) scrolled [ScrollBar""(1180,205 19x474)]
+   55s       again from the top: False rpg
+   60s   BAD [rpg/switch] did not change to phosphor from rpg
+   60s       tile Button"Phosphor, Green screen · 1987"(780,695 191x151) under the pointer Image""(324,38 896x848) scrolled [ScrollBar""(1180,205 19x474)]
+   66s       again from the top: False rpg
+   80s    switched through all; slow: [('braun', 3.6), ('phosphor', 3.5), ('rpg', 2.1)] using 263792  34.1   0:34.45
+   95s    mode light
+   95s  -- switch took 86s
+   95s   end rpg using 268576   0.8   0:37.47
+   97s    log 1 E  Triage[#:82f2] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+   97s    stderr: 
+   97s ===== phosphor Phosphor
+  100s   started phosphor pid 13451 Window"Triage"(360,149 1200x736) using 122368   1.9   0:00.72
+  101s  -- switch
+  135s   BAD [phosphor/switch] did not change to rpg from phosphor
+  135s       tile ""(0,0 0x0) under the pointer Group""(20,40 1200x736) scrolled []
+  141s       again from the top: False phosphor
+  141s   BAD [phosphor/switch] no tile for phosphor in phosphor
+  144s   BAD [phosphor/switch] no tile for rig in phosphor
+  149s   BAD [phosphor/switch] did not change to rig from phosphor
+  149s       tile ""(0,0 0x0) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1180,299 19x288)]
+  155s       again from the top: False phosphor
+  155s   BAD [phosphor/switch] no tile for phosphor in phosphor
+  158s   BAD [phosphor/switch] no tile for daybook in phosphor
+  163s   BAD [phosphor/switch] did not change to daybook from phosphor
+  163s       tile ""(0,0 0x0) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1180,225 19x403)]
+  170s       again from the top: False phosphor
+  170s   BAD [phosphor/switch] no tile for phosphor in phosphor
+  172s   BAD [phosphor/switch] no tile for flip in phosphor
+  177s   BAD [phosphor/switch] did not change to flip from phosphor
+  178s       tile Button"Flip, Clear plastic · about 2000"(989,640 170x166) under the pointer Group""(20,40 1200x736) scrolled [ScrollBar""(1160,283 19x345)]
+  183s       again from the top: False phosphor
+  185s    switched through all; slow: [('rpg', 3.6), ('rig', 3.5), ('daybook', 3.5), ('flip', 3.5)] using 239168  24.1   0:28.18
+  185s    mode light
+  185s  -- switch took 84s
+  185s   end phosphor using 239168  29.4   0:28.31
+  186s    log 1 E  Triage[#:ac28] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+  186s    stderr: 
+  186s BAD in all: 12
 driver ended: 0
