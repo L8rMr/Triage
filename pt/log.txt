@@ -1,16 +1,11 @@
 ** TEST BUILD SUCCEEDED **
 IOSurfaceClientSetSurfaceNotify failed e00002c7
-2026-12-26 23:36:46.172104+0000 Triage[13920:43007] fopen failed for data file: errno = 2 (No such file or directory)
-2026-12-26 23:36:46.672386+0000 Triage[13920:43007] fopen failed for data file: errno = 2 (No such file or directory)
-objc[13920]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x110940398) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x111210310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
-/Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:396: error: -[TriageTests.TriageTests testAnAnswerClosesTheQuestion] : XCTAssertTrue failed - the question goes away once it's answered
-Test Case '-[TriageTests.TriageTests testAnAnswerClosesTheQuestion]' failed (2.454 seconds).
+2026-12-26 23:56:48.600569+0000 Triage[16996:51591] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-26 23:56:49.965323+0000 Triage[16996:51591] fopen failed for data file: errno = 2 (No such file or directory)
+objc[16996]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x110fec398) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x111740310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
 /Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:24: -[TriageTests.TriageTests testPhotos] : Test skipped - Photos isn't allowed in this simulator
-Test Case '-[TriageTests.TriageTests testPhotos]' skipped (0.105 seconds).
-Test Suite 'TriageTests' failed at 2026-12-26 23:37:07.002.
-	 Executed 36 tests, with 1 test skipped and 1 failure (0 unexpected) in 15.115 (15.145) seconds
-Test Suite 'TriageTests.xctest' failed at 2026-12-26 23:37:07.003.
-	 Executed 36 tests, with 1 test skipped and 1 failure (0 unexpected) in 15.115 (15.145) seconds
-Test Suite 'All tests' failed at 2026-12-26 23:37:07.003.
-	 Executed 36 tests, with 1 test skipped and 1 failure (0 unexpected) in 15.115 (15.147) seconds
-** TEST EXECUTE FAILED **
+Test Case '-[TriageTests.TriageTests testPhotos]' skipped (0.099 seconds).
+	 Executed 36 tests, with 1 test skipped and 0 failures (0 unexpected) in 15.787 (16.272) seconds
+	 Executed 36 tests, with 1 test skipped and 0 failures (0 unexpected) in 15.787 (16.274) seconds
+	 Executed 36 tests, with 1 test skipped and 0 failures (0 unexpected) in 15.787 (16.278) seconds
+** TEST EXECUTE SUCCEEDED **
