@@ -342,11 +342,14 @@ public abstract partial class Skin
         Fill(dc, new Rect(x, r.Y, 2, r.Height), T.Dim, radius: rad > 0 ? 1 : 0);
     }
 
+    /// True: the bar of something underway moves while it's on screen (Meter.Clock is the time, in seconds).
+    public virtual bool MeterMoves => false;
+
     // MARK: Extras, and where they plug in
 
     public virtual IReadOnlyList<Extra> Extras => Array.Empty<Extra>();
     public bool IsOn(string extra) => Store.Bool($"extra.{Id}.{extra}", Extras.FirstOrDefault(e => e.Id == extra)?.Default ?? false);
-    /// Something an extra adds to a page. `where`: "home", "heart.foot", "history", "tray", "files.foot", "clean.done", "settings" (after the extras' switches),
+    /// Something an extra adds to a page. `where`: "home", "heart.foot", "history", "tray", "files.foot", "clean.done", "settings.first" (before the extras' switches), "settings" (after them),
     /// "appearance" (a group of the theme's own in Settings, Appearance). Null for nothing.
     public virtual UIElement? Slot(string where, PageBase? page) => null;
     /// A typed command of the theme's own ("clean downloads" in a terminal), offered first in search. Null when it isn't one.
