@@ -109,7 +109,7 @@ internal fun SlumberShell(s: ShellState, page: @Composable () -> Unit) {
                     // a page of the app's own keeps 16 at the sides; the wide page's title stands at 24
                     val inset = side && s.route !in setOf("home", "heart", "tools", "space", "tool/space", "remote", "pdf")
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (inset) 8.dp else 0.dp).consumeWindowInsets(WindowInsets.navigationBars), contentAlignment = Alignment.TopCenter) {
-                        CompositionLocalProvider(LocalHoused provides true, LocalBare provides bare) { page() }
+                        CompositionLocalProvider(LocalHoused provides true, LocalBare provides bare, LocalWide provides side) { page() }
                         StatusPill(s.status, Modifier.align(Alignment.TopCenter).padding(top = 6.dp))
                     }
                 }

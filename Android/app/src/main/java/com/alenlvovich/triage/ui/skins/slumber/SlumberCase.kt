@@ -7,7 +7,10 @@ import android.graphics.Bitmap
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,10 +40,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -50,6 +55,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -149,6 +155,8 @@ internal val coat: Coat @Composable get() = Cases.coat(Triage.palette.dark)
 internal val LocalOnCase = compositionLocalOf { false }
 /** Inside the shell, which has already drawn the case and the page. */
 internal val LocalHoused = compositionLocalOf { false }
+/** The tray stands at the left: a tablet, or a phone on its side. */
+internal val LocalWide = compositionLocalOf { false }
 /** This page draws its own sheets on the case. */
 internal val LocalBare = compositionLocalOf { false }
 /** The AI's question. */
@@ -172,11 +180,40 @@ internal fun RoundRect.path() = Path().also { it.addRoundRect(this) }
 internal fun RoundRect.out(by: Float) = RoundRect(Rect(left - by, top - by, right + by, bottom + by), grow(topLeftCornerRadius, by), grow(topRightCornerRadius, by), grow(bottomRightCornerRadius, by), grow(bottomLeftCornerRadius, by))
 private fun grow(r: CornerRadius, by: Float) = CornerRadius((r.x + by).coerceAtLeast(0f))
 
-/** The soft shade just inside the edge of something sunk: a few faint outlines, each wider than the last, so nothing is blurred. */
-private class Shade(shape: RoundRect, private val color: Color, reach: Float, private val down: Float) {
-    private val clip = shape.path(); private val steps = 9; private val pens = (1..steps).map { Stroke(2 * reach * it / steps) }; private val each = color.alpha / steps
-    fun draw(s: DrawScope) = s.clipPath(clip) { translate(0f, down) { for (p in pens) drawPath(clip, color.copy(alpha = each), style = p) } }
+/**
+ * A soft light or shade along the edge of a rounded shape: a strip for each side and a quarter ring for each corner, each one
+ * gradient, so it's smooth, cheap to draw, and nothing is blurred. [outside]: around the shape instead of just inside it.
+ */
+internal class Rim(private val at: RoundRect, private val color: Color, reach: Float, private val outside: Boolean = false) {
+    private class Part(val brush: Brush, val at: Offset, val size: Size, val from: Float)
+    private val parts = ArrayList<Part>()
+
+    init {
+        val r = minOf(reach, at.width / 2, at.height / 2).coerceAtLeast(0.5f); val clear = color.copy(alpha = 0f); val soft = color.copy(alpha = color.alpha * 0.36f)
+        val tl = at.topLeftCornerRadius.x; val tr = at.topRightCornerRadius.x; val br = at.bottomRightCornerRadius.x; val bl = at.bottomLeftCornerRadius.x
+        fun strip(x: Float, y: Float, w: Float, h: Float, a: Offset, b: Offset) { if (w > 0 && h > 0) parts.add(Part(Brush.linearGradient(0f to color, 0.45f to soft, 1f to clear, start = a, end = b), Offset(x, y), Size(w, h), -1f)) }
+        val o = if (outside) -r else r
+        strip(at.left + tl, minOf(at.top, at.top + o), at.width - tl - tr, r, Offset(0f, at.top), Offset(0f, at.top + o)); strip(at.left + bl, minOf(at.bottom, at.bottom - o), at.width - bl - br, r, Offset(0f, at.bottom), Offset(0f, at.bottom - o))
+        strip(minOf(at.left, at.left + o), at.top + tl, r, at.height - tl - bl, Offset(at.left, 0f), Offset(at.left + o, 0f)); strip(minOf(at.right, at.right - o), at.top + tr, r, at.height - tr - br, Offset(at.right, 0f), Offset(at.right - o, 0f))
+        fun corner(x: Float, y: Float, k: Float, from: Float) {
+            if (k < 1f) return
+            val all = if (outside) k + r else k; val e = if (outside) k / all else ((k - r) / k).coerceAtLeast(0f); val m = Offset(x, y)
+            val brush = if (outside) Brush.radialGradient(0f to clear, e to clear, e to color, e + (1 - e) * 0.45f to soft, 1f to clear, center = m, radius = all) else Brush.radialGradient(0f to clear, e to clear, e + (1 - e) * 0.55f to soft, 1f to color, center = m, radius = all)
+            parts.add(Part(brush, Offset(x - all, y - all), Size(all * 2, all * 2), from))
+        }
+        corner(at.left + tl, at.top + tl, tl, 180f); corner(at.right - tr, at.top + tr, tr, 270f); corner(at.right - br, at.bottom - br, br, 0f); corner(at.left + bl, at.bottom - bl, bl, 90f)
+    }
+    private val ground = if (outside) at.path() else null
+    fun draw(s: DrawScope) { ground?.let { s.drawPath(it, color) }; for (p in parts) if (p.from < 0) s.drawRect(p.brush, p.at, p.size) else s.drawArc(p.brush, p.from, 90f, true, p.at, p.size) }
 }
+
+/** The shade inside something sunk: even all round, and a little deeper under its top edge. */
+private class Shade(at: RoundRect, color: Color, private val reach: Float) {
+    private val ring = Rim(at, color.copy(alpha = color.alpha * 0.62f), reach); private val body = at.path(); private val top = at.top; private val deep = reach * 1.5f
+    private val under = Brush.verticalGradient(0f to color.copy(alpha = color.alpha * 0.55f), 0.45f to color.copy(alpha = color.alpha * 0.2f), 1f to color.copy(alpha = 0f), startY = top, endY = top + deep)
+    fun draw(s: DrawScope) { ring.draw(s); s.clipRect(top = top, bottom = top + deep) { drawPath(body, under) } }
+}
+
 private fun parse(d: String) = PathParser().parsePathString(d).toPath()
 
 // MARK: The case
@@ -229,15 +266,23 @@ internal fun Modifier.vanity(over: Boolean = false): Modifier {
 }
 private fun Context.activity(): Activity? { var c: Context? = this; while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }; return null }
 
-/** The plum shade under a question. It's laid over the window the question came from, so it reaches every edge, and goes when the question does. */
+/** Something laid over the window that a question or a cover came from. Android measures their own windows a little short; this reaches every edge, and goes when they do. */
 @Composable
-internal fun Veil() {
-    val view = LocalView.current; val color = coat.shade
-    DisposableEffect(view, color) {
-        val root = view.rootView; val veil = ColorDrawable(color.toArgb()).apply { setBounds(0, 0, root.width, root.height) }
-        root.overlay.add(veil)
-        onDispose { root.overlay.remove(veil) }
+private fun Over(vararg keys: Any?, make: (View) -> Drawable) {
+    val view = LocalView.current
+    DisposableEffect(view, *keys) {
+        val root = view.rootView; val sheet = make(root).apply { setBounds(0, 0, root.width, root.height) }
+        root.overlay.add(sheet)
+        onDispose { root.overlay.remove(sheet) }
     }
+}
+/** The plum shade under a question. */
+@Composable internal fun Veil() { val shade = coat.shade; Over(shade) { ColorDrawable(shade.toArgb()) } }
+/** The case itself, behind a page that covers the app. */
+@Composable
+internal fun Curtain() {
+    val c = coat; val glitter = rememberExtra(GLITTER); val d = LocalDensity.current.density
+    Over(c, glitter) { root -> BitmapDrawable(root.resources, Moulding.of(Size(root.width.toFloat(), root.height.toFloat()), d, c, glitter).asAndroidBitmap()) }
 }
 
 /** A page sunk into the case, and everything in it cut to its corners. */
@@ -245,15 +290,15 @@ internal fun Veil() {
 internal fun Modifier.sunk(tl: Dp, tr: Dp = tl, br: Dp = tl, bl: Dp = tl, fill: Color = coat.page): Modifier {
     val c = coat
     return drawWithCache {
-        val at = round(Rect(Offset.Zero, size), tl.toPx(), tr.toPx(), br.toPx(), bl.toPx()); val rim = at.out(2.dp.toPx()).path(); val body = at.path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.5f else 0.34f), 5.dp.toPx(), 1.5.dp.toPx())
+        val at = round(Rect(Offset.Zero, size), tl.toPx(), tr.toPx(), br.toPx(), bl.toPx()); val line = 2.dp.toPx(); val rim = at.out(line / 2).path(); val body = at.path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.6f else 0.42f), 6.dp.toPx())
         // the shade lies over what's in it, so a page that paints its own ground doesn't cut it off
-        onDrawWithContent { drawPath(rim, c.rim); drawPath(body, fill); drawContent(); shade.draw(this) }
+        onDrawWithContent { drawPath(body, fill); drawPath(rim, c.rim, style = Stroke(line + 0.5f)); drawContent(); shade.draw(this) }
     }.clip(RoundedCornerShape(tl, tr, br, bl))
 }
 
 /** A white card with a thin pink edge. */
 internal fun Modifier.card(c: Coat, corner: Dp = 20.dp, fill: Color = c.white, edge: Color = c.line, line: Dp = 1.5.dp): Modifier = drawWithCache {
-    val w = line.toPx(); val at = round(Rect(Offset.Zero, size), minOf(corner.toPx(), size.minDimension / 2)); val body = at.path(); val pen = at.out(-w / 2).path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.35f else 0.18f), 3.5.dp.toPx(), 1.5.dp.toPx())
+    val w = line.toPx(); val at = round(Rect(Offset.Zero, size), minOf(corner.toPx(), size.minDimension / 2)); val body = at.path(); val pen = at.out(-w / 2).path(); val shade = Shade(at, c.well.copy(alpha = if (c.dark) 0.45f else 0.24f), 4.dp.toPx())
     onDrawBehind { drawPath(body, fill); shade.draw(this); drawPath(pen, edge, style = Stroke(w)) }
 }
 
@@ -284,13 +329,13 @@ internal fun Mirror(modifier: Modifier, corner: Dp = 30.dp, frame: Dp = 7.dp, bu
         val pane = round(Rect(f, f, size.width - f, size.height - f), (corner - frame).toPx()); val glass = pane.path(); val room = Size(size.width - 2 * f, size.height - 2 * f)
         val tint = slant(160f, room, 0f to c.mirror[0], 0.55f to c.mirror[1], 1f to c.mirror[2]); val shine = Color.White.copy(alpha = if (c.dark) 0.07f else 0.69f); val none = shine.copy(alpha = 0f)
         val gleam = slant(118f, room, 0f to none, 0.558f to none, 0.562f to shine, 0.628f to shine, 0.632f to none, 0.658f to none, 0.662f to shine, 0.678f to shine, 0.682f to none, 1f to none)
-        val hole = Path().also { it.addPath(glass, Offset(-f, -f)) }; val shade = Shade(pane, c.deepShade(), 5 * d, 1.5f * d); val drop = (0..7).map { at.out(it * d).path() }
+        val hole = Path().also { it.addPath(glass, Offset(-f, -f)) }; val shade = Shade(pane, c.deepShade(), 6 * d); val drop = Rim(at, c.drop.copy(alpha = if (c.dark) 0.5f else 0.27f), 9 * d, outside = true)
         val lamp = c.bulb(level); val light = c.bulbLight(level); val r = 10 * d; val first = size.width * if (bulbs > 5) 0.068f else 0.132f
         val spots = List(bulbs) { i -> Offset(first + (size.width - 2 * first) * i / (bulbs - 1).coerceAtLeast(1), -d) }
         val halos = spots.map { s -> light?.let { Brush.radialGradient(0f to it.copy(alpha = 0.85f), 0.5f to it.copy(alpha = 0.6f), 1f to it.copy(alpha = 0f), center = s, radius = 24 * d) } }
         val globes = spots.map { s -> Brush.radialGradient(0f to lamp[0], 0.3f to lamp[0], 0.55f to lamp[1], 1f to lamp[2], center = Offset(s.x - 2 * d, s.y - 3 * d), radius = 13 * d) }
         onDrawBehind {
-            translate(0f, 4 * d) { for (p in drop) drawPath(p, c.drop.copy(alpha = if (c.dark) 0.06f else 0.035f)) }
+            translate(0f, 4 * d) { drop.draw(this) }
             drawPath(rim, c.metalEdge); drawPath(body, silver)
             spots.forEachIndexed { i, s -> halos[i]?.let { drawCircle(it, 24 * d, s) }; drawCircle(c.metal[1], r + 2 * d, s); drawCircle(globes[i], r, s) }
             translate(f, f) { clipPath(hole) { drawRect(tint, size = room); drawRect(gleam, size = room) } }

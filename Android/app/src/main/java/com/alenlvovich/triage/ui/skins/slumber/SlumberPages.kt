@@ -138,7 +138,7 @@ private fun Glass(h: HeartNow, wide: Boolean, tall: Dp, number: Float, line: Dp,
 /** On a phone, a compact: the lid with its mirror, a silver hinge, and the base with four pans and three tubes. The rest of the page goes on below it. */
 @Composable
 internal fun SlumberHome(s: HomeState) {
-    if (LocalBare.current) Compact(s) else Vanity(s)
+    if (LocalWide.current) Vanity(s) else Compact(s)
 }
 
 @Composable

@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -326,8 +327,8 @@ private fun Question(d: DialogSpec) {
 /** The frame of a question or a sheet, in the case's color. It has no glitter: that's only on the case itself. */
 private fun Modifier.smallCase(c: Coat, corner: androidx.compose.ui.unit.Dp, open: Boolean = false): Modifier = drawWithCache {
     val d = 1.dp.toPx(); val tail = if (open) 200 * d else 0f; val at = round(Rect(0f, 0f, size.width, size.height + tail), corner.toPx()); val body = at.path(); val rim = at.out(2 * d).path(); val fill = slant(170f, size, 0f to c.case[0], 1f to c.case[2]); val lip = at.out(-d).path()
-    val light = Brush.verticalGradient(0f to Color.White.copy(alpha = if (c.dark) 0.25f else 0.95f), 1f to Color.Transparent, startY = 0f, endY = 16 * d); val drop = (1..4).map { at.out(2 * d + it * 3 * d).path() }
-    onDrawBehind { for (p in drop) drawPath(p, Color(0xFF3D0A2B).copy(alpha = 0.06f)); drawPath(rim, c.edge); drawPath(body, fill); drawPath(lip, light, style = Stroke(2 * d)) }
+    val light = Brush.verticalGradient(0f to Color.White.copy(alpha = if (c.dark) 0.25f else 0.95f), 1f to Color.Transparent, startY = 0f, endY = 16 * d); val drop = Rim(at.out(2 * d), Color(0xFF3D0A2B).copy(alpha = 0.4f), 16 * d, outside = true)
+    onDrawBehind { translate(0f, 6 * d) { drop.draw(this) }; drawPath(rim, c.edge); drawPath(body, fill); drawPath(lip, light, style = Stroke(2 * d)) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -346,7 +347,13 @@ internal fun SlumberSheet(close: () -> Unit, content: @Composable ColumnScope.()
 
 /** A page over the app is the same case with one sheet in it. */
 @Composable
-internal fun SlumberCover(k: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Dialog(k.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+internal fun SlumberCover(k: CoverSpec, content: @Composable ColumnScope.() -> Unit) {
+    Curtain()
+    Dialog(k.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { CoverPage(k, content) }
+}
+
+@Composable
+private fun CoverPage(k: CoverSpec, content: @Composable ColumnScope.() -> Unit) {
     val c = coat; val t = MaterialTheme.typography; val beads = com.alenlvovich.triage.ui.skin.rememberExtra(BEADS)
     EveryEdge(0f, light = !c.dark)
     OnPage(ask = k.pulse) {
