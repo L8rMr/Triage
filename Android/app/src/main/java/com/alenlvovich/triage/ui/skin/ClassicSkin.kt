@@ -148,7 +148,7 @@ open class ClassicSkin(final override val id: String) : Skin {
     override fun palette(dark: Boolean): Palette {
         val own = Palette.builtIn(id, dark); val k = kit
         val night = k?.scheme == "dark" || dark && k?.scheme == "both"
-        if (k == null || id !in setOf("rpg", "rig", "daybook", "flip") && (!night || own.dark)) return own
+        if (k == null || id !in setOf("rpg", "rig", "daybook", "flip", "slumber") && (!night || own.dark)) return own
         val p = k.palette(night)
         // an accent made for filling a button isn't always one you can read as a word
         return if (Readable.contrast(p.accent, p.card) >= 3.0) p else p.copy(accent = p.text, onAccent = p.card)

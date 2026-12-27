@@ -77,7 +77,7 @@ public sealed partial class MacSkin
     // MARK: A page is a window. Its head: what it's for, in a sentence; its foot: a count and one action
 
     public override double PageWidth => 960;
-    static string IconFor(string name) => (Nav.All.Append(Nav.Settings).FirstOrDefault(i => i.Title == name)?.Icon ?? Tools.All.FirstOrDefault(t => t.Title == name)?.Symbol) is { } s ? s : name == "Search" ? "search" : "document";
+    static string IconFor(string name) => (Nav.All.Append(Nav.Heart).Append(Nav.Settings).FirstOrDefault(i => i.Title == name)?.Icon ?? Tools.All.FirstOrDefault(t => t.Title == name)?.Symbol) is { } s ? s : name == "Search" ? "search" : "document";
     public override FrameworkElement PageHead(PageSpec p)
     {
         var d = new DockPanel { Margin = new Thickness(18, 13, 16, 12), MinHeight = 32 };

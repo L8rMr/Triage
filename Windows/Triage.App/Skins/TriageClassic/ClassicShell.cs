@@ -67,7 +67,7 @@ sealed class ShellTc : ShellView
             g.Children.Add(Ui.V(4, icon, name).Also(v => { v.VerticalAlignment = VerticalAlignment.Center; icon.HorizontalAlignment = HorizontalAlignment.Center; }));
         }
         else g.Children.Add(icon);
-        if (n.Id is "heart" or "space") g.Children.Add(dot = new Ellipse { Width = 9, Height = 9, Fill = Skin.B(n.Id == "heart" ? s.T.Warn : s.Series("heat")), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 14, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false });
+        if (n.Id is "home" or "space") g.Children.Add(dot = new Ellipse { Width = 9, Height = 9, Fill = Skin.B(n.Id == "home" ? s.T.Warn : s.Series("heat")), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 14, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false });
         var p = new Press(Part.Nav, g, () => Shell.Go(n.Route), n.Title) { Width = Up(s.T.Side - 12), Height = Up(named ? 56 : 42), Padding = default, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 0, 0, named ? 4 : 0), ToolTip = n.Id == "settings" ? "Settings (Ctrl+comma)" : Tools.Find(n.Id) != null ? $"{n.Title}. Right-click to unpin." : n.Title };
         if (Tools.Find(n.Id) != null) p.ContextMenu = new ContextMenu { Items = { Shell.Menu("Open", () => Shell.Go(n.Route)), Shell.Menu("Unpin", () => { Tools.Pin(n.Id, false); Shell.Rebuild(); }) } };
         else if (n.Id == "files") p.ContextMenu = new ContextMenu { Items = { Shell.Menu("Open", () => Shell.Go(n.Route)), Shell.Menu("Phones and Pairing", () => Shell.Go("settings:iphone")) } };
@@ -106,7 +106,7 @@ sealed class ShellTc : ShellView
         if (b != said)
         {
             said = b; var c = s.Beat(b); var ink = s.Say(c); pill.Background = Skin.B(c, s.T.Dark ? 0.12 : 0.10); pill.BorderBrush = Skin.B(c, 0.32); bpm.Text = $"{b:0} bpm"; bpm.Foreground = ink; word.Text = TriageClassicSkin.Status; word.Foreground = ink; AutomationProperties.SetName(heart, $"Heart, {b:0} beats a minute, {TriageClassicSkin.Status.ToLowerInvariant()}");
-            if (items.FirstOrDefault(i => i.Nav.Id == "heart")?.Dot is { } dot) dot.Visibility = BpmWord.Level(b) == 2 ? Visibility.Visible : Visibility.Collapsed;
+            if (items.FirstOrDefault(i => i.Nav.Id == "home")?.Dot is { } dot) dot.Visibility = BpmWord.Level(b) == 2 ? Visibility.Visible : Visibility.Collapsed;
         }
         var free = Vitals.Snap.DiskTotal > 0 ? (double)Vitals.Snap.DiskFree / Vitals.Snap.DiskTotal : 1; if (free != low) { low = free; if (items.FirstOrDefault(i => i.Nav.Id == "space")?.Dot is { } dot) dot.Visibility = free < 0.12 ? Visibility.Visible : Visibility.Collapsed; }
         if (Needs.Count != alerts) { alerts = Needs.Count; count.Child = alerts > 0 ? s.Badge(alerts) : null; AutomationProperties.SetName(((Grid)bell).Children[0], alerts > 0 ? $"Alerts, {alerts} waiting" : "Alerts"); }

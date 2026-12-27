@@ -884,7 +884,7 @@ private struct ShortcutsGroup: View {
     private let keys: [(String, String, String)] = [
         ("Smart Search from any app", "Works anywhere on your Mac", "⌥ Space"),
         ("Search inside Triage", "", "⌘ K"),
-        ("Home, Heart, Files, Free Up Space, Apps, Hardware, Tools", "In that order", "⌘ 1 to 7"),
+        ("Home, Files, Free Up Space, Apps, Hardware, Tools", "In that order", "⌘ 1 to 6"),
         ("New folder", "", "⇧⌘ N"), ("Show hidden files", "", "⇧⌘ ."), ("Settings", "", "⌘ ,"),
     ]
     var body: some View {

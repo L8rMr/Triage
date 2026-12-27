@@ -128,9 +128,12 @@ data class Palette(
             Palette("flip", "Flip", "Clear plastic · about 2000", Scheme.Light,
                 hex(0xECE5FD), hex(0xF8F6FF), hex(0xCDC0EE), hex(0x462494), hex(0x462494), hex(0x9C2740), hex(0x7A4300),
                 hex(0x22134A), hex(0x574782), radius = 14f, pick = hex(0xD9CBFA)),
+            Palette("slumber", "Slumber Party", "Vanity case · 1998", Scheme.System,
+                hex(0xFFF7FB), Color.White, hex(0xF3BCD8), hex(0xC80F72), hex(0xC80F72), hex(0x6B2FC4), hex(0xA84A00),
+                hex(0x3D0A2B), hex(0x7B3A61), radius = 20f, onAccent = Color.White, onWarn = Color.White, edge = hex(0xD977AC), pick = hex(0xFFD3E8), onPick = hex(0x3D0A2B), side = hex(0xFFE1EF)),
         )
 
-        // Light and Dark in Settings › Theme: Triage, Apple Pro, and Windows 11 follow the phone on Auto; Triage Classic is dark on Auto.
+        // Light and Dark in Settings › Theme: Triage, Apple Pro, Windows 11, and Slumber Party follow the phone on Auto; Triage Classic is dark on Auto.
         private fun of(id: String) = all.first { it.id == id }
         val triageDark = all[0].copy(
             scheme = Scheme.Dark, bg = hex(0x051230), card = hex(0x0F2048), stroke = hex(0x2A3B6B), accent = hex(0x00B49B), good = hex(0x00B49B),

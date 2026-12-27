@@ -66,10 +66,10 @@ public sealed class EraMenu
         foreach (var c in App.Tools.Categories)
         {
             o.Add(new MenuItem { Header = group(c), IsEnabled = false });
-            foreach (var t in App.Tools.In(c)) o.Add(Page(t.Title + (t.Id is "clean" or "uninstaller" or "browsers" or "tidy" or "converter" or "rename" ? "…" : ""), App.Tools.Route(t), t.Id switch { "clean" => "Ctrl+4", "apps" => "Ctrl+5", "hardware" => "Ctrl+6", _ => "" }));
+            foreach (var t in App.Tools.In(c)) o.Add(Page(t.Title + (t.Id is "clean" or "uninstaller" or "browsers" or "tidy" or "converter" or "rename" ? "…" : ""), App.Tools.Route(t), t.Id switch { "clean" => "Ctrl+3", "apps" => "Ctrl+4", "hardware" => "Ctrl+5", _ => "" }));
             o.Add(new Separator());
         }
-        o.Add(Page("All Tools", "utilities", "Ctrl+7"));
+        o.Add(Page("All Tools", "utilities", "Ctrl+6"));
     }
     public void Pages(ItemCollection o) { foreach (var (i, n) in Nav.All.Select((i, n) => (i, n))) o.Add(Check(i.Title, Nav.IsOn(i.Route, Route), () => shell.Go(i.Route), $"Ctrl+{n + 1}")); }
     public void Ways(ItemCollection o) { o.Add(Do("Back", shell.GoBack, "Alt+Left", shell.CanGoBack)); o.Add(Do("Forward", shell.GoForward, "Alt+Right", shell.CanGoForward)); }

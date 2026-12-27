@@ -72,7 +72,7 @@ public sealed record AppTheme(
             Chrome.Terminal, true, 0x030703, 0x041004, 0x041004, 0x1E9A3E,
             0x33FF66, 0x33FF66, 0x33FF66, 0x33FF66, 0x9CFF6B, 0xFFD166, 0xFFD166, 0xFF6B4A, 0x33FF66, 0x021402,
             "VT323", "VT323", 1.3, 0, CardStyle.Dashed, Backdrop.Scanlines, 0x33FF66),
-        // the four newest: their own looks live in Themes/ and Triage.App/Skins; these colors are what they fall back to
+        // the five newest: their own looks live in Themes/ and Triage.App/Skins; these colors are what they fall back to
         new("rpg", "Save Point", "16-bit role-playing games",
             "Your PC as a party menu: gold frames, pixel type, and a save point before every clear.",
             Chrome.Triage, true, 0x10163A, 0x1C2470, 0x232C8C, 0x5A68C8,
@@ -93,6 +93,11 @@ public sealed record AppTheme(
             Chrome.Triage, false, 0xF6F1FF, 0xC9B3F2, 0xFFFFFF, 0xCFC3E6,
             0x6A3FD0, 0x1F9E8F, 0x6A3FD0, 0x3E6AD6, 0x9A5CD6, 0xE07B1F, 0xD18A00, 0xD6336C, 0xE5D9FF, 0x2A1B4E,
             null, null, 1, 12, CardStyle.Flat),
+        new("slumber", "Slumber Party", "Vanity case · 1998",
+            "A glittery pink vanity case: a mirror with bulbs for the pulse, lip gloss for every reading, and your computer's name in beads.",
+            Chrome.Triage, false, 0xFFF7FB, 0xFFE1EF, 0xFFFFFF, 0xF3BCD8,
+            0xC80F72, 0xC80F72, 0xC80F72, 0x8453D1, 0xEE6C1B, 0x1497A6, 0xE0A400, 0x6B2FC4, 0xFFD3E8, 0x3D0A2B,
+            null, null, 1, 20, CardStyle.Flat),
     };
 
     static AppTheme Of(string id) => All.First(t => t.Id == id);

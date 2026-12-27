@@ -157,20 +157,20 @@ private struct ClTab: View {
         .frame(width: 64 * k, height: tall)
         .foregroundStyle(on ? c.pickInk : hover ? c.ink : c.ink2)
         .background(on ? c.pick : hover ? c.hover : .clear, in: shape)
-        .overlay(alignment: .topTrailing) { if item.id == "heart" || item.id == "space" { ClBadge(id: item.id) } }
+        .overlay(alignment: .topTrailing) { if item.id == "home" || item.id == "space" { ClBadge(id: item.id) } }
         .contentShape(Rectangle())
     }
 }
 
-/// A dot on Heart under strain, and on Free Up Space when the disk is nearly full.
+/// A dot on Home under strain, and on Free Up Space when the disk is nearly full.
 private struct ClBadge: View {
     let id: String
     @EnvironmentObject var monitor: SystemMonitor
     var body: some View {
         let s = monitor.snap, tight = s.diskTotal > 0 && Double(s.diskFree) / Double(s.diskTotal) < 0.12
-        let shown = id == "heart" ? (monitor.heart?.stress ?? 0) >= 0.65 : tight
+        let shown = id == "home" ? (monitor.heart?.stress ?? 0) >= 0.65 : tight
         if shown {
-            Circle().fill(id == "heart" ? Theme.warn : Cl.heat).frame(width: 9, height: 9).offset(x: -10, y: 6).accessibilityHidden(true)
+            Circle().fill(id == "home" ? Theme.warn : Cl.heat).frame(width: 9, height: 9).offset(x: -10, y: 6).accessibilityHidden(true)
         }
     }
 }

@@ -15,7 +15,7 @@ except ImportError: oxipng = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 THEMES, SVG = ROOT/'Themes', ROOT/'Tools/themes/svg'
-IDS = 'vitalos apple aqua win95 xp win11 mac1bit gnome phosphor braun rpg rig daybook flip classic'.split()
+IDS = 'vitalos apple aqua win95 xp win11 mac1bit gnome phosphor braun rpg rig daybook flip classic slumber'.split()
 NAMES = json.loads((THEMES/'names.json').read_text())
 COLORS = 'bg surface sidebar ink dim line accent accentInk good busy warn selection selectionInk field button buttonInk'.split()
 KEYS = dict(fonts='body bold title mono number', sizes='body small title h1 h2 number', metrics='row button field tab radius border pad gap sidebar', pulse='width color grid glow gap old')

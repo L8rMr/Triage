@@ -195,7 +195,7 @@ static class PhosphorPages
             row.ToolTip = l.Tip; row.MouseEnter += (_, _) => row.On = true; row.MouseLeave += (_, _) => row.On = false; y += each;
         }
         int ax = small ? 0 : left, aw = small ? s.Cols : s.Cols - left, ay = small ? r + dh : r, ah = Math.Min(apps.Count, small ? Math.Max(1, s.Rows - ay - 3) : 5) + 3; if (small && ay + 4 > s.Rows) return;
-        var ab = s.Box(ax, ay, aw, ah, new[] { Half("BUSIEST APPS") }, new[] { Bold("F5"), Plain(" See all") }); var end = ax + aw - 2; s.T(ax + 2, ay + 1, Half("App")); s.TR(end - 35, ay + 1, Half("Processor")); s.T(end - 32, ay + 1, Half("Last minute")); s.TR(end - 11, ay + 1, Bold("Memory")); s.Sign(end - 10, ay + 1, "down", Lit.Bold);
+        var ab = s.Box(ax, ay, aw, ah, new[] { Half("BUSIEST APPS") }, new[] { Bold("F4"), Plain(" See all") }); var end = ax + aw - 2; s.T(ax + 2, ay + 1, Half("App")); s.TR(end - 35, ay + 1, Half("Processor")); s.T(end - 32, ay + 1, Half("Last minute")); s.TR(end - 11, ay + 1, Bold("Memory")); s.Sign(end - 10, ay + 1, "down", Lit.Bold);
         foreach (var (a, i) in apps.Take(ah - 3).Select((a, i) => (a, i)))
         {
             var app = a; s.Row(ab, ay + 2 + i, 1, rows, $"{a.Name}, {a.Cpu:0.0}%, {Fmt.Ram(a.Memory)}", () => VitalDetail.Show(h.Shell, "mem"), p =>

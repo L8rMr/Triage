@@ -81,7 +81,8 @@ enum Demo {
         let list = apps(t)
         let cpu = min(100, list.reduce(0) { $0 + ($1["cpu"] as? Double ?? 0) } / 3.2)
         let memUsed = min(34 * gb, list.reduce(0) { $0 + ($1["memory"] as? Double ?? 0) } + 3 * gb)
-        let bpm: Double = 62 + cpu * 0.55 + 3 * sin(t / 5)
+        let asked = UserDefaults.standard.double(forKey: "shot.bpm")          // pictures of a busy computer
+        let bpm: Double = asked > 0 ? asked : 62 + cpu * 0.55 + 3 * sin(t / 5)
         let hist = (0..<60).map { (i: Int) -> Double in 66 + 8 * sin((t - Double(60 - i)) / 6) + 3 * sin(Double(i) * 0.9) }
         let cpuHist = (0..<60).map { (i: Int) -> Double in 28 + 10 * sin((t - Double(60 - i)) / 7) }
         let top = list.sorted { ($0["cpu"] as? Double ?? 0) > ($1["cpu"] as? Double ?? 0) }.prefix(5).map { $0 }

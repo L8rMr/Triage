@@ -495,6 +495,9 @@ extension Skin {
     func apps(_ m: AppsModel) -> AnyView? { nil }
     func tools(_ m: ToolsModel) -> AnyView? { nil }
     var extras: [Extra] { [] }
+    func swatch(_ colors: [Color], on: Bool) -> AnyView {
+        AnyView(Circle().fill(colors.last ?? self.t.accent).frame(width: 30, height: 30).overlay(Circle().strokeBorder(on ? self.t.ink : self.t.dim.opacity(0.4), lineWidth: on ? 3 : 1)))
+    }
     func overlay() -> AnyView? { nil }
     func sheetOverlay() -> AnyView? { nil }
     func homeExtra(_ m: HomeModel) -> AnyView? { nil }

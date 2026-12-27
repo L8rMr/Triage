@@ -32,7 +32,7 @@ struct WinPlace {
         case .search: return WinPlace(title: "Search", icon: "search")
         case .tidy: return WinPlace(title: ToolID.tidy.title, icon: ToolID.tidy.kit)
         case .tool(let t): return WinPlace(title: t.title, icon: t.kit)
-        case .extra: return WinPlace(title: "Heart", icon: "heart")
+        case .heart, .extra: return WinPlace(title: "Heart", icon: "heart")
         default:
             let n = (Nav.all + [Nav.settings]).first { $0.route == r } ?? Nav.all[0]
             return WinPlace(title: n.title, icon: n.icon)
@@ -46,7 +46,7 @@ struct WinPlace {
     }
     /// The picture that goes with a page's name.
     static func icon(_ title: String) -> String? {
-        if let other = ["Help": "help", "Search": "search", "Processor": "processor", "Memory": "memory", "Heat": "sensors", "Disk": "storage", "Battery": "battery"][title] { return other }
+        if let other = ["Heart": "heart", "Help": "help", "Search": "search", "Processor": "processor", "Memory": "memory", "Heat": "sensors", "Disk": "storage", "Battery": "battery"][title] { return other }
         return (Nav.all + [Nav.settings]).first { $0.title == title }?.icon ?? ToolID.allCases.first { $0.title == title }?.kit
     }
 }
@@ -521,6 +521,8 @@ struct WinFileKeys: View {
 struct WinFilesPage<Under: View>: View {
     let look: WinFiles.Look, rule: Color
     @ViewBuilder let under: Under
+    /// Two folders need the preview's room; it comes over them once a file is chosen.
+    private var over: Bool { narrow || model.panes.count > 1 }
     @EnvironmentObject var model: AppModel
     @ObservedObject private var phones = PhoneFiles.shared
     @AppStorage("inspector") private var inspector = true
@@ -530,9 +532,9 @@ struct WinFilesPage<Under: View>: View {
             if let id = phones.showing { PhonePane(id: id).id(id) } else {
                 HStack(spacing: 0) {
                     VStack(spacing: 0) { WinPanes(look: look); under }
-                    if inspector && !narrow { side }
+                    if inspector && !over { side }
                 }
-                .overlay(alignment: .trailing) { if inspector && narrow && !model.active.selection.isEmpty { side } }
+                .overlay(alignment: .trailing) { if inspector && over && !model.active.selection.isEmpty { side } }
                 .background { WinFileKeys(pane: model.active) }
                 .quickLookPreview($model.peek)
             }

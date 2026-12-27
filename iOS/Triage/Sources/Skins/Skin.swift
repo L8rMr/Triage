@@ -98,6 +98,8 @@ import SwiftUI
 
     // Extras
     var extras: [Extra] { get }
+    /// One of an extra's few to choose from, in Settings.
+    func swatch(_ colors: [Color], on: Bool) -> AnyView
     /// Over the whole app, never in the way of a tap unless it says so itself.
     func overlay() -> AnyView?
     /// The same, over a sheet.
@@ -247,6 +249,8 @@ struct PulseLook {
     var halo: Color? = nil
     /// A soft light around the whole line in its own color, 0 to 1, only in the dark: three wide faint lines, so there's no blur to pay for.
     var soft = 0.0
+    /// `soft` in the light too, in finer steps.
+    var softByDay = false
     /// The pen is a ring in the line's color with this inside it.
     var ring: Color? = nil
     /// A small mark along the bottom for every second.
@@ -314,12 +318,21 @@ struct DialogLook {
 struct Extra: Identifiable {
     let id: String, title: String, what: String
     var starts = true
+    /// One of a few, instead of a switch: each has a name and what it looks like. The first is the one it starts with.
+    struct Choice: Identifiable { let id: String; let colors: [Color] }
+    var choices: [Choice] = []
+    @MainActor static func pick(_ skin: String, _ e: Extra) -> String {
+        let saved = UserDefaults.standard.string(forKey: key(skin, e.id))
+        return e.choices.first { $0.id == saved }?.id ?? e.choices.first?.id ?? ""
+    }
     @MainActor static func on(_ skin: String, _ e: Extra) -> Bool { UserDefaults.standard.object(forKey: key(skin, e.id)) as? Bool ?? e.starts }
     static func key(_ skin: String, _ id: String) -> String { "extra.\(skin).\(id)" }
 }
 extension Skin {
     /// Whether one of this look's extras is switched on.
     func extraOn(_ id: String) -> Bool { extras.first { $0.id == id }.map { Extra.on(self.id, $0) } ?? false }
+    /// Which of an extra's few is picked.
+    func extraPick(_ id: String) -> String { extras.first { $0.id == id }.map { Extra.pick(self.id, $0) } ?? "" }
 }
 enum SkinEvent { case opened(Pane), cleared(bytes: Double), undone, emptied, quit(app: String), asked, approved, denied, connected, lost }
 
@@ -330,6 +343,7 @@ private struct StackRootKey: EnvironmentKey { static let defaultValue = false }
 private struct TabRootKey: EnvironmentKey { static let defaultValue = false }
 private struct UnderKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 private struct WideKey: EnvironmentKey { static let defaultValue = false }
+private struct PageTitleKey: EnvironmentKey { static let defaultValue: String? = nil }
 extension EnvironmentValues {
     var worn: (any Skin)? { get { self[SkinKey.self] } set { self[SkinKey.self] = newValue } }
     /// The first page of a stack: nothing to go back to.
@@ -340,6 +354,8 @@ extension EnvironmentValues {
     var under: CGFloat { get { self[UnderKey.self] } set { self[UnderKey.self] = newValue } }
     /// The sidebar is up, so the computer's name doesn't need to be at the top.
     var wideShell: Bool { get { self[WideKey.self] } set { self[WideKey.self] = newValue } }
+    /// The page a backdrop is behind, by its title. nil: it isn't behind a page of its own (a small sheet, the connect screen).
+    var pageTitle: String? { get { self[PageTitleKey.self] } set { self[PageTitleKey.self] = newValue } }
 }
 
 /// `Worn { s in s.meter(m) }`: the look being worn, redrawn when it or its colors change.

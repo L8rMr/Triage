@@ -67,7 +67,8 @@ final class PhosDeck: ObservableObject {
               e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
         if let n = [122: 0, 120: 1, 99: 2, 118: 3, 96: 4, 97: 5, 98: 6, 100: 7][Int(e.keyCode)] {
             if model.isInBrowser, model.panes.count > 1, n == 4 || n == 5 { return false }       // with two folders open, F5 copies and F6 moves
-            model.route = n == 7 ? .settings : Nav.all[n].route
+            guard n <= Nav.all.count else { return false }
+            model.route = n == Nav.all.count ? .settings : Nav.all[n].route
             return true
         }
         if let n = [101: 0, 109: 1, 103: 2][Int(e.keyCode)] {
@@ -381,7 +382,7 @@ private struct PhosLow: View {
         let letters = shown.reduce(0) { $0 + $1.title.count }, spare = (width - gaps - CGFloat(letters) * Phos.cw) / CGFloat(shown.count)
         return HStack(spacing: 6) {
             ForEach(shown) { item in
-                let n = (Nav.all.firstIndex { $0.id == item.id } ?? 7) + 1, wide = even ? per : CGFloat(item.title.count) * Phos.cw + spare
+                let n = (Nav.all.firstIndex { $0.id == item.id } ?? Nav.all.count) + 1, wide = even ? per : CGFloat(item.title.count) * Phos.cw + spare
                 NavButton(item: item) { on, hover in
                     let lit = on || hover
                     VStack(alignment: .leading, spacing: 0) {

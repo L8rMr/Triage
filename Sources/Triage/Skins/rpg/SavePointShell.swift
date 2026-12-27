@@ -239,7 +239,7 @@ private struct SPMessage: View {
         if case .tool(let t) = r { return .init(icon: t.kit, title: "\(t.title).", text: t.blurb) }
         if r == .tidy { return .init(icon: "tidy", title: "Tidy Downloads.", text: "Sorts Downloads into folders. You can undo it.") }
         if r == .search { return .init(icon: "search", title: "Search.", text: "Your whole Mac. Move with the arrow keys, and press Return.") }
-        let i = (Nav.all + [Nav.settings]).first { $0.isOn(r) } ?? Nav.all[0]
+        let i = (r == .heart ? [Nav.heart] : Nav.all + [Nav.settings]).first { $0.isOn(r) } ?? Nav.all[0]
         let more: String
         switch i.id {
         case "home", "heart", "hardware": more = "The white mark on a gauge is where Triage speaks up."

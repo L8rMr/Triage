@@ -60,7 +60,7 @@ public static class Help
 {
     static readonly (string section, string title, string detail, string route)[] Features =
     {
-        ("Heart", "Heart rate", "One number from the processor, memory, heat, storage, and battery.", "heart"),
+        ("Heart", "Heart rate", "One number from the processor, memory, heat, storage, and battery. Click the pulse on Home to open it.", "heart"),
         ("Heart", "What's behind it", "Click a reading to see the apps behind it.", "heart"),
         ("Heart", "Health History", "Days of heart rate, and when this PC worked hardest.", "tool:history"),
         ("Heart", "Alerts", "Hear about it when a reading passes its mark.", "tool:alerts"),
@@ -93,7 +93,7 @@ public static class Help
         ($"{Phone.Section}", "Ready for away?", $"Checks that your {Phone.Word} can reach this PC away from home, with a fix for each problem.", "settings:iphone"),
         ("Appearance", "Themes", $"{Tour.Words(AppTheme.All.Length)} looks, plus your own colors, text size, and spacing.", "settings:appearance"),
     };
-    static readonly (string keys, string what)[] Keys = { ("Ctrl+K", "Search"), ("Ctrl+1 to 7", "Home to Tools, in order"), ("Alt+Left, Alt+Right", "Back and forward"), ("Ctrl+Z", "Undo the last thing"), ("Ctrl+B", "Hide or show the sidebar"), ("Ctrl+comma", "Settings"), ("F1", "Help") };
+    static readonly (string keys, string what)[] Keys = { ("Ctrl+K", "Search"), ("Ctrl+1 to 6", "Home to Tools, in order"), ("Alt+Left, Alt+Right", "Back and forward"), ("Ctrl+Z", "Undo the last thing"), ("Ctrl+B", "Hide or show the sidebar"), ("Ctrl+comma", "Settings"), ("F1", "Help") };
 
     public static void Show(Shell shell)
     {
