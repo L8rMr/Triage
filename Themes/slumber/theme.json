@@ -1,0 +1,331 @@
+{
+  "id": "slumber",
+  "name": "Slumber Party",
+  "era": "Vanity case · 1998",
+  "about": "A glittery pink vanity case: a mirror with bulbs for the pulse, lip gloss for every reading, and your computer's name in beads.",
+  "scheme": "both",
+  "tint": true,
+  "pixel": 0,
+  "fonts": {
+    "body": "Nunito",
+    "bold": "Nunito",
+    "title": "Sniglet",
+    "mono": "system-mono",
+    "number": "Sniglet"
+  },
+  "sizes": {
+    "body": 14,
+    "small": 13,
+    "title": 21,
+    "h1": 32,
+    "h2": 17,
+    "number": 84
+  },
+  "metrics": {
+    "row": 40,
+    "button": 36,
+    "field": 36,
+    "tab": 44,
+    "radius": 20,
+    "border": 1.5,
+    "pad": 26,
+    "gap": 14,
+    "sidebar": 196
+  },
+  "light": {
+    "bg": "#FFF7FB",
+    "surface": "#FFFFFF",
+    "sidebar": "#FFE1EF",
+    "ink": "#3D0A2B",
+    "dim": "#7B3A61",
+    "line": "#F3BCD8",
+    "accent": "#C80F72",
+    "accentInk": "#FFFFFF",
+    "good": "#C80F72",
+    "busy": "#A84A00",
+    "warn": "#6B2FC4",
+    "selection": "#FFD3E8",
+    "selectionInk": "#3D0A2B",
+    "field": "#FFFFFF",
+    "button": "#FFE4F1",
+    "buttonInk": "#C80F72"
+  },
+  "dark": {
+    "bg": "#2B0A20",
+    "surface": "#3A112C",
+    "sidebar": "#4A1738",
+    "ink": "#FFEAF4",
+    "dim": "#E3A9C8",
+    "line": "#6B2A50",
+    "accent": "#FF6DB4",
+    "accentInk": "#2B0A20",
+    "good": "#FF6DB4",
+    "busy": "#FFB05C",
+    "warn": "#C9A2FF",
+    "selection": "#6A1F4C",
+    "selectionInk": "#FFEAF4",
+    "field": "#220719",
+    "button": "#5A1B43",
+    "buttonInk": "#FFB3D8"
+  },
+  "pulse": {
+    "width": 2.6,
+    "color": "good",
+    "grid": null,
+    "glow": 4,
+    "gap": 26,
+    "old": 0.35
+  },
+  "phone": {
+    "sizes": {
+      "body": 16,
+      "small": 14,
+      "title": 21,
+      "h1": 29,
+      "h2": 17,
+      "number": 52
+    },
+    "metrics": {
+      "row": 56,
+      "button": 54,
+      "field": 46,
+      "tab": 50,
+      "radius": 20,
+      "border": 1.5,
+      "pad": 16,
+      "gap": 12,
+      "sidebar": 0
+    }
+  },
+  "more": {
+    "defaultScheme": "light",
+    "pulseStates": {
+      "calm": "good",
+      "busy": "busy",
+      "hard": "warn"
+    },
+    "light": {
+      "case1": "#FFB3D8",
+      "case2": "#FF7DBC",
+      "case3": "#F2559F",
+      "caseEdge": "#B51468",
+      "caseLip": "#FFD6EA",
+      "onCase": "#FFFFFF",
+      "deep": "#7A0F4C",
+      "heading": "#7A0F4C",
+      "edge": "#D977AC",
+      "tray": "#FFE1EF",
+      "needs": "#FFF0B8",
+      "needsEdge": "#E8B417",
+      "mirror1": "#FFF9FC",
+      "mirror2": "#FBE4F2",
+      "mirror3": "#E9E1FA",
+      "glass1": "#FFFFFF",
+      "glass2": "#FFEAF4",
+      "glass3": "#F8CFE3",
+      "button1": "#E23C95",
+      "button2": "#C80F72",
+      "button3": "#B00A62",
+      "shade": "#7A0F4C66",
+      "tabs": "#FFFFFF"
+    },
+    "dark": {
+      "case1": "#8E2A66",
+      "case2": "#6E1A4D",
+      "case3": "#4C0D34",
+      "caseEdge": "#22051A",
+      "caseLip": "#B84A8C",
+      "onCase": "#FFFFFF",
+      "deep": "#FFC2DF",
+      "heading": "#FFC2DF",
+      "edge": "#A8487F",
+      "tray": "#4A1738",
+      "needs": "#4D3608",
+      "needsEdge": "#B98A12",
+      "mirror1": "#3A1230",
+      "mirror2": "#301028",
+      "mirror3": "#281638",
+      "glass1": "#6B2A50",
+      "glass2": "#481635",
+      "glass3": "#3A112C",
+      "button1": "#FF8CC6",
+      "button2": "#FF6DB4",
+      "button3": "#E64A98",
+      "shade": "#120109B3",
+      "tabs": "#3A112C"
+    },
+    "metal": [
+      "#FFFFFF",
+      "#C9CFDA",
+      "#F7F9FB",
+      "#A8B0BE",
+      "#EEF1F5",
+      "#B7BFCC"
+    ],
+    "metalEdge": "#8892A2",
+    "bulb": [
+      "#FFFFFF",
+      "#FFF1B8",
+      "#FFD36B"
+    ],
+    "bulbLight": "#FFE48F",
+    "pans": {
+      "home": "#E64798",
+      "heart": "#E8336F",
+      "files": "#DF6C0C",
+      "space": "#B98500",
+      "apps": "#6B9212",
+      "hardware": "#1497A6",
+      "tools": "#8453D1",
+      "pinned": "#C86AA0",
+      "settings": "#8E8AA0",
+      "makeRoom": "#D3127B",
+      "speedUp": "#E8701A",
+      "filesAndPDFs": "#6B9212",
+      "thisComputer": "#1497A6",
+      "ai": "#8453D1"
+    },
+    "gloss": {
+      "processor": [
+        "#A98BEA",
+        "#8453D1"
+      ],
+      "memory": [
+        "#FFB27A",
+        "#EE6C1B"
+      ],
+      "heat": [
+        "#FFE07A",
+        "#E0A400"
+      ],
+      "storage": [
+        "#FF86C1",
+        "#D3127B"
+      ],
+      "battery": [
+        "#CBEA6B",
+        "#8BB51E"
+      ],
+      "network": [
+        "#8FE6EE",
+        "#1497A6"
+      ]
+    },
+    "beads": [
+      "#FF5FAE",
+      "#FF8A3D",
+      "#A6CF2C",
+      "#22B5C4",
+      "#9B6BE0",
+      "#F0B400"
+    ],
+    "cases": {
+      "Bubblegum": [
+        "#FFB3D8",
+        "#FF7DBC",
+        "#F2559F",
+        "#B51468"
+      ],
+      "Grape Soda": [
+        "#D9C2FF",
+        "#B48CF5",
+        "#8C5BE0",
+        "#4E2A9C"
+      ],
+      "Tangerine": [
+        "#FFD0A6",
+        "#FFA45C",
+        "#F57A22",
+        "#A8430A"
+      ],
+      "Pool Party": [
+        "#B5F1F3",
+        "#62D3DC",
+        "#22A9BA",
+        "#0B6070"
+      ]
+    },
+    "glitter": [
+      "#FFFFFF",
+      "#FFE3F2",
+      "#FFD36B",
+      "#B9F3F6"
+    ],
+    "iconSizes": {
+      "desktop": 20,
+      "phoneTab": 25,
+      "round": 30
+    },
+    "type": {
+      "bpmHeart": [
+        112,
+        100,
+        800
+      ],
+      "bpm": [
+        84,
+        74,
+        800
+      ],
+      "sentence": [
+        32,
+        38,
+        800
+      ],
+      "dialogTitle": [
+        21,
+        27,
+        800
+      ],
+      "heading": [
+        17,
+        22,
+        800
+      ],
+      "body": [
+        14,
+        20,
+        600
+      ],
+      "strong": [
+        14,
+        20,
+        800
+      ],
+      "button": [
+        14,
+        20,
+        800
+      ],
+      "caption": [
+        13,
+        18,
+        600
+      ]
+    },
+    "radii": {
+      "case": 44,
+      "page": 26,
+      "tray": 26,
+      "card": 20,
+      "mirror": 30,
+      "dialog": 28,
+      "field": 18,
+      "row": 14,
+      "checkbox": 8,
+      "phoneLid": 34,
+      "phoneTabs": 26
+    },
+    "heights": {
+      "bar": 60,
+      "nav": 44,
+      "navSmall": 34,
+      "fileRow": 42,
+      "gloss": 28,
+      "mirrorHome": 208,
+      "mirrorHeart": 230,
+      "phoneMirror": 186,
+      "phonePulse": 44
+    }
+  }
+}

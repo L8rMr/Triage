@@ -75,7 +75,7 @@ public sealed class SettingsPage : PageBase
     {
         yield return Ui.Section("Theme", null, Ui.Grid(196, 14, AppTheme.All.Select(t => (UIElement)new ThemeCard(t, Triage.Theme.ID == t.Id, () => { if (License.AllowsTheme(t.Id) || Pro.Allow("Every theme")) Triage.Theme.ID = t.Id; }))));
         var skin = Skin.Current;
-        if (skin.Extras.Count > 0) yield return Group("Extras", $"Only in {Look.Theme.Name}. Turn off what you don't want.", skin.Extras.Select(x => Flip(x.Title, x.About, skin.IsOn(x.Id), on => { Store.Set($"extra.{skin.Id}.{x.Id}", on); Look.Reload(); })).Append(skin.Slot("settings", this)).ToArray());
+        if (skin.Extras.Count > 0) yield return Group("Extras", $"Only in {Look.Theme.Name}. Turn off what you don't want.", new[] { skin.Slot("settings.first", this) }.Concat(skin.Extras.Select(x => Flip(x.Title, x.About, skin.IsOn(x.Id), on => { Store.Set($"extra.{skin.Id}.{x.Id}", on); Look.Reload(); }))).Append(skin.Slot("settings", this)).ToArray());
 
         if (skin.Slot("appearance", this) is { } own) yield return own;
         var modes = Look.HasModes(Look.Theme.Id);
