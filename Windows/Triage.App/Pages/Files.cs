@@ -416,7 +416,7 @@ public sealed class FilesPage : PageBase
 
     // MARK: A pane
 
-    static Col[] ColsFor(double width) => width is > 0 and < 640 ? Skin.Current.FileColumns.Where(c => c.SortKey != "kind").ToArray() : Skin.Current.FileColumns;
+    static Col[] ColsFor(double width) => width > 0 && width < Skin.Current.KindRoom ? Skin.Current.FileColumns.Where(c => c.SortKey != "kind").ToArray() : Skin.Current.FileColumns;
 
     public void SortBy(Pane p, string k) { if (p.Sort == k) p.Asc = !p.Asc; else { p.Sort = k; p.Asc = k is "name" or "kind"; } Render(); }
 

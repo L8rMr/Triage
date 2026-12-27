@@ -160,6 +160,17 @@ final class TriageTests: XCTestCase {
         l.clear(); XCTAssertEqual(l.all.map(\.id), ["ask-p-3"], "a question still waiting isn't cleared")
     }
 
+    /// A tapped notification always opens something, whatever it knows about itself.
+    func testATappedNotificationAlwaysOpensSomething() {
+        let now = Date(), t = now.timeIntervalSince1970
+        func a(_ id: String, _ ago: Double, _ end: String? = nil, _ computer: String = "Lich") -> LoggedAlert { .init(id: id, t: t - ago, title: "Claude Code needs you", body: "Which one?", computer: computer, end: end) }
+        func open(_ id: String, _ c: String?, _ log: [LoggedAlert]) -> [String] { let o = AlertCenter.target(id: id, computer: c, log: log, now: now); return [o.id, o.computer] }
+        XCTAssertEqual(open("alert-1", "Lich", []), ["alert-1", "Lich"], "it knows what it is")
+        XCTAssertEqual(open("x", nil, [a("watch-disk-1", 10), a("ask-p-1", 20, "approved"), a("alert-2", 30), a("alert-3", 40)]), ["alert-2", "Lich"], "iCloud's own words: the newest one still open")
+        XCTAssertEqual(open("x", "", [a("alert-2", 7200)]), [AskCenter.Open.list, ""], "too old to be the one tapped")
+        XCTAssertEqual(open("x", nil, []), [AskCenter.Open.list, ""], "nothing known: the Alerts page")
+    }
+
     func testPlansInWords() {
         XCTAssertEqual(PlanWords.title(.trial(1, on: nil)), "Free trial, 1 day left"); XCTAssertTrue(PlanWords.Plan.trial(3, on: "Lich").sells)
         XCTAssertFalse(PlanWords.Plan.full(nil).sells); XCTAssertFalse(PlanWords.Plan.over(on: "Lich").unlocked)
@@ -319,9 +330,9 @@ extension TriageTests {
 
 extension TriageTests {
     @MainActor func testEveryLookIsThere() {
-        let ids = ["vitalos", "classic", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip"]
-        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 15)
-        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 15)
+        let ids = ["vitalos", "classic", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip", "slumber"]
+        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 16)
+        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 16)
         for m in Skins.makers {
             XCTAssertEqual(m.make().id, m.id, "each look answers to its own id")
             XCTAssertEqual(Set(m.make().extras.map(\.id)).count, m.make().extras.count)
@@ -341,6 +352,26 @@ extension TriageTests {
         m.choice = "vitalos"; XCTAssertNil(m.scheme, "and Triage still follows the phone")
         m.choice = "classic"; m.mode = "light"; XCTAssertEqual(m.scheme, .light)
         m.mode = "auto"; XCTAssertNil(m.scheme)
+    }
+
+    /// Slumber Party is last, starts light, and its extras work: four case colors, and a switch each for glitter, beads, and clips.
+    @MainActor func testSlumberPartysExtras() throws {
+        let m = ThemeModel.shared, d = UserDefaults.standard, was = m.choice
+        defer { m.choice = was }
+        XCTAssertEqual(Palette.all.last?.id, "slumber"); XCTAssertEqual(Palette.all.last?.starts, .light); XCTAssertEqual(Palette.all.last?.name, "Slumber Party")
+        m.choice = "slumber"
+        let s = Skins.current, color = try XCTUnwrap(s.extras.first)
+        XCTAssertEqual(s.extras.map(\.id), ["case", "glitter", "beads", "clips"]); XCTAssertEqual(color.choices.map(\.id), ["Bubblegum", "Grape Soda", "Tangerine", "Pool Party"])
+        for c in color.choices { XCTAssertEqual(c.colors.count, 2, "\(c.id) has no colors in the kit") }
+        let key = Extra.key("slumber", "case"), saved = d.string(forKey: key)
+        defer { d.set(saved, forKey: key) }
+        d.removeObject(forKey: key); XCTAssertEqual(s.extraPick("case"), "Bubblegum")
+        d.set("Pool Party", forKey: key); XCTAssertEqual(s.extraPick("case"), "Pool Party")
+        d.set("Something newer", forKey: key); XCTAssertEqual(s.extraPick("case"), "Bubblegum")
+        XCTAssertNotNil(Kit.font("Sniglet-ExtraBold", 20, .heavy)); XCTAssertNotNil(Kit.font("Nunito-SemiBold", 20, .regular)); XCTAssertNotNil(Kit.font("Nunito-Bold", 20, .bold))
+        XCTAssertNotNil(Vanity.picture(CGSize(width: 390, height: 844), dark: false, color: "Tangerine", glitter: true))
+        m.choice = "vitalos"
+        XCTAssertEqual(Skins.current.id, "vitalos"); XCTAssertEqual(Skins.tokens.fonts.title, Skins.make("vitalos").makeTokens().fonts.title, "and nothing of it stays")
     }
 
     /// Every icon a screen can ask for has a name in the kit, and a symbol to fall back on.

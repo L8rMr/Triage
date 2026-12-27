@@ -59,12 +59,52 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The whole request, and your answer. Lives in the tab shell, over any page. */
+/** What a tapped notification opens: a question with its answer buttons, or an alert in its own words. Over any page, connected or not. */
 @Composable
 fun AskHook() {
     val open by AskCenter.open.collectAsState()
     open?.let { o ->
-        FullSheet(Core.links.computers.display(o.computer), { AskCenter.open.value = null }, leave = "Not Now", pulse = true, pad = true) { AskBody(o) }
+        val question = AskRule.buttons(o.id) != null
+        FullSheet(Core.links.computers.display(o.computer), { AskCenter.open.value = null }, leave = if (question) "Not Now" else "Done", pulse = question, pad = true) { if (question) AskBody(o) else AlertBody(o) }
+    }
+}
+
+/** An alert in its own words. */
+@Composable
+private fun AlertWords(a: ReceivedAlert) {
+    val p = Triage.palette
+    SheetTitle(a.title)
+    if (a.text.isNotEmpty()) SelectionContainer { Text(a.text, color = p.text, style = MaterialTheme.typography.bodyLarge) }
+    Text("On ${Core.links.computers.display(a.computer)}, ${AlertHistory.ago(a.at, System.currentTimeMillis() / 1000.0)}", color = p.secondary, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** An alert with nothing to approve: what it said, and what you can do from here. If a question turns out to be waiting there, that takes its place. */
+@Composable
+private fun ColumnScope.AlertBody(o: AskCenter.Open) {
+    val shown = Core.links.computers.display(o.computer)
+    val p = Triage.palette
+    val history by AlertCenter.history.collectAsState()
+    var reached by remember(o.id) { mutableStateOf<Boolean?>(null) }
+    var again by remember(o.id) { mutableStateOf(0) }
+    val page = AlertPage.of(o.id)
+    LaunchedEffect(o.id, again) {
+        val l = AskCenter.reachable(o.computer, 30)
+        reached = l != null
+        if (l != null && page == null) AskCenter.refresh(l).firstOrNull()?.let { if (AskCenter.open.value == o) AskCenter.open.value = AskCenter.Open(it.id, o.computer) }
+    }
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AlertWords(history.firstOrNull { it.id == o.id } ?: ReceivedAlert(o.id, "Your AI needs you", "", o.computer, at = System.currentTimeMillis() / 1000.0))
+        when (reached) {
+            null -> Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { CircularProgressIndicator(); Text("Connecting to $shown…", color = p.secondary) }
+            false -> Text("Couldn't reach $shown. It may be asleep or off the internet.", color = p.secondary)
+            true -> Unit
+        }
+    }
+    if (reached != null) Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        if (reached == false) MainButton("Try Again", Modifier.weight(1f)) { reached = null; again++ }
+        else MainButton(when (page) { AlertPage.Apps -> "See Apps"; AlertPage.Space -> "See Storage"; AlertPage.Alerts -> "See Alerts"; null -> "Open Remote" }, Modifier.weight(1f)) {
+            AskCenter.open.value = null; AlertCenter.openPage = page; AlertCenter.openRemote.value = o.computer
+        }
     }
 }
 
@@ -100,7 +140,9 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
 
     val a = ask
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (a == null && note == null) CircularProgressIndicator()
+        // what the notification said is here already, however long the computer takes
+        if (a == null) history.firstOrNull { it.id == o.id }?.let { AlertWords(it) }
+        if (a == null && note == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { CircularProgressIndicator(); Text("Connecting to $shown so you can answer…", color = p.secondary) }
         if (a != null) {
             SheetTitle(a.sentence)
             if (a.kind == "permission") {

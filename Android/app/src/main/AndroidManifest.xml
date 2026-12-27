@@ -88,7 +88,7 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/files_paths" />
         </provider>
-        <!-- A tapped AI alert: switches to that computer's screen, shows nothing itself -->
+        <!-- A tapped AI alert: opens it in the app, shows nothing itself -->
         <activity
             android:name=".feature.alerts.AlertOpenActivity"
             android:exported="false"

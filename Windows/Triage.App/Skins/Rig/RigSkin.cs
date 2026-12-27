@@ -265,7 +265,7 @@ public sealed partial class RigSkin : Skin
 
     public override FrameworkElement PageHead(PageSpec p)
     {
-        var known = p.Sentence == null || Nav.All.Any(n => n.Title == p.Name) || Nav.Pinned.Any(n => n.Title == p.Name);
+        var known = p.Sentence == null || p.Name == "Heart" || Nav.All.Any(n => n.Title == p.Name) || Nav.Pinned.Any(n => n.Title == p.Name);
         var title = Words(p.Name == "Settings" && section != null ? section : p.Sentence ?? p.Name, 28, FontWeights.Bold, wrap: true); AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1); title.VerticalAlignment = VerticalAlignment.Center;
         var d = new DockPanel { MinHeight = 42 * Grow, Margin = new Thickness(0, 0, 0, 8) };
         if (p.Actions is FrameworkElement a) { a.VerticalAlignment = VerticalAlignment.Center; a.Margin = new Thickness(16, 0, 0, 0); DockPanel.SetDock(a, Dock.Right); d.Children.Add(a); }

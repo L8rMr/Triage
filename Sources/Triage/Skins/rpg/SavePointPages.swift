@@ -499,18 +499,18 @@ struct SPFiles: View {
     @AppStorage("inspector") private var preview = true
     var body: some View {
         GeometryReader { g in
-            let slim = g.size.width < 800
+            let slim = g.size.width < 800, places = !slim || model.panes.count < 2   // two folders need the room
             VStack(spacing: 0) {
                 FilesHead(pane: model.active, mode: $mode).padding(.trailing, 8).padding(.vertical, 4).background { SPFrame() }
                 HStack(spacing: 0) {
-                    ScrollView(showsIndicators: false) {
+                    if places { ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
                             PlacesList(.yours) { SPPlace(f: $0) }
                             SPLine().padding(.vertical, 6)
                             PlacesList(.mac) { SPPlace(f: $0) }
                         }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 18).frame(width: 170).background { SPFrame() }
+                    .padding(.horizontal, 16).padding(.vertical, 18).frame(width: 170).background { SPFrame() } }
                     VStack(spacing: 0) { PanesRow(); SPCount(pane: model.active).padding(.horizontal, 12) }.padding(.top, 16).padding(.bottom, 14).padding(.horizontal, slim ? 2 : 8).background { SPFrame() }
                     if preview && !slim && model.panes.count < 2 { side.frame(width: 262) }
                 }

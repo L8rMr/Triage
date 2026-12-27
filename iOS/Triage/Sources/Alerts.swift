@@ -154,9 +154,11 @@ struct AlertsScreen: View {
                     HStack(alignment: .center, spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.title)
+                            if !a.ask, !a.body.isEmpty { Text(a.body).type(.subheadline).lineLimit(2) }
                             Text(a.line()).type(.subheadline).foregroundStyle(Color.quiet)
                         }
                         Spacer(minLength: 0)
+                        if !a.ask && !a.computer.isEmpty { Button("Open") { asks.open = .init(id: a.id, computer: a.computer) }.buttonStyle(.small) }
                         if a.ask && a.end == nil { Button("Review") { asks.open = .init(id: a.id, computer: a.computer) }.buttonStyle(.small) }
                         else if a.end == "over" || a.end == "timeout" { Button("Open Remote") { AlertCenter.shared.openPage = nil; AlertCenter.shared.openRemote = a.computer }.buttonStyle(.small) }
                     }

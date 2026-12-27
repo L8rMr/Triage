@@ -134,7 +134,7 @@ sealed class Shell95 : ShellView
         });
         Top("_Go", () =>
         {
-            string[] marks = { "_Home", "H_eart", "F_iles", "Free Up _Space", "_Apps", "Ha_rdware", "_Tools" }; var o = new List<object> { Item("_Back", Shell.GoBack, "Alt+Left", Shell.CanGoBack), Item("_Forward", Shell.GoForward, "Alt+Right", Shell.CanGoForward), Line() };
+            string[] marks = { "_Home", "F_iles", "Free Up _Space", "_Apps", "Ha_rdware", "_Tools" }; var o = new List<object> { Item("_Back", Shell.GoBack, "Alt+Left", Shell.CanGoBack), Item("_Forward", Shell.GoForward, "Alt+Right", Shell.CanGoForward), Line() };
             for (var i = 0; i < Nav.All.Length; i++) { var n = Nav.All[i]; o.Add(Item(marks[i], () => Shell.Go(n.Route), $"Ctrl+{i + 1}", true, Nav.IsOn(n.Route, route))); } o.Add(Line());
             if (Nav.Pinned.Count > 0) o.Add(More("_Pinned", Nav.Pinned.Select(n => Item(n.Title, () => Shell.Go(n.Route), "", true, n.Route == route)))); o.Add(Item("A_lerts", () => Shell.Go("tool:alerts"), "Ctrl+8", true, route == "tool:alerts")); return o;
         });

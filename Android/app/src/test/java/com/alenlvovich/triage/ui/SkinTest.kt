@@ -32,7 +32,7 @@ class SkinTest {
     @Before fun kit() { Kit.read = { p -> File(themes, p).takeIf { it.isFile }?.readBytes() } }
 
     @Test fun everyThemeHasItsSkin() {
-        assertEquals(15, Skins.ids.size)
+        assertEquals(16, Skins.ids.size); assertEquals("slumber", Skins.ids.last()); assertEquals("slumber", Palette.all.last().id)
         assertEquals(listOf("vitalos", "classic", "apple"), Palette.all.take(3).map { it.id })       // Triage Classic comes right after Triage
         assertEquals(Skins.ids.toSet(), Palette.all.map { it.id }.toSet())       // the picker offers exactly these
         for (id in Skins.ids) { assertEquals(id, Skins.of(id).id); assertEquals(id, Skins.of(id).palette(false).id) }
@@ -44,7 +44,7 @@ class SkinTest {
     @Test fun namesPeopleSee() {
         assertEquals("Ulm", Palette.all.first { it.id == "braun" }.name)
         for (p in Palette.all) assertFalse("${p.name} ${p.era}".let { "Braun" in it || "Rams" in it })
-        assertEquals(listOf("Save Point", "Rig", "Daybook", "Flip"), listOf("rpg", "rig", "daybook", "flip").map { id -> Palette.all.first { it.id == id }.name })
+        assertEquals(listOf("Save Point", "Rig", "Daybook", "Flip", "Slumber Party"), listOf("rpg", "rig", "daybook", "flip", "slumber").map { id -> Palette.all.first { it.id == id }.name })
     }
 
     @Test fun extras() {
@@ -79,6 +79,22 @@ class SkinTest {
         }
         // and the other themes' dark colors are still their own
         assertEquals("apple", Palette.appleDark.id); assertEquals("win11", Palette.win11Dark.id)
+    }
+
+    /** Slumber Party: light and dark in the kit's colors, words you can read on both, and all it draws with is there. */
+    @Test fun slumberParty() {
+        val s = Skins.of("slumber"); val t = Kit.theme("slumber")!!
+        assertTrue(s.modes); assertFalse(s.darkOnAuto); assertEquals(listOf("feel", "slumber-glitter", "slumber-beads", "slumber-clips"), s.extras.map { it.id }); assertTrue(s.extras.all { it.first })
+        for (dark in listOf(false, true)) {
+            val k = t.palette(dark); val p = s.palette(dark)
+            assertEquals(listOf(k.bg, k.card, k.text, k.secondary, k.accent, k.onAccent, k.heat, k.warn, k.edge, k.pick), listOf(p.bg, p.card, p.text, p.secondary, p.accent, p.onAccent, p.heat, p.warn, p.edge, p.pick))
+            for (c in listOf(p.text, p.secondary, p.accent, p.warn, p.heat)) for (b in listOf(p.bg, p.card)) assertTrue("$c on $b", Readable.contrast(c, b) >= 4.5)
+            assertTrue(Readable.contrast(p.onAccent, p.accent) >= 4.5)
+        }
+        // the list's own colors (before the kit is read) are the kit's light ones
+        val own = Palette.all.last(); val k = t.palette(false)
+        assertEquals(listOf(k.bg, k.card, k.stroke, k.accent, k.text, k.secondary, k.warn, k.heat, k.edge, k.pick, k.side), listOf(own.bg, own.card, own.stroke, own.accent, own.text, own.secondary, own.warn, own.heat, own.edge, own.pick, own.side))
+        assertEquals(setOf("Bubblegum", "Grape Soda", "Tangerine", "Pool Party"), (t.more["cases"] as JsonObject).keys)
     }
 
     /** The list in Settings says what the kit says, every font a theme asks for is there, and the default skin can be read. */

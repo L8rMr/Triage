@@ -401,10 +401,10 @@ enum BitCommands {
             var out: [BitItem] = []
             for g in ToolGroup.all {
                 out.append(.head(g.title))
-                for x in g.items { out.append(go(x.title, x.route, x.id == "clean" ? "⌘4" : x.id == "apps" ? "⌘5" : x.id == "hardware" ? "⌘6" : "")) }
+                for x in g.items { out.append(go(x.title, x.route, x.id == "clean" ? "⌘3" : x.id == "apps" ? "⌘4" : x.id == "hardware" ? "⌘5" : "")) }
                 out.append(.line)
             }
-            return out + [go("All Tools", .utilities, "⌘7")]
+            return out + [go("All Tools", .utilities, "⌘6")]
         case "Windows":
             var out: [BitItem] = []
             for (i, n) in Nav.all.enumerated() { out.append(BitItem(title: n.title, keys: "⌘\(i + 1)", checked: n.isOn(m.route), run: { BitDesk.shared.away = false; m.route = n.route })) }

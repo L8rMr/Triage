@@ -162,7 +162,7 @@ public sealed class Shell : Window
         else if (ctrl && e.Key == Key.Z && CanUndo && Keyboard.FocusedElement is not TextBox && route != "tool:pdf") { Undo(); e.Handled = true; }
         else if (ctrl && e.Key == Key.B && Keyboard.FocusedElement is not TextBox) { view?.Sidebar(); e.Handled = true; }
         else if (e.Key == Key.F1) { Help.Show(this); e.Handled = true; }
-        else if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D7) { Go(Nav.All[e.Key - Key.D1].Route); e.Handled = true; }
+        else if (ctrl && e.Key >= Key.D1 && e.Key < Key.D1 + Nav.All.Length) { Go(Nav.All[e.Key - Key.D1].Route); e.Handled = true; }
     }
 
     // MARK: Navigation

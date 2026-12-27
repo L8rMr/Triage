@@ -367,6 +367,8 @@ public abstract partial class Skin
 
     /// The columns of a folder: key "" is the picture, then "name", "date", "size", and "kind", in this theme's order and words.
     public virtual Col[] FileColumns { get; } = { new("", 34), new("Name", 0, "name"), new("Changed", 120, "date"), new("Size", 88, "size", true), new("Kind", 110, "kind") };
+    /// How wide a folder's list has to be to show the Kind column.
+    public virtual double KindRoom => 640;
     /// A heading over a file that starts a new group in a sorted folder ("Yesterday"), or null. `before`: the file above it.
     public virtual UIElement? FileGroup(Item? before, Item it, string sort) => null;
     public virtual string FileDate(DateTime d) => FilesPage.Short(d);
@@ -530,7 +532,19 @@ public sealed class Meter : FrameworkElement
     public double? MarkAt; public bool Past, Warn, Raised;
     public bool Live { get; set; }
     public double Inset { get; set; }
-    public Meter() { Height = Skin.Current.MeterHeight; SnapsToDevicePixels = true; }
+    /// Seconds since Triage opened, for a bar that moves.
+    public static double Clock => Environment.TickCount64 % 86_400_000 / 1000.0;
+    System.Windows.Threading.DispatcherTimer? moving;
+    public Meter()
+    {
+        Height = Skin.Current.MeterHeight; SnapsToDevicePixels = true;
+        Loaded += (_, _) =>
+        {
+            if (!Live || Inset > 0 || !Skin.Current.MeterMoves || Look.ReduceMotion || PulseLine.Still || moving != null) return;
+            moving = new() { Interval = TimeSpan.FromMilliseconds(50) }; moving.Tick += (_, _) => { if (IsVisible) InvalidateVisual(); }; moving.Start();
+        };
+        Unloaded += (_, _) => { moving?.Stop(); moving = null; };
+    }
     protected override void OnRender(DrawingContext dc)
     {
         var w = ActualWidth; if (w <= 0) return;

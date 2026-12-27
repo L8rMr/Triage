@@ -29,7 +29,7 @@ public sealed class Deck
 /// The whole screen: the title line, the heart line, the page, a message line, search, what you can do, and the page keys.
 public sealed class Terminal : ShellView
 {
-    static readonly string[] pageNames = { "Home", "Heart", "Files", "Free Up Space", "Apps", "Hardware", "Tools", "Settings" };
+    static readonly string[] pageNames = { "Home", "Files", "Free Up Space", "Apps", "Hardware", "Tools", "Settings" };
     readonly Canvas desk = new() { ClipToBounds = true }; readonly Border letters = new();
     readonly PulseLine line = Ui.Pulse(PulseSize.Big); readonly Etch ticks; readonly Grid heart = new() { Background = Brushes.Transparent, Cursor = Cursors.Hand };
     Sheet? top, number, low, can; Border scan = new(); string route = "home", drawnTop = "", drawnNumber = "", drawnCan = "";
@@ -131,11 +131,11 @@ public sealed class Terminal : ShellView
         }
         r += 2; var lift = Math.Min(6, squeeze); double y = r * CH + (tiny ? 4 : 14) - squeeze + lift;
         // the page keys: equal, or as wide as their names when there's less room
-        var shown = Nav.All.Select((i, k) => (item: i, k)).Append((item: Nav.Settings, k: 7)).Where(i => i.k is 0 or 7 || HomePage.Shown("rail." + i.item.Id)).ToList();
+        var shown = Nav.All.Select((i, k) => (item: i, k)).Append((item: Nav.Settings, k: Nav.All.Length)).Where(i => i.k == 0 || i.k == Nav.All.Length || HomePage.Shown("rail." + i.item.Id)).ToList();
         var equal = Math.Floor((cols * CW - (shown.Count - 1) * 6 - 6) / shown.Count); var even = equal >= 13 * CW + 8; var spare = (cols * CW - (shown.Count - 1) * 6 - shown.Sum(i => pageNames[i.k].Length) * CW) / shown.Count; double x = 0;
         foreach (var (i, k) in shown)
         {
-            var name = pageNames[k]; var on = Nav.IsOn(i.Route, route); var w = even ? equal + (equal < 15 * CW ? k == 3 ? shown.Count - 1 : -1 : 0) : i.Id == "settings" ? cols * CW - x : Math.Floor(name.Length * CW + spare); if (even && k == 4) x += 6;
+            var name = pageNames[k]; var on = Nav.IsOn(i.Route, route); var w = even ? equal + (equal < 15 * CW ? i.Id == "space" ? shown.Count - 1 : -1 : 0) : i.Id == "settings" ? cols * CW - x : Math.Floor(name.Length * CW + spare); if (even && k == 4) x += 6;
             var s = new Sheet(20, 2); if (tiny) s.Put(Line(1, Plain(name)), even ? 5 : Math.Floor((w - 4 - name.Length * CW) / 2), 5); else { s.Put(Line(1, Half($"F{k + 1}")), even ? 5 : Math.Min(9, Math.Floor((w - 4 - name.Length * CW) / 2)), 1); s.Put(Line(1, asking ? Half(name) : Plain(name)), even ? 5 : Math.Min(9, Math.Floor((w - 4 - name.Length * CW) / 2)), 1 + CH); }
             var frame = new Border { BorderThickness = new Thickness(2), Child = s, ClipToBounds = true }; var route1 = i.Route;
             var key = new Press(Part.Tile, frame, () => Shell.Go(route1), name) { On = on, IsEnabled = !asking, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
@@ -231,10 +231,10 @@ public sealed class Terminal : ShellView
     {
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0; var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0; var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0; var k = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key; var on = Keyboard.FocusedElement; var deck = Me.deck;
         if (alt) return false;
-        if (!ctrl && k is >= System.Windows.Input.Key.F1 and <= System.Windows.Input.Key.F8) { var n = k - System.Windows.Input.Key.F1; Leave(); Shell.Go(n == 7 ? "settings" : Nav.All[n].Route); return true; }
+        if (!ctrl && k is >= System.Windows.Input.Key.F1 and <= System.Windows.Input.Key.F8) { var n = k - System.Windows.Input.Key.F1; if (n > Nav.All.Length) return false; Leave(); Shell.Go(n == Nav.All.Length ? "settings" : Nav.All[n].Route); return true; }
         if (!ctrl && k is >= System.Windows.Input.Key.F9 and <= System.Windows.Input.Key.F11) { var p = Nav.Pinned; var n = k - System.Windows.Input.Key.F9; if (n < p.Count) Shell.Go(p[n].Route); return true; }
         if (!ctrl && k == System.Windows.Input.Key.F12) { Computers(); return true; }
-        if (ctrl && k == System.Windows.Input.Key.D8) { Shell.Go("settings"); return true; }
+        if (ctrl && k == System.Windows.Input.Key.D1 + Nav.All.Length) { Shell.Go("settings"); return true; }
         if (ctrl || on is TextBoxBase or PasswordBox or ComboBox or ComboBoxItem or MenuItem or System.Windows.Controls.InkCanvas) return false;
         if (k == System.Windows.Input.Key.OemQuestion) { if (shift) Help.Show(Shell); else Search?.FocusBox(); return true; }
         if (shift && k == System.Windows.Input.Key.D1) { Shell.Go("tool:alerts"); return true; }
