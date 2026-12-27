@@ -8,13 +8,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,12 +22,17 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.MacLink
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
 
 /**
  * Pair from anywhere (the iPhone does this through iCloud): a computer with Reach from anywhere on shows a code and QR
- * for 10 minutes (Settings › iPhone › Pair from anywhere). Typing or scanning it here pairs over the internet.
+ * for 10 minutes (Settings › Phone › Pair from anywhere). Typing or scanning it here pairs over the internet.
  */
 @Composable
 fun PairAnywhere(link: MacLink) {
@@ -49,7 +49,7 @@ fun PairAnywhere(link: MacLink) {
         busy = true; why = null
         scope.launch { why = link.pairAnywhere(text); busy = false }
     }
-    TextButton(onClick = { open = !open }) { Text("Away from your computer? Pair with its code", color = p.secondary) }
+    TextButton(onClick = { open = !open }) { Text("Away from your computer? Pair with its code") }
     AnimatedVisibility(open) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -60,7 +60,7 @@ fun PairAnywhere(link: MacLink) {
                 Button(onClick = { go(code) }, enabled = code.isNotBlank() && !busy) { Text(if (busy) "Pairing…" else "Pair") }
             }
             why?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = p.heat) }
-            Text("On the computer, turn on Reach from anywhere, then choose Pair from anywhere in Triage › Settings › iPhone. " +
+            Text("On the computer, turn on Reach from anywhere, then choose Pair from anywhere in Triage › Settings › Phone. " +
                 "It shows a code for 10 minutes. The code and the computer's address travel sealed: only this phone can open them.",
                 style = MaterialTheme.typography.labelSmall, color = p.secondary)
         }

@@ -781,7 +781,7 @@ public static class Ops
         if (RemoteServer.Shared.Access(s.DeviceID) != RemoteMode.Full && RemoteServer.Shared.Mode == RemoteMode.Full)
             throw new RemoteError("This phone is set to View only. Change it in Triage › Settings › Phone on the PC, under Paired phones.");
         if (RemoteServer.Shared.Mode != RemoteMode.Full)
-            throw new RemoteError("Remote desktop needs Full control. Turn it on in Triage › Settings › iPhone on the PC.");
+            throw new RemoteError("Remote desktop needs Full control. Turn it on in Triage › Settings › Phone on the PC.");
         switch (op)
         {
             case "displays":

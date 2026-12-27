@@ -1,0 +1,34 @@
+{
+  "id": "phosphor",
+  "name": "Phosphor",
+  "era": "Green screen · 1987",
+  "about": "One green, four strengths, on a strict grid of characters. The pulse is the only curve.",
+  "scheme": "dark",
+  "tint": true,
+  "pixel": 1,
+  "fonts": {"body": "VT323", "bold": "VT323", "title": "VT323", "mono": "VT323", "number": "VT323"},
+  "sizes": {"body": 25, "small": 25, "title": 25, "h1": 50, "h2": 25, "number": 75},
+  "metrics": {"row": 22, "button": 22, "field": 22, "tab": 22, "radius": 0, "border": 2, "pad": 18, "gap": 10, "sidebar": 0},
+  "dark": {"bg": "#051009", "surface": "#051009", "sidebar": "#051009", "ink": "#5CE592", "dim": "#36A864", "line": "#36A864", "accent": "#5CE592", "accentInk": "#051009", "good": "#D2FFE1", "busy": "#D2FFE1", "warn": "#D2FFE1", "selection": "#5CE592", "selectionInk": "#051009", "field": "#051009", "button": "#051009", "buttonInk": "#5CE592"},
+  "pulse": {"width": 2, "color": "bold", "grid": null, "glow": 6, "gap": 20, "old": 0.5},
+  "phone": {
+    "metrics": {"row": 24, "button": 60, "field": 44, "tab": 56, "radius": 0, "border": 2, "pad": 15, "gap": 10, "sidebar": 0}
+  },
+  "more": {
+    "dark": {"glass": "#051009", "quarter": "#1F6B40", "half": "#36A864", "normal": "#5CE592", "bold": "#D2FFE1", "scanLine": "#030A0633", "glowText": "#5CE5924D", "pulseGlow": "#5CE59217", "pulseGlowWide": "#5CE5920A"},
+    "pulseStates": {"calm": "bold", "busy": "bold", "hard": "bold"},
+    "cell": {"desktop": [10, 22], "phone": [10, 24], "baseline": {"desktop": 17, "phone": 18}},
+    "textSizes": {"regular": {"cell": [10, 22], "em": 25}, "large": {"cell": [12, 26], "em": 30}, "largest": {"cell": [15, 33], "em": 37.5}},
+    "fontRule": "set the em to 2.5 times the cell width, and cells on whole device pixels",
+    "grid": {"margin": [18, 15], "columns": "floor((width - 40) / 10), at least 80", "rows": "floor((height - 28) / 22), at least 24"},
+    "glow": {"text": 5, "pulse": [6, 11]},
+    "scanLines": {"clear": 1, "dark": 1},
+    "lines": {"box": 2, "dialogGap": 2},
+    "iconSizes": {"bell": 32, "tray": 16, "note": "lists and desktop keys use words only"},
+    "heights": {"phonePageKey": 56, "phoneContextKey": 60, "phoneHeaderKey": 44, "bar": 14, "cursor": [10, 18]},
+    "pulseSpeed": {"desktop": 140, "phoneHome": 112, "panel": 100, "ask": 70, "phoneHeader": 56},
+    "pulseGapSeconds": 0.15,
+    "pulseDot": 1.6,
+    "pulseOldColor": "half"
+  }
+}

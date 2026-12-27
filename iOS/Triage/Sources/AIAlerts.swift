@@ -124,6 +124,8 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
             shown[id] = Date().timeIntervalSince1970
             g?.set(shown, forKey: "ai.shown")
         }
+        AlertLog.shared.add(id: b["id"] as? String ?? UUID().uuidString, title: b["title"] as? String ?? "Your AI needs you",
+                            body: b["message"] as? String ?? "", computer: b["computer"] as? String ?? computer)
         let c = UNMutableNotificationContent()
         c.title = b["title"] as? String ?? "Your AI needs you"
         c.subtitle = b["computer"] as? String ?? computer
@@ -162,16 +164,27 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     }
 
     // MARK: UNUserNotificationCenterDelegate
+    //
+    // These take iOS's "done" themselves instead of being async. Written as async, Swift says "done" from a background
+    // thread, and iOS closes the app for it: tapping any notification could crash Triage.
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        let info = notification.request.content.userInfo
-        if info["empty"] as? Bool == true { return [] }      // the app's own clean-up, nothing new to show
-        if !enabled { Task { await received(info) }; return [] }
-        Task { await received(info) }
-        return [.banner, .list, .sound]
+    /// Does the work, then tells iOS it's done, on the main thread as iOS requires.
+    static func finish(_ work: @escaping @MainActor () async -> Void, _ done: @escaping () -> Void) {
+        Task { @MainActor in await work(); done() }
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let info = notification.request.content.userInfo
+        if info["empty"] as? Bool == true { return done([]) }      // the app's own clean-up, nothing new to show
+        Task { await received(info) }
+        done(enabled ? [.banner, .list, .sound] : [])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+        Self.finish({ await self.tapped(response) }, done)
+    }
+
+    @MainActor private func tapped(_ response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
         Task { await received(info) }
         guard let name = Self.computer(in: info) else { return }
@@ -181,12 +194,12 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
             if let p = AskRule.payload(response.actionIdentifier, id: id, text: (response as? UNTextInputNotificationResponse)?.userText) {
                 await AskCenter.shared.fromNotification(p, computer: name, title: content.title)
             } else if [UNNotificationDefaultActionIdentifier, AskRule.open].contains(response.actionIdentifier) {
-                await MainActor.run { AskCenter.shared.open = .init(id: id, computer: name) }
+                AskCenter.shared.open = .init(id: id, computer: name)
             }
             return
         }
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        await MainActor.run { openPage = AlertPage.of(id); openRemote = name }
+        openPage = AlertPage.of(id); openRemote = name
     }
 }
 
@@ -216,8 +229,7 @@ final class TriageAppDelegate: NSObject, UIApplicationDelegate {
         return c
     }
 
-    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
-        await AlertCenter.shared.received(userInfo)
-        return .newData
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler done: @escaping (UIBackgroundFetchResult) -> Void) {
+        AlertCenter.finish({ await AlertCenter.shared.received(userInfo) }, { done(.newData) })
     }
 }

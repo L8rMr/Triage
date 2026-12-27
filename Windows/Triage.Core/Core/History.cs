@@ -33,6 +33,10 @@ public sealed class AppDay
     public string Day { get; set; } = "";
     public Dictionary<string, double> Seconds { get; set; } = new();
     public Dictionary<string, string> Names { get; set; } = new();
+    /// The same seconds by hour of the day, so "the last 24 hours" can span midnight (days from before this have none).
+    public Dictionary<int, Dictionary<string, double>> Hours { get; set; } = new();
+    /// Which ten-minute stretches of the day someone was using the PC (0 to 143).
+    public List<int> Tens { get; set; } = new();
 }
 
 public sealed record AppSpan(string Id, string Name, double Secs);
@@ -77,6 +81,32 @@ public sealed class AppTime
         }
     }
 
+    /// The last 24 hours up to `now`: seconds in all, the apps used most, and when the PC was in use (as parts of the 24 hours, 0 to 1).
+    public (double total, List<AppSpan> top, List<(double from, double to)> used) Last24(DateTime now, int n)
+    {
+        lock (gate)
+        {
+            var sum = new Dictionary<string, double>(); var names = new Dictionary<string, string>(); var used = new List<(double, double)>();
+            var start = now.AddHours(-24);
+            foreach (var back in new[] { 1, 0 })
+            {
+                var d = days.FirstOrDefault(x => x.Day == Key(now.AddDays(-back)));
+                if (d == null) continue;
+                foreach (var (h, apps) in d.Hours.Where(h => back == 0 || h.Key > now.Hour))
+                    foreach (var (id, s) in apps) { sum[id] = sum.GetValueOrDefault(id) + s; names[id] = d.Names.GetValueOrDefault(id, id); }
+                if (back == 0 && d.Hours.Count == 0) foreach (var (id, s) in d.Seconds) { sum[id] = s; names[id] = d.Names.GetValueOrDefault(id, id); }
+                foreach (var t in d.Tens.OrderBy(t => t))
+                {
+                    var from = (now.Date.AddDays(-back).AddMinutes(t * 10) - start).TotalHours / 24; var to = from + 1 / 144.0;
+                    if (to <= 0) continue;
+                    from = Math.Max(0, from); to = Math.Min(1, to);
+                    if (used.Count > 0 && from - used[^1].Item2 < 0.002) used[^1] = (used[^1].Item1, to); else used.Add((from, to));
+                }
+            }
+            return (sum.Values.Sum(), sum.OrderByDescending(k => k.Value).Take(n).Select(k => new AppSpan(k.Key, names[k.Key], k.Value)).ToList(), used);
+        }
+    }
+
     public List<AppSpan> Top(AppDay? day, int n)
     {
         if (day == null) return new();
@@ -111,6 +141,11 @@ public sealed class AppTime
                 if (day == null) { day = new AppDay { Day = k }; days.Add(day); days.RemoveAll(d => d.Day.CompareTo(Key(DateTime.Now.AddDays(-30))) < 0); }
                 day.Seconds[id] = day.Seconds.GetValueOrDefault(id) + 2;
                 day.Names[id] = name;
+                var t = DateTime.Now;
+                if (!day.Hours.TryGetValue(t.Hour, out var hour)) day.Hours[t.Hour] = hour = new();
+                hour[id] = hour.GetValueOrDefault(id) + 2;
+                var ten = t.Hour * 6 + t.Minute / 10;
+                if (!day.Tens.Contains(ten)) day.Tens.Add(ten);
                 if ((DateTime.Now - lastSave).TotalSeconds > 60) { Store.Save("app-time.json", days); lastSave = DateTime.Now; }
             }
         }

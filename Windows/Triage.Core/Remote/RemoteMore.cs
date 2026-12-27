@@ -139,15 +139,23 @@ public static partial class RemoteApi
         if (want.Count == 0) throw new RemoteError("Pick something to clear");
         var allowed = Cleaner.Targets().Where(t => t.Id != "trash").SelectMany(Cleaner.Resolve).Select(p => p.Path)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        long freed = 0; var moved = 0; var failed = new List<string>();
+        var safe = Cleaner.Targets().Where(t => t.Safe && t.Id != "trash").SelectMany(Cleaner.Resolve).Select(p => p.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        long freed = 0, binned = 0; var moved = 0; var failed = new List<string>();
         foreach (var p in want)
         {
             if (!allowed.Contains(p)) { failed.Add(p); continue; }
             var size = FS.Size(p);
-            try { Cleaner.Remove(p); freed += size; moved++; } catch { failed.Add(p); }
+            try
+            {
+                Cleaner.Remove(p, safe.Contains(p));
+                // caches are deleted, less any file in use; your own files are only in the Recycle Bin until it's emptied
+                if (safe.Contains(p)) size = Math.Max(0, size - (Directory.Exists(p) || File.Exists(p) ? FS.Size(p) : 0)); else binned += size;
+                freed += size; moved++;
+            }
+            catch { failed.Add(p); }
         }
-        RemoteServer.Shared.Record(s.DeviceName, $"Freed {Fmt.Bytes(freed)} ({moved} items)");
-        return new D { ["freed"] = freed, ["moved"] = moved, ["failed"] = failed };
+        RemoteServer.Shared.Record(s.DeviceName, $"Cleared {Fmt.Bytes(freed)} ({moved} items)");
+        return new D { ["freed"] = freed, ["binned"] = binned, ["moved"] = moved, ["failed"] = failed };
     }
 
     // MARK: Clipboard

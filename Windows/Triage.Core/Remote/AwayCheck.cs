@@ -2,7 +2,7 @@ using Triage.Cloud;
 
 namespace Triage.Remote;
 
-/// "Ready for away?": once your iPhone leaves home Wi-Fi, can it reach this PC? Settings › iPhone shows it before you
+/// "Ready for away?": once your iPhone leaves home Wi-Fi, can it reach this PC? Settings › Phone shows it before you
 /// leave, and the phone gets the same verdict in the hello (the Mac sends the same keys).
 public sealed record AwayCheck(bool Reachable, string ReachWhy, bool Firewall, string FirewallWhy)
 {

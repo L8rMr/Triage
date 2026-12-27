@@ -44,6 +44,15 @@ Console.WriteLine($"server: {RemoteServer.Shared.Status} (port {port})");
 var failures = 0;
 var phoneID = Id("SMOKE-PHONE-1");
 
+// themes: 15, each once, Triage Classic right after Triage, and free like Triage and Apple Pro
+{
+    var ids = AppTheme.All.Select(t => t.Id).ToList();
+    if (ids.Count != 15 || ids.Distinct().Count() != 15 || ids[0] != "vitalos" || ids[1] != "classic" || AppTheme.All[1].Name != "Triage Classic") { Console.WriteLine($"FAIL: themes are {string.Join(" ", ids)}"); failures++; }
+    if (!License.FreeThemes.SetEquals(new[] { "vitalos", "classic", "apple" })) { Console.WriteLine($"FAIL: free themes are {string.Join(" ", License.FreeThemes)}"); failures++; }
+    if (AppTheme.LightApple.Id != "apple" || AppTheme.DarkWin11.Id != "win11" || !AppTheme.HasModes("classic")) { Console.WriteLine("FAIL: a theme's other mode belongs to another theme"); failures++; }
+    else Console.WriteLine($"ok   themes: {ids.Count}");
+}
+
 // 0. license keys: the same bytes the Worker (Tools/license) mints, checked offline with BouncyCastle
 {
     var fam = LicenseKey.Decode(LicenseVectors.Family.ToLowerInvariant().Replace("-", " "), LicenseVectors.TestPublicKey);
@@ -308,6 +317,37 @@ async Task<Phone> Connect()
         var note = ok ? string.Join(",", (r!["data"] as JsonObject)?.Select(k => k.Key).Take(6) ?? Array.Empty<string>()) : r?["error"]?.ToString();
         Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {op}: {note}");
         if (!ok && op != "displays") failures++;
+    }
+    // Undo from the phone: rename two files, put them back; and one copy of every duplicate stays
+    {
+        async Task<JsonObject?> Ask(string op, JsonObject a) { id++; await p.Call(id, op, a); return await p.ReadReply(id); }
+        void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} undo: {what}"); if (!ok) failures++; }
+        var dir = Path.Combine(Platform.Home, "triage-smoke-folder"); Directory.CreateDirectory(dir);
+        var one = Path.Combine(dir, "one.txt"); var two = Path.Combine(dir, "two.txt");
+        File.WriteAllText(one, "1"); File.WriteAllText(two, "2");
+        var ren = await Ask("batchRename", new() { ["paths"] = new JsonArray(one, two), ["pattern"] = "trip {n}" });
+        var uid = ren?["data"]?["undo"]?.ToString();
+        Check(uid != null && !File.Exists(one) && File.Exists(Path.Combine(dir, "trip 01.txt")), "a rename can be undone from the phone");
+        var list = (await Ask("undoList", new()))?["data"]?["changes"] as JsonArray;
+        Check(list?.Count == 1 && list[0]?["id"]?.ToString() == uid && list[0]?["title"]?.ToString() == "Renamed 2 files", "it's on the list");
+        var un = await Ask("undoRun", new() { ["id"] = uid });
+        Check(un?["data"]?["back"]?.GetValue<int>() == 2 && File.ReadAllText(one) == "1" && File.ReadAllText(two) == "2", "both names are back");
+        Check((await Ask("undoRun", new() { ["id"] = uid }))?["ok"]?.GetValue<bool>() == false, "only once");
+        var tr = await Ask("trash", new() { ["paths"] = new JsonArray(one, two), ["groups"] = new JsonArray(new JsonArray(one, two)) });
+        Check((tr?["data"]?["trashed"] as JsonArray)?.Count == 1 && File.Exists(one) != File.Exists(two), "Duplicate Finder: the last copy stays, whatever was ticked");
+        // only copies that are really there count
+        var uCopy = Path.Combine(dir, "copy1.txt"); File.WriteAllText(uCopy, "same");
+        var uLone = await Ask("trash", new() { ["paths"] = new JsonArray(Path.Combine(dir, "gone.txt"), uCopy), ["groups"] = new JsonArray(new JsonArray(Path.Combine(dir, "gone.txt"), uCopy)) });
+        Check(File.Exists(uCopy), "Duplicate Finder: a copy that's already gone isn't the one that stays");
+        // a name that's taken: stuck, and a second try works once it's free
+        var uFrom = Path.Combine(dir, "stuck-from.txt"); var uTo = Path.Combine(dir, "stuck-to.txt"); File.WriteAllText(uTo, "s"); File.WriteAllText(uFrom, "new");
+        var uStuck = Triage.Remote.RemoteUndo.Able(new(), "Moved", new() { (uFrom, uTo) })["undo"]!.ToString()!;
+        Check((await Ask("undoRun", new() { ["id"] = uStuck }))?["data"]?["stuck"]?.GetValue<int>() == 1 && File.ReadAllText(uFrom) == "new", "never on top of something newer");
+        File.Delete(uFrom);
+        Check((await Ask("undoRun", new() { ["id"] = uStuck }))?["data"]?["back"]?.GetValue<int>() == 1 && File.ReadAllText(uFrom) == "s", "a stuck undo can be tried again");
+        Check(Triage.Remote.RemoteUndo.IsResting(uFrom), "Autopilot leaves what was put back alone");
+        var rule = RuleStore.Shared.Rules.First(r => !r.Enabled);
+        Check((await Ask("ruleRun", new() { ["id"] = rule.Id }))?["ok"]?.GetValue<bool>() == false, "a rule that's off doesn't run");
     }
     // this PC asking the phone for its files: the phone answers, and only that phone
     {
@@ -717,6 +757,14 @@ if (OperatingSystem.IsWindows())
         var good = s.Whole > 5 && Math.Abs(sum - s.Whole) < 2;
         Console.WriteLine($"{(good ? "ok  " : "FAIL")} apps add up to the PC: {sum:0.0}% of {s.Whole:0.0}% (Windows {win?.Cpu:0.0}%, of it no program's {win?.Processes.FirstOrDefault(p => p.Pid == 0)?.Cpu ?? 0:0.0}%)");
         if (!good) failures++;
+        // Windows' own row holds only Windows: a service somebody else made goes by its own name
+        var windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
+        var stray = win?.Processes.Where(p => p.Path.Length > 0 && !p.Path.StartsWith(windir, StringComparison.OrdinalIgnoreCase) && !p.Path.Contains("Windows", StringComparison.OrdinalIgnoreCase)).Select(p => p.Path).ToList() ?? new();
+        var services = list.Where(a => a.Service).ToList();
+        var own = stray.Count == 0 && services.Count > 0 && services.All(a => !a.CanQuit) && !list.Any(a => a.Id != "windows" && a.Processes.All(p => p.Name.Equals("conhost.exe", StringComparison.OrdinalIgnoreCase)));
+        Console.WriteLine($"{(own ? "ok  " : "FAIL")} nothing hides under Windows: services {string.Join(", ", services.Select(a => a.Name))}{(stray.Count > 0 ? "; still there: " + string.Join(", ", stray) : "")}");
+        Console.WriteLine($"     all: {string.Join(", ", list.OrderByDescending(a => a.Memory).Take(40).Select(a => a.Name + " " + a.Processes.Count))}");
+        if (!own) failures++;
     }
     try { var direct = new ProcessSampler().Sample(); Console.WriteLine($"sampler direct: {direct.Count} apps"); }
     catch (Exception e) { Console.WriteLine("sampler: " + e); }

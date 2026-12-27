@@ -33,6 +33,9 @@ object Background {
     private const val LAST = "check.last"
     private const val LAST_NOTE = "check.note"
 
+    /** A computer that said how to reach it from outside: a check works on mobile data too. */
+    val away: Boolean get() = Core.links.cards.all.value.any { it.rv != null }
+
     /** Paired with a computer before: there's something to reconnect to. */
     fun paired(): Boolean = Core.links.computers.all.value.isNotEmpty() || Core.links.cards.all.value.isNotEmpty()
 
@@ -78,7 +81,7 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val widgets = WidgetFeed.placed(ctx)
         val powerSave = ctx.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
         val age = now - (WidgetStore.snap.value?.t ?: 0.0)
-        if (!CheckPlan.shouldConnect(widgets, AlertCenter.background, Core.net.onWiFi, powerSave, age)) {
+        if (!CheckPlan.shouldConnect(widgets, AlertCenter.background, Core.net.onWiFi, powerSave, age, Background.away)) {
             Background.noteCheck(if (powerSave) "Skipped: battery saver is on" else "Skipped: not on Wi-Fi")
             return Result.success()
         }

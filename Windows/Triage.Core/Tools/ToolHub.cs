@@ -335,7 +335,7 @@ namespace Triage
             var moved = Tidier.Apply(list);
             RemoteServer.Shared.Record(s.DeviceName, $"Tidied {moved.Count} downloads into folders");
             Hooks.Toast?.Invoke($"Tidied {moved.Count} file{(moved.Count == 1 ? "" : "s")} from your iPhone", () => FileOps.MoveBack(moved));
-            return new D { ["moved"] = moved.Count };
+            return RemoteUndo.Able(new D { ["moved"] = moved.Count }, $"Tidied {moved.Count} download{(moved.Count == 1 ? "" : "s")}", moved);
         }
 
         public D Rules()
@@ -345,7 +345,7 @@ namespace Triage
             {
                 ["rules"] = store.Rules.Select(r =>
                 {
-                    var d = new D { ["id"] = r.Id, ["name"] = r.Name, ["enabled"] = r.Enabled, ["sentence"] = r.Sentence, ["action"] = r.Action, ["lastCount"] = r.LastCount, ["waiting"] = store.Matches(r).Count };
+                    var d = new D { ["id"] = r.Id, ["name"] = r.Name, ["enabled"] = r.Enabled, ["sentence"] = r.Sentence, ["action"] = r.Action, ["lastCount"] = r.LastCount, ["waiting"] = store.Matches(r, true).Count };
                     if (r.LastRun is double t) d["lastRun"] = t;
                     return d;
                 }).ToList(),
@@ -364,11 +364,12 @@ namespace Triage
         {
             var r = RuleStore.Shared.Rules.FirstOrDefault(x => x.Id == a.Str("id"));
             if (r == null) Fail("That rule is gone");
-            if (r!.Action != "trash" && string.IsNullOrEmpty(r.Destination)) Fail("This rule has no destination yet. Set it on the PC.");
+            if (!r!.Enabled) Fail($"“{r.Name}” is switched off. Switch it on first, then run it.");
+            if (r.Action != "trash" && string.IsNullOrEmpty(r.Destination)) Fail("This rule has no destination yet. Set it on the PC.");
             var moved = RuleStore.Shared.Run(r);
-            if (moved.Count > 0) Hooks.Toast?.Invoke($"Autopilot “{r.Name}”: {moved.Count} file{(moved.Count == 1 ? "" : "s")}", () => FileOps.MoveBack(moved));
-            RemoteServer.Shared.Record(s.DeviceName, $"Ran Autopilot rule “{r.Name}” ({moved.Count} files)");
-            return new D { ["moved"] = moved.Count };
+            if (moved.Count > 0) Hooks.Toast?.Invoke($"Autopilot “{r.Name}”: {moved.Count} file{(moved.Count == 1 ? "" : "s")}", () => { FileOps.MoveBack(moved); RemoteUndo.Rest(moved.Select(m => m.from)); });
+            RemoteServer.Shared.Record(s.DeviceName, $"Ran Autopilot rule “{r.Name}” ({r.LastCount} files)");
+            return RemoteUndo.Able(new D { ["moved"] = r.LastCount }, $"Ran “{r.Name}”", moved);
         }
 
         // MARK: Converter (start, then poll)
@@ -427,9 +428,10 @@ namespace Triage
                                         a.Str("case") ?? "keep", a.Int("start") ?? 1, Math.Clamp(a.Int("pad") ?? 2, 1, 6));
             var preview = plan.Select(p => new D { ["path"] = p.Path, ["name"] = p.Name, ["clash"] = p.Clash }).ToList();
             if (!apply) return new D { ["preview"] = preview };
-            var (renamed, skipped) = BatchRename.Apply(plan);
+            var moves = new List<(string from, string to)>();
+            var (renamed, skipped) = BatchRename.Apply(plan, moves);
             RemoteServer.Shared.Record(s.DeviceName, $"Batch renamed {renamed} file{(renamed == 1 ? "" : "s")}");
-            return new D { ["renamed"] = renamed, ["skipped"] = skipped };
+            return RemoteUndo.Able(new D { ["renamed"] = renamed, ["skipped"] = skipped }, $"Renamed {renamed} file{(renamed == 1 ? "" : "s")}", moves);
         }
     }
 }

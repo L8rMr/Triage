@@ -1,4 +1,5 @@
 import Foundation
+import IOKit
 import AppKit
 
 /// Settings › Advanced › Stay reachable with the lid closed (while plugged in).
@@ -28,12 +29,11 @@ final class LidAwake: ObservableObject {
     var helperInstalled: Bool { FileManager.default.fileExists(atPath: Self.plist) }
 
     /// Is this a laptop (has a lid)?
-    static let hasLid: Bool = {
-        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/ioreg")
-        p.arguments = ["-r", "-k", "AppleClamshellState", "-d", "1"]
-        let out = Pipe(); p.standardOutput = out
-        do { try p.run(); p.waitUntilExit() } catch { return false }
-        return String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?.contains("AppleClamshellState") == true
+    static let hasLid: Bool = {      // asked directly: waiting for a helper program while a page draws itself brings the app down
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != 0 else { return false }
+        defer { IOObjectRelease(root) }
+        return IORegistryEntryCreateCFProperty(root, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() != nil
     }()
 
     func start() {

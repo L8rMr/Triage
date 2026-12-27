@@ -209,7 +209,7 @@ struct MacKeyboard: View {
                         .frame(maxWidth: .infinity, minHeight: 30)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlainPress())
             }
         }
         .frame(height: 30)
@@ -297,7 +297,7 @@ struct MacKeyboard: View {
                     .foregroundStyle(Color.phosphor)
                     .lineLimit(1).truncationMode(.head)
                     .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(.black.opacity(0.65), in: Capsule())
+                    .background(Color.glass700, in: Capsule())
                     .offset(y: -30)
                     .allowsHitTesting(false)
                     .transition(.opacity)
@@ -332,29 +332,29 @@ struct MacKeyboard: View {
         let lit = pressed.contains(id) || (k.key == Self.frow && fRow)
         let on = k.mod.map { mods.contains($0) || locked.contains($0) } ?? false
         let lock = k.mod.map { locked.contains($0) } ?? (k.key == "caps" && locked.contains("shift"))
-        Group {
+        let label = AnyView(Group {
             if k.mod != nil {
                 if k.symbol != nil {
                     VStack(alignment: .leading, spacing: 1) {
-                        Image(systemName: k.symbol!).font(.system(size: max(9, h * 0.28)))
+                        Icon(k.symbol!).font(.system(size: max(9, h * 0.28)))
                         Text(k.label).font(.system(size: max(7, h * 0.2)))
                     }
                     .padding(.leading, 4).padding(.bottom, 3)
-                    .frame(width: width, height: h, alignment: .bottomLeading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 } else {
                     Text("⇧ " + k.label).font(.system(size: max(8, h * 0.24))).lineLimit(1).minimumScaleFactor(0.6)
                         .frame(width: width, height: h)
                 }
             } else if k.key == "caps" {
                 HStack {
-                    Circle().fill(lock ? Color.phosphor : Color.white.opacity(0.25)).frame(width: 5, height: 5)
+                    Circle().fill(lock ? Color.phosphor : Skins.tokens.track).frame(width: 5, height: 5)
                     Text(k.label).font(.system(size: max(8, h * 0.22))).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .frame(width: width, height: h)
             } else if let sym = k.symbol {
                 VStack(spacing: 1) {
                     if !(mods.contains("fn") || locked.contains("fn")) {
-                        Image(systemName: sym).font(.system(size: max(9, h * 0.36), weight: .medium))
+                        Icon(sym).font(.system(size: max(9, h * 0.36), weight: .medium))
                     }
                     Text(k.label).font(.system(size: max(6, h * 0.2))).opacity(mods.contains("fn") || locked.contains("fn") ? 1 : 0.5)
                 }
@@ -371,10 +371,8 @@ struct MacKeyboard: View {
                     .frame(width: width, height: h)
             }
         }
-        .lineLimit(1).minimumScaleFactor(0.6)
-        .foregroundStyle(lit || on ? Color.black : .white)
-        .background(lit ? Color.phosphor : on ? Color.phosphor.opacity(lock ? 1 : 0.75) : Color.white.opacity(0.11),
-                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .lineLimit(1).minimumScaleFactor(0.6))
+        Worn { $0.key(label, on: lit || on, locked: lock) }.frame(width: width, height: h)
         .scaleEffect(lit && balloon != id ? 0.94 : 1)
         .background(GeometryReader { gg in
             Color.clear.preference(key: KeyHitsKey.self, value: [KeyHit(id: id, rect: gg.frame(in: .named("kb")))])
@@ -496,7 +494,7 @@ private struct KeyBalloon: View {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill(Color.phosphor)
                 .frame(width: bw, height: bh)
-                .overlay(Text(text).font(.system(size: max(22, key.height * 0.62), weight: .regular)).foregroundStyle(.black).minimumScaleFactor(0.5).lineLimit(1).padding(.horizontal, 4))
+                .overlay(Text(text).font(.system(size: max(22, key.height * 0.62), weight: .regular)).foregroundStyle(ReadableOn(fill: Skins.tokens.accent, ink: Skins.tokens.accentInk)).minimumScaleFactor(0.5).lineLimit(1).padding(.horizontal, 4))
                 .position(x: key.midX, y: top + bh / 2)
                 .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
         }

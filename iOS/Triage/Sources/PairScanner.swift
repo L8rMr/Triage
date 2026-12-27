@@ -7,17 +7,15 @@ struct PairScanner: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        SheetStack("Cancel") {
             Group {
                 if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
                     QRScannerView { s in found(s); dismiss() }.ignoresSafeArea(edges: .bottom)
                 } else {
-                    ContentUnavailableView("Can't use the camera", systemImage: "camera.fill",
-                                           description: Text("Allow camera access for Triage in Settings, or type the six digits instead."))
+                    EmptyNote("warning", "Can't use the camera", "Allow camera access for Triage in Settings, or type the six digits instead.").padding(24).frame(maxHeight: .infinity, alignment: .top)
                 }
             }
-            .navigationTitle("Scan the code").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .modifier(PageFrame(title: "Scan the code"))
         }
     }
 }

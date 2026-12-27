@@ -63,7 +63,7 @@ public sealed class CloudPresence
     async Task SetUp()
     {
         if (!CloudKitWeb.Shared.Configured) { Set("iCloud isn't set up in this build yet"); return; }
-        if (!CloudKitWeb.Shared.HasToken) { Set("Sign in to iCloud (Settings › iPhone) to reach this PC from anywhere"); return; }
+        if (!CloudKitWeb.Shared.HasToken) { Set("Sign in to iCloud (Settings › Phone) to reach this PC from anywhere"); return; }
         try { await CloudKitWeb.Shared.EnsureZone(); }
         catch (Exception e) { Set("iCloud: " + e.Message); return; }
         ready = true;
@@ -263,7 +263,7 @@ public sealed class CloudKitWeb
             if (res.StatusCode == (HttpStatusCode)421 || res.StatusCode == HttpStatusCode.Unauthorized)
             {
                 Token = null;
-                throw new RemoteError("Sign in to iCloud again (Settings › iPhone)");
+                throw new RemoteError("Sign in to iCloud again (Settings › Phone)");
             }
             if (!res.IsSuccessStatusCode) throw new RemoteError(o["reason"]?.ToString() ?? $"CloudKit said {(int)res.StatusCode}");
             return o;

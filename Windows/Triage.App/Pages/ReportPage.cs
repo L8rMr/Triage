@@ -30,85 +30,61 @@ public sealed class ReportPage : PageBase
     {
         if (busy) return;
         busy = true;
-        try { report = await Task.Run(() => Reports.Build(id)); }
+        try { report = Demo.On ? Sample(id) : await Task.Run(() => Reports.Build(id)); }
         catch (Exception e) { report = new Report { Tone = "warn", Headline = "Couldn't read it: " + e.Message }; }
         finally { busy = false; at = DateTime.UtcNow; }
         RenderKeepingScroll();
     }
 
-    static Brush Tone(string t) => t switch { "bad" => Look.Warn, "warn" => Look.Heat, "ok" => Look.Good, _ => Look.Text };
+    static Brush? Tone(string t) => t switch { "bad" => Look.Warn, "warn" => Look.Heat, _ => null };
 
     protected override UIElement Build()
     {
-        var col = new StackPanel();
-        col.Children.Add(report is { Live: 0 } ? Ui.Row(ToolPages.Title(id), Ui.Btn("Check Again", () => { report = null; Render(); Load(); }, small: true)) : ToolPages.Title(id));
-        if (report is not { } r) { col.Children.Add(Ui.T("Checking…", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(0, 20, 0, 0))); return Ui.Scroll(col); }
-        col.Children.Add(Ui.H(10, new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Fill = Tone(r.Tone), VerticalAlignment = VerticalAlignment.Center }, Ui.T(r.Headline, 15, FontWeights.SemiBold, wrap: true)).Also(h => h.Margin = new Thickness(0, 16, 0, 4)));
-        foreach (var s in r.Sections)
-        {
-            col.Children.Add(Ui.Caps(s.Title).Also(t => t.Margin = new Thickness(0, 18, 0, 8)));
-            if (s.Rows.Count > 0)
-            {
-                var rows = new StackPanel();
-                foreach (var row in s.Rows)
-                {
-                    if (rows.Children.Count > 0) rows.Children.Add(new Border { Height = 1, Background = Look.Faint, Margin = new Thickness(0, 9, 0, 9) });
-                    rows.Children.Add(Row(row));
-                }
-                col.Children.Add(Ui.Card(rows, 14));
-            }
-            if (s.Note.Length > 0) col.Children.Add(Ui.T(s.Note, 11, color: Look.Secondary, wrap: true).Also(t => t.Margin = new Thickness(2, 7, 0, 0)));
-        }
-        return Ui.Scroll(col);
+        if (Demo.On && report == null) report = Sample(id);
+        if (report is not { } r) return ToolPages.Page(id, "Looking.", null, null, Array.Empty<UIElement?>());
+        // every page's headline is a sentence, whoever wrote it
+        var say = r.Headline.TrimEnd().TrimEnd('.') + (r.Headline.TrimEnd().EndsWith('?') ? "" : ".");
+        return ToolPages.Page(id, say, null, r.Live == 0 ? Ui.Btn("Look Again", () => { report = null; Render(); Load(); }) : null,
+            r.Sections.Select(s => (UIElement?)Ui.Section(s.Title, null, s.Rows.Count > 0 ? Ui.Rows(s.Rows.Select(x => (UIElement?)Row(x))) : null, s.Note.Length > 0 ? Ui.Note(s.Note) : null)));
     }
 
     UIElement Row(RRow r)
     {
-        var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var left = Ui.V(2, Ui.T(r.Title, 13, FontWeights.Medium, wrap: true));
-        if (r.Sub.Length > 0) left.Children.Add(Ui.T(r.Sub, 11, color: r.Tone == "warn" && r.Value.Length == 0 ? Look.Heat : Look.Secondary, wrap: true));
-        g.Children.Add(left);
-        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
-        if (r.Value.Length > 0) right.Children.Add(Ui.T(r.Value, 13, FontWeights.SemiBold, Tone(r.Tone)));
-        if (r.On is bool on) right.Children.Add(Ui.Toggle("", on, _ => Do(new RAct(r.Flip, "", ""))).Also(t => System.Windows.Automation.AutomationProperties.SetName(t, r.Title)));
-        if (r.Act is { } a) right.Children.Add(Ui.Btn(a.Label, () => Do(a), small: true).Also(b => b.Margin = new Thickness(10, 0, 0, 0)));
-        Grid.SetColumn(right, 1);
-        g.Children.Add(right);
-        if (r.Picks is { Count: > 0 } picks)
-        {
-            var line = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-            foreach (var p in picks) line.Children.Add(Pick(r, p));
-            left.Children.Add(line);
-        }
-        if (r.Bar is not double f) return g;
-        return Ui.V(6, g, Ui.Bar(Math.Clamp(f, 0, 1), r.Tone == "plain" ? Look.Accent : Tone(r.Tone), 5));
+        var right = Ui.H(12);
+        if (r.Bar is double f) right.Children.Add(Ui.Bar(Math.Clamp(f, 0, 1), past: r.Tone is "warn" or "bad", warn: r.Tone == "bad").Also(b => b.Width = 160));
+        if (r.Value.Length > 0) right.Children.Add(Ui.T(r.Value, 13, FontWeights.SemiBold, Tone(r.Tone)).Also(t => t.MinWidth = r.Bar != null ? 56 : 0));
+        foreach (var p in r.Picks ?? new()) right.Children.Add(Pick(r, p));
+        if (r.On is bool on) right.Children.Add(Ui.Toggle("", on, _ => Do(new RAct(r.Flip, "", "")), r.Title));
+        if (r.Act is { } a) right.Children.Add(Ui.Btn(a.Label, () => Do(a), small: true));
+        return Ui.Item(null, r.Title, r.Sub, right, tone: r.Tone == "warn" && r.Value.Length == 0 ? "warm" : "plain");
     }
 
-    /// "Over 90%": a button that opens its choices. The menu is its own window, so a fresh reading underneath doesn't close it.
+    /// "Over 90%": a drop-down of its choices. Its own window, so a fresh reading underneath doesn't close it.
     UIElement Pick(RRow r, RPick p)
     {
-        var b = Ui.Btn($"{p.Label} {p.Value} ▾", () => { }, small: true);
-        b.Margin = new Thickness(0, 0, 8, 0);
-        System.Windows.Automation.AutomationProperties.SetName(b, $"{r.Title}, {p.Label} {p.Value}");
+        var b = new Press(Part.Other, Ui.H(6, Ui.Lbl($"{p.Label} {p.Value}".Trim()), Ui.Icon("down", 9, null!)), null, $"{r.Title}, {p.Label} {p.Value}") { Height = Skin.Current.HeightOf(Part.Other, true) };
         b.Click += (_, _) =>
         {
-            var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            var m = new ContextMenu();
             foreach (var o in p.Options)
             {
                 var i = new MenuItem { Header = o.Label, IsCheckable = true, IsChecked = o.Label == p.Value };
                 i.Click += (_, _) => Do(new RAct(o.Id, "", ""));
                 m.Items.Add(i);
             }
-            m.IsOpen = true;
+            Nav.Open(b, m);
         };
         return b;
     }
 
     void Do(RAct a)
     {
-        if (a.Ask.Length > 0 && MessageBox.Show(Window.GetWindow(this)!, a.Ask, "Triage", MessageBoxButton.OKCancel, a.Danger ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (a.Ask.Length > 0)
+        {
+            // the question itself, then what happens
+            var cut = a.Ask.IndexOf('?'); var (q, then) = cut > 0 ? (a.Ask[..(cut + 1)], a.Ask[(cut + 1)..].Trim()) : (a.Label + "?", a.Ask);
+            if (!Ui.Confirm(q, then, a.Label, Tools.Find(id)!.Title, danger: a.Danger)) return;
+        }
         Task.Run(() => { try { return Reports.Act(id, a.Id); } catch (Exception e) { return e.Message; } })
             .ContinueWith(t => { Shell.Toast(t.Result); Load(); }, TaskScheduler.FromCurrentSynchronizationContext());
     }
@@ -117,7 +93,7 @@ public sealed class ReportPage : PageBase
     public static Report Sample(string id) => id switch
     {
         "alerts" => new() { Headline = "Watching 3 things", Live = 5, Sections = { new("Tell me when", WatchKind.All.Select(k => { var on = k.Id is "cpu" or "disk" or "net"; return new RRow(k.Id, k.Title, k.Id switch { "cpu" => "12% right now", "mem" => "58% right now", "hot" => "Cool right now", "heart" => "64 bpm right now", "disk" => "412 GB free right now", "battery" => "Only when it isn't plugged in", _ => "It's up right now" }, On: on, Picks: on ? new List<RPick>().Also(l => { if (k.Limits.Length > 0) l.Add(new(k.What, k.LimitText(k.Limit), new())); if (k.Minutes.Length > 0) l.Add(new("For", WatchKind.ForText(k.For), new())); }) : null); }).ToList(), "You hear about it once, then not again until it has calmed down, and never twice in half an hour."),
-            new("Where they go", new() { new("phones", "Send to my phones too", "iPhone, iPad, and Android, even with Triage closed.", On: true), new("test", "Try it", "Shows an alert here and on every phone.", Act: new("test", "Send a Test", "")) }, "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back."),
+            new("Where they go", new() { new("phones", "Send to my phones too", "iPhone, iPad, and Android, even with Triage closed.", On: true), new("test", "Try it", "Shows an alert here and on every phone.", Act: new("test", "Send a Test", "")) }, "Quiet hours in Settings, AI, hold these for your phones too. If the internet is down, your phones hear about it once it's back."),
             new("Lately", new() { new("p", "Processor over 90% for 5 minutes", "Video Exporter is using the most, 88%. Dec 21, 9:14 PM") }) } },
         "sensors" => new() { Headline = "Running fine. Graphics is at 61 °C", Live = 2, Sections = { new("NVIDIA GeForce RTX 4070", new() { new("l", "Usage", "The busiest part of the graphics chip", "46%", 0.46), new("m", "Graphics memory", "of 12 GB", "5.4 GB", 0.45), new("a", "Hades II", "Graphics use", "41%", 0.41), new("b", "Discord", "Graphics use", "2.1%", 0.02) }, "Driver 32.0.15.9159"),
             new("Fans", new() { new("f", "Graphics fan", "NVIDIA GeForce RTX 4070", "38%", 0.38) }, "Read only. Case and processor fans need a special driver on Windows, so they aren't here."), new("Temperatures", new() { new("g", "Graphics", "NVIDIA GeForce RTX 4070", "61 °C", 0.55) }, "Drive temperatures are in Drive Health.") } },

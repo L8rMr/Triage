@@ -1,0 +1,38 @@
+{
+  "id": "aqua",
+  "name": "Aqua",
+  "era": "Mac OS X · 2001 to 2007",
+  "about": "Pinstripes, gel buttons, and a pale green display with the pulse in dark ink.",
+  "scheme": "light",
+  "tint": false,
+  "pixel": 0,
+  "fonts": {"body": "Go", "bold": "Go", "title": "Go", "mono": "Go Mono", "number": "Go"},
+  "sizes": {"body": 13, "small": 11, "title": 18, "h1": 18, "h2": 13, "number": 44},
+  "metrics": {"row": 20, "button": 20, "field": 22, "tab": 23, "radius": 10, "border": 1, "pad": 20, "gap": 12, "sidebar": 195},
+  "light": {"bg": "#ECECEC", "surface": "#FFFFFF", "sidebar": "#E3E9F1", "ink": "#000000", "dim": "#555555", "line": "#C2C2C2", "accent": "#3E70C9", "accentInk": "#FFFFFF", "good": "#2F7321", "busy": "#E89C22", "warn": "#9C1408", "selection": "#3568C4", "selectionInk": "#FFFFFF", "field": "#FFFFFF", "button": "#F4F4F4", "buttonInk": "#000000"},
+  "pulse": {"width": 2.2, "color": "displayInk", "grid": "displayGrid", "glow": 0, "gap": 18, "old": 0.38},
+  "phone": {
+    "fonts": {"body": "TeX Gyre Heros", "bold": "TeX Gyre Heros", "title": "TeX Gyre Heros", "number": "TeX Gyre Heros"},
+    "sizes": {"body": 17, "small": 14, "title": 20, "h1": 20, "h2": 17, "number": 44},
+    "metrics": {"row": 44, "button": 47, "field": 44, "tab": 49, "radius": 9, "border": 1, "pad": 10, "gap": 20, "sidebar": 0},
+    "pulse": {"gap": 15}
+  },
+  "more": {
+    "light": {"stripe": "#E6E6E6", "sheet": "#F1F1F1", "disabled": "#6B6B6B", "rowStripe": "#EDF3FE", "selectionOff": "#CFCFCF", "columnParent": "#D0D0D0", "tag": "#FFFFC7", "tagEdge": "#C9C98F", "ring": "#3A7AD9B8", "displayInk": "#26331A", "displayInk2": "#46532F", "displayHot": "#9C1408", "displayGrid": "#7E8C5C57", "displayEdge": "#6C7659", "displayShine": "#FFFFFF73", "phoneHeader": "#3B4659", "phoneValue": "#324F85", "phoneDetail": "#50596A", "phoneTableEdge": "#9FA6AE", "phoneTableLine": "#C3C7CC", "badge": "#D9352B"},
+    "gradients": {"titleBar": [[0, "#EDEDED"], [33, "#DADADA"], [100, "#BEBEBE"]], "bottomBar": [[0, "#F2F2F2"], [100, "#D2D2D2"]], "sourceSelected": [[0, "#4576C6"], [100, "#2A58AE"]], "menuSelected": [[0, "#3E70C9"], [100, "#2A5AB4"]], "gelWhite": [[0, "#FFFFFF"], [44, "#F4F4F4"], [50, "#E3E3E3"], [78, "#F1F1F1"], [100, "#FFFFFF"]], "badge": [[0, "#EE8D86"], [48, "#D9352B"], [52, "#C10B06"], [100, "#C91D12"]], "gelBlue": [[0, "#E1EFFD"], [44, "#A7CEF5"], [50, "#6FB0EE"], [76, "#8FC8F8"], [100, "#C9ECFF"]], "gelPressed": [[0, "#9FC3EC"], [44, "#6CA5E4"], [50, "#4589D8"], [76, "#64A9EC"], [100, "#9AD2F8"]], "barBlue": [[0, "#D8EAFC"], [42, "#8DBFF1"], [50, "#4F97E3"], [78, "#7FBEF4"], [100, "#C5EBFF"]], "barGreen": [[0, "#E4F9D6"], [42, "#A4DB82"], [50, "#63B33C"], [78, "#93D66C"], [100, "#D6F9BE"]], "barAmber": [[0, "#FFF0CF"], [42, "#FAC96F"], [50, "#E89C22"], [78, "#FBCB67"], [100, "#FFF0BC"]], "display": [[0, "#CBD5B0"], [60, "#E6EDD0"], [100, "#DEE7C5"]], "phoneBar": [[0, "#6C84A3"], [49, "#4F698B"], [50, "#425D81"], [100, "#3C5679"]], "phoneRed": [[0, "#CF544C"], [49, "#B4261E"], [50, "#A40D07"], [100, "#B3170F"]], "phoneGreen": [[0, "#5C9743"], [49, "#2F7321"], [50, "#1F600F"], [100, "#286D16"]]},
+    "edges": {"gelWhite": {"top": "#9B9B9B", "sides": "#868686", "bottom": "#6E6E6E"}, "gelBlue": {"top": "#2F5F9E", "sides": "#24528F", "bottom": "#1D467D"}, "field": {"top": "#6F6F6F", "sides": "#A9A9A9", "bottom": "#C6C6C6"}, "list": {"top": "#8A8A8A", "sides": "#B4B4B4", "bottom": "#C4C4C4"}, "bar": {"top": "#7E7E7E", "sides": "#A2A2A2", "bottom": "#B8B8B8"}},
+    "pinstripe": {"height": 2, "colors": ["#ECECEC", "#E6E6E6"]},
+    "phoneStripe": {"widths": [5, 2], "colors": ["#CED5DC", "#C2CAD3"]},
+    "pulseStates": {"calm": "displayInk", "busy": "displayInk", "hard": "displayHot"},
+    "phoneGlyphs": "art/phone-<name>.png, white, for the round-cornered tiles",
+    "preferFonts": {"mac": "Lucida Grande", "ios": "Helvetica Neue", "macMono": "Monaco", "windows": "Go", "android": "TeX Gyre Heros"},
+    "iconSizes": {"toolbar": 32, "list": 16, "tools": 32, "sheet": 64, "phoneTile": 57, "phoneTileSmall": 29},
+    "type": {"system": [13, 16, 400], "small": [11, 14, 400], "label": [10, 13, 400], "file": [12, 20, 400], "greeting": [18, 24, 400], "menu": [14, 19, 400], "display": [44, 44, 700], "displayHeart": [80, 80, 700]},
+    "heights": {"titleBar": 22, "toolbar": 80, "bottomBar": 23, "button": 20, "smallButton": 17, "segment": 21, "tab": 23, "popup": 20, "field": 22, "listHead": 17, "fileRow": 20, "shortRow": 22, "appRow": 24, "columnRow": 36, "twoLineRow": 44, "menuRow": 19, "progress": 14, "scrollBar": 15, "phoneBar": 44, "phoneTabBar": 49},
+    "radii": {"window": 6, "button": 10, "segment": 5, "popup": 5, "display": 5, "drawer": 5, "phoneTable": 9, "phoneTile": 11, "phoneTileSmall": 6},
+    "pulsePlaces": {"toolbar": [34, 68, 1.6, 9], "home": [122, 122, 2.2, 18], "heart": [180, 150, 2.6, 22], "panel": [62, 88, 2, 12], "phoneHome": [82, 112, 2.2, 15], "phoneStrip": [31, 80, 1.7, 10]},
+    "pulseOld": [0.38, 0.62],
+    "pulseDot": 1.35,
+    "pulseHighlight": "the same line in displayShine, 1.2 lower"
+  }
+}

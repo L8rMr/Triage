@@ -26,6 +26,7 @@ final class WidgetFeed {
     }
 
     private func store(_ v: Vitals, mac: String) {
+        guard mac != Demo.name else { return }          // the sample's numbers stay out of the real widget
         let snap = WidgetSnap(
             t: Date(), mac: mac, connected: true, bpm: v.bpm, bpmHistory: Array((v.bpmHistory ?? []).suffix(60)),
             cpu: v.cpu, cpuHistory: Array((v.cpuHistory ?? []).suffix(60)), memUsed: v.memUsed, memTotal: v.memTotal,

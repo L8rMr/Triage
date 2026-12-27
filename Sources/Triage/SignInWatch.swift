@@ -70,7 +70,7 @@ struct SignInRule {
 
 final class SignInWatch {
     static let shared = SignInWatch()
-    /// Settings › AI alerts.
+    /// Settings › AI.
     static var on: Bool {
         get { UserDefaults.standard.object(forKey: "ai.signinWatch") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "ai.signinWatch") }

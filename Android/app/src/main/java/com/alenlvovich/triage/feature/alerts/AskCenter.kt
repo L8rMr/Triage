@@ -49,6 +49,8 @@ object AskCenter {
     private val _waiting = MutableStateFlow<Map<String, List<PhoneAsk>>>(emptyMap())
     /** Waiting for an answer, by computer. */
     val waiting: StateFlow<Map<String, List<PhoneAsk>>> = _waiting
+    /** A question as last heard, before asking its computer again. */
+    fun known(o: Open): PhoneAsk? = waiting.value[o.computer]?.firstOrNull { it.id == o.id }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     fun refreshSoon(l: MacLink) { scope.launch { refresh(l) } }
@@ -56,16 +58,21 @@ object AskCenter {
     /** What's waiting on a computer right now. Empty from an older one, or for a view-only phone. */
     suspend fun refresh(l: MacLink): List<PhoneAsk> {
         val name = l.macName.value
-        if (l.phase.value != Phase.Ready || l.mode.value != "full" || "aiAsks" !in l.ops.value) { set(name, emptyList()); return emptyList() }
+        if (l.phase.value != Phase.Ready || l.mode.value != "full" || "aiAsks" !in l.ops.value || !l.open) { set(name, emptyList()); return emptyList() }
         val asks = try { PhoneAsk.list(l.call("aiAsks")["asks"]) } catch (e: LinkException) { return _waiting.value[name].orEmpty() }
         set(name, asks)
+        if (!l.demo.value) AlertCenter.waiting(asks, name)
         return asks
     }
 
     private fun set(name: String, asks: List<PhoneAsk>) { _waiting.value = if (asks.isEmpty()) _waiting.value - name else _waiting.value + (name to asks) }
 
+    /** That computer is gone from this phone (the sample, when you leave it). */
+    fun forget(computer: String) { set(computer, emptyList()); if (open.value?.computer == computer) open.value = null }
+
     /** Settled somewhere (here, another phone, or the computer): take it down everywhere on this phone. */
     fun gone(context: Context, id: String) {
+        AlertCenter.over(id)
         for ((c, a) in _waiting.value) set(c, a.filter { it.id != id })
         if (open.value?.id == id) open.value = null
         NotificationManagerCompat.from(context).cancel(id, 0)
@@ -76,7 +83,10 @@ object AskCenter {
         val l = reachable(computer, 40) ?: return "Couldn't reach $computer, so nothing was sent. It's still waiting there."
         return try {
             l.call("aiAnswer", payload)
-            payload["id"].string()?.let { gone(context, it) }
+            payload["id"].string()?.let {
+                AlertCenter.settle(it, when (payload["answer"].string()) { "allow" -> "approved"; "deny" -> "denied"; else -> "answered" })
+                gone(context, it)
+            }
             null
         } catch (e: LinkException) { e.message ?: "The computer didn't take it" }
     }

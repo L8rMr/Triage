@@ -86,9 +86,10 @@ struct Moved {
 enum Places {
     static let home = Shots.active ? Shots.sampleHome : FileManager.default.homeDirectoryForCurrentUser
     static var downloads: URL { home.appendingPathComponent("Downloads") }
+    static var trash: URL { home.appendingPathComponent(".Trash") }
 
     static var favorites: [URL] {
-        let named = ["Desktop", "Documents", "Downloads", "Projects"]
+        let named = ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Movies", "Projects"]
             .map { home.appendingPathComponent($0) }
             .filter { FileManager.default.fileExists(atPath: $0.path) }
         return [home] + named + [URL(fileURLWithPath: "/Applications")]
@@ -143,8 +144,9 @@ enum Places {
 
     static func name(_ u: URL) -> String {
         if let c = cloudName(u) { return c }
-        if u.path == home.path { return Shots.active ? home.lastPathComponent : NSUserName() }
+        if u.path == home.path { return Shots.active ? "Alex" : NSUserName() }
         if u.path == "/" { return "Macintosh HD" }
+        if u.path == trash.path { return "Trash" }
         return u.lastPathComponent
     }
 
@@ -157,6 +159,9 @@ enum Places {
         case "Desktop": return "menubar.dock.rectangle"
         case "Documents": return "doc"
         case "Downloads": return "arrow.down.circle"
+        case "Pictures": return "photo"
+        case "Music": return "waveform"
+        case "Movies": return "film"
         case "Projects": return "hammer"
         case "Applications": return "square.grid.2x2"
         default: return "folder"
@@ -458,12 +463,22 @@ final class UndoCenter: ObservableObject {
     }
 
     @Published var toast: Toast?
+    /// The last thing that can be put back, for Command+Z after its message has gone.
+    private(set) var last: (() -> Void)?
+    /// The pointer is on it: it stays.
+    var hold = false
 
     func show(_ message: String, undo: (() -> Void)? = nil) {
         let t = Toast(message: message, undo: undo)
         toast = t
-        DispatchQueue.main.asyncAfter(deadline: .now() + 9) { [weak self] in
-            if self?.toast?.id == t.id { self?.toast = nil }
+        if let undo { last = undo }
+        leave(t.id)
+    }
+    private func leave(_ id: UUID) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, self.toast?.id == id else { return }
+            if self.hold { self.leave(id) } else { self.toast = nil }
         }
     }
+    func undoLast() { guard let u = last else { NSSound.beep(); return }; last = nil; toast = nil; u() }
 }

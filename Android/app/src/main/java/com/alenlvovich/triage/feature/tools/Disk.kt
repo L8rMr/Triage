@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
@@ -22,8 +23,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SdStorage
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,11 +44,13 @@ import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.feature.home.HelpBar
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import com.alenlvovich.triage.ui.theme.Triage
+import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.text.NumberFormat
 
 // MARK: Disk Map: a map of what's eating the disk, tap to go inside
 
@@ -203,7 +204,7 @@ fun DrivesScreen() {
                             Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
                             Text("${Fmt.bytes(d.size)} · ${d.bus} · ${if (d.isInternal) "internal" else "external"}", style = MaterialTheme.typography.bodySmall, color = p.secondary)
                         }
-                        Text(d.summary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color(d.level), textAlign = TextAlign.End)
+                        Text(d.summary, Modifier.widthIn(max = 130.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = color(d.level), textAlign = TextAlign.End)
                     }
                     Labeled("SMART status", d.smart)
                     d.percentUsed?.let { Labeled("Wear", "$it% used") }

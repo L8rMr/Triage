@@ -2,10 +2,11 @@ import SwiftUI
 import UIKit
 
 /// Same names as ThemeKit.swift on the Mac.
-enum CardStyle { case glass, flat, bevel, oneBit, aqua, xp, dashed }
+enum CardStyle { case quiet, glass, flat, bevel, oneBit, aqua, xp, dashed }
 enum Backdrop { case plain, pinstripe, scanlines }
 
-/// The Mac's ten themes, translated for the phone. Same ids as ThemeKit.swift on the Mac so they can sync.
+/// Each look's name and first colors: the widgets', Settings' swatches, and what a look falls back on when the kit has no
+/// theme.json for it. Same ids as ThemeKit.swift on the Mac so they can sync. How the app itself looks is in Skins/.
 struct Palette: Identifiable {
     let id: String
     let name: String
@@ -28,18 +29,24 @@ struct Palette: Identifiable {
     var oneBit: Bool { cardStyle == .oneBit }
     /// Folders and files (the icon's glass folder); nil means the accent.
     var folder: Color? = nil
+    /// Which of light and dark a look that has both starts in, until someone picks. nil: the phone's.
+    var starts: ColorScheme? = nil
 
     static func hex(_ v: UInt32) -> Color {
         Color(.sRGB, red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 
     static let all: [Palette] = [
-        Palette(id: "vitalos", name: "Triage", era: "Clinical dark", scheme: .dark,
-                // the icon's night blue (Wada No. 155 Deep Indigo, No. 67 Dark Tyrian Blue) with No. 340's Sea Green and
-                // Peach Red, No. 284's Apricot Yellow, and the icon's glass folder in Calamine Blue: same as the Mac
-                bg: hex(0x051230), card: hex(0x0C1D3E), stroke: hex(0x1A2D52),
-                accent: hex(0x00B49B), good: hex(0x00B49B), warn: hex(0xF15A30), heat: hex(0xFFDD00), glow: true,
-                folder: hex(0x78CDD0)),
+        Palette(id: "vitalos", name: "Triage", era: "An instrument, light or dark", scheme: nil,
+                // deep indigo and sea green; every pair here reads at 4.5:1 or better
+                bg: duo(0xF4F6F5, 0x051230), card: duo(0xFFFFFF, 0x0F2048), stroke: duo(0xD9DFDC, 0x2A3B6B),
+                accent: duo(0x0B7A5C, 0x00B49B), good: duo(0x0B7A5C, 0x00B49B), warn: duo(0xB83A14, 0xF15A30), heat: duo(0x9A4F0C, 0xF68C50),
+                radius: 22, cardStyle: .quiet),
+        Palette(id: "classic", name: "Triage Classic", era: "Triage, December 2026", scheme: nil,
+                // the icon's night blue with sea green, peach red, and apricot yellow, and its glass folder in calamine blue
+                bg: duo(0xF4F6F8, 0x051230), card: duo(0xFFFFFF, 0x0C1D3E), stroke: duo(0xD9DEE5, 0x1A2D52),
+                accent: duo(0x0A7A54, 0x00B49B), good: duo(0x0A7A54, 0x00B49B), warn: duo(0xC5353B, 0xF15A30), heat: duo(0x9A4F0C, 0xFFDD00),
+                folder: duo(0x23788E, 0x78CDD0), starts: .dark),
         Palette(id: "apple", name: "Apple Pro", era: "First-party, today", scheme: nil,
                 bg: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground), stroke: Color(.separator),
                 accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14, cardStyle: .glass),
@@ -64,13 +71,25 @@ struct Palette: Identifiable {
         Palette(id: "gnome", name: "Linux", era: "Ubuntu · GNOME", scheme: .light,
                 bg: hex(0xFAFAFA), card: .white, stroke: hex(0xD5D5D5),
                 accent: hex(0xE95420), good: hex(0x26A269), warn: hex(0xC01C28), heat: hex(0xE5A50A), radius: 12, font: "Ubuntu"),
-        Palette(id: "braun", name: "Braun", era: "Dieter Rams", scheme: .light,
+        Palette(id: "braun", name: "Ulm", era: "After the Ulm school · about 1970", scheme: .light,
                 bg: hex(0xEDEAE3), card: hex(0xF6F4EF), stroke: hex(0xCFC9BC),
                 accent: hex(0xF25C05), good: hex(0x3B7D3A), warn: hex(0xC8401A), heat: hex(0xC98A1A), radius: 6, font: "Space Grotesk"),
         Palette(id: "phosphor", name: "Phosphor", era: "CRT terminal", scheme: .dark,
                 bg: hex(0x030703), card: hex(0x061206), stroke: hex(0x1E9A3E),
                 accent: hex(0x33FF66), good: hex(0x33FF66), warn: hex(0xFF6B4A), heat: hex(0xFFD166), radius: 0, mono: true, glow: true,
                 cardStyle: .dashed, font: "VT323", fontScale: 1.3, backdrop: .scanlines),
+        Palette(id: "rpg", name: "Save Point", era: "A 16-bit adventure · 1994", scheme: .dark,
+                bg: hex(0x100829), card: hex(0x2A2F8C), stroke: hex(0xFFF7D6),
+                accent: hex(0xFFCE52), good: hex(0x73FFCE), warn: hex(0xFFBDCE), heat: hex(0xFFCE52), radius: 6),
+        Palette(id: "rig", name: "Rig", era: "For people who play · today", scheme: .dark,
+                bg: hex(0x202327), card: hex(0x30343A), stroke: hex(0x5A626A),
+                accent: hex(0xFFC04A), good: hex(0xFFC04A), warn: hex(0xF6F3EC), heat: hex(0xF6F3EC), radius: 2),
+        Palette(id: "daybook", name: "Daybook", era: "A paper planner · today", scheme: nil,
+                bg: duo(0xFBF6EA, 0x17304A), card: duo(0xFFFDF6, 0x1F3B57), stroke: duo(0xE3D8C2, 0x2C4965),
+                accent: duo(0x2B4C7E, 0xF3D79A), good: duo(0x7A3B5E, 0xEFB6CC), warn: duo(0xB1451B, 0xF3A07A), heat: duo(0xB1451B, 0xF3A07A), radius: 8),
+        Palette(id: "flip", name: "Flip", era: "Clear plastic · about 2001", scheme: .light,
+                bg: hex(0xF8F6FF), card: .white, stroke: hex(0xCDC0EE),
+                accent: hex(0x574782), good: hex(0x3F857C), warn: hex(0xB3261E), heat: hex(0xB0664C), radius: 10),
     ]
 }
 
@@ -79,15 +98,24 @@ final class ThemeModel: ObservableObject {
     static let shared = ThemeModel()
     private let d = UserDefaults.standard
 
-    @Published var macThemeID: String { didSet { d.set(macThemeID, forKey: "theme.mac"); Self.applyFonts(palette) } }
-    @Published var choice: String { didSet { d.set(choice, forKey: "theme.choice"); Self.applyFonts(palette) } }
+    @Published var macThemeID: String { didSet { stamp += 1; d.set(macThemeID, forKey: "theme.mac"); Self.applyFonts(palette) } }
+    @Published var choice: String { didSet { stamp += 1; d.set(choice, forKey: "theme.choice"); Self.applyFonts(palette) } }
+
+    /// Goes up whenever a color or the look changes, so what's drawn from them knows to redraw.
+    private(set) var stamp = 0
+
+    /// Something a look draws from changed: redraw it.
+    func touched() { stamp += 1; objectWillChange.send() }
 
     private init() {
         macThemeID = d.string(forKey: "theme.mac") ?? "vitalos"
         choice = d.string(forKey: "theme.choice") ?? "mac"
+        mode = d.string(forKey: "theme.mode") ?? "auto"
         let saved = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
         colors = saved
-        hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
+        // tools were hidden by their titles; now by a name that never changes, so a renamed tool stays hidden
+        hidden = ToolIDs.fixed(Set(d.stringArray(forKey: "custom.hidden") ?? []))
+        pinned = d.stringArray(forKey: "tools.pinned") ?? ToolIDs.firstPins
         Self.applyAppearance(saved)          // a local: self isn't fully set up yet here
         Self.applyFonts(palette)
     }
@@ -114,6 +142,17 @@ final class ThemeModel: ObservableObject {
         UITabBarItem.appearance().setTitleTextAttributes([.font: face(10, .medium)], for: .normal)
     }
 
+    /// "auto" (follow the phone), "light", or "dark", for the themes that come in both.
+    @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }
+    /// What's worn now: `mode` once someone has picked one, and until then the look's own start.
+    var wornMode: String { start(palette) == .dark ? "dark" : start(palette) == .light ? "light" : mode }
+    /// How this look starts, while nobody has picked light or dark.
+    func start(_ p: Palette) -> ColorScheme? { d.string(forKey: "theme.mode") == nil ? p.starts : nil }
+    /// What the look allows, then what you picked. The look says (Skins sets it): the widgets don't know the skins.
+    static var allows: (String) -> ColorScheme? = { id in Palette.all.first { $0.id == id }?.scheme }
+    var fixed: ColorScheme? { Self.allows(activeID) }
+    var scheme: ColorScheme? { fixed ?? (wornMode == "light" ? .light : wornMode == "dark" ? .dark : nil) }
+
     var followsMac: Bool { choice == "mac" }
     var activeID: String { followsMac ? macThemeID : choice }
     /// The theme with your colors laid over it (Settings › Colors).
@@ -126,7 +165,7 @@ final class ThemeModel: ObservableObject {
 
     // Settings › Colors: "all" colors every kind; a kind's own color wins over it. Hex RGB strings.
     @Published var colors: [String: String] {
-        didSet { d.set(colors, forKey: "custom.colors"); Self.applyAppearance(colors) }
+        didSet { stamp += 1; d.set(colors, forKey: "custom.colors"); Self.applyAppearance(colors) }
     }
     func color(_ kind: String) -> Color? { colors[kind].flatMap(UInt32.init(hexString:)).map(Palette.hex) }
     /// The tint for buttons and switches: their own color, or All buttons, or the theme's.
@@ -145,6 +184,11 @@ final class ThemeModel: ObservableObject {
 
     // Settings › Show and hide: ids of Home tiles and Tools that are hidden
     @Published var hidden: Set<String> { didSet { d.set(Array(hidden), forKey: "custom.hidden") } }
+    /// Up to four tools at the top of Tools, in order.
+    @Published var pinned: [String] { didSet { d.set(pinned, forKey: "tools.pinned") } }
+    func setPinned(_ id: String, _ on: Bool) {
+        if !on { pinned.removeAll { $0 == id } } else if !pinned.contains(id) { pinned = Array((pinned + [id]).suffix(4)) }
+    }
     func shown(_ id: String) -> Bool { !hidden.contains(id) }
     func setShown(_ id: String, _ on: Bool) { if on { hidden.remove(id) } else { hidden.insert(id) } }
     var macPalette: Palette { Palette.all.first { $0.id == macThemeID } ?? Palette.all[0] }
@@ -182,4 +226,60 @@ let swatchHexes = ["0A84FF", "5E5CE6", "BF5AF2", "FF375F", "FF453A", "FF9F0A", "
 
 extension UInt32 {
     init?(hexString: String) { guard let v = UInt32(hexString, radix: 16) else { return nil }; self = v }
+}
+
+extension Palette {
+    /// One color for a light phone, one for a dark one.
+    static func duo(_ light: UInt32, _ dark: UInt32) -> Color {
+        func ui(_ v: UInt32) -> UIColor {
+            UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+        }
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    }
+}
+
+/// Tools by the names that never change (the widgets share this file, so the list itself is in ToolsScreen).
+enum ToolIDs {
+    static let firstPins = ["space", "apps", "sound", "pdf"]
+    /// Until 1.1.15 a hidden tool was remembered by its title.
+    private static let byTitle = [
+        "Free Up Space": "space",
+        "Disk Map": "diskmap",
+        "Duplicate Finder": "dupes",
+        "Forgotten Files": "forgotten",
+        "App Uninstaller": "uninstall",
+        "Browser Cleanup": "browsers",
+        "Empty Trash": "emptytrash",
+        "Running Apps": "apps",
+        "Startup Items": "startup",
+        "Network by App": "network",
+        "Heart Monitor": "heart",
+        "Health History": "history",
+        "Game Stats": "game",
+        "PDF Editor": "pdf",
+        "Converter": "convert",
+        "Batch Rename": "rename",
+        "Clipboard": "clips",
+        "Tidy Downloads": "tidy",
+        "Folder Autopilot": "autopilot",
+        "Volume": "sound",
+        "Wi-Fi": "wifi",
+        "Temperatures and Fans": "sensors",
+        "Drive Health": "drives",
+        "Servers and Ports": "ports",
+        "Camera and Mic": "privacy",
+        "Crash History": "crashes",
+        "Alerts": "alerts",
+        "Keep Awake": "awake",
+        "Display Off": "displayoff",
+        "Sleep": "sleep",
+        "Sound Mixer": "sound",
+        "Apps": "apps",
+        "Heart monitor": "heart",
+        "Servers & Ports": "ports",
+        "GPU, Fans, and Sensors": "sensors",
+    ]
+    static func fixed(_ hidden: Set<String>) -> Set<String> {
+        Set(hidden.map { h in h.hasPrefix("tool.") ? "tool." + (byTitle[String(h.dropFirst(5))] ?? String(h.dropFirst(5))) : h })
+    }
 }

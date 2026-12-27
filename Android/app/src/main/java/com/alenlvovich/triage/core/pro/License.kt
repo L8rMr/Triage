@@ -30,12 +30,12 @@ data class LicenseInfo(
     val beta get() = plan == "beta"
     /** Keys that stop on a date rather than covering builds up to one: beta keys and sandbox test keys. */
     val expires get() = beta || plan == "test"
-    val planName get() = (if (plan == "family") "Triage Family" else if (lifetime) "Founder's Lifetime · updates forever" else if (beta) "Triage Beta" else "Triage Pro") + if (gift) " · updates forever" else ""
+    val planName get() = (if (plan == "family") "Triage Family" else if (lifetime) "Founder's Lifetime · updates forever" else if (beta) "Triage Beta" else "Full version") + if (gift) " · updates forever" else ""
 
     companion object {
         /** After a beta: the thank-you (and the 40% off Founder's Lifetime) shown once a beta key runs out. */
         const val BETA_ENDED_TITLE = "Beta ended — thanks!"
-        const val BETA_ENDED_LINE = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep Pro for \$5 once: every update, forever."
+        const val BETA_ENDED_LINE = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep the full version for \$5 once: every update, forever."
         const val BETA_OFFER_URL = "https://triage.fyi/beta/thanks/"
     }
     val seats get() = if (plan == "family") "$people people, up to $computers computers, every phone"

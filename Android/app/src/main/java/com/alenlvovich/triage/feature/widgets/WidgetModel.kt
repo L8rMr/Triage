@@ -2,11 +2,11 @@ package com.alenlvovich.triage.feature.widgets
 
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Vitals
-import kotlinx.serialization.Serializable
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import java.util.Locale
+import kotlinx.serialization.Serializable
 
 // What the home-screen widgets show (WidgetSnap.swift and TriageWidgets.swift on the iPhone), the pure half: the saved
 // reading, the readings you can put in each spot, and how each one reads. The Glance views and the Widgets screen
@@ -118,7 +118,7 @@ object Readings {
     }
 
     fun tone(m: Metric, s: WidgetSnap): Tone = when (m) {
-        Metric.Heart -> if (s.bpm > 120) Tone.Warn else if (s.bpm > 95) Tone.Heat else Tone.Accent
+        Metric.Heart -> when (com.alenlvovich.triage.core.models.Level.ofBpm(s.bpm)) { com.alenlvovich.triage.core.models.Level.Critical -> Tone.Warn; com.alenlvovich.triage.core.models.Level.Elevated -> Tone.Heat; else -> Tone.Accent }
         Metric.Memory -> if ((s.pressure ?: 0) >= 2) Tone.Warn else Tone.Accent
         Metric.Storage -> if (s.diskUsedFraction > 0.9) Tone.Warn else Tone.Accent
         Metric.Battery -> if ((s.battery ?: 100.0) < 20) Tone.Warn else Tone.Good
@@ -263,12 +263,12 @@ object CheckPlan {
 
     /**
      * One check: does it connect at all? Widgets want a reading on any network (the computer's card reaches it from
-     * anywhere); alerts alone only look on Wi-Fi, where a check is cheap, so cellular data and battery are left alone.
+     * anywhere); alerts look on Wi-Fi, and on mobile data when the computer can be reached from [away].
      * Battery saver skips everything but a widget that's been stale for over an hour.
      */
-    fun shouldConnect(widgets: Boolean, alerts: Boolean, onWiFi: Boolean, powerSave: Boolean, snapAgeSeconds: Double): Boolean {
+    fun shouldConnect(widgets: Boolean, alerts: Boolean, onWiFi: Boolean, powerSave: Boolean, snapAgeSeconds: Double, away: Boolean = false): Boolean {
         val widgetWants = widgets && (!powerSave || snapAgeSeconds > 3600)
-        val alertWants = alerts && onWiFi && !powerSave
+        val alertWants = alerts && (onWiFi || away) && !powerSave
         return widgetWants || alertWants
     }
 }

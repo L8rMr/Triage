@@ -26,15 +26,15 @@ struct LicenseInfo: Equatable {
     var expires: Bool { beta || plan == "test" }
     /// For keys that expire: still on at `now` (through the whole of the last day).
     func active(now: Date = Date()) -> Bool { !expires || now <= updatesUntil.addingTimeInterval(86400) }
-    var planName: String { (plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : beta ? "Triage Beta" : "Triage Pro") + (gift ? " · updates forever" : "") }
+    var planName: String { (plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : beta ? "Triage Beta" : "Full version") + (gift ? " · updates forever" : "") }
     var updatesLine: String {
         lifetime || gift ? "Updates forever, including future major versions."
-            : beta ? "Pro until \(updatesUntil.formatted(date: .long, time: .omitted)), then Triage keeps going on the free plan. Thank you for testing."
+            : beta ? "Full version until \(updatesUntil.formatted(date: .long, time: .omitted)), then Triage keeps going on the free plan. Thank you for testing."
             : "Updates until \(updatesUntil.formatted(date: .long, time: .omitted)). After that Triage keeps working as it is."
     }
     /// After a beta: the thank-you (and the 40% off Founder's Lifetime) the apps show once a beta key runs out.
     static let betaEndedTitle = "Beta ended — thanks!"
-    static let betaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep Pro for $5 once: every update, forever."
+    static let betaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep the full version for $5 once: every update, forever."
     static let betaOfferURL = URL(string: "https://triage.fyi/beta/thanks/")!
     var seats: String {
         plan == "family" ? "\(people) people, up to \(computers) computers, every phone"
@@ -107,7 +107,7 @@ enum LicenseKey {
 //
 // The email's button is https://triage.fyi/activate#TRIAGE-… (the key in the fragment, so no server
 // ever logs it). That page opens triage://license?key=TRIAGE-…; on the iPhone the https link itself is a Universal Link.
-// Either way the key is checked here, offline, exactly like one pasted in Settings › License.
+// Either way the key is checked here, offline, exactly like one pasted in Settings › Plan.
 
 enum LicenseLink {
     static let host = "triage.fyi"
@@ -134,10 +134,10 @@ enum LicenseLink {
     /// Why a link's key can't work, before the signature is even checked; nil when it's the right shape.
     static func shapeProblem(_ key: String) -> String? {
         let s = key.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
-        if s.isEmpty { return "That link has no key in it. Copy the key from your receipt email and paste it in Settings › License." }
+        if s.isEmpty { return "That link has no key in it. Copy the key from your receipt email and paste it in Settings › Plan." }
         let n = s.hasPrefix("TRIAGE") ? s.count - 6 : s.count
-        if n < 128 { return "That link's key is cut short (some mail apps break long links). Copy the key from your receipt email and paste it in Settings › License." }
-        if n > 128 { return "That link's key has extra characters on the end. Copy the key from your receipt email and paste it in Settings › License." }
+        if n < 128 { return "That link's key is cut short (some mail apps break long links). Copy the key from your receipt email and paste it in Settings › Plan." }
+        if n > 128 { return "That link's key has extra characters on the end. Copy the key from your receipt email and paste it in Settings › Plan." }
         return nil
     }
 

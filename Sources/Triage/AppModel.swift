@@ -5,6 +5,8 @@ enum Route: Hashable {
     case home, search, heart, apps, hardware, files, clean, tidy, utilities, settings
     case place(URL)
     case tool(ToolID)
+    /// A page only the theme you're wearing has (Skin.page).
+    case extra(String)
 }
 
 /// One stop in the app-wide history: the page, plus the folder when it's the file browser.

@@ -433,7 +433,7 @@ public sealed class RemoteServer
     /// null when this new phone may start pairing (and it's now the one pairing); otherwise why not.
     public string? ClaimPairing(Session s)
     {
-        if (Store.Bool(BlockedKey)) return "Pairing is off on this PC after too many wrong codes. Turn it back on in Triage › Settings › iPhone.";
+        if (Store.Bool(BlockedKey)) return "Pairing is off on this PC after too many wrong codes. Turn it back on in Triage › Settings › Phone.";
         var left = Store.Dbl(PausedKey, 0) - Time.Now;
         if (left > 0) return $"Too many wrong codes. Pairing is paused on this PC for {(int)(left / 60) + 1} more minutes.";
         lock (pairGate)
@@ -493,7 +493,7 @@ public sealed class RemoteServer
         return false;
     }
 
-    /// Settings › iPhone: "Turn pairing back on".
+    /// Settings › Phone: "Turn pairing back on".
     public void ResumePairing()
     {
         Store.Set(FailsKey, 0); Store.Set(PausedKey, 0); Store.Set(BlockedKey, false);

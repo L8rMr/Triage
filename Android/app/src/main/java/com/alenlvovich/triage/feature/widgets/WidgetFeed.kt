@@ -97,6 +97,7 @@ object WidgetFeed {
         // the computer on screen feeds the widget; switching computers switches the widget too
         scope.launch {
             Core.links.active.flatMapLatest { l -> l.vitals.filterNotNull().map { v -> l to v } }.collect { (l, v) ->
+                if (l.demo.value) return@collect          // the sample's numbers stay out of the real widget
                 WidgetStore.take(WidgetSnap.of(v, l.macName.value, Core.theme.activeID(), l.isPC))
                 reloadSoon()
             }

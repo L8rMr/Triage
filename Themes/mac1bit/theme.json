@@ -1,0 +1,38 @@
+{
+  "id": "mac1bit",
+  "name": "Macintosh",
+  "era": "1984 to 1991 · one bit",
+  "about": "Black dots on white paper, drawn by hand. No gray, no color, no blur.",
+  "scheme": "light",
+  "tint": false,
+  "pixel": 1,
+  "fonts": {"body": "Ward 12", "bold": "Ward 12", "title": "Ward 12", "mono": "Ward Mono 12", "number": "Ward 48"},
+  "sizes": {"body": 16, "small": 12, "title": 16, "h1": 32, "h2": 16, "number": 64},
+  "metrics": {"row": 20, "button": 20, "field": 22, "tab": 20, "radius": 0, "border": 1, "pad": 18, "gap": 13, "sidebar": 88},
+  "light": {"bg": "#FFFFFF", "surface": "#FFFFFF", "sidebar": "#FFFFFF", "ink": "#000000", "dim": "#000000", "line": "#000000", "accent": "#000000", "accentInk": "#FFFFFF", "good": "#000000", "busy": "#000000", "warn": "#000000", "selection": "#000000", "selectionInk": "#FFFFFF", "field": "#FFFFFF", "button": "#FFFFFF", "buttonInk": "#000000"},
+  "pulse": {"width": 2, "color": "ink", "grid": "ink", "glow": 0, "gap": 22, "old": 1},
+  "phone": {
+    "metrics": {"row": 33, "button": 42, "field": 33, "tab": 52, "radius": 0, "border": 1, "pad": 10, "gap": 13, "sidebar": 0},
+    "pulse": {"gap": 12}
+  },
+  "more": {
+    "light": {"ink": "#000000", "paper": "#FFFFFF"},
+    "patterns": {"medium": ["10", "01"], "light": ["1000", "0010"], "dark": ["0111", "1101"], "slanted": ["0001", "0010", "0100", "1000"], "dotted": ["10"]},
+    "patternNote": "1 is ink. Repeat from the screen's corner. Text never sits on a pattern",
+    "nightScreen": "swap ink and paper everywhere, icons included",
+    "selectedIcon": "swap ink and paper inside the outline",
+    "dot": {"desktop": 1, "phone3x": 4, "phone2x": 3, "note": "device pixels per dot on the phone; 1 point per dot on the desktop"},
+    "pulseStates": {"calm": "ink", "busy": "ink", "hard": "ink"},
+    "fontSizes": {"Ward 9": 12, "Ward 12": 16, "Ward 24": 32, "Ward 48": 64, "Ward Mono 12": 16},
+    "fontRule": "only at these sizes or whole multiples, no smoothing",
+    "headlineFont": "Ward 24",
+    "smallFont": "Ward 9",
+    "numberNote": "number is the bpm, Ward 48 Bold; other headline numbers use Ward 24 Bold",
+    "iconSizes": {"list": 16, "window": 32, "phone": 32},
+    "corners": {"button": 3, "defaultRing": 5, "screen": 6},
+    "shadow": {"right": 1, "bottom": 1, "color": "#000000", "on": ["windows", "menus", "popups", "phone picture buttons"]},
+    "heights": {"menuBar": 20, "button": 20, "buttonMinWidth": 59, "check": 12, "radio": 12, "popup": 19, "viewButton": [26, 20], "field": 22, "slider": 16, "progress": 12, "row": 20, "rowWithIcon": 26, "rowTwoLines": 46, "listHeader": 20, "phoneTopStrip": 30, "phoneHeartStrip": 31, "phoneDrawer": 30, "phonePictureButton": [54, 42], "phoneTab": 52},
+    "spacing": {"betweenButtons": 13, "dialog": 23, "windowSide": 18, "listSide": 10, "aboveFirst": 14, "aboveGroup": 11, "windows": 10},
+    "pulseDraw": {"pen": 2, "penMenuBar": 1, "paperDot": 8, "paperDotSmall": 6, "line": 5, "speed": {"home": 120, "heart": 180, "phone": 60, "vitals": 60, "menuBar": 40}, "gap": {"home": 22, "heart": 30, "phone": 12, "menuBar": 4}, "fadeIn": {"home": 48, "heart": 60, "phone": 20, "menuBar": 0}, "head": {"home": 7, "heart": 9, "menuBar": 0}, "note": "old ink comes back through a 4x4 ordered dither, never gray"}
+  }
+}

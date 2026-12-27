@@ -7,8 +7,8 @@ import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.feature.alerts.AlertHistory
 import com.alenlvovich.triage.feature.alerts.AlertKind
 import com.alenlvovich.triage.feature.alerts.ReceivedAlert
-import com.alenlvovich.triage.feature.settings.Updates
 import com.alenlvovich.triage.feature.settings.UpdateInstaller
+import com.alenlvovich.triage.feature.settings.Updates
 import com.alenlvovich.triage.feature.widgets.CheckPlan
 import com.alenlvovich.triage.feature.widgets.Glyph
 import com.alenlvovich.triage.feature.widgets.Metric
@@ -38,6 +38,19 @@ class AlertTest {
         assertEquals(1, AlertHistory.add(AlertHistory.add(emptyList(), a), a.copy(message = "At 3:02 PM: x")).size)
         val r = WireJson.decodeFromString(com.alenlvovich.triage.feature.tools.ReportRow.serializer(), """{"id":"cpu","title":"The processor is busy","sub":"","value":"","tone":"plain","on":true,"flip":"on:cpu:0","picks":[{"label":"Over","value":"90%","options":[{"id":"limit:cpu:90","label":"90%"}]}]}""")
         assertTrue(r.on == true && r.picks.single().options.single().id == "limit:cpu:90")
+    }
+
+    @Test fun questionsSayHowTheyEnded() {
+        fun q(id: String, at: Double) = ReceivedAlert(id, "Claude Code wants to run a command", "x", "Studio", at = at)
+        var l = listOf(q("ask-p-1", 9000.0), q("ask-p-2", 1000.0), q("ask-p-3", 9000.0).copy(computer = "Lich"), q("watch-disk-1", 1000.0))
+        l = AlertHistory.settle(l, "ask-p-1", "approved")
+        l = AlertHistory.settle(l, "ask-p-1", "elsewhere")          // the first answer stands
+        assertEquals("You approved it · now", l[0].line("now"))
+        l = AlertHistory.still(l, emptySet(), "Studio", 10_000.0)
+        assertEquals("over", l[1].end); assertNull(l[2].end); assertNull(l[3].end)
+        assertEquals("elsewhere", AlertHistory.still(listOf(q("ask-p-9", 9900.0).copy(told = true)), emptySet(), "Studio", 10_000.0)[0].end)
+        assertEquals("over", AlertHistory.still(listOf(q("ask-p-9", 9900.0).copy(told = false)), emptySet(), "Studio", 10_000.0)[0].end)      // nobody said when it was asked
+        assertNull(AlertHistory.still(listOf(q("ask-p-9", 9900.0)), setOf("ask-p-9"), "Studio", 10_000.0)[0].end)
     }
 
     @Test fun kindsFollowTheTitleTheComputerBuilt() {
@@ -139,7 +152,7 @@ class WidgetTest {
         assertEquals(1.0, Readings.fraction(Metric.Cpu, s.copy(cpu = 250.0))!!, 0.0)
         assertEquals(Tone.Accent, Readings.tone(Metric.Heart, s))
         assertEquals(Tone.Heat, Readings.tone(Metric.Heart, s.copy(bpm = 100.0)))
-        assertEquals(Tone.Warn, Readings.tone(Metric.Heart, s.copy(bpm = 130.0)))
+        assertEquals(Tone.Heat, Readings.tone(Metric.Heart, s.copy(bpm = 139.0))); assertEquals(Tone.Warn, Readings.tone(Metric.Heart, s.copy(bpm = 140.0)))
         assertEquals(Tone.Warn, Readings.tone(Metric.Memory, s.copy(pressure = 2)))
         assertEquals(Tone.Warn, Readings.tone(Metric.Storage, s.copy(diskFree = 10e9)))
         assertEquals(Tone.Warn, Readings.tone(Metric.Battery, s.copy(battery = 12.0)))
@@ -277,6 +290,8 @@ class CheckPlanTest {
         assertTrue(CheckPlan.shouldConnect(widgets = true, alerts = false, onWiFi = false, powerSave = false, snapAgeSeconds = 0.0))
         assertFalse(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = false, powerSave = false, snapAgeSeconds = 0.0))
         assertTrue(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = true, powerSave = false, snapAgeSeconds = 0.0))
+        assertTrue(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = false, powerSave = false, snapAgeSeconds = 0.0, away = true))
+        assertFalse(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = false, powerSave = true, snapAgeSeconds = 0.0, away = true))
         assertFalse(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = true, powerSave = true, snapAgeSeconds = 0.0))
         assertFalse(CheckPlan.shouldConnect(widgets = true, alerts = false, onWiFi = true, powerSave = true, snapAgeSeconds = 600.0))
         assertTrue(CheckPlan.shouldConnect(widgets = true, alerts = false, onWiFi = true, powerSave = true, snapAgeSeconds = 7200.0))

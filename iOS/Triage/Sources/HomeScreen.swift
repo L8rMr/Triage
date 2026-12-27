@@ -1,16 +1,12 @@
 import SwiftUI
 import Charts
 
-/// The Mac's Home "At a Glance" dashboard, on the phone.
+/// Home: how the computer is doing in one sentence, what needs you, and the four things people come for.
 struct HomeScreen: View {
     @ObservedObject private var custom = ThemeModel.shared      // redraw when tiles are shown or hidden
-    @Environment(\.horizontalSizeClass) private var hsc
     @EnvironmentObject var link: MacLink
     @State private var glance: Glance?
     @State private var width: CGFloat = 0
-    @ScaledMetric(relativeTo: .title) private var big: CGFloat = 30
-    @ScaledMetric(relativeTo: .largeTitle) private var heartBig: CGFloat = 38
-    @Environment(\.dynamicTypeSize) private var typeSize
     var go: (Pane) -> Void = { _ in }
 
     /// Same rule as the Heart screen: a dropped or reconnecting link means these are the last real numbers.
@@ -19,12 +15,16 @@ struct HomeScreen: View {
     /// Before the first reading: made-up numbers in the right shapes, drawn redacted, so nothing reads "0 bpm".
     private static let sample = Vitals(t: 0, bpm: 72, cpu: 12, memUsed: 9e9, memTotal: 16e9, swap: 1e9, diskFree: 240e9, diskTotal: 500e9)
     private var shown: Vitals { link.vitals ?? Self.sample }
-    private var waiting: RedactionReasons { link.vitals == nil ? .placeholder : [] }
 
-    private var columnCount: Int { width > 1000 ? 3 : width > 640 ? 2 : 1 }
-    /// The numbers you check most sit two by two on a phone, so they're all on the first screen. Large text keeps one
-    /// per row.
-    private var pairs: Bool { columnCount == 1 && width >= 350 && typeSize < .xxLarge }
+    @ObservedObject private var asks = AskCenter.shared
+    @ObservedObject private var pro = Pro.shared
+    @State private var askSleep = false
+    @State private var showComputers = false
+    @State private var error: String?
+    @State private var place: Where?
+
+    /// Where a tap on Home leads.
+    enum Where: String, Identifiable { case apps, memory, space, history, startup, drives; var id: String { rawValue } }
 
     private var attention: Attention? {
         guard !offline, let v = link.vitals else { return nil }
@@ -33,325 +33,319 @@ struct HomeScreen: View {
                               battery: v.battery?.percent, onPower: v.battery?.onAC ?? true)
     }
 
-    /// The one thing worth doing something about, with the button that does it. Nothing here when all is well.
-    @ViewBuilder private var attentionCard: some View {
+    // MARK: What needs you
+
+    /// Each with the button that deals with it. Nothing here when all is well.
+    private var needs: [Need] {
+        var out = asks.everything.map { w in
+            // never Approve here: the whole request has to be read first
+            Need(id: w.ask.id, icon: "ai", title: AskWords.title(w.ask),
+                 line: [w.ask.place.map { "In \($0)." }, Links.shared.live.count > 1 ? "On \(Computers.display(w.computer))." : nil].compactMap { $0 }.joined(separator: " "),
+                 warm: false, actions: AnyView(Button("Review") { asks.open = .init(id: w.ask.id, computer: w.computer) }.buttonStyle(MainButton())))
+        }
+        let first = asks.first == nil
         switch attention {
-        case .disk(let used):
-            Button { go(.tools) } label: { attentionRow("internaldrive.fill", "The disk is \(used)% full", "Free up space") }.buttonStyle(.plain)
+        case .disk:
+            out.append(Need(id: "disk", icon: "storage", title: "Storage is almost full", line: "\(Fmt.bytes(link.vitals?.diskFree ?? 0)) free on \(Computers.display(link.macName)).", warm: true,
+                            actions: AnyView(Button("Free Up Space") { place = .space }.buttonStyle(MainButton(kind: first ? .main : .soft)))))
         case .memory(let app):
-            NavigationLink { AppsScreen(sort: "mem") } label: {
-                attentionRow("memorychip.fill", app.map { "Memory is nearly full. \($0) is using the most" } ?? "Memory is nearly full", "See apps")
-            }
-            .buttonStyle(.plain)
-        case .battery(let p): attentionRow("battery.25percent", "The battery is at \(p)%. Plug it in soon", nil)
-        case nil: EmptyView()
+            out.append(Need(id: "memory", icon: "memory", title: "Memory is almost full", line: app.map { "\($0) is using the most." } ?? "Quitting an app you don't need helps.", warm: true,
+                            actions: AnyView(Button("See Apps") { place = .memory }.buttonStyle(MainButton(kind: first ? .main : .soft)))))
+        case .battery(let p):
+            out.append(Need(id: "battery", icon: "battery", title: "Battery is at \(p)%", line: "Plug \(Computers.display(link.macName)) in soon.", warm: true, actions: AnyView(EmptyView())))
+        case nil: break
         }
-    }
-    private func attentionRow(_ symbol: String, _ text: String, _ cta: String?) -> some View {
-        Card(padding: 14) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).foregroundStyle(Color.amber).accessibilityHidden(true)
-                Text(text).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                if let cta { Text(cta).font(.subheadline.weight(.semibold)).foregroundStyle(ThemeModel.shared.buttonTint) }
-            }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        return out
     }
 
-    /// Tiles in reading order, paired so neighbours are similar in size.
-    private var tiles: (now: [AnyView], more: [AnyView]) {
-        let th = ThemeModel.shared
-        var t: [AnyView] = []
-        func add(_ id: String, _ v: AnyView) { if th.shown("home.\(id)") { t.append(v) } }
-        add("heart", AnyView(NavigationLink { HeartScreen() } label: { heartTile }.buttonStyle(.plain)))
-        add("storage", AnyView(storageTile))
-        add("memory", AnyView(NavigationLink { AppsScreen(sort: "mem") } label: { memoryTile }.buttonStyle(.plain).accessibilityHint("Shows which apps use the most memory")))
-        if link.vitals?.battery != nil { add("battery", AnyView(batteryTile)) }
-        let now = t
-        t = []
-        if let g = glance {
-            add("screentime", AnyView(screenTimeTile(g))); add("heartday", AnyView(heartDayTile(g)))
-            add("uptime", AnyView(uptimeTile(g))); add("computer", AnyView(macTile(g)))
-            if !g.hungry.isEmpty { add("hungry", AnyView(hungryTile(g))) }
-        }
-        return (now, t)
-    }
+    // MARK: The page
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                header
-                attentionCard
-                let all = tiles
-                if pairs {
-                    VStack(spacing: 14) {
-                        // an odd one out (a desktop computer has no battery) goes first, full width
-                        let odd = all.now.count % 2
-                        ForEach(0..<odd, id: \.self) { all.now[$0] }
-                        grid(Array(all.now.dropFirst(odd)), 2)
-                        grid(all.more, 1)
-                    }
-                } else {
-                    grid(all.now + all.more, columnCount)
-                }
-            }
-            .padding(16)
-        }
+        Page("Home", help: "How \(Computers.display(link.macName)) is doing. Tap the pulse for Heart, or Storage, Memory, and Battery for what's behind them. Anything that needs you comes first. The small mark on each line is where Triage speaks up.",
+             header: false, plain: true) { HomeInside { m(openHeart: $0) } }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .themeBackdrop()
-        .navigationTitle("Home")
-        .helpTip("Your \(W.mac) at a glance: heart rate (how hard it's working), storage, memory, and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
-        .navigationBarTitleDisplayMode(.inline)
-        // the phone shows the computer under the title on every screen (NowViewing); the iPad's sidebar lists them
+        .navigationDestination(item: $place) { p in
+            switch p {
+            case .apps: AppsScreen()
+            case .memory: AppsScreen(sort: "mem")
+            case .space: SpaceScreen()
+            case .history: HistoryScreen()
+            case .startup: StartupScreen()
+            case .drives: DrivesScreen()
+            }
+        }
+        .ask("Put \(Computers.display(link.macName)) to sleep?", isPresented: $askSleep) {
+            Button("Sleep") { Task { do { _ = try await link.call("sleepMac") } catch { self.error = error.localizedDescription } } }
+        } message: { Text("The phone loses its connection until the \(W.mac) wakes up.") }
+        .skinSheet(isPresented: $showComputers) { ComputersSheet { showComputers = false } }
+        .trouble($error)
         .task {
             while !Task.isCancelled {
                 if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g }
+                await asks.refresh(link)
                 try? await Task.sleep(for: .seconds(60))
             }
         }
-        .refreshable { if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g } }
+        .refreshable {
+            if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g }
+            await asks.refresh(link)
+        }
     }
 
-    /// A real grid: every tile in a row stretches to the tallest one, so edges line up.
-    private func grid(_ all: [AnyView], _ n: Int) -> some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 14) {
-            ForEach(Array(stride(from: 0, to: all.count, by: n)), id: \.self) { start in
-                GridRow {
-                    ForEach(0..<n, id: \.self) { i in
-                        if start + i < all.count {
-                            all[start + i].frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        } else {
-                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                        }
-                    }
-                }
-            }
+    /// Everything Home knows, for the look to lay out.
+    private func m(openHeart: @escaping () -> Void) -> HomeModel {
+        let reading = PulseReading(bpm: link.vitals?.bpm ?? 60, live: link.vitals != nil && !offline), need = needs
+        return HomeModel(
+            computer: Computers.display(link.macName), greeting: greeting, sentence: sentence(need.count), connected: !offline, pulse: reading,
+            line: { h in AnyView(PulseLine(reading: reading, size: h >= 60 ? .home : .small, height: h, open: openHeart)) }, openHeart: openHeart, needs: need,
+            actions: [
+                .init(id: "speedup", title: "Speed Up", icon: "speedup") { place = .apps },
+                .init(id: "space", title: "Free Space", icon: "space") { place = .space },
+                .init(id: "volume", title: "Volume", icon: "volume") { showComputers = true },
+                .init(id: "sleep", title: "Sleep", icon: "sleep", enabled: link.canEdit && !offline) { if Pro.allow("Tools") { askSleep = true } },
+            ],
+            levels: levels(openHeart), tiles: glance.map(tiles) ?? [], news: AnyView(news), vitals: link.vitals, glance: glance, width: width)
+    }
+
+    /// Storage, memory, and battery, each opening what's behind it, with a mark where Triage speaks up.
+    private func levels(_ openHeart: @escaping () -> Void) -> [HomeModel.Level] {
+        let v = shown, disk = 1 - v.diskFreeFraction
+        var rows = [
+            HomeModel.Level(id: "storage", title: "Storage", icon: "storage", value: "\(Fmt.bytes(v.diskFree)) free", meter: Meter(fraction: disk, mark: 0.9, tone: disk >= 0.95 ? .warn : disk >= 0.9 ? .busy : .plain)) { place = .space },
+            HomeModel.Level(id: "memory", title: "Memory", icon: "memory", value: "\(HomeWords.memory(v.memUsed, v.memTotal)) used", meter: Meter(fraction: v.memFraction, mark: 0.9, tone: v.memFraction >= 0.95 ? .warn : v.memFraction >= 0.9 ? .busy : .plain)) { place = .memory },
+        ]
+        if let b = link.vitals?.battery {
+            let how = b.charging ? ", charging" : b.onAC ? ", plugged in" : ", not plugged in"
+            rows.append(.init(id: "battery", title: "Battery", icon: "battery", value: "\(Int(b.percent))%\(how)", meter: Meter(fraction: b.percent / 100, mark: 0.1, tone: b.onAC ? .plain : b.percent <= 10 ? .warn : b.percent < 20 ? .busy : .plain)) { openHeart() })
         }
+        return rows.filter { custom.shown("home.\($0.id)") }
+    }
+
+    /// The day so far, and the computer itself: nice to know, so it's lower down.
+    private func tiles(_ g: Glance) -> [HomeModel.Tile] {
+        var all = [
+            HomeModel.Tile(id: "screentime", title: "Screen time today", content: AnyView(screenTime(g))) { place = .apps },
+            HomeModel.Tile(id: "heartday", title: "Heart, last 24 hours", content: AnyView(heartDay(g))) { place = .history },
+            HomeModel.Tile(id: "uptime", title: "Up and running", content: AnyView(uptime(g))) { place = .startup },
+            HomeModel.Tile(id: "computer", title: "Your \(W.mac)", content: AnyView(computer(g))) { place = .drives },
+        ]
+        if !g.hungry.isEmpty { all.append(.init(id: "hungry", title: "Hungriest this week", content: AnyView(hungry(g))) { place = .apps }) }
+        return all.filter { custom.shown("home.\($0.id)") }
+    }
+
+    @ViewBuilder private var news: some View {
+        HeartbeatChips()
+        if offline, let v = link.vitals {
+            // not connected: what's below is the computer's last real reading, so say how old it is
+            Label {
+                Text("Last reading \(Date(timeIntervalSince1970: v.t), style: .relative) ago")
+            } icon: { Icon("history") }
+            .type(.subheadline.weight(.medium)).foregroundStyle(Color.amber)
+        }
+        // just paired: say now whether it'll work away from home, not later on a street corner
+        if link.justPaired, let away = link.worksAway {
+            Card(padding: 12) { ReachVerdict(away: away) { withAnimation(.snappy) { link.justPaired = false } } }
+        }
+        NotifyCard()
     }
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         let name = (link.info?.user ?? "").split(separator: " ").first.map(String.init) ?? ""
-        let part = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
+        let part = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
         return name.isEmpty ? part : "\(part), \(name)"
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.caption).foregroundStyle(.secondary)
-            Text(greeting).font(.largeTitle.weight(.bold))
-            Text(statusLine).font(.subheadline).foregroundStyle(.secondary)
-                .lineLimit(2, reservesSpace: true)
-            HeartbeatChips()
-            if offline, let v = link.vitals {
-                // not connected: what's below is the Mac's last real reading, so say how old it is
-                Label {
-                    Text("Not connected · last reading \(Date(timeIntervalSince1970: v.t), style: .relative) ago")
-                } icon: { Image(systemName: "clock.badge.exclamationmark") }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.amber)
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Color.amber.opacity(0.12), in: Capsule())
-            }
-            // just paired: say now whether it'll work away from home, not later on a street corner
-            if link.justPaired, let away = link.worksAway {
-                Card(padding: 12) { ReachVerdict(away: away) { withAnimation(.snappy) { link.justPaired = false } } }
-                    .padding(.top, 8)
-            }
-        }
-    }
-
-    private var statusLine: String {
-        guard let v = link.vitals else { return "Listening for \(link.macName)…" }
-        if (v.factors?.map(\.stress).max() ?? 0) < 0.3 { return "\(link.macName) is running easy. Nothing needs you right now." }
-        if let f = v.factors?.max(by: { $0.stress < $1.stress }), let c = f.cause, !c.isEmpty { return "\(f.label) is busy. \(c) is doing the most." }
-        return "\(link.macName) is working, but nothing's urgent."
+    /// One plain sentence: what needs you, or how it's doing.
+    private func sentence(_ needs: Int) -> String {
+        let v = link.vitals
+        let busy = v?.factors?.max { $0.stress < $1.stress }
+        return HomeWords.sentence(name: Computers.display(link.macName), needs: needs, connected: !offline, reading: v != nil,
+                                  busy: (busy?.stress ?? 0) >= 0.75 ? busy?.cause ?? "" : nil)
     }
 
     // MARK: Tiles
 
-    private func tile<C: View>(_ title: String, _ symbol: String, tint: Color, action: (() -> Void)? = nil, @ViewBuilder _ content: () -> C) -> some View {
-        Card(fill: true) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Label(title.uppercased(), systemImage: symbol).font(.caption.weight(.bold)).foregroundStyle(tint)
-                    Spacer()
-                    if let action {
-                        Button(action: action) {
-                            Image(systemName: "arrow.up.right").font(.caption.weight(.bold))
-                                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
-                        .padding(-14)                      // a 44 pt target without making the header taller
-                        .accessibilityLabel("Open \(title)")
-                    }
-                }
-                content()
-                Spacer(minLength: 0)
+    @ViewBuilder private func screenTime(_ g: Glance) -> some View {
+        Text(Fmt.span(g.todayTotal)).modifier(BigFigure(size: 30))
+        let top = g.today.first?.secs ?? 1
+        ForEach(g.today.prefix(4)) { a in
+            VStack(alignment: .leading, spacing: 2) {
+                HStack { Text(a.name).type(.footnote).lineLimit(1); Spacer(); Text(Fmt.span(a.secs)).type(.footnote.monospacedDigit()).foregroundStyle(Color.quiet) }
+                MeterBar(a.secs / max(top, 1))
             }
         }
-    }
-
-    private var heartTile: some View {
-        let v = link.vitals
-        let lost = offline && v != nil
-        let c = lost ? Color.amber : Color.pulse(v?.bpm ?? 60)
-        return tile("Heart", "heart.fill", tint: c, action: nil) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(lost ? "---" : "\(Int(shown.bpm.rounded()))").font(.hero(heartBig)).foregroundStyle(c)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                    .redacted(reason: waiting)
-                Text("bpm").font(.caption.monospaced()).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                if !pairs || lost { Text(lost ? "LEADS OFF" : v?.status ?? "").font(lost ? Font.caption.weight(.bold).monospaced() : Font.subheadline.weight(.semibold))
-                    .foregroundStyle(c).lineLimit(1).minimumScaleFactor(0.5) }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(v == nil ? "Waiting for the first reading" : lost ? "Leads off. No live reading." : "Heart rate \(Int(shown.bpm.rounded())) beats per minute, \(v?.status ?? "")")
-            ECGView(bpm: v?.bpm ?? 60, color: c, flat: v == nil || lost)
-                .frame(height: typeSize >= .accessibility1 ? 40 : 54)
+        Chart(g.week) { d in
+            BarMark(x: .value("Day", d.label), y: .value("Hours", d.secs / 3600))
+                .foregroundStyle(d.label == "Today" ? Color.phosphor : Skins.tokens.track)
+                .cornerRadius(min(3, Skins.tokens.radius))
         }
+        .chartYAxis(.hidden).chartXAxis { AxisMarks { _ in AxisValueLabel().foregroundStyle(Color.quiet) } }
+        .frame(height: 74)
     }
 
-    private var storageTile: some View {
-        let v = shown
-        let used = 1 - v.diskFreeFraction
-        let stress = max(0, used - 0.3) / 0.65
-        return tile("Storage", "internaldrive.fill", tint: .vital(stress), action: { go(.tools) }) {
-            Group {
-                Text(Fmt.bytes(v.diskFree)).font(.hero(big)).lineLimit(1).minimumScaleFactor(0.6)
-                Text("free of \(Fmt.bytes(v.diskTotal))").font(.caption).foregroundStyle(.secondary)
-                bar(used, stress: stress)
-            }
-            .redacted(reason: waiting)
+    @ViewBuilder private func heartDay(_ g: Glance) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("\(Int(g.heartAvg))").modifier(BigFigure(size: 30))
+            Text("bpm on average").type(.footnote).foregroundStyle(Color.quiet)
+            Spacer()
+            Text("highest \(Int(g.heartPeak))").type(.footnote.monospacedDigit()).foregroundStyle(Color.quiet)
         }
-    }
-
-    private var memoryTile: some View {
-        let v = shown
-        let stress = max(0, v.memFraction - 0.4) / 0.55
-        return tile("Memory", "memorychip.fill", tint: .vital(stress)) {
-            Group {
-                Text(Fmt.mem(v.memUsed)).font(.hero(big)).lineLimit(1).minimumScaleFactor(0.6)
-                Text("of \(Fmt.mem(v.memTotal))\((v.swap ?? 0) > 0 ? " · swap \(Fmt.mem(v.swap ?? 0))" : "")").font(.caption).foregroundStyle(.secondary)
-                bar(v.memFraction, stress: stress)
-            }
-            .redacted(reason: waiting)
+        Chart(g.heart) { p in
+            LineMark(x: .value("Time", Date(timeIntervalSince1970: p.t)), y: .value("bpm", p.bpm))
+                .foregroundStyle(Color.phosphor).interpolationMethod(.monotone).lineStyle(StrokeStyle(lineWidth: 1.75))
         }
+        .chartYScale(domain: 50...max(120, g.heartPeak + 10))
+        .chartYAxis { AxisMarks(values: [60.0, 100.0]) { _ in AxisGridLine().foregroundStyle(Color.stroke); AxisValueLabel().foregroundStyle(Color.quiet) } }
+        .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 6)) { _ in AxisValueLabel(format: .dateTime.hour()).foregroundStyle(Color.quiet) } }
+        .frame(height: 100)
     }
 
-    /// A level bar. `stress` picks the color (or, on System 7, the dither pattern); `color` overrides it.
-    private func bar(_ f: Double, stress: Double = 0, color: Color? = nil) -> some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.08))
-                VitalFill(stress: stress, color: color).frame(width: max(6, g.size.width * min(max(f, 0), 1))).clipShape(Capsule())
-            }
-        }
-        .frame(height: 7)
-    }
-
-    private func screenTimeTile(_ g: Glance) -> some View {
-        tile("Screen time today", "hourglass", tint: .phosphor) {
-            Text(Fmt.span(g.todayTotal)).font(.hero(big))
-            let top = g.today.first?.secs ?? 1
-            ForEach(g.today.prefix(5)) { a in
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        Text(a.name).font(.caption).lineLimit(1).frame(width: 92, alignment: .leading)
-                        bar(a.secs / max(top, 1), color: .phosphor)
-                        Text(Fmt.span(a.secs)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
-                    }
-                    // bigger text: name and time on one line, the bar under them, nothing cut off
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack { Text(a.name).font(.caption); Spacer(); Text(Fmt.span(a.secs)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
-                        bar(a.secs / max(top, 1), color: .phosphor)
-                    }
-                }
-            }
-            Chart(g.week) { d in
-                BarMark(x: .value("Day", d.label), y: .value("Hours", d.secs / 3600))
-                    .foregroundStyle(d.label == "Today" ? Color.phosphor : Color.phosphor.opacity(0.35))
-                    .cornerRadius(3)
-            }
-            .chartYAxis(.hidden)
-            .frame(height: 70)
-        }
-    }
-
-    private func heartDayTile(_ g: Glance) -> some View {
-        tile("Heart, last 24 hours", "waveform.path.ecg", tint: .phosphor) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(Int(g.heartAvg))").font(.hero(big))
-                Text("bpm average").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text("peak \(Int(g.heartPeak))").font(.caption.monospacedDigit()).foregroundStyle(Color.pulse(g.heartPeak))
-            }
-            Chart(g.heart) { p in
-                AreaMark(x: .value("Time", Date(timeIntervalSince1970: p.t)), y: .value("bpm", p.bpm))
-                    .foregroundStyle(LinearGradient(colors: [Color.phosphor.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
-                LineMark(x: .value("Time", Date(timeIntervalSince1970: p.t)), y: .value("bpm", p.bpm))
-                    .foregroundStyle(Color.phosphor).interpolationMethod(.monotone)
-            }
-            .chartYScale(domain: 50...max(120, g.heartPeak + 10))
-            .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 6)) { _ in AxisValueLabel(format: .dateTime.hour()) } }
-            .frame(height: 90)
-        }
-    }
-
-    private func uptimeTile(_ g: Glance) -> some View {
+    @ViewBuilder private func uptime(_ g: Glance) -> some View {
         let up = Date().timeIntervalSince1970 - (g.boot ?? Date().timeIntervalSince1970)
-        return tile("Up and running", "power", tint: .phosphor) {
-            Text(Fmt.span(up)).font(.hero(big))
-            if let b = g.boot { Text("since \(Date(timeIntervalSince1970: b).formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary) }
-            if let beats = g.beats { Text("≈ \(Int(beats).formatted()) heartbeats since then").font(.caption).foregroundStyle(Color.phosphor) }
-            Text(up > 14 * 86_400 ? "A restart would freshen things up." : "Fresh enough. No restart needed.").font(.caption).foregroundStyle(.secondary)
+        Text(Fmt.span(up)).modifier(BigFigure(size: 30))
+        Group {
+            if let b = g.boot { Text("Since \(Date(timeIntervalSince1970: b).formatted(date: .abbreviated, time: .shortened))") }
+            if let beats = g.beats { Text("About \(Int(beats).formatted()) heartbeats since then") }
+            Text(up > 14 * 86_400 ? "A restart would freshen things up." : "Fresh enough. No restart needed.")
+        }
+        .type(.footnote).foregroundStyle(Color.quiet)
+    }
+
+    @ViewBuilder private func computer(_ g: Glance) -> some View {
+        if let s = g.setup {
+            let c = Calendar.current.dateComponents([.year, .month], from: Date(timeIntervalSince1970: s), to: Date())
+            Text("\(c.year ?? 0)y \(c.month ?? 0)m old").modifier(BigFigure(size: 30)).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        VStack(alignment: .leading, spacing: 3) {
+            if let c = g.chip { Label(c, symbol: "processor") }
+            if let m = g.memTotal { Label("\(Fmt.mem(m)) memory", symbol: "memory") }
+            if let o = g.os { Label(o, symbol: "computer") }
+        }
+        .type(.footnote).foregroundStyle(Color.quiet)
+    }
+
+    @ViewBuilder private func hungry(_ g: Glance) -> some View {
+        let apps = g.hungry.filter { $0.system != true }
+        if let first = apps.first {
+            Text(first.name).type(.title3)
+            Text("Busiest app \(Int(first.share * 100))% of the time").type(.footnote).foregroundStyle(Color.quiet)
+        }
+        ForEach(apps.dropFirst().prefix(3)) { a in
+            HStack { Text(a.name); Spacer(); Text("\(Int(a.share * 100))%").monospacedDigit().foregroundStyle(Color.quiet) }.type(.footnote)
+        }
+        if let sys = g.hungry.first(where: { $0.system == true }) {
+            Text("\(W.os) itself (indexing, updates, backups) led \(Int(sys.share * 100))% of the time.").type(.caption2).foregroundStyle(Color.quiet)
+        }
+    }
+}
+
+/// Inside the page, where opening Heart is known: the look's own Home, or the shared one.
+private struct HomeInside: View {
+    let model: (@escaping () -> Void) -> HomeModel
+    init(_ model: @escaping (@escaping () -> Void) -> HomeModel) { self.model = model }
+    @Environment(\.openHeart) private var openHeart
+    var body: some View {
+        let m = model(openHeart)
+        Worn { s in if let own = s.home(m) { own } else { HomeLayout(m: m) } }
+    }
+}
+
+/// The shared arrangement: sentence, pulse, four actions, three lines, then the rest. A look without its own Home gets this.
+struct HomeLayout: View {
+    let m: HomeModel
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ObservedObject private var custom = ThemeModel.shared
+    private var pad: CGFloat { Skins.tokens.pad }
+
+    var body: some View {
+        let wide = m.width > 720
+        VStack(alignment: .leading, spacing: 22) {
+            Worn { s in
+                s.header(Header(title: "Home", sentence: m.sentence, over: m.greeting, note: nil, home: true, root: true, pulse: custom.shown("home.heart") && m.needs.isEmpty ? m.pulse : nil, line: m.line))
+            }
+            if !m.needs.isEmpty {
+                VStack(spacing: 12) { ForEach(m.needs) { n in Worn { $0.need(n) } } }.padding(.horizontal, pad)
+                if custom.shown("home.heart") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        m.line(84)
+                        HStack(spacing: 10) { Text(m.pulse.word).type(.headline); if m.pulse.live { Text("\(m.pulse.number) bpm").type(.body.monospacedDigit()).foregroundStyle(Color.quiet) } }.padding(.horizontal, pad).accessibilityHidden(true)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 12) { m.news }.padding(.horizontal, pad)
+            actions.padding(.horizontal, pad)
+            if wide {
+                HStack(alignment: .top, spacing: 16) { levels; if let t = m.tiles.first { tile(t) } }.padding(.horizontal, pad)
+            } else { levels.padding(.horizontal, pad) }
+            Worn { s in if let x = s.homeExtra(m) { x } }
+            let rest = wide ? Array(m.tiles.dropFirst()) : m.tiles
+            if !rest.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    GroupLabel("More about this computer")
+                    if let g = m.glance { Text("You used it for \(Fmt.span(g.todayTotal)) today.").type(.body).foregroundStyle(Color.quiet) }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), spacing: 14) { ForEach(rest) { tile($0) } }.padding(.top, 4)
+                }
+                .padding(.horizontal, pad)
+            }
         }
     }
 
-    private func macTile(_ g: Glance) -> some View {
-        tile("Your \(W.mac)", W.symbol, tint: .phosphor) {
-            if let s = g.setup {
-                let c = Calendar.current.dateComponents([.year, .month], from: Date(timeIntervalSince1970: s), to: Date())
-                Text("\(c.year ?? 0)y \(c.month ?? 0)m old").font(.hero(big)).lineLimit(1).minimumScaleFactor(0.6)
+    private var actions: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: typeSize >= .accessibility1 ? 2 : 4), spacing: 16) {
+            ForEach(m.actions) { a in
+                Button(action: a.go) { Worn { $0.round(RoundLook(title: a.title, icon: a.icon)) } }.buttonStyle(PlainPress()).disabled(!a.enabled).accessibilityElement(children: .combine)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                if let c = g.chip { Label(c, systemImage: "cpu").font(.caption) }
-                if let m = g.memTotal { Label("\(Fmt.mem(m)) memory", systemImage: "memorychip").font(.caption) }
-                if let o = g.os { Label(o, systemImage: "apple.logo").font(.caption) }
-            }
-            .foregroundStyle(.secondary)
         }
+        .frame(maxWidth: 560)
     }
 
-    private func hungryTile(_ g: Glance) -> some View {
-        tile("Hungriest this week", "flame.fill", tint: .amber) {
-            let apps = g.hungry.filter { $0.system != true }
-            if let first = apps.first {
-                Text(first.name).font(.title3.weight(.bold))
-                Text("busiest app \(Int(first.share * 100))% of the time").font(.caption).foregroundStyle(.secondary)
-            }
-            ForEach(apps.dropFirst().prefix(3)) { a in
-                HStack { Text(a.name).font(.caption); Spacer(); Text("\(Int(a.share * 100))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
-            }
-            if let sys = g.hungry.first(where: { $0.system == true }) {
-                Text("\(W.os) itself (indexing, updates, backups) led \(Int(sys.share * 100))% of the time").font(.caption2).foregroundStyle(.secondary)
+    @ViewBuilder private var levels: some View {
+        if !m.levels.isEmpty {
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(m.levels) { l in
+                        Button(action: l.go) { LevelRow(title: l.title, value: l.value, meter: l.meter) }.buttonStyle(RowPress())
+                            .modifier(Placed(first: l.id == m.levels.first?.id, last: l.id == m.levels.last?.id))
+                    }
+                }
+                .redacted(reason: m.vitals == nil ? .placeholder : [])
             }
         }
     }
 
-    @ViewBuilder private var batteryTile: some View {
-        if let b = link.vitals?.battery {
-            tile("Battery", "battery.100percent", tint: b.percent < 20 && !b.onAC ? .coral : .phosphor) {
-                Text("\(Int(b.percent))%").font(.hero(big))
-                Text([b.charging ? "Charging" : b.onAC ? "Plugged in" : "On battery",
-                      b.health.flatMap { $0 > 0 ? "health \(Int($0))%" : nil },
-                      b.cycles.flatMap { $0 > 0 ? "\($0) cycles" : nil }].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
-                bar(b.percent / 100, stress: b.percent < 20 && !b.onAC ? 1 : 0, color: ThemeModel.current.oneBit ? nil : b.percent < 20 && !b.onAC ? .coral : .phosphor)
+    private func tile(_ t: HomeModel.Tile) -> some View {
+        Button(action: t.go) {
+            Card(fill: true) {
+                VStack(alignment: .leading, spacing: 8) { Text(t.title).type(.headline); t.content; Spacer(minLength: 0) }.multilineTextAlignment(.leading)
             }
         }
+        .buttonStyle(PlainPress())
+    }
+}
+
+/// A row's place, given by the look, for rows that aren't in a Section.
+struct Placed: ViewModifier {
+    let first: Bool, last: Bool
+    func body(content: Content) -> some View { let c = AnyView(content); return Worn { $0.row(c, RowPlace(first: first, last: last)) } }
+}
+
+/// Name, value, and a bar with its mark. Who's behind it goes underneath.
+struct LevelRow: View {
+    let title: String, value: String
+    var who: String? = nil
+    let meter: Meter
+    var arrow = true
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { Text(title).type(Skins.current.rowTitle); Spacer(minLength: 4); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet); if arrow { Icon("forward").type(.footnote).foregroundStyle(Color.quiet) } }
+                VStack(alignment: .leading, spacing: 2) { Text(title).type(Skins.current.rowTitle); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet) }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            MeterBar(meter)
+            if let who, !who.isEmpty { Text(who).type(.footnote).foregroundStyle(Color.quiet) }
+        }
+        .foregroundStyle(Color.ink).multilineTextAlignment(.leading).accessibilityElement(children: .combine)
+        .accessibilityValue(meter.mark.map { "Triage speaks up at \(Int($0 * 100)) percent" } ?? "")
     }
 }

@@ -409,7 +409,7 @@ final class RemoteServer: ObservableObject {
     /// nil when this new phone may start pairing; otherwise why not.
     func pairingRefusal(_ s: RemoteSession) -> String? {     // on queue
         let d = UserDefaults.standard
-        if d.bool(forKey: Self.blockedKey) { return "Pairing is off on this Mac after too many wrong codes. Turn it back on in Triage › Settings › iPhone." }
+        if d.bool(forKey: Self.blockedKey) { return "Pairing is off on this Mac after too many wrong codes. Turn it back on in Triage › Settings › Phone." }
         let left = d.double(forKey: Self.pausedKey) - Date().timeIntervalSince1970
         if left > 0 { return "Too many wrong codes. Pairing is paused on this Mac for \(Int(left / 60) + 1) more minutes." }
         if let p = pairingSession, p != s.id, sessions[p] != nil { return "Another device is pairing with this Mac. Try again in a minute." }
@@ -471,7 +471,7 @@ final class RemoteServer: ObservableObject {
         return false
     }
 
-    /// Settings › iPhone: "Turn pairing back on".
+    /// Settings › Phone: "Turn pairing back on".
     func resumePairing() {
         let d = UserDefaults.standard
         d.removeObject(forKey: Self.failsKey); d.removeObject(forKey: Self.pausedKey); d.removeObject(forKey: Self.blockedKey)
@@ -932,7 +932,7 @@ final class RemoteSession {
 
     let framed: Bool
     private var cloudCandidate = false
-    /** Pair from anywhere: the open invite this unknown phone named in its hello (Settings › iPhone › Pair from anywhere). */
+    /** Pair from anywhere: the open invite this unknown phone named in its hello (Settings › Phone › Pair from anywhere). */
     private var inviteToken: Data?
 
     init(conn: NWConnection, server: RemoteServer, framed: Bool = false) {
@@ -1366,7 +1366,7 @@ enum RemoteAPI {
             // View only is an allow-list: only the looking-around ops run; anything else, including an op added later
             // and forgotten on a list, needs Full control
             if mode != .full && !deviceRename && !allOps.contains(op) {
-                done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
+                done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › Phone.")))
                 return
             }
             // View only: your home folder, minus dotfiles and Library, for every op that names a place or answers with paths
@@ -1439,7 +1439,7 @@ enum RemoteAPI {
                 RemoteServer.shared.record(s.deviceName, "Emptied the Trash")
                 done(.success([:]))
             default:
-                if !desktop(op, a, s, done) && !more(op, a, s, done) && !tools(op, a, s, done) { done(.failure(RemoteError(message: "Unknown request \(op)"))) }
+                if !desktop(op, a, s, done) && !undoOps(op, a, s, done) && !more(op, a, s, done) && !tools(op, a, s, done) { done(.failure(RemoteError(message: "Unknown request \(op)"))) }
             }
         }
     }
@@ -1572,19 +1572,29 @@ enum RemoteAPI {
         let paths = (a["paths"] as? [String]) ?? []
         guard !paths.isEmpty, paths.count <= 500 else { done(.failure(RemoteError(message: "Pick between 1 and 500 items"))); return }
         DispatchQueue.global(qos: .userInitiated).async {
-            var trashed: [String] = [], failed: [[String: String]] = []
+            // Duplicate Finder: whatever the phone ticked, one copy of every file stays
+            var paths = paths
+            var trashed: [String] = [], failed: [[String: String]] = [], moves: [Moved] = []
+            // (only copies that are really there count: one deleted a minute ago can't be the one that stays)
+            for g in a["groups"] as? [[String]] ?? [] {
+                let real = g.filter { FileManager.default.fileExists(atPath: $0) }
+                if real.allSatisfy({ paths.contains($0) }), let k = real.first { paths.removeAll { $0 == k }; failed.append(["path": k, "error": "It's the last copy, so it stays"]) }
+            }
             for p in paths {
                 guard trashable(p) else { failed.append(["path": p, "error": "Protected location"]); continue }
                 do {
-                    try FileManager.default.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil)
+                    let u = URL(fileURLWithPath: p)
+                    var at: NSURL?
+                    try FileManager.default.trashItem(at: u, resultingItemURL: &at)
                     trashed.append(p)
+                    if let at { moves.append(Moved(from: u, to: at as URL)) }
                 } catch {
                     failed.append(["path": p, "error": error.localizedDescription])
                 }
             }
             DispatchQueue.main.async {
                 for p in trashed { RemoteServer.shared.record(s.deviceName, "Moved to Trash: \(p.replacingOccurrences(of: NSHomeDirectory(), with: "~"))") }
-                done(.success(["trashed": trashed, "failed": failed]))
+                done(.success(undoable(["trashed": trashed, "failed": failed], "Moved \(trashed.count) item\(trashed.count == 1 ? "" : "s") to the Trash", moves)))
             }
         }
     }
@@ -1597,7 +1607,7 @@ enum RemoteAPI {
             done(.failure(RemoteError(message: "\(app.name) can't be quit from the phone"))); return
         }
         let force = (a["force"] as? Bool) ?? false
-        if force { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
+        if force, !app.isSimulator { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
         RemoteServer.shared.record(s.deviceName, (force ? "Force quit " : "Quit ") + app.name)
         done(.success(["quit": app.name]))
     }
@@ -1739,7 +1749,7 @@ private struct PairingCard: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: "iphone.radiowaves.left.and.right").font(.system(size: 18, weight: .semibold))
+                Icon("iphone.radiowaves.left.and.right").font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(green)
                 Text("\(req.device) wants to connect").font(.system(size: 14, weight: .semibold))
             }
@@ -1749,22 +1759,22 @@ private struct PairingCard: View {
                         .padding(10).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 Text("Scan this with Triage on your iPhone, or type the code:")
-                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.system(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
                 Text(req.code.prefix(3) + " " + req.code.suffix(3))
                     .font(.system(size: 34, weight: .bold, design: .monospaced))
                     .kerning(4)
                     .foregroundStyle(green)
                     .shadow(color: green.opacity(0.6), radius: 10)
                 Button("Not now") { RemoteServer.shared.cancelPairing() }
-                    .buttonStyle(.bordered).controlSize(.small)
+                    .buttonStyle(.normal).controlSize(.small)
             } else {
                 Text("Only allow a phone you're holding right now. The code shows after you click Allow.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.system(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
                 HStack(spacing: 10) {
                     Button("Not now") { RemoteServer.shared.cancelPairing() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.normal)
                     Button("Allow") { RemoteServer.shared.allowPairing() }
-                        .buttonStyle(.borderedProminent).tint(green)
+                        .buttonStyle(.main).tint(green)
                 }
                 .controlSize(.regular)
             }

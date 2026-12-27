@@ -110,6 +110,8 @@ struct VitalsView: View {
     let entry: Entry
     @Environment(\.widgetFamily) private var family
     private var p: Palette { .of(entry.snap.themeID) }
+    /// A look that comes in both follows the phone, as its page color already does.
+    @Environment(\.colorScheme) private var phone
     private var s: WidgetSnap { entry.snap }
 
     var body: some View {
@@ -123,7 +125,7 @@ struct VitalsView: View {
             }
         }
         .foregroundStyle(p.scheme == .dark ? Color.white : Color.primary)
-        .environment(\.colorScheme, p.scheme ?? .dark)
+        .environment(\.colorScheme, p.scheme ?? phone)
         .redacted(reason: entry.placeholder ? .placeholder : [])
     }
 
@@ -255,7 +257,7 @@ struct VitalsView: View {
 
     private func tint(_ m: Metric) -> Color {
         switch m {
-        case .heart: return s.bpm > 120 ? p.warn : s.bpm > 95 ? p.heat : p.accent
+        case .heart: return s.bpm >= 140 ? p.warn : s.bpm >= 100 ? p.heat : p.good
         case .memory: return (s.pressure ?? 0) >= 2 ? p.warn : p.accent
         case .storage: return s.diskUsedFraction > 0.9 ? p.warn : p.accent
         case .battery: return (s.battery ?? 100) < 20 ? p.warn : p.good

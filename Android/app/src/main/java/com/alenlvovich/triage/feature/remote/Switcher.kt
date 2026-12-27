@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -43,15 +44,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -83,6 +79,11 @@ import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.ui.components.pulseColor
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.ModalBottomSheet
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -100,7 +101,7 @@ data class SegOption(val id: String, val icon: ImageVector, val title: String, v
  * name, and says which one is on. White on the dark deck in every theme (an accent color can vanish on System 7).
  */
 @Composable
-fun Segments(name: String, options: List<SegOption>, selection: String, titles: Boolean = true, changed: (String) -> Unit) {
+fun Segments(name: String, options: List<SegOption>, selection: String, titles: Boolean = true, icons: Boolean = true, changed: (String) -> Unit) {
     val view = LocalView.current
     Row(
         Modifier.background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(50)).padding(2.dp)
@@ -117,9 +118,9 @@ fun Segments(name: String, options: List<SegOption>, selection: String, titles: 
                     .padding(horizontal = if (titles) 10.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(o.icon, null, Modifier.size(18.dp), tint = if (on) Color.Black else Color.White)
+                if (icons) Icon(o.icon, null, Modifier.size(18.dp), tint = if (on) Color.Black else Color.White)
                 if (titles) {
-                    Spacer(Modifier.width(5.dp))
+                    if (icons) Spacer(Modifier.width(5.dp))
                     Text(o.title, color = if (on) Color.Black else Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
@@ -131,18 +132,18 @@ fun Segments(name: String, options: List<SegOption>, selection: String, titles: 
 
 /** Every computer the phone is connected to, each with its live pulse. Tap one to put it on screen. Only shows with more than one. */
 @Composable
-fun ComputerStrip(modifier: Modifier = Modifier) {
+fun ComputerStrip(modifier: Modifier = Modifier, tight: Boolean = false) {
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     val active by Core.links.active.collectAsState()
     val live = Core.links.live
     if (live.size <= 1) { Spacer(modifier); return }
-    Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (l in live) Chip(l, l === active)
+    Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = if (tight) 0.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (l in live) Chip(l, l === active, tight)
     }
 }
 
 @Composable
-private fun Chip(l: MacLink, on: Boolean) {
+private fun Chip(l: MacLink, on: Boolean, tight: Boolean) {
     val accent = phosphor()
     val name by l.macName.collectAsState()
     val phase by l.phase.collectAsState()
@@ -158,13 +159,17 @@ private fun Chip(l: MacLink, on: Boolean) {
     ) {
         Icon(if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, Modifier.size(14.dp), tint = Color.White)
         Spacer(Modifier.width(6.dp))
-        Text(name, color = Color.White, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-        Spacer(Modifier.width(6.dp))
+        // little room: the ones that aren't on screen are just an icon and a pulse
+        if (on || !tight) {
+            Text(name, if (tight) Modifier.widthIn(max = 170.dp) else Modifier, color = Color.White, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(6.dp))
+        }
         val v = vt
         when {
             phase == Phase.Ready && !again && v != null -> Text("${v.bpm.toInt()}", color = pulseColor(v.bpm), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             phase is Phase.Failed -> Icon(Icons.Filled.Warning, null, Modifier.size(12.dp), tint = Color(0xFFFF9500))
-            else -> CircularProgressIndicator(Modifier.size(10.dp), color = Color.White, strokeWidth = 1.5.dp)
+            else -> CircularProgressIndicator(Modifier.size(10.dp), color = Color.White)
         }
     }
 }
@@ -178,7 +183,7 @@ fun WindowSwitcher(current: Int?, computer: String, mac: String, pick: (AppWin?)
     val p = Triage.palette
     val ws = RemoteFrames.windows
     val gs = groups(ws)
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = p.card) {
+    ModalBottomSheet(onDismissRequest = dismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = dismiss) { Text("Done") }
@@ -274,7 +279,7 @@ fun AppSwitcher(computer: String, mac: String, dismiss: () -> Unit) {
             all = (d["apps"] as? JsonArray)?.mapNotNull { e -> (e as? JsonObject)?.let { Launchable(it.s("name") ?: "", it.s("path") ?: "") } } ?: emptyList()
         }
     }
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = p.card) {
+    ModalBottomSheet(onDismissRequest = dismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = dismiss) { Text("Done") }

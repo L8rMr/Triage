@@ -28,21 +28,25 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
+; tells Windows to draw icons again, or it goes on showing the one from before the update
+ChangesAssociations=yes
 
 [Files]
 Source: "{#Src}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+; a new name with every new icon (Kit/ShellIcon.cs has the number too): Windows remembers pictures by where they are
+Source: "Triage.App\Assets\Triage.ico"; DestDir: "{app}"; DestName: "Triage-2.ico"; Flags: ignoreversion
 Source: "repair-network.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "register-repair.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Triage"; Filename: "{app}\Triage.exe"
-Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Triage"; Filename: "{app}\Triage.exe"; IconFilename: "{app}\Triage-2.ico"
+Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; IconFilename: "{app}\Triage-2.ico"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "startup"; Description: "Open Triage when I sign in (it waits in the tray)"
 ; only when the Microsoft Store copy is on this PC, and never during a silent self-update (that would uninstall it unasked)
-Name: "replacestore"; Description: "Replace the Microsoft Store version of Triage: bring over its Pro key, settings, and paired phones (no pairing again), then uninstall it"; Check: OfferStoreMove
+Name: "replacestore"; Description: "Replace the Microsoft Store version of Triage: bring over its license key, settings, and paired phones (no pairing again), then uninstall it"; Check: OfferStoreMove
 Name: "prompts"; Description: "Let my phone answer Windows approval and sign-in prompts (adds a small Triage service; you then scan a code once with your phone)"; Flags: unchecked
 
 [Registry]

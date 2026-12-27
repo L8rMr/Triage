@@ -26,6 +26,7 @@ public static partial class RemoteApi
     {
         "quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac", "rename", "mkdir", "move", "copy",
         "upload", "setClipboard", "keepAwake", "clips", "endProcess",
+        "undoList", "undoRun",     // the last day's changes from a phone, and putting one back
         "aiAsks", "aiAnswer",      // what an AI agent wants to do, and saying yes to it: Full control only
     }.Concat(ToolWriteOps));
 
@@ -91,7 +92,7 @@ public static partial class RemoteApi
         // View only is an allow-list: only the looking-around ops (AllOps) run; anything else, including an op added
         // later and forgotten on a list, needs Full control
         if (mode != RemoteMode.Full && !deviceRename && !AllOps.Contains(op))
-            throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
+            throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › Phone.");
         if (deviceRename)
         {
             // the phone's own name for itself (iOS won't tell apps the real one)
@@ -132,7 +133,7 @@ public static partial class RemoteApi
                 RemoteServer.Shared.Record(s.DeviceName, "Emptied the Recycle Bin");
                 return new D();
         }
-        var r = await Desktop.Ops.Handle(op, a, s) ?? await More(op, a, s) ?? await Tools(op, a, s);
+        var r = await Desktop.Ops.Handle(op, a, s) ?? await More(op, a, s) ?? RemoteUndo.Ops(op, a, s) ?? await Tools(op, a, s);
         return r ?? throw new RemoteError($"Unknown request {op}");
     }
 
@@ -158,7 +159,7 @@ public static partial class RemoteApi
             if (mm.Heart is { } h)
             {
                 d["health"] = h.Health;
-                d["status"] = h.Status;
+                d["status"] = BpmWord.Of(mm.Bpm);       // the word for the number sent beside it
                 d["factors"] = h.Factors.Select(f => new D
                 {
                     ["id"] = f.Id, ["channel"] = f.Channel, ["label"] = f.Label, ["stress"] = f.Stress, ["reading"] = f.Reading, ["cause"] = f.Cause ?? "",
@@ -230,7 +231,7 @@ public static partial class RemoteApi
     public static D AppDict(AppUsage a) => new()
     {
         ["id"] = a.Id, ["name"] = a.Name, ["cpu"] = a.Cpu, ["memory"] = a.Memory, ["processes"] = a.Processes.Count,
-        ["system"] = a.IsSystem, ["bundle"] = a.ExePath ?? "",
+        ["system"] = !a.CanQuit, ["bundle"] = a.ExePath ?? "",
     };
 
     // MARK: Files
@@ -414,6 +415,16 @@ public static partial class RemoteApi
         if (paths.Count == 0 || paths.Count > 500) throw new RemoteError("Pick between 1 and 500 items");
         var trashed = new List<string>();
         var failed = new List<D>();
+        // Duplicate Finder: whatever the phone ticked, one copy of every file stays
+        foreach (var g in (a["groups"] as JsonArray)?.OfType<JsonArray>().Select(x => x.Select(v => v?.ToString() ?? "").ToList()) ?? Enumerable.Empty<List<string>>())
+        {
+            // (only copies that are really there count: one deleted a minute ago can't be the one that stays)
+            var real = g.Where(File.Exists).ToList();
+            if (real.Count == 0 || !real.All(paths.Contains)) continue;
+            var last = real[0];
+            paths.Remove(last);
+            failed.Add(new D { ["path"] = last, ["error"] = "It's the last copy, so it stays" });
+        }
         foreach (var p in paths)
         {
             if (!Trashable(p)) { failed.Add(new D { ["path"] = p, ["error"] = "Protected location" }); continue; }
@@ -429,7 +440,7 @@ public static partial class RemoteApi
         var id = a.Str("id");
         var app = Monitor.Shared.Read(m => m.Apps.FirstOrDefault(x => x.Id == id));
         if (app == null) throw new RemoteError("That app isn't running any more");
-        if (app.IsSystem || app.Processes.Any(p => p.Pid == Environment.ProcessId)) throw new RemoteError($"{app.Name} can't be quit from the phone");
+        if (!app.CanQuit || app.Processes.Any(p => p.Pid == Environment.ProcessId)) throw new RemoteError($"{app.Name} can't be quit from the phone");
         var force = a.Bool("force") ?? false;
         Monitor.Shared.Quit(app, force);
         RemoteServer.Shared.Record(s.DeviceName, (force ? "Force quit " : "Quit ") + app.Name);

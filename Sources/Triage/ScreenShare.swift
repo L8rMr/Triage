@@ -590,8 +590,8 @@ extension RemoteAPI {
         guard desktopOps.contains(op) else { return false }
         guard RemoteServer.shared.access(for: s.deviceID) == .full else {
             done(.failure(RemoteError(message: RemoteServer.shared.mode == .full
-                ? "This phone is set to View only. Change it in Triage › Settings › iPhone on the Mac, under Paired phones."
-                : "Remote desktop needs Full control. Turn it on in Triage › Settings › iPhone on the Mac.")))
+                ? "This phone is set to View only. Change it in Triage › Settings › Phone on the Mac, under Paired phones."
+                : "Remote desktop needs Full control. Turn it on in Triage › Settings › Phone on the Mac.")))
             return true
         }
         switch op {

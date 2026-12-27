@@ -10,13 +10,15 @@ namespace Triage.Remote;
 // Claude Code and Codex run `triage ask` when they need a person (their own PermissionRequest and Stop hooks). It waits
 // for the phone's answer and prints it in the form the agent expects. Printing nothing means "ask at the computer", and
 // that is what happens whenever anything is off: Triage closed, no phone, no answer, someone back at the keyboard.
-// Nothing here can approve by itself: only an answer from a phone with Full control turns into an "allow".
+// Nothing here can approve by itself: only an answer from a phone with Full control, or a click on Approve in Triage's own
+// window on this PC, turns into an "allow".
 
 public sealed record AskChoice(string Question, bool Many, List<string> Options);
 
 /// What the phone is shown. The agent's own request stays with the `triage ask` that's waiting.
 public sealed record Ask(string Id, string From, string Kind, string Title, string Text, string Folder, List<AskChoice> Choices, bool Cut, bool Blocks,
-    string Session = "")        // which of the agent's conversations: two can be open at once
+    string Session = "",        // which of the agent's conversations: two can be open at once
+    string About = "")          // the agent's own few words for what a command does ("" when it gave none)
 {
     /// The whole request fits in a notification, so it can be approved from there. Anything longer has to be opened and
     /// read first: nobody should approve the half of a command they can see.
@@ -33,7 +35,7 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     {
         return new D
         {
-            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short,
+            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About,
             ["choices"] = Choices.Select(c => (object?)new D { ["question"] = c.Question, ["many"] = c.Many, ["options"] = c.Options.Cast<object?>().ToList() }).ToList(),
         };
     }
@@ -98,7 +100,8 @@ public static class AskFormat
         else if (S(input["url"]) is { Length: > 0 } url) { title = $"{from} wants to open"; text = url; }
         else { title = $"{from} wants to use {tool}"; text = input.Count == 0 ? tool : input.ToJsonString(); }
         var full = Clip(text, out var k);
-        return new(Ask.NewId("permission", full, k), from, "permission", title, full, folder, new(), k, codex, session);
+        return new(Ask.NewId("permission", full, k), from, "permission", title, full, folder, new(), k, codex, session,
+            S(input["command"]).Length > 0 ? AiAlertText.Clip(S(input["description"]), 120) : "");
     }
 
     static string Clip(string s, out bool cut) { s = s.Trim(); cut = s.Length > Most; return cut ? s[..Most] : s; }
@@ -109,7 +112,8 @@ public static class AskFormat
         var what = S(answer["answer"]); var said = S(answer["message"]).Trim();
         if (ask.Kind == "reply") return what == "reply" && said.Length > 0 ? new JsonObject { ["decision"] = "block", ["reason"] = said }.ToJsonString() : null;
         JsonObject d;
-        if (what == "deny") d = new() { ["behavior"] = "deny", ["message"] = said.Length > 0 ? "Denied from the phone: " + said : "Denied from the phone" };
+        var where = S(answer["at"]) == "pc" ? "Denied in Triage" : "Denied from the phone";
+        if (what == "deny") d = new() { ["behavior"] = "deny", ["message"] = said.Length > 0 ? where + ": " + said : where };
         else if (what == "allow" && ask.Kind == "permission" && !ask.Cut)      // cut: nobody could have read all of it
         {
             d = new() { ["behavior"] = "allow" };
@@ -163,6 +167,48 @@ public static class AskFormat
             }
         }
         return seen && open.Count == 0;
+    }
+}
+
+/// What a request would do, in plain words, from the command itself: never a promise that it's safe. iPhone and Android say the same.
+public static class AskWords
+{
+    public const string Unknown = "Triage can't tell what this does.";
+    static readonly (string, string)[] Rules =
+    {
+        (@"\brm\s|\brmdir\b|\bdel\s|\berase\s|remove-item|git\s+clean|reset\s+--hard|drop\s+(table|database)|\btruncate\b|\bmkfs|\bdd\s+if=|\s-delete\b|\bshred\b|\bunlink\b", "It can delete things."),
+        (@"\bsudo\b|\brunas\b|\bchmod\b|\bchown\b|\blaunchctl\b|\bcrontab\b|\breg\s+add\b|\bdefaults\s+write\b|\bschtasks\b|set-executionpolicy", "It can change how the computer is set up."),
+        (@"\.env\b|id_rsa|\.ssh\b|credential|keychain|password|secret|\btoken\b|\.pem\b|\.p8\b", "It touches passwords or keys."),
+        (@"git\s+push|npm\s+publish|\bgh\s+(pr|release|repo|api)\b|deploy|\bvercel\b|\bnetlify\b|\bscp\b|\brsync\b|\baws\s|\bgcloud\s|docker\s+push|\bkubectl\b|terraform\s+apply", "It sends work online."),
+        (@"\bnpm\s+(i|install|ci|add)\b|\bnpx\s|\b(yarn|pnpm|bun)\s+(add|install)\b|\bpip3?\s+install|\bbrew\s+install|\bapt(-get)?\s+install|\bwinget\s+install|\bchoco\s+install|\bcargo\s+install|\|\s*(ba|z)?sh\b", "It installs software from the internet."),
+        (@"\bkill(all)?\s|\bpkill\b|\btaskkill\b|stop-process|\bshutdown\b|\breboot\b", "It can close running programs."),
+        (@"\bcurl\b|\bwget\b|invoke-webrequest|\bssh\s", "It talks to the internet."),
+        (@"\bgit\s+(commit|add|merge|rebase|checkout|switch|stash|pull|push)\b", "It changes the project's saved history."),
+        (@"\b(npm|yarn|pnpm|bun)\s+(run\b|test\b|start\b|build\b)|\bmake\b|\bpytest\b|\b(cargo|swift|go|dotnet)\s+(build|test|run)\b|\bgradlew?\b|\bxcodebuild\b", "It runs the project's own scripts."),
+    };
+
+    public static List<string> Notes(string title, string text)
+    {
+        var name = text.Split('\n')[0].Split('/', '\\')[^1];
+        if (title.EndsWith("wants to change a file")) return new() { $"It changes one file: {name}." };
+        if (title.EndsWith("wants to read a file")) return new() { $"It reads one file, {name}, and changes nothing." };
+        if (title.EndsWith("wants to open")) return new() { "It opens a web address." };
+        if (title.EndsWith("has a plan")) return new() { "It's a plan. Approve it, and the agent starts." };
+        if (!title.EndsWith("wants to run")) return new() { Unknown };
+        var t = text.ToLowerInvariant();
+        var o = Rules.Where(r => System.Text.RegularExpressions.Regex.IsMatch(t, r.Item1)).Select(r => r.Item2).ToList();
+        if (o.Count == 0) return new() { OnlyReads(t) ? "It only reads. Nothing changes." : Unknown };
+        if (o.Count > 1) o.Remove("It talks to the internet.");       // the others say more
+        return o;
+    }
+
+    /// Every part is a command that can't change anything, with nothing that writes, or runs something else, tucked inside.
+    static bool OnlyReads(string t)
+    {
+        if (new[] { ">", "$(", "`", "<(", "-exec", "-ok", "-fprint", "-fls", "--output", " -o", "--pre", "ext-diff" }.Any(t.Contains)) return false;
+        var looks = new HashSet<string> { "ls", "pwd", "cat", "head", "tail", "wc", "grep", "find", "which", "whoami", "echo", "dir", "type" };
+        var parts = t.Split('\n', ';', '|', '&').Select(p => p.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Where(p => p.Length > 0).ToList();
+        return parts.Count > 0 && parts.All(p => looks.Contains(p[0]) || p[0] == "git" && p.Length > 1 && p[1] is "status" or "log" or "diff" or "show");
     }
 }
 
@@ -269,7 +315,7 @@ public sealed class Asks
         }
     }
 
-    /// The phone's answer. The first one counts; a second, or one that's too late, is told so.
+    /// The answer, from a phone or from Triage's own window here. The first one counts; a second, or one that's too late, is told so.
     public Ask Answer(string id, JsonObject answer)
     {
         Waiting? w;

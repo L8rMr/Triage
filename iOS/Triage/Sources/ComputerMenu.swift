@@ -8,8 +8,6 @@ struct ComputerMenu: View {
     @EnvironmentObject var link: MacLink
     @EnvironmentObject var browser: MacBrowser
     @ObservedObject private var links = Links.shared
-    /// Set in the sidebar, where the computers are already listed: a plain "Switch or pair…" row.
-    var title: String? = nil
     /// Off where a wider strip around it takes the swipe (NowViewing), so one swipe doesn't switch twice.
     var swipes = true
     @State private var open = false
@@ -18,49 +16,31 @@ struct ComputerMenu: View {
     var body: some View {
         let live = links.live
         Button { open = true } label: {
-            if let title {
-                Label(title, systemImage: "ellipsis.circle").foregroundStyle(.secondary)
-            } else {
-                HStack(spacing: 6) {
-                    Image(systemName: W.symbol)
-                    Text(Computers.display(link.macName)).lineLimit(1)
-                    // the live pulse right in the title
-                    if let v = link.vitals { Text("\(Int(v.bpm))").monospacedDigit().foregroundStyle(Color.pulse(v.bpm)) }
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
-                    // which connected computer this is (swipe to change)
-                    if swipes && live.count > 1 {     // (the strip under it shows its own dots)
-                        HStack(spacing: 3) {
-                            ForEach(live, id: \.macName) { l in
-                                Circle().fill(l === link ? Color.accentColor : Color.secondary.opacity(0.35)).frame(width: 5, height: 5)
-                            }
-                        }
-                    }
-                }
-                .font(.subheadline.weight(.semibold))
+            Worn { $0.computerName(ComputerName(name: Computers.display(link.macName), live: link.phase == .ready && !link.reconnecting,
+                                                index: live.firstIndex { $0 === link } ?? 0, count: live.count)) }
+                .contentShape(Rectangle())
                 .offset(x: drag)
-                .opacity(1 - min(0.5, abs(drag) / 200))
-            }
+                .opacity(1 - min(0.5, Double(abs(drag)) / 200))
         }
+        .buttonStyle(PlainPress())
         .simultaneousGesture(DragGesture(minimumDistance: 12)
-            .onChanged { g in if swipes && title == nil && links.live.count > 1 { drag = max(-80, min(80, g.translation.width)) } }
+            .onChanged { g in if swipes && links.live.count > 1 { drag = max(-80, min(80, g.translation.width)) } }
             .onEnded { g in
                 let l = links.live
-                if swipes, title == nil, l.count > 1, abs(g.translation.width) > 40, let i = l.firstIndex(where: { $0 === link }) {
+                if swipes, l.count > 1, abs(g.translation.width) > 40, let i = l.firstIndex(where: { $0 === link }) {
                     let next = l[(i + (g.translation.width < 0 ? 1 : -1) + l.count) % l.count]
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     links.select(next)
                 }
                 withAnimation(.spring(duration: 0.25)) { drag = 0 }
             })
-        .accessibilityLabel(title ?? "Connected to \(Computers.display(link.macName)). Switch computer")
+        .accessibilityLabel("\(Computers.display(link.macName)), \(link.phase == .ready && !link.reconnecting ? "connected" : "reconnecting"). Volume, sleep, and your other computers")
         .accessibilityAction(named: "Next computer") {
             let l = links.live
             if l.count > 1, let i = l.firstIndex(where: { $0 === link }) { links.select(l[(i + 1) % l.count]) }
         }
-        .sheet(isPresented: $open) {
-            ComputerSheet(browser: browser) { open = false }
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+        .skinSheet(isPresented: $open) {
+            ComputersSheet { open = false }
         }
     }
 }
@@ -80,15 +60,16 @@ private enum Reach {
     }
     var color: Color {
         switch self {
-        case .connected, .here: .green
-        case .away, .connecting: .accentColor
-        default: .secondary
+        case .connected, .here: .healthy
+        case .away, .connecting: .phosphor
+        default: .quiet
         }
     }
 }
 
-private struct ComputerSheet: View {
-    @ObservedObject var browser: MacBrowser
+/// Your computers: the one on screen with its volume, sleep, and display right here; tap another to switch to it.
+struct ComputersSheet: View {
+    @EnvironmentObject var browser: MacBrowser
     @ObservedObject private var links = Links.shared
     @ObservedObject private var cloud = CloudDirectory.shared
     let done: () -> Void
@@ -103,24 +84,25 @@ private struct ComputerSheet: View {
     var body: some View {
         let _ = links.version
         let all = names
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Tap to switch. Touch and hold for more. Swipe the name at the top to flip between connected ones.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    ForEach(all, id: \.self) { n in
-                        ComputerCard(name: n, all: all, browser: browser, cloud: cloud.macs.first { $0.name == n }, done: done)
-                    }
-                    Button { done(); Links.shared.addAnother() } label: {
-                        Label("Pair another computer", systemImage: "plus").frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Headline("Your computers", small: true)
+                    Spacer()
+                    BarIcon("close", "Close", done).padding(.trailing, -10)
                 }
-                .padding(16)
+                ForEach(all, id: \.self) { n in
+                    ComputerCard(name: n, all: all, browser: browser, cloud: cloud.macs.first { $0.name == n }, done: done)
+                }
+                Button("Add a Computer") { done(); Links.shared.addAnother() }.buttonStyle(MainButton(kind: .soft)).padding(.top, 8)
+                if links.live.count > 1 {
+                    Text("Swipe the name at the top of a page to flip between connected computers.").type(.footnote).foregroundStyle(Color.quiet)
+                }
             }
-            .navigationTitle("Your computers")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) } }
+            .padding(16).padding(.top, 8)
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -156,82 +138,140 @@ private struct ComputerCard: View {
     var body: some View {
         let on = l != nil && l === links.active
         let r = reach
-        Button { done(); Links.shared.switchTo(name, lan: browser.macs) } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    Image(systemName: os == "windows" ? "pc" : "laptopcomputer").font(.title3)
-                        .foregroundStyle(on ? Color.accentColor : .primary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(Computers.display(name)).font(.headline).lineLimit(1)
-                            if Computers.defaultName == name { Image(systemName: "star.fill").font(.caption2).foregroundStyle(Color.accentColor).accessibilityLabel("Opens first") }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 0) {
+                Button { done(); Links.shared.switchTo(name, lan: browser.macs) } label: {
+                    HStack(spacing: 12) {
+                        Icon(os == "windows" ? "pc" : "laptopcomputer").type(.title3).frame(width: 30)
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 6) {
+                                Text(Computers.display(name)).type(.headline).lineLimit(1)
+                                if Computers.defaultName == name { Icon("star.fill").type(.caption2).foregroundStyle(Color.phosphor).accessibilityLabel("Opens first") }
+                            }
+                            Text([r.label, Computers.display(name) != name ? name : nil].compactMap { $0 }.joined(separator: " · "))
+                                .type(.subheadline).foregroundStyle(Color.quiet).lineLimit(1)
                         }
-                        HStack(spacing: 6) {
-                            Circle().fill(r.color).frame(width: 7, height: 7)
-                            Text([r.label, Computers.display(name) != name ? name : nil, os == "windows" ? "PC" : "Mac"].compactMap { $0 }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
+                        Spacer(minLength: 0)
+                        if on { Icon("checkmark").type(.body.weight(.semibold)).foregroundStyle(Color.phosphor).accessibilityHidden(true) }
                     }
-                    Spacer()
-                    if let v = l?.vitals {
-                        Text("\(Int(v.bpm)) bpm").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.pulse(v.bpm))
-                    }
+                    .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                if let v = l?.vitals {
-                    Meter(label: "Processor", f: v.cpu / 100, tint: .accentColor)
-                    if v.memTotal > 0 { Meter(label: "Memory", f: v.memUsed / v.memTotal, tint: .orange) }
-                }
-                if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+                .buttonStyle(PlainPress())
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityHint(on ? "" : "Switches to it")
+                Menu { more(r) } label: { Icon("ellipsis").type(.headline).foregroundStyle(Color.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    .accessibilityLabel("More for \(Computers.display(name))")
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(on ? Color.accentColor.opacity(0.10) : Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Color.accentColor.opacity(0.5) : Color.primary.opacity(0.08)))
+            if on, let l, l.phase == .ready { ComputerControls(l: l, done: done) }
+            if let note { Text(note).type(.footnote).foregroundStyle(Color.quiet) }
         }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button { nick = Computers.display(name); renaming = true } label: { Label("Rename on this phone", systemImage: "pencil") }
-            if Computers.defaultName == name {
-                Button { Computers.defaultName = nil } label: { Label("Don't open first", systemImage: "star.slash") }
-            } else {
-                Button { Computers.defaultName = name } label: { Label("Open this one first", systemImage: "star") }
-            }
-            if let i = all.firstIndex(of: name), i > 0 {
-                Button { Computers.move(name, in: all, by: -1) } label: { Label("Move up", systemImage: "arrow.up") }
-            }
-            if let i = all.firstIndex(of: name), i < all.count - 1 {
-                Button { Computers.move(name, in: all, by: 1) } label: { Label("Move down", systemImage: "arrow.down") }
-            }
-            if let c = cloud, !c.wol.isEmpty, r != .connected {
-                Button { Task { note = await Wake.send(name, c.wol) } } label: { Label("Wake it up", systemImage: "power") }
-            }
-            Button(role: .destructive) { forgetting = true } label: { Label("Forget…", systemImage: "trash") }
-        }
-        .alert("Rename on this phone", isPresented: $renaming) {
-            TextField("Name", text: $nick)
+        .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 12)
+        .modifier(Carded())
+        .contextMenu { more(r) }
+        .ask("Rename on this phone", isPresented: $renaming) {
+            TextField("Name", text: $nick).askField()
+            Button("Use Its Own Name") { Computers.setNick(name, nil) }
             Button("Save") { Computers.setNick(name, nick) }
-            Button("Use its own name") { Computers.setNick(name, nil) }
-            Button("Cancel", role: .cancel) {}
         } message: { Text("Only this phone sees it. The computer keeps its own name.") }
-        .confirmationDialog("Forget \(Computers.display(name))?", isPresented: $forgetting, titleVisibility: .visible) {
+        .ask("Forget \(Computers.display(name))?", isPresented: $forgetting) {
             Button("Forget", role: .destructive) {
                 if let l { l.forgetMac() } else { Computers.forgetEverything(name: name) }
                 AppShortcuts.update()
             }
         } message: { Text("This phone forgets how to reach it and its pairing. To use it again, pair it again from the computer.") }
     }
+
+    @ViewBuilder private func more(_ r: Reach) -> some View {
+        Button { nick = Computers.display(name); renaming = true } label: { Label("Rename on this phone", systemImage: "pencil") }
+        if Computers.defaultName == name {
+            Button { Computers.defaultName = nil } label: { Label("Don't open first", systemImage: "star.slash") }
+        } else {
+            Button { Computers.defaultName = name } label: { Label("Open this one first", systemImage: "star") }
+        }
+        if let i = all.firstIndex(of: name), i > 0 {
+            Button { Computers.move(name, in: all, by: -1) } label: { Label("Move up", systemImage: "arrow.up") }
+        }
+        if let i = all.firstIndex(of: name), i < all.count - 1 {
+            Button { Computers.move(name, in: all, by: 1) } label: { Label("Move down", systemImage: "arrow.down") }
+        }
+        if let c = cloud, !c.wol.isEmpty, r != .connected {
+            Button { Task { note = await Wake.send(name, c.wol) } } label: { Label("Wake it up", systemImage: "power") }
+        }
+        Button(role: .destructive) { forgetting = true } label: { Label("Forget…", systemImage: "trash") }
+    }
 }
 
-private struct Meter: View {
-    let label: String
-    let f: Double
-    let tint: Color
+/// Volume, Sleep, Display Off, and Keep Awake for one computer, wherever its name is.
+struct ComputerControls: View {
+    @ObservedObject var l: MacLink
+    var done: () -> Void = {}
+    @State private var volume = 0.5
+    @State private var muted = false
+    @State private var heard = false            // the computer has told us its volume
+    @State private var dragging = false
+    @State private var askSleep = false
+    @State private var note: String?
+
     var body: some View {
-        let v = max(0, min(1, f))
-        HStack(spacing: 8) {
-            Text(label).font(.caption2).foregroundStyle(.secondary).frame(width: 64, alignment: .leading)
-            ProgressView(value: v).tint(tint)
-            Text("\(Int(v * 100))%").font(.caption2).monospacedDigit().foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
+        Group {
+            if l.canEdit {
+                VStack(alignment: .leading, spacing: 12) {
+                    if l.ops.contains("soundSet") {
+                        HStack(spacing: 12) {
+                            Button { set(["muted": !muted]) } label: {
+                                Icon(muted ? "speaker.slash" : "speaker.wave.2").frame(width: 30, height: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(PlainPress()).accessibilityLabel(muted ? "Unmute" : "Mute")
+                            Slide(name: "Volume", value: $volume) { e in dragging = e; if !e { set(["master": volume]) } }
+                            Text(muted ? "Muted" : Fmt.pct(volume * 100)).type(.subheadline.monospacedDigit()).foregroundStyle(Color.quiet).frame(minWidth: 44, alignment: .trailing)
+                        }
+                        .disabled(!heard).opacity(heard ? 1 : 0.5)
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { sleep; display }
+                        VStack(spacing: 10) { sleep; display }
+                    }
+                    Toggle("Keep Awake", isOn: Binding(get: { l.vitals?.keepAwake ?? false }, set: { on in
+                        Task { do { try await l.setKeepAwake(on) } catch { note = error.localizedDescription } }
+                    }))
+                    .frame(minHeight: 44)
+                    if let note { Text(note).type(.footnote).foregroundStyle(Color.amber) }
+                }
+            } else {
+                Text("This phone can only look at it. Full control is in Triage › Settings › Phone on the computer.").type(.footnote).foregroundStyle(Color.quiet)
+            }
+        }
+        .padding(.trailing, 8)
+        .ask("Put \(Computers.display(l.macName)) to sleep?", isPresented: $askSleep) {
+            Button("Sleep") { run("sleepMac", "Going to sleep"); done() }
+        } message: { Text("The phone loses its connection until it wakes up.") }
+        .task(id: l.macName) {
+            while !Task.isCancelled, l.ops.contains("toolSound"), l.mayAsk {
+                if !dragging, let d = try? await l.call("toolSound") { hear(d) }
+                try? await Task.sleep(for: .seconds(4))
+            }
+        }
+    }
+
+    private var sleep: some View { chip("Sleep", "moon") { if Pro.allow("Tools") { askSleep = true } } }
+    private var display: some View { chip("Display Off", "display") { run("sleepDisplay", "Display off") } }
+
+    private func chip(_ t: String, _ symbol: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) { Label { Text(t) } icon: { Icon(symbol).foregroundStyle(Color.phosphor) }.fixedSize(horizontal: true, vertical: false) }.buttonStyle(MainButton(kind: .soft))
+    }
+
+    private func hear(_ d: [String: Any]) {
+        volume = d["master"] as? Double ?? volume
+        muted = d["muted"] as? Bool ?? false
+        heard = true
+    }
+    private func set(_ a: [String: Any]) {
+        Task { do { hear(try await l.call("soundSet", a)); note = nil } catch { note = error.localizedDescription } }
+    }
+    private func run(_ op: String, _ said: String) {
+        Task {
+            do { _ = try await l.call(op); UINotificationFeedbackGenerator().notificationOccurred(.success); note = said }
+            catch { note = error.localizedDescription }
         }
     }
 }
@@ -257,15 +297,15 @@ struct HeartbeatChips: View {
         var body: some View {
             Button { Links.shared.select(l) } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: l.isPC ? "pc" : "laptopcomputer").font(.caption)
-                    Text(Computers.display(l.macName)).font(.caption.weight(.semibold)).lineLimit(1)
-                    if let v = l.vitals { Text("\(Int(v.bpm))").font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Color.pulse(v.bpm)) }
+                    Icon(l.isPC ? "pc" : "laptopcomputer").type(.caption)
+                    Text(Computers.display(l.macName)).type(.caption.weight(.semibold)).lineLimit(1)
+                    if let v = l.vitals { Text("\(Int(v.bpm))").type(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Color.pulse(v.bpm)) }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(on ? Color.accentColor.opacity(0.14) : Color(.secondarySystemGroupedBackground), in: Capsule())
-                .overlay(Capsule().strokeBorder(on ? Color.accentColor.opacity(0.6) : Color.primary.opacity(0.08)))
+                .background(on ? Skins.tokens.selection : Skins.tokens.surface, in: RoundedRectangle(cornerRadius: min(Skins.tokens.radius, 20)))
+                .overlay(RoundedRectangle(cornerRadius: min(Skins.tokens.radius, 20)).strokeBorder(on ? Color.phosphor : Color.stroke))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlainPress())
             .accessibilityLabel("\(Computers.display(l.macName))\(l.vitals.map { ", \(Int($0.bpm)) beats per minute" } ?? "")")
         }
     }
@@ -323,57 +363,5 @@ final class TriageSceneDelegate: NSObject, UIWindowSceneDelegate {
         guard s.type == AppShortcuts.type, let n = s.userInfo?["name"] as? String else { return false }
         AppShortcuts.pending = n
         return true
-    }
-}
-
-/// Under the title on every screen: which computer you're looking at, whether it's live, and how it's connected.
-/// Tap it to switch (the same sheet as the title-bar switcher).
-struct NowViewing: View {
-    @EnvironmentObject var link: MacLink
-    @ObservedObject private var links = Links.shared
-    @State private var drag: CGFloat = 0
-    var body: some View {
-        let live = link.phase == .ready && !link.reconnecting
-        let via = link.route.isEmpty ? "" : link.route.hasPrefix("Internet") ? "Internet" : link.route.contains("Wi-Fi") || link.route.hasPrefix("Local") ? "Wi-Fi" : "Internet"
-        let all = links.live
-        VStack(spacing: 4) {
-            HStack(spacing: 8) {
-                Circle().fill(live ? Color.green : Color.orange).frame(width: 8, height: 8)
-                    .accessibilityLabel(live ? "Connected" : "Reconnecting")
-                ComputerMenu(swipes: false)
-                if !via.isEmpty { Text(live ? via : "Reconnecting").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(.ultraThinMaterial, in: Capsule())
-            .offset(x: drag)
-            .opacity(1 - min(0.5, abs(drag) / 200))
-            // which connected computer this is: swipe the strip left or right to change (like Android's)
-            if all.count > 1 {
-                HStack(spacing: 4) {
-                    ForEach(all, id: \.macName) { l in
-                        Circle().fill(l === link ? Color.accentColor : Color.secondary.opacity(0.35)).frame(width: 6, height: 6)
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-        .padding(.bottom, 4)
-        .simultaneousGesture(DragGesture(minimumDistance: 12)
-            .onChanged { g in if links.live.count > 1, abs(g.translation.width) > abs(g.translation.height) { drag = max(-120, min(120, g.translation.width)) } }
-            .onEnded { g in
-                let l = links.live
-                if l.count > 1, abs(g.translation.width) > 50, abs(g.translation.width) > abs(g.translation.height),
-                   let i = l.firstIndex(where: { $0 === link }) {
-                    let next = l[(i + (g.translation.width < 0 ? 1 : -1) + l.count) % l.count]
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    links.select(next)
-                }
-                withAnimation(.spring(duration: 0.25)) { drag = 0 }
-            })
-        .accessibilityAction(named: "Next computer") {
-            let l = links.live
-            if l.count > 1, let i = l.firstIndex(where: { $0 === link }) { links.select(l[(i + 1) % l.count]) }
-        }
     }
 }

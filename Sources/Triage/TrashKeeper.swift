@@ -80,6 +80,15 @@ enum TrashKeeper {
         timer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in DispatchQueue.global(qos: .utility).async { sweep() } }
     }
 
+    /// Deletes exactly these from the Trash, for good. Anything that isn't inside a Trash folder is left alone. Returns how many are still there.
+    static func removeForGood(_ urls: [URL]) -> Int {
+        let fm = FileManager.default
+        guard let trash = fm.urls(for: .trashDirectory, in: .userDomainMask).first?.standardizedFileURL.path else { return urls.count }
+        return urls.filter { u in
+            u.standardizedFileURL.path.hasPrefix(trash + "/") && (try? fm.removeItem(at: u)) != nil ? false : fm.fileExists(atPath: u.path)
+        }.count
+    }
+
     private static func inode(_ path: String) -> UInt64? {
         ((try? FileManager.default.attributesOfItem(atPath: path))?[.systemFileNumber] as? NSNumber)?.uint64Value
     }

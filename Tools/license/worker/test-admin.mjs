@@ -90,6 +90,49 @@ assert.equal(pageFor(new URL("https://triage.fyi/admin/anything"), {}).status, 2
 const deny = await admin(new Request("https://triage.fyi/admin/"), { ...env, ACCESS_TEAM_DOMAIN: "x.cloudflareaccess.com", ACCESS_AUD: "aud" }, new URL("https://triage.fyi/admin/"));
 assert.equal(deny.status, 403);
 
+// Google searches: setup, sign-in, reports, saved copies, and what goes wrong
+{
+  const g = await import("./src/google.js"), genv = { BETA: kv() }, f0 = globalThis.fetch, rq = (u, c) => new Request(u, c ? { headers: { cookie: c } } : {});
+  let mode = "ok", calls = 0;
+  const row = (k, c, i, p) => ({ keys: k, clicks: c, impressions: i, ctr: 0, position: p });
+  globalThis.fetch = async (u, o) => {
+    u = String(u); calls++;
+    if (u.endsWith("/token")) { if (mode === "dead") return Response.json({ error: "invalid_grant" }, { status: 400 }); return Response.json({ access_token: "at", refresh_token: "rt", scope: mode === "noscope" ? "x" : "https://www.googleapis.com/auth/webmasters.readonly" }); }
+    if (u.endsWith("/revoke")) return new Response("{}");
+    if (u.endsWith("/sites")) return mode === "noapi" ? new Response("{}", { status: 403 }) : Response.json({ siteEntry: [{ siteUrl: "sc-domain:other.com", permissionLevel: "siteOwner" }, ...(mode === "nosite" ? [] : [{ siteUrl: "sc-domain:triage.fyi", permissionLevel: "siteOwner" }])] });
+    assert.ok(u.includes("/sites/sc-domain%3Atriage.fyi/searchAnalytics/query"), u); assert.equal(o.headers.authorization, "Bearer at");
+    if (mode === "down") return new Response("", { status: 500 });
+    const q = JSON.parse(o.body), d = q.dimensions?.[0], now = q.endDate === g.period(30).end;
+    if (!d) return Response.json({ rows: [row(undefined, now ? 60 : 40, now ? 2100 : 1500, now ? 9.1 : 11.4)] });
+    if (d === "date") return Response.json({ rows: [row([q.startDate], 3, 40, 9), row([q.endDate], 5, 90, 8)] });
+    if (d === "page") return Response.json({ rows: [row(["https://triage.fyi/"], 30, 900, 5), row(["https://triage.fyi/#faq"], 2, 100, 1), row(["https://triage.fyi/vs/istat-menus"], 9, 400, 8)] });
+    return Response.json({ rows: now ? [row(["mac activity monitor app"], 21, 640, 6.2), row(["istat menus alternative"], 14, 510, 9.4), row(["<img src=x onerror=alert(1)>"], 1, 30, 12), row(["control mac from iphone"], 6, 420, 14.8)] : [row(["istat menus alternative"], 6, 300, 12.1)] });
+  };
+  assert.equal((await g.searches(genv, 30)).connected, false);
+  assert.match(await g.saveClient(genv, { client_id: "x", client_secret: "GOCSPX-abcdefghij" }), /client ID/);
+  assert.match(await g.saveClient(genv, { client_id: "1-a.apps.googleusercontent.com" }), /secret/);
+  assert.equal(await g.saveClient(genv, { client_id: "1-a.apps.googleusercontent.com", client_secret: "GOCSPX-abcdefghij" }), null);
+  assert.ok(!JSON.stringify(await g.searches(genv, 30)).includes("GOCSPX"), "secret stays on the Worker");
+  const go = async () => { const r = await g.connect(genv), to = new URL(r.headers.get("location")); assert.equal(to.host, "accounts.google.com"); assert.equal(to.searchParams.get("scope"), "https://www.googleapis.com/auth/webmasters.readonly"); assert.match(r.headers.get("set-cookie"), /HttpOnly; Secure; SameSite=Lax/); return to.searchParams.get("state"); };
+  const ret = async (st, ck, q = "&code=c") => { const u = `https://triage.fyi/admin/google?state=${st}${q}`; return (await g.callback(rq(u, ck), genv, new URL(u))).headers.get("location").split("?")[1]; };
+  let st = await go();
+  assert.equal(await ret(st, null), "expired"); assert.equal(await ret("f".repeat(32), "gstate=" + st), "expired"); assert.equal(await ret(st, "gstate=" + st, "&error=access_denied"), "declined");
+  for (const [m, want] of [["dead", "failed"], ["noscope", "noscope"], ["noapi", "noapi"], ["nosite", "nosite"]]) { mode = m; assert.equal(await ret(st, "a=b; gstate=" + st), want); }
+  mode = "ok"; assert.equal(await ret(st, "gstate=" + st), "connected");
+  const s = await g.searches(genv, 30);
+  assert.equal(s.now.clicks, 60); assert.equal(s.words[1].was, 12.1); assert.equal(s.words[0].was, null); assert.equal(s.pages.length, 2);
+  assert.deepEqual(s.pages[0], { path: "/", clicks: 32, shown: 1000, pos: 4.6 }); assert.equal(s.pages[1].path, "/vs/istat-menus/"); assert.ok(!JSON.stringify(s).includes('"rt"'));
+  const n = calls; await g.searches(genv, 30); assert.equal(calls, n, "kept for 6 hours");
+  const key = "gsc:r:sc-domain:triage.fyi:30", o = JSON.parse(await genv.BETA.get(key)); o.at -= 7 * 3600000; await genv.BETA.put(key, JSON.stringify(o));
+  mode = "down"; let x = await g.searches(genv, 30); assert.equal(x.problem, "down"); assert.equal(x.now.clicks, 60);
+  mode = "dead"; x = await g.searches(genv, 30); assert.equal(x.problem, "reconnect"); assert.equal(x.now.clicks, 60);
+  assert.equal(g.period(1).start < g.period(1).end, true);
+  if (process.argv[2]) { mkdirSync(process.argv[2], { recursive: true }); writeFileSync(process.argv[2] + "/searches.json", JSON.stringify(s)); writeFileSync(process.argv[2] + "/searches-setup.json", JSON.stringify(g.publicCfg({}))); }
+  mode = "ok"; await g.disconnect(genv); assert.equal((await g.searches(genv, 30)).connected, false); assert.equal((await genv.BETA.list({ prefix: "gsc:r:" })).keys.length, 0);
+  const d1 = await admin(new Request("https://triage.fyi/admin/google/connect"), { ...env, ACCESS_TEAM_DOMAIN: "x.cloudflareaccess.com", ACCESS_AUD: "aud" }, new URL("https://triage.fyi/admin/google/connect")); assert.equal(d1.status, 403);
+  globalThis.fetch = f0;
+}
+
 const out = process.argv[2];
 if (out) {
   mkdirSync(out, { recursive: true });
@@ -138,4 +181,4 @@ if (out) {
   assert.ok(![...k2.rows, ...k2.unused].some(x => x.hash === h || x.hash === beta), "not on Keys");
   assert.ok(!p2.gifts.flatMap(b => b.keys).some(x => x.hash === h), "not on Gift keys");
 }
-console.log("admin ok: traffic, sources, countries, devices, sales, keys, beta, waitlist, gifts, downloads, ranks, Access gate");
+console.log("admin ok: traffic, sources, countries, devices, sales, keys, beta, waitlist, gifts, downloads, ranks, Google searches, Access gate");

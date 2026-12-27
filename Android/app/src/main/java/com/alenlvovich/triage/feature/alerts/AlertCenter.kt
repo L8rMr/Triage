@@ -41,7 +41,6 @@ object AlertCenter {
     const val EXTRA_ID = "triage.alert.id"
     const val POST = "android.permission.POST_NOTIFICATIONS"
     private const val HISTORY = "alerts.history"
-    private const val ASKED = "ai.asked"
     private const val PERM_ASKED = "alerts.permAsked"
     /** Look for alerts while Triage is closed (on by default; Settings › AI alerts). */
     const val BACKGROUND = "alerts.background"
@@ -97,7 +96,6 @@ object AlertCenter {
         // a computer that can send "your AI needs you" alerts: ask for notifications once, now that it's paired
         scope.launch {
             Core.links.version.collect {
-                if (Core.links.all.value.any { l -> l.phase.value == Phase.Ready && "aiAlerts" in l.ops.value }) askOnce()
                 Core.links.all.value.filter { it.phase.value == Phase.Ready }.forEach { AskCenter.refreshSoon(it) }
             }
         }
@@ -120,13 +118,6 @@ object AlertCenter {
         }
     }
 
-    /** Asked once, the first time a computer that can send alerts is connected (or from Settings). */
-    fun askOnce() {
-        if (Core.prefs.bool(ASKED)) return
-        Core.prefs.putBool(ASKED, true)
-        ask()
-    }
-
     fun ask() { if (needsPermission()) wantsAsk.value = true else refresh() }
 
     /** The shell is about to show Android's prompt. */
@@ -145,7 +136,7 @@ object AlertCenter {
 
     private fun arrived(e: LinkEvent.Alert) {
         val a = ReceivedAlert.from(e.body, e.from)
-        if (_history.value.any { it.id == a.id }) return
+        if (_history.value.any { it.id == a.id && it.told }) return
         save(AlertHistory.add(_history.value, a))
         show(a)
     }
@@ -194,6 +185,21 @@ object AlertCenter {
 
     // MARK: History
 
+    fun settle(id: String, how: String) { save(AlertHistory.settle(_history.value, id, how)) }
+
+    /** Gone from the computer's list, and not answered here (that's settled first). */
+    fun over(id: String) { _history.value.firstOrNull { it.id == id }?.let { settle(id, AlertHistory.ending(it, System.currentTimeMillis() / 1000.0)) } }
+
+    /** What's waiting on a computer right now: write down any we hadn't heard about, and close the ones that are over. */
+    @Synchronized
+    fun waiting(asks: List<PhoneAsk>, computer: String) {
+        val now = System.currentTimeMillis() / 1000.0
+        var l = _history.value
+        for (a in asks) if (l.none { it.id == a.id }) l = AlertHistory.add(l, ReceivedAlert(a.id, a.headline, a.text, computer, at = now, told = false))
+        l = AlertHistory.still(l, asks.map { it.id }.toSet(), computer, now)
+        if (l != _history.value) save(l)
+    }
+
     fun markRead(id: String) { save(AlertHistory.markRead(_history.value, id)) }
     fun markAllRead() { save(AlertHistory.markAllRead(_history.value)) }
 
@@ -203,8 +209,9 @@ object AlertCenter {
     }
 
     fun clear() {
-        val ids = _history.value.map { it.id }
-        save(emptyList())
+        val (stay, go) = _history.value.partition { it.ask && it.end == null && System.currentTimeMillis() / 1000.0 - it.at < AlertHistory.WAITS }        // one that can still be answered isn't history
+        val ids = go.map { it.id }
+        save(stay)
         if (started) ids.forEach { NotificationManagerCompat.from(app).cancel(it, 0) }
     }
 

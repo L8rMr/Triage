@@ -26,6 +26,9 @@ targets:
       - path: ../Resources/Fonts
         type: folder
         buildPhase: resources
+      - path: ../Themes
+        type: folder
+        buildPhase: resources
       - path: Generated/AppIcon.icns
         buildPhase: resources
     dependencies:

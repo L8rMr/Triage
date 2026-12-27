@@ -13,6 +13,8 @@ final class Watch {
     private var now: [String: Double] = [:]          // the last reading of each, for the page
     private var waiting: [WatchPost] = []
     private var recent: [Told] = []
+    /// What it told you about, newest first.
+    var lately: [Told] { recent }
     private var posting = false, nextPost = 0.0, nextNet = 0.0
     private var online: Bool?, downSince: Double?, toldDown = false, probing = false
     private let d: UserDefaults
@@ -174,13 +176,13 @@ final class Watch {
         r.sections.append(.init(title: "Tell me when", note: "You hear about it once, then not again until it has calmed down, and never twice in half an hour.", rows: WatchKind.all.map { k in
             Report.Row(id: k.id, title: k.title, sub: reading(k), on: on(k.id), flip: "on:\(k.id):\(on(k.id) ? 0 : 1)", picks: on(k.id) ? picks(k) : [])
         }))
-        var rows = [Report.Row(id: "phones", title: "Send to my phones too", sub: !Pro.isUnlocked ? "Part of Triage Pro. Alerts still show on this Mac." : RemoteServer.shared.devices.isEmpty ? "No phone is paired yet. Alerts still show on this Mac."
+        var rows = [Report.Row(id: "phones", title: "Send to my phones too", sub: !Pro.isUnlocked ? "Part of the full version. Alerts still show on this Mac." : RemoteServer.shared.devices.isEmpty ? "No phone is paired yet. Alerts still show on this Mac."
             : "iPhone, iPad, and Android, even with Triage closed.", on: toPhones, flip: "phones:\(toPhones ? 0 : 1)")]
         if !waiting.isEmpty {
             rows.append(.init(id: "stuck", title: "\(waiting.count) alert\(waiting.count == 1 ? "" : "s") waiting to go out", sub: AIPrefs.quietNow() ? "Held until your quiet hours end." : "This Mac couldn't reach your phones. It keeps trying for 12 hours.", tone: .warn))
         }
         rows.append(.init(id: "test", title: "Try it", sub: "Shows an alert here and on every phone.", act: .init(id: "test", label: "Send a Test", ask: "")))
-        r.sections.append(.init(title: "Where they go", note: "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: rows))
+        r.sections.append(.init(title: "Where they go", note: "Quiet hours in Settings › AI hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: rows))
         if !recent.isEmpty {
             r.sections.append(.init(title: "Lately", rows: recent.prefix(8).enumerated().map { i, p in
                 Report.Row(id: "past\(i)", title: p.title, sub: "\(p.text) \(Date(timeIntervalSince1970: p.t).formatted(date: .abbreviated, time: .shortened))")

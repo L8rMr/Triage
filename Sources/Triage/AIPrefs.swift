@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - What agents may ping you for (Settings › iPhone › AI alerts)
+// MARK: - What agents may ping you for (Settings › Phone › AI alerts)
 //
 // The person picks what counts. The choices are written into the triage-notify skill and every connected tool's note,
 // so agents follow them, and quiet hours are enforced here by Triage itself (alerts are held and sent when they end),

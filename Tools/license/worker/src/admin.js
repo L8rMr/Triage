@@ -8,11 +8,14 @@
 //   GET  /admin/api/keys             every key that has checked in: computers, phones, versions, revoked
 //   GET  /admin/api/people           beta requests, the waitlist, and gift batches
 //   GET  /admin/api/downloads        GitHub release downloads, and the App Store keyword ranks
+//   GET  /admin/api/searches?days    Google searches (Search Console, google.js); GET /admin/google[/connect] is its sign-in
+//   POST /admin/api/google {client_id, client_secret} | {off: true}
 //   POST /admin/api/approve {email}  /gift {count, note}  /revoke {key | hash, on}  /delete {hash}  /mark {hash, used}
 import { accessUser } from "./access.js";
 import { statsStub, STEP_NAMES } from "./stats.js";
 import { approveOne, listRecs, giftBatches, mintGifts, GIFT_MAX, betaCap, betaEnds, devices } from "./beta.js";
 import { keyHash, computersOf, COMPUTERS } from "./seen.js";
+import * as google from "./google.js";
 import { adminPage } from "./admin-ui.js";
 
 const SITE = "https://triage.fyi";
@@ -25,12 +28,19 @@ export async function admin(request, env, url, sendMail) {
   const who = await accessUser(request, env).catch(() => null);
   if (!who) return new Response("Sign in through Cloudflare Access first: open triage.fyi/admin.", { status: 403 });
   const path = url.pathname.replace(/\/+$/, "");
+  if (request.method === "GET" && path === "/admin/google/connect") return google.connect(env);
+  if (request.method === "GET" && path === "/admin/google") return google.callback(request, env, url);
   if (!path.startsWith("/admin/api/")) return pageFor(url, who);
   if (request.method === "POST") {
     // actions only from the dashboard itself (Access's cookie would ride along on a cross-site post)
     if (request.headers.get("origin") !== SITE) return json({ ok: false, error: "Not from the dashboard" }, 403);
     let o = {}; try { o = await request.json(); } catch {}
     if (path === "/admin/api/approve") { const r = await approveOne(env, String(o.email ?? "").trim(), sendMail); return json({ ok: r.status === 200, ...r, text: strip(r.text) }, r.status); }
+    if (path === "/admin/api/google") {
+      if (o.off) { await google.disconnect(env); return json({ ok: true }); }
+      const bad = await google.saveClient(env, o);
+      return bad ? json({ ok: false, error: bad }, 400) : json({ ok: true });
+    }
     if (path === "/admin/api/gift") {
       const n = Math.floor(Number(o.count));
       if (!(n >= 1 && n <= GIFT_MAX)) return json({ ok: false, error: `Pick between 1 and ${GIFT_MAX} keys.` }, 400);
@@ -59,6 +69,7 @@ export async function admin(request, env, url, sendMail) {
       return json(await (await statsStub(env).fetch("https://stats/heatmap?" + new URLSearchParams({ days, path: p, w }))).json());
     }
     if (path === "/admin/api/sales") return json(await sales(env, days));
+    if (path === "/admin/api/searches") return json(await google.searches(env, days));
     if (path === "/admin/api/keys") return json(await keys(env));
     if (path === "/admin/api/people") return json(await people(env));
     if (path === "/admin/api/downloads") return json({ downloads: await downloads(), ranks: await ranks() });
@@ -102,7 +113,7 @@ async function paddleOrders(env, sinceISO) {
   }
   return { error: note, orders: (d.data ?? []).map(t => ({
     id: "paddle:" + t.id, at: t.billed_at ?? t.created_at, source: "Paddle",
-    plan: (t.items?.[0]?.price?.description ?? t.items?.[0]?.price?.name ?? "Pro").replace(/^Triage\s*/i, "") || "Pro",
+    plan: (t.items?.[0]?.price?.description ?? t.items?.[0]?.price?.name ?? "Full version").replace(/^Triage\s*/i, "").replace(/^Pro$/i, "Full version") || "Full version",
     cents: Number(t.details?.totals?.grand_total ?? 0), net: Number(t.details?.payout_totals?.earnings ?? t.details?.totals?.earnings ?? 0),
     currency: t.currency_code, country: t.address?.country_code ?? "",
     email: t.customer?.email ?? "", refunded: (t.adjustments ?? []).some(a => a.action === "refund" && a.status === "approved") ? 1 : 0,

@@ -1,0 +1,40 @@
+{
+  "id": "rpg",
+  "name": "Save Point",
+  "era": "16-bit · 1994",
+  "about": "Your computer as the party. Blue windows, a gold hand, and a save point before anything goes.",
+  "scheme": "dark",
+  "tint": false,
+  "pixel": 2,
+  "fonts": {"body": "Triage Small", "bold": "Triage Main", "title": "Triage Main", "mono": "Triage Small", "number": "Triage Big"},
+  "sizes": {"body": 20, "small": 20, "title": 32, "h1": 32, "h2": 32, "number": 48},
+  "metrics": {"row": 32, "button": 36, "field": 32, "tab": 36, "radius": 0, "border": 2, "pad": 22, "gap": 4, "sidebar": 304},
+  "dark": {"bg": "#100829", "surface": "#4A39A5", "sidebar": "#4A39A5", "ink": "#FFF7D6", "dim": "#94D6FF", "line": "#6B63BD", "accent": "#FFCE52", "accentInk": "#291042", "good": "#73FFCE", "busy": "#FFCE52", "warn": "#FFBDCE", "selection": "#100829", "selectionInk": "#FFCE52", "field": "#0C0C34", "button": "#4252B5", "buttonInk": "#FFF7D6"},
+  "pulse": {"width": 2.4, "color": "good", "grid": null, "glow": 0, "gap": 18, "old": 1},
+  "phone": {
+    "metrics": {"row": 52, "button": 44, "field": 40, "tab": 80, "radius": 0, "border": 2, "pad": 3, "gap": 4, "sidebar": 0}
+  },
+  "more": {
+    "dark": {"ink": "#100829", "ivory": "#FFF7D6", "gold": "#FFCE52", "blue": "#94D6FF", "teal": "#73FFCE", "rose": "#FFBDCE", "mist": "#ADADD6", "well": "#0C0C34", "goldInk": "#291042", "plateTop": "#4252B5", "plateBottom": "#39429C", "plateLight": "#94A5F7", "plateDark": "#211C52", "goldTop": "#FFD663", "goldBottom": "#F7B542", "groupLine": "#6B63BD", "badge": "#AD2139", "brass": "#D69429", "brown": "#8C5221"},
+    "pulseStates": {"calm": "teal", "busy": "gold", "hard": "rose"},
+    "artPixel": 2,
+    "artPixelNote": "points per art pixel. Everything sits on this grid; only the pulse uses 1 point pixels",
+    "pulseTeals": ["#1C4A5C", "#29A584", "#4AD6AD", "#73FFCE", "#D6FFF0"],
+    "gauges": {"storage": ["#94D6FF", "#4A84EF", "#294AA5"], "memory": ["#FFA5BD", "#A573F7", "#6339B5"], "battery": ["#FFEF7B", "#8CE74A", "#399442"], "processor": ["#D6FFF0", "#4AD6AD", "#29846F"], "heat": ["#FFF79C", "#FFB531", "#B56B21"], "past": ["#FFA5BD", "#FF5A52", "#AD2139"]},
+    "numberSteps": ["#FFF7D6", "#FFF79C", "#FFE77B", "#FFCE52", "#F7AD31"],
+    "windowGradient": {"from": 31, "stops": [[0, [9, 7, 20]], [0.32, [7, 6, 19]], [0.62, [4, 6, 17]], [0.85, [3, 7, 14]], [1, [2, 8, 12]]], "note": "steps of 0 to 31 a channel, one gradient for the whole screen. art/sky.png is it, 2 by 424"},
+    "windowColor": {"multiply": [[0.8, 0.9, 0.95], [0.45, 0.9, 0.85], [0.35, 1, 0.7], [0.25, 1.1, 0.6]]},
+    "letterShadow": {"dx": 1, "dy": 1, "color": "#100829", "unit": "art pixels"},
+    "tile": 8,
+    "frame": {"file": "art/frame.png", "slice": 8, "note": "24 by 24, nine pieces of 8, repeat the middles"},
+    "lineHeights": {"Triage Main": 32, "Triage Small": 22, "Triage Big": 48},
+    "fontRule": "only at these sizes, or 1.5 and 2 times for larger text, no smoothing",
+    "iconSizes": {"list": 32, "menu": 32, "small": 16},
+    "heights": {"plate": [16, 20], "phonePlate": 22, "menuRow": 16, "fileRow": 17, "phoneRow": 26, "heading": 10, "tick": 11, "gem": 11, "field": 16, "phoneField": 20, "gauge": 8, "progress": 9, "scrollBar": 11, "badge": 11, "note": 20, "titleBar": 16},
+    "heightsNote": "art pixels",
+    "portraits": [32, 48],
+    "cast": {"leader": "the computer", "smith": "developer tools", "scout": "browsers", "courier": "messages", "painter": "photos and design", "bard": "music and video", "scribe": "documents", "guard": "security", "helper": "AI"},
+    "battle": {"file": "art/battle.png", "size": [608, 232]},
+    "pulseGapUnit": "points"
+  }
+}

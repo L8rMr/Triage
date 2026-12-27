@@ -1,0 +1,35 @@
+{
+  "id": "braun",
+  "name": "Ulm",
+  "era": "After the Ulm school · about 1970",
+  "about": "Off-white, charcoal, square keys, and a paper recorder. Orange is only ever the needle.",
+  "scheme": "both",
+  "tint": true,
+  "pixel": 0,
+  "fonts": {"body": "TeX Gyre Heros", "bold": "TeX Gyre Heros", "title": "TeX Gyre Heros", "mono": "TeX Gyre Cursor", "number": "TeX Gyre Heros"},
+  "sizes": {"body": 14, "small": 12, "title": 24, "h1": 32, "h2": 17, "number": 56},
+  "metrics": {"row": 28, "button": 44, "field": 32, "tab": 42, "radius": 3, "border": 1, "pad": 32, "gap": 16, "sidebar": 0},
+  "light": {"bg": "#EBE7DD", "surface": "#F7F4EC", "sidebar": "#EBE7DD", "ink": "#23211E", "dim": "#5C574E", "line": "#C6BFB0", "accent": "#F2B705", "accentInk": "#23211E", "good": "#2E7548", "busy": "#23211E", "warn": "#B4291D", "selection": "#2E2B27", "selectionInk": "#EFEBE1", "field": "#F7F4EC", "button": "#E9E4D9", "buttonInk": "#23211E"},
+  "dark": {"bg": "#1F1E1B", "surface": "#2B2925", "sidebar": "#1F1E1B", "ink": "#EFEBE1", "dim": "#B3AC9E", "line": "#3D3A34", "accent": "#F2B705", "accentInk": "#23211E", "good": "#2E7548", "busy": "#EFEBE1", "warn": "#B4291D", "selection": "#EFEBE1", "selectionInk": "#23211E", "field": "#F7F4EC", "button": "#302D29", "buttonInk": "#EFEBE1"},
+  "pulse": {"width": 1.5, "color": "pen", "grid": "grid5", "glow": 0, "gap": 0, "old": 1},
+  "phone": {
+    "sizes": {"body": 15, "small": 13, "title": 24, "h1": 26, "h2": 17, "number": 44},
+    "metrics": {"row": 56, "button": 56, "field": 44, "tab": 44, "radius": 3, "border": 1, "pad": 16, "gap": 16, "sidebar": 0},
+    "pulse": {"width": 1.5}
+  },
+  "more": {
+    "light": {"recess": "#DFDACE", "edge": "#857E6F", "glass": "#262421", "lit": "#EFEBE1", "litDim": "#B3AC9E", "keyDown": "#2E2B27", "paper": "#F7F4EC", "pen": "#23211E", "grid1": "#EDE6D9", "grid5": "#DCD1BE", "hole": "#D6D0C2", "holeLine": "#A29A8A", "holeFull": "#23211E", "keyTop": "#F6F3EB", "keyBottom": "#E9E4D9", "keyThick": "#A79F8F", "needle": "#F0641E", "windowEdge": "#8A8374", "glassEdge": "#15130F", "lightLine": "#FAF7F0", "veil": "#BDB7A99E"},
+    "dark": {"recess": "#2B2925", "edge": "#857E6F", "glass": "#131210", "lit": "#EFEBE1", "litDim": "#B3AC9E", "keyDown": "#EFEBE1", "paper": "#F7F4EC", "pen": "#23211E", "grid1": "#EDE6D9", "grid5": "#DCD1BE", "hole": "#2B2925", "holeLine": "#6B6558", "holeFull": "#EFEBE1", "keyTop": "#3A3732", "keyBottom": "#302D29", "keyThick": "#15130F", "needle": "#F0641E", "windowEdge": "#8A8374", "glassEdge": "#15130F", "lightLine": "#3D3A34", "veil": "#1F1E1B9E"},
+    "domes": {"yellow": ["#FBCB35", "#F2B705", "#D79F00"], "black": ["#4A4640", "#2B2925", "#1C1A17"], "brown": ["#7A5D4B", "#5E4536", "#463226"], "green": ["#3F8C5A", "#2E7548", "#205735"], "red": ["#C93E31", "#B4291D", "#8C1D13"]},
+    "domeInk": {"yellow": "#23211E", "others": "#FFFFFF"},
+    "iconSizes": {"pageKey": 20, "phoneKey": 24, "row": 16},
+    "preferFonts": {"mac": "Helvetica Neue", "ios": "Helvetica Neue", "windows": "TeX Gyre Heros", "android": "TeX Gyre Heros"},
+    "type": {"bpm": [56, 44, 700], "greeting": [32, 40, 700], "pageTitle": [24, 28, 700], "bigNumber": [32, 32, 700], "sentence": [17, 24, 400], "text": [14, 20, 400], "row": [13, 16, 400], "key": [12, 14, 400]},
+    "heights": {"rail": 48, "glass": 120, "deck": 96, "pageKey": 42, "roundKey": 44, "choice": 28, "listHeader": 32, "row": 28, "plate": 240},
+    "radii": {"window": 8, "glass": 4, "key": 3, "menu": 2},
+    "scale": {"from": 40, "to": 180, "perBpm": 4},
+    "pulseStyle": "the pen stands still, the paper moves left",
+    "paperSpeed": {"home": 100, "heart": 200, "phoneHome": 100, "small": 75},
+    "pulseStates": {"calm": "pen", "busy": "pen", "hard": "pen"}
+  }
+}

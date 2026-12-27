@@ -33,8 +33,8 @@ struct WidgetSnap: Codable {
 
     static let sample = WidgetSnap(
         t: Date(), mac: "MacBook Air", connected: true, bpm: 72,
-        bpmHistory: (0..<60).map { 68 + 10 * sin(Double($0) / 5) + Double($0 % 7) },
-        cpu: 18, cpuHistory: (0..<60).map { 12 + 9 * sin(Double($0) / 4) },
+        bpmHistory: (0..<60).map { (i: Int) -> Double in 68 + 10 * sin(Double(i) / 5) + Double(i % 7) },
+        cpu: 18, cpuHistory: (0..<60).map { (i: Int) -> Double in 12 + 9 * sin(Double(i) / 4) },
         memUsed: 11.2e9, memTotal: 16e9, pressure: 1, diskFree: 112e9, diskTotal: 494e9,
         netIn: 320_000, netOut: 41_000, battery: 86, charging: false, health: 92, status: "Running easy",
         uptime: 80_000, thermal: 0,

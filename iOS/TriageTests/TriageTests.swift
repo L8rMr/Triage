@@ -1,6 +1,7 @@
 import XCTest
 import UserNotifications
 import Photos
+import SwiftUI
 import UIKit
 @testable import Triage
 
@@ -59,6 +60,24 @@ final class TriageTests: XCTestCase {
         for (op, a) in [("move", ["paths": [at[0]], "dir": "/Triage"] as [String: Any]), ("rename", ["path": at[0], "name": "x.png"]), ("fetch", ["path": "/Photos/All/.nope/x.jpg"])] { do { _ = try await ask(op, a); XCTFail("\(op) should say no") } catch {} }
     }
 
+    /// Adding the same folder again says so, and a folder can be taken off the list without touching what's in it.
+    func testPickedFolders() throws {
+        let s = PhoneShare.shared, was = s.folders.map(\.name), top = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), a = top.appendingPathComponent("Receipts"), b = top.appendingPathComponent("more/Receipts")
+        for d in [a, b] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); try Data("x".utf8).write(to: d.appendingPathComponent("a.txt")) }
+        defer { for n in s.folders.map(\.name) where !was.contains(n) { s.remove(n) }; try? FileManager.default.removeItem(at: top) }
+        XCTAssertNil(s.add(a)); XCTAssertEqual(s.folders.map(\.name), was + ["Receipts"]); XCTAssertNotNil(s.picked("/Receipts"))
+        XCTAssertEqual(s.add(a), "“Receipts” is already here."); XCTAssertEqual(s.add(PhoneShare.own), "“Triage” is already here.")
+        XCTAssertEqual(s.folders.count, was.count + 1, "not added twice")
+        XCTAssertNil(s.add(b)); XCTAssertEqual(s.folders.last?.name, "Receipts 2", "another folder with the same name is fine")
+        XCTAssertNotNil(try s.drive.answer("list", ["path": "/Receipts"])["entries"])
+        s.remove("Receipts"); XCTAssertEqual(s.folders.map(\.name), was + ["Receipts 2"])
+        XCTAssertThrowsError(try s.drive.answer("list", ["path": "/Receipts"]), "gone from the list, gone from reach")
+        XCTAssertEqual(try String(contentsOf: a.appendingPathComponent("a.txt"), encoding: .utf8), "x", "its files stay")
+        let saved = try JSONDecoder().decode([PhoneShare.Folder].self, from: XCTUnwrap(UserDefaults.standard.data(forKey: "phone.folders")))
+        XCTAssertEqual(saved.map(\.name), was + ["Receipts 2"], "and stays gone next time")
+        XCTAssertNil(s.picked("/Triage")); XCTAssertNil(s.picked("/Photos"))
+    }
+
     func testSharingIsThePhonesChoice() {
         XCTAssertFalse(Sharing.off.allows("list")); XCTAssertTrue(Sharing.look.allows("fetch")); XCTAssertFalse(Sharing.look.allows("trash")); XCTAssertFalse(Sharing.look.allows("upload"))
         XCTAssertTrue(Sharing.full.allows("trash")); XCTAssertFalse(Sharing.full.allows("quitApp"))
@@ -94,6 +113,64 @@ final class TriageTests: XCTestCase {
     }
 
     // MARK: Home
+
+    func testHomeSaysItInOneSentence() {
+        func s(_ needs: Int = 0, on: Bool = true, read: Bool = true, busy: String? = nil) -> String { HomeWords.sentence(name: "Lich", needs: needs, connected: on, reading: read, busy: busy) }
+        XCTAssertEqual(s(), "Lich is on and doing well.")
+        XCTAssertEqual(s(1), "1 thing needs you."); XCTAssertEqual(s(2, on: false), "2 things need you.")
+        XCTAssertEqual(s(on: false), "Lich isn't connected right now."); XCTAssertEqual(s(read: false), "Checking on Lich…")
+        XCTAssertEqual(s(busy: "Chrome"), "Lich is busy with Chrome."); XCTAssertEqual(s(busy: ""), "Lich is on and busy.")
+        XCTAssertEqual(HomeWords.memory(23.48 * 1_073_741_824, 36 * 1_073_741_824), "23 of 36 GB")
+        XCTAssertEqual(HomeWords.pulse(77), "Calm"); XCTAssertEqual(HomeWords.pulse(180), "Working hard")
+    }
+
+    /// A tool hidden before it was renamed stays hidden, and people's own words find tools.
+    func testToolsKeepTheirNames() {
+        XCTAssertEqual(ToolIDs.fixed(["tool.Sound Mixer", "tool.PDF Editor", "home.battery", "tool.dupes", "tool.GPU, Fans, and Sensors"]),
+                       ["tool.sound", "tool.pdf", "home.battery", "tool.dupes", "tool.sensors"])
+        XCTAssertEqual(Set(ToolDef.all.map(\.id)).count, ToolDef.all.count, "no two tools share a name")
+        for g in ToolDef.groups { XCTAssertFalse(ToolDef.all.filter { $0.group == g }.isEmpty) }
+        XCTAssertTrue(ToolDef.all.allSatisfy { ToolDef.groups.contains($0.group) })
+        for (q, id) in [("sign", "pdf"), ("slow", "apps"), ("full", "space"), ("hot", "sensors"), ("mute", "sound"), ("copies", "dupes"), ("wi-fi", "wifi")] {
+            XCTAssertTrue(ToolDef.find(q, in: ToolDef.all).contains { $0.id == id }, "“\(q)” should find \(id)")
+        }
+        XCTAssertEqual(ToolDef.find("volume", in: ToolDef.all).first?.id, "sound")
+    }
+
+    func testDuplicatesNeverLoseTheLastCopy() {
+        XCTAssertTrue(DupRule.canMark("a", group: ["a", "b"], marked: []))
+        XCTAssertFalse(DupRule.canMark("a", group: ["a", "b"], marked: ["b"]))
+        XCTAssertFalse(DupRule.canMark("c", group: ["a", "b", "c"], marked: ["a", "b"]))
+    }
+
+    func testAlertsAreWrittenDown() throws {
+        let d = try XCTUnwrap(UserDefaults(suiteName: "alerts.test")); d.removePersistentDomain(forName: "alerts.test"); defer { d.removePersistentDomain(forName: "alerts.test") }
+        let l = AlertLog(store: d), now = Date()
+        l.add(id: "ask-p-1", title: "Claude Code wants to run a command", body: "", computer: "Lich", at: now.addingTimeInterval(-56 * 60))
+        l.add(id: "ask-p-2", title: "Codex asked", body: "", computer: "Lich", at: now)
+        l.add(id: "ask-p-3", title: "Codex asked", body: "", computer: "Lich", at: now)
+        l.add(id: "ask-p-3", title: "again", body: "", computer: "Lich", at: now)
+        l.add(id: "watch-disk-1", title: "Low on space", body: "", computer: "Lich", at: now.addingTimeInterval(-10))
+        XCTAssertEqual(l.all.count, 4, "one line for each")
+        l.settle("ask-p-2", "approved"); l.over("ask-p-2")
+        XCTAssertEqual(l.all.first { $0.id == "ask-p-2" }?.end, "approved", "how you answered stays")
+        l.still(["ask-p-3"], on: "Lich", now: now)
+        XCTAssertEqual(l.all.first { $0.id == "ask-p-1" }?.end, "over"); XCTAssertNil(l.all.first { $0.id == "ask-p-3" }?.end)
+        XCTAssertEqual(AlertLog(store: d).all, l.all, "still there next time")
+        l.clear(); XCTAssertEqual(l.all.map(\.id), ["ask-p-3"], "a question still waiting isn't cleared")
+    }
+
+    func testPlansInWords() {
+        XCTAssertEqual(PlanWords.title(.trial(1, on: nil)), "Free trial, 1 day left"); XCTAssertTrue(PlanWords.Plan.trial(3, on: "Lich").sells)
+        XCTAssertFalse(PlanWords.Plan.full(nil).sells); XCTAssertFalse(PlanWords.Plan.over(on: "Lich").unlocked)
+        XCTAssertEqual(UndoWords.result(back: 3, stuck: 0), "Put back 3 files"); XCTAssertTrue(UndoWords.result(back: 0, stuck: 2).hasPrefix("Nothing put back. 2 couldn't be"))
+    }
+
+    /// White or near-black on a button, whichever reads: the look's own greens, and any color picked in Settings.
+    func testButtonWordsCanBeRead() {
+        func white(_ v: UInt32) -> Bool { Readable.whiteReads(on: Readable.luminance(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)) }
+        XCTAssertTrue(white(0x0A7357)); XCTAssertFalse(white(0x2CCB9B)); XCTAssertFalse(white(0xFFD60A)); XCTAssertTrue(white(0x1C1C1E)); XCTAssertTrue(white(0xB93A1C)); XCTAssertFalse(white(0xFF7A5C))
+    }
 
     func testAttentionPicksOneThing() {
         XCTAssertNil(Attention.pick(diskUsed: 0.5, memUsed: 0.5, topApp: "Chrome", battery: 80, onPower: false))
@@ -163,6 +240,45 @@ extension TriageTests {
         XCTAssertEqual(c.first { $0.identifier == "TRIAGE_ASK_L" }?.actions.map(\.identifier), [AskRule.open])
     }
 
+    /// iOS closes an app that says it's done with a tapped notification from any thread but the main one (it did, in 1.1.14).
+    func testDoneWithANotificationIsSaidOnTheMainThread() async {
+        for off in [true, false] {
+            let main: Bool = await withCheckedContinuation { c in
+                DispatchQueue.global().async {
+                    AlertCenter.finish({ if off { await Task.detached { try? await Task.sleep(for: .milliseconds(20)) }.value } }) { c.resume(returning: Thread.isMainThread) }
+                }
+            }
+            XCTAssertTrue(main)
+        }
+        // and iOS is given these, not ones Swift makes out of an async function
+        let c = AlertCenter.shared as UNUserNotificationCenterDelegate
+        XCTAssertNotNil(c.userNotificationCenter(_:didReceive:withCompletionHandler:)); XCTAssertNotNil(c.userNotificationCenter(_:willPresent:withCompletionHandler:))
+    }
+
+    /// Half folded, the controls have their own strip: a 16:9 picture isn't made smaller for it, and nothing covers it.
+    @MainActor func testLaptopStrip() async throws {
+        let half: CGFloat = 455, w: CGFloat = 670
+        for (p, whole) in [(CGSize(width: 2560, height: 1440), true), (CGSize(width: 3440, height: 1440), true), (CGSize(width: 2560, height: 1664), false)] {
+            let s = RemoteScreen.strip(half: half, width: w, picture: p), pic = RemoteScreen.fit(p, in: CGSize(width: w, height: half - s))
+            XCTAssertGreaterThanOrEqual(s, 54); XCTAssertLessThanOrEqual(s, 72)
+            if whole { XCTAssertEqual(pic.width, w, accuracy: 0.5) } else { XCTAssertGreaterThan(pic.width, w * 0.9) }
+        }
+        #if targetEnvironment(simulator)
+        // and a picture of it, which the build check prints
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 1280, height: 720)).image { c in UIColor(red: 0.1, green: 0.25, blue: 0.45, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: 0, width: 1280, height: 720)); UIColor.white.setStroke(); c.stroke(CGRect(x: 4, y: 4, width: 1272, height: 712)); ("tabs you could not reach" as NSString).draw(at: CGPoint(x: 40, y: 12), withAttributes: [.font: UIFont.systemFont(ofSize: 34), .foregroundColor: UIColor.white]) }
+        let was = Shots.laptop; Shots.laptop = true; defer { Shots.laptop = was }
+        Links.shared.sample("user's MacBook Air", "WIN-ACCLAQKB6HH")
+        RemoteFrames.shared.receive(Data(count: 5) + img.jpegData(compressionQuality: 0.9)!)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let win = UIWindow(windowScene: scene); win.frame = CGRect(x: 0, y: 0, width: 670, height: 953); win.traitOverrides.horizontalSizeClass = .regular
+        let host = UIHostingController(rootView: RemoteScreen(exit: {}).environmentObject(Links.shared.active)); win.rootViewController = host; win.isHidden = false
+        try await Task.sleep(for: .seconds(3))
+        let shot = UIGraphicsImageRenderer(size: win.bounds.size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).image { _ in win.drawHierarchy(in: win.bounds, afterScreenUpdates: true) }
+        win.isHidden = true; win.rootViewController = nil; Links.shared.sample()
+        try? shot.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: "/tmp/triage-laptop.jpg"))
+        #endif
+    }
+
     func testAQuestionsAnswers() {
         let one = PhoneAsk.Choice(question: "Color?", many: false, options: ["Red", "Blue"]), two = PhoneAsk.Choice(question: "Sizes?", many: true, options: ["S", "M", "L"])
         XCTAssertEqual(AskSheet.answers([one, two], picked: ["Color?": ["Blue"], "Sizes?": ["L", "S"]], other: ["Sizes?": "XL"]), ["Color?": "Blue", "Sizes?": "S, L, XL"])
@@ -172,5 +288,152 @@ extension TriageTests {
     func testAnAskFromTheComputerDecodes() {
         let a: [PhoneAsk]? = decode([["id": "ask-p-1", "from": "Codex", "kind": "permission", "title": "Codex wants to run", "text": "npm test", "folder": "shop", "cut": false, "short": true, "blocks": true, "choices": []] as [String: Any]])
         XCTAssertEqual(a?.first?.text, "npm test")
+    }
+
+    func testARequestInPlainWords() {
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "rm -rf build"), ["It can delete things."])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "ls -la && git status"), ["It only reads. Nothing changes."])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "cat notes.txt > all.txt"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "find . -name x -exec touch {} +"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "python3 fix.py"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to read a file", text: "/Users/a/site/index.html"), ["It reads one file, index.html, and changes nothing."])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to use Browser", text: "{}"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "git commit -am x\ngit push origin main\nnpm run deploy"), ["It sends work online.", "It changes the project's saved history.", "It runs the project's own scripts."])
+    }
+
+    func testTheHeartLineIsTheComputersRate() {
+        for bpm in [48.0, 72.0, 131.0] {
+            let e = ECGEngine(); var beats = 0; e.onBeat = { _ in beats += 1 }
+            for _ in 0..<3600 { e.step(1.0 / 60, bpm: bpm, flat: false) }
+            XCTAssertEqual(Double(beats), bpm, accuracy: 1.6)
+            let tips = e.beats.map(\.t).filter { $0 > e.now - 4 && $0 < e.now }, line = e.line(e.now - 4, e.now, every: 0.01)
+            XCTAssertTrue(tips.allSatisfy { t in line.contains { $0.t == t && (0.68...1.03).contains($0.v) } })        // every spike to its tip, and none past the top
+            // no two beats are quite alike, in height or in spacing
+            let past = e.beats.map(\.t).filter { $0 < e.now }, tall = past.map { e.signal($0) }, gaps = zip(past, past.dropFirst()).map { $1 - $0 }
+            XCTAssertGreaterThan(tall.max()! - tall.min()!, 0.08); XCTAssertGreaterThan(gaps.max()! - gaps.min()!, 0.02)
+        }
+    }
+}
+
+// MARK: - The looks
+
+extension TriageTests {
+    @MainActor func testEveryLookIsThere() {
+        let ids = ["vitalos", "classic", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip"]
+        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 15)
+        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 15)
+        for m in Skins.makers {
+            XCTAssertEqual(m.make().id, m.id, "each look answers to its own id")
+            XCTAssertEqual(Set(m.make().extras.map(\.id)).count, m.make().extras.count)
+        }
+        XCTAssertEqual(Skins.make("something newer").id, "vitalos", "a look this phone doesn't know is Triage")
+        XCTAssertEqual(Palette.all.first { $0.id == "braun" }?.name, "Ulm")
+        XCTAssertEqual(Palette.all.prefix(3).map(\.name), ["Triage", "Triage Classic", "Apple Pro"])
+        for p in Palette.all { for bad in ["Braun", "Rams"] { XCTAssertFalse((p.name + p.era).contains(bad)) } }
+    }
+
+    /// Triage Classic starts dark. Picking light, dark, or automatic wins, in every look that has both.
+    @MainActor func testClassicStartsDark() {
+        let m = ThemeModel.shared, d = UserDefaults.standard, was = (choice: m.choice, mode: m.mode, saved: d.string(forKey: "theme.mode"))
+        defer { m.choice = was.choice; m.mode = was.mode; if was.saved == nil { d.removeObject(forKey: "theme.mode") } }
+        m.mode = "auto"; d.removeObject(forKey: "theme.mode"); m.choice = "classic"
+        XCTAssertEqual(m.scheme, .dark); XCTAssertEqual(m.wornMode, "dark")
+        m.choice = "vitalos"; XCTAssertNil(m.scheme, "and Triage still follows the phone")
+        m.choice = "classic"; m.mode = "light"; XCTAssertEqual(m.scheme, .light)
+        m.mode = "auto"; XCTAssertNil(m.scheme)
+    }
+
+    /// Every icon a screen can ask for has a name in the kit, and a symbol to fall back on.
+    @MainActor func testIconsAllHaveSomethingToShow() throws {
+        let u = try XCTUnwrap(Kit.folder).appendingPathComponent("names.json")
+        let names = try XCTUnwrap((JSONSerialization.jsonObject(with: Data(contentsOf: u)) as? [String: Any])?["names"] as? [String: Any])
+        for n in names.keys {
+            XCTAssertNotNil(IconNames.symbol[n], "\(n) has no symbol"); XCTAssertNotNil(Kit.of("vitalos").icon(n), "Triage has no \(n)")
+        }
+        for (n, s) in IconNames.symbol { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
+        for (s, n) in IconNames.kit { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
+        for t in ToolDef.all where t.id != "alerts" { XCTAssertNotNil(names[t.id], "\(t.title)'s icon") }
+        for p in Pane.allCases { XCTAssertNotNil(names[p.icon]) }
+    }
+
+    /// Text reads on the page and on a card, in every look, light and dark.
+    @MainActor func testTextCanBeReadInEveryLook() {
+        func light(_ c: Color, _ dark: Bool) -> Double {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(c).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return Readable.luminance(r, g, b)
+        }
+        for m in Skins.makers {
+            let s = m.make(); var t = s.makeTokens(); t.settle()
+            for dark in s.scheme == nil ? [false, true] : [s.scheme == .dark] {
+                for (name, c) in [("ink", t.ink), ("dim", t.dim), ("accent", t.accentText!), ("good", t.goodText!), ("busy", t.busyText!), ("warn", t.warnText!)] {
+                    let x = light(c, dark), y = light(t.bg, dark), k = (max(x, y) + 0.05) / (min(x, y) + 0.05)
+                    XCTAssertGreaterThanOrEqual(k, name == "dim" ? 3 : 4.4, "\(m.id) \(name) on its page, \(dark ? "dark" : "light")")
+                }
+            }
+        }
+    }
+
+    /// Pressing an answer in a question does its thing and closes the question. Runs only where accessibility is on; otherwise it's skipped.
+    @MainActor func testAnAnswerClosesTheQuestion() async throws {
+        let host = DialogHost(), scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        var ran = false
+        let win = UIWindow(windowScene: scene)
+        win.rootViewController = UIHostingController(rootView: Color.clear.overlay { DialogLayer(host: host) }.modifier(Dressed())); win.isHidden = false
+        defer { win.isHidden = true; win.rootViewController = nil }
+        host.show(DialogHost.Item(id: UUID(), title: "Quit it?", message: nil, content: AnyView(Button("Quit It Now") { ran = true }), cancel: "Cancel", closed: {}))
+        try await Task.sleep(for: .seconds(1))
+        func find(_ o: NSObject, _ deep: Int = 0) -> NSObject? {
+            if o.accessibilityLabel == "Quit It Now" { return o }
+            guard deep < 40 else { return nil }
+            var kids: [NSObject] = (o.accessibilityElements ?? []).compactMap { $0 as? NSObject }
+            if let v = o as? UIView { for x in v.subviews { kids.append(x) } }
+            return kids.lazy.compactMap { find($0, deep + 1) }.first
+        }
+        guard let b = find(win), b.accessibilityActivate() || ran else { throw XCTSkip("this simulator doesn't offer the button to a test") }
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(ran)
+        XCTAssertTrue(host.items.isEmpty, "the question goes away once it's answered")
+    }
+
+    /// Going back by swiping from the edge still works with the look's own bar in place of iOS's.
+    @MainActor func testSwipingBackStays() async throws {
+        struct Two: View {
+            @State private var path = [1]
+            var body: some View {
+                NavigationStack(path: $path) {
+                    Page("One") { Section { Text("One") } }.environment(\.stackRoot, true).navigationDestination(for: Int.self) { _ in Page("Two") { Section { Text("Two") } } }
+                }
+            }
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let win = UIWindow(windowScene: scene)
+        win.rootViewController = UIHostingController(rootView: Two().environmentObject(Links.shared.active).environmentObject(MacBrowser())); win.isHidden = false
+        defer { win.isHidden = true; win.rootViewController = nil }
+        try await Task.sleep(for: .seconds(2))
+        func find(_ v: UIViewController) -> UINavigationController? { v as? UINavigationController ?? v.children.lazy.compactMap(find).first }
+        let nav = try XCTUnwrap(win.rootViewController.flatMap(find))
+        XCTAssertEqual(nav.viewControllers.count, 2); XCTAssertTrue(nav.isNavigationBarHidden)
+        let g = try XCTUnwrap(nav.interactivePopGestureRecognizer)
+        XCTAssertTrue(g.isEnabled); XCTAssertEqual(g.delegate?.gestureRecognizerShouldBegin?(g), true)
+        nav.popViewController(animated: false)
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(g.delegate?.gestureRecognizerShouldBegin?(g), false, "nothing to go back to on the first page")
+    }
+
+    func testAQuestionsTitleReadsAsASentence() {
+        func t(_ about: String?) -> String { AskWords.title(PhoneAsk(id: "ask-p-1", from: "Claude Code", kind: "permission", title: "Claude Code wants to run", text: "a\nb", about: about)) }
+        XCTAssertEqual(t("Put the new website online"), "Claude Code wants to put the new website online"); XCTAssertEqual(t("API keys get renewed"), "Claude Code wants to API keys get renewed")
+        XCTAssertEqual(t(nil), "Claude Code wants to run 2 commands")
+    }
+
+    func testBeatsAreNeverCutInHalf() {
+        let e = ECGEngine(); for _ in 0..<600 { e.step(1.0 / 30, bpm: 78, flat: false) }
+        let s = Sweep()
+        for _ in 0..<900 {
+            e.step(1.0 / 60, bpm: 78, flat: false); s.follow(e, width: 390, speed: 105)
+            XCTAssertLessThanOrEqual(s.start, e.now + 0.02); XCTAssertGreaterThan(s.start + s.span, e.now - 0.02)
+            XCTAssertFalse(e.beats.contains { abs($0.t - s.start) < 0.12 }, "a spike on the edge of the page")
+        }
     }
 }

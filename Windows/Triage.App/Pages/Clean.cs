@@ -4,22 +4,21 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace Triage.App;
 
-/// Free Up Space: the suggestions, safe ones ticked, open one to pick its items. Same layout as the Mac's CleanView.
+/// Free Up Space: what could go, what's safe already ticked, and one button. A skin with its own way to show it (a drive map) uses
+/// what's public here; the clearing is the same everywhere.
 public sealed class CleanPage : PageBase
 {
-    List<CleanTarget> targets = Cleaner.Targets();
+    List<CleanTarget> targets = Demo.On ? Demo.Targets() : Cleaner.Targets();
     readonly HashSet<string> measured = new();
     HashSet<string>? checkedIds;
     readonly HashSet<string> expanded = new();
     readonly Dictionary<string, HashSet<string>> partPicks = new();
     string? working;
-    string sortKey = "size"; bool asc;
     bool started;
-    /// The last clear that sent your own files to the Recycle Bin, shown as a card until you decide.
+    /// The last clear that sent your own files to the Recycle Bin, shown until you decide.
     Result? result;
 
     sealed class Result
@@ -30,34 +29,55 @@ public sealed class CleanPage : PageBase
 
     public CleanPage(Shell s) : base(s) { Loaded += (_, _) => { if (!started) { started = true; Refresh(); } }; }
 
-    HashSet<string> Picked => checkedIds ?? targets.Where(t => t.Safe).Select(t => t.Id).ToHashSet();
-    long Bytes(CleanTarget t) => partPicks.TryGetValue(t.Id, out var p) ? t.Parts.Where(x => p.Contains(x.Path)).Sum(x => x.Size) : t.Size;
-    List<CleanTarget> PickedTargets => targets.Where(t => Picked.Contains(t.Id) && t.Id != "trash" && t.Size > 0).ToList();
-    long PickedBytes => PickedTargets.Sum(Bytes);
+    // MARK: What a skin can draw and do
 
-    void Refresh()
+    /// Every group that has something in it (or is still being measured), biggest first, the Recycle Bin last.
+    public List<CleanTarget> Groups => targets.Where(t => t.Size > 0 || !Measured(t)).OrderBy(t => t.Id == "trash").ThenByDescending(t => t.Size).ToList();
+    public bool Measured(CleanTarget t) => measured.Contains(t.Id);
+    public bool AllMeasured => measured.Count >= targets.Count;
+    public string? Working => working;
+    public bool IsTicked(CleanTarget t) => Picked.Contains(t.Id);
+    public bool IsPartly(CleanTarget t) => partPicks.ContainsKey(t.Id);
+    /// All that could go, and what's ticked.
+    public long Total => targets.Sum(t => t.Size);
+    public long PickedBytes => PickedTargets.Sum(Bytes);
+    public List<CleanTarget> PickedTargets => targets.Where(t => Picked.Contains(t.Id) && t.Size > 0).ToList();
+    public long Bytes(CleanTarget t) => partPicks.TryGetValue(t.Id, out var p) ? t.Parts.Where(x => p.Contains(x.Path)).Sum(x => x.Size) : t.Size;
+    /// "Safe to clear", "Your call", "Can't be undone".
+    public static string Standing(CleanTarget t) => t.Id == "trash" ? "Can't be undone" : t.Safe ? "Safe to clear" : "Your call";
+    public IEnumerable<CleanPart> Chosen(CleanTarget t) => partPicks.TryGetValue(t.Id, out var p) ? t.Parts.Where(x => p.Contains(x.Path)) : t.Parts;
+    public bool PartPicked(CleanTarget t, CleanPart p) => Picked.Contains(t.Id) && (!partPicks.TryGetValue(t.Id, out var s) || s.Contains(p.Path));
+    public string Headline => working ?? (AllMeasured ? Total > 0 ? $"You could get {Fmt.Gb(Total)} back." : "There's nothing to clear." : "Looking for things that could go.");
+    public const string Hint = "Triage ticked what's safe. The rest is your call.";
+    public string ButtonText => working ?? (PickedBytes > 0 ? $"Free Up {Fmt.Gb(PickedBytes)}" : "Nothing Ticked");
+    public bool CanClear => PickedBytes > 0 && working == null;
+
+    HashSet<string> Picked => checkedIds ?? (Demo.On ? new() { "downloads", "appcache" } : targets.Where(t => t.Safe).Select(t => t.Id).ToHashSet());
+
+    public void Refresh()
     {
-        targets = Cleaner.Targets();
         measured.Clear();
+        if (Demo.On) { foreach (var t in targets) measured.Add(t.Id); Render(); return; }
+        targets = Cleaner.Targets();
         Render();
         foreach (var t in targets)
         {
             var target = t;
-            Task.Run(() => Cleaner.Measure(target)).ContinueWith(_ => Dispatcher.BeginInvoke(() => { measured.Add(target.Id); Render(); }));
+            Task.Run(() => Cleaner.Measure(target)).ContinueWith(_ => Dispatcher.BeginInvoke(() => { measured.Add(target.Id); if (AllMeasured) Leftovers.Note(targets); RenderKeepingScroll(); }));
         }
     }
 
-    void Toggle(CleanTarget t)
+    public void Toggle(CleanTarget t)
     {
         if (!t.Safe && t.Id != "trash" && !Picked.Contains(t.Id) && !Pro.Allow("Your call cleanup")) return;
         var s = Picked;
         if (s.Contains(t.Id) && !partPicks.ContainsKey(t.Id)) s.Remove(t.Id); else s.Add(t.Id);
         partPicks.Remove(t.Id);
         checkedIds = s;
-        Render();
+        RenderKeepingScroll();
     }
 
-    void SetParts(CleanTarget t, HashSet<string> set)
+    public void SetParts(CleanTarget t, HashSet<string> set)
     {
         if (!t.Safe && set.Count > 0 && !Pro.Allow("Your call cleanup")) return;
         var s = Picked;
@@ -65,219 +85,145 @@ public sealed class CleanPage : PageBase
         else if (set.Count == t.Parts.Count) { s.Add(t.Id); partPicks.Remove(t.Id); }
         else { s.Add(t.Id); partPicks[t.Id] = set; }
         checkedIds = s;
-        Render();
+        RenderKeepingScroll();
     }
-
-    bool PartPicked(CleanTarget t, CleanPart p) => Picked.Contains(t.Id) && (!partPicks.TryGetValue(t.Id, out var s) || s.Contains(p.Path));
-
-    void ClearPicked()
+    public void TogglePart(CleanTarget t, CleanPart p)
     {
-        var list = PickedTargets;
-        if (list.Any(t => !t.Safe) && !Confirm(list)) return;
-        ClearMany(list);
+        var set = partPicks.TryGetValue(t.Id, out var cur) ? new HashSet<string>(cur) : Picked.Contains(t.Id) ? t.Parts.Select(x => x.Path).ToHashSet() : new HashSet<string>();
+        if (!set.Remove(p.Path)) set.Add(p.Path);
+        SetParts(t, set);
     }
+    public void TickAll(bool on) { checkedIds = on ? targets.Where(t => t.Id != "trash" && (t.Safe || Pro.IsUnlocked)).Select(t => t.Id).ToHashSet() : new(); partPicks.Clear(); RenderKeepingScroll(); }
 
-    /// Exactly what will happen, by name: your own files listed one by one, caches by group.
-    IEnumerable<CleanPart> Chosen(CleanTarget t) => partPicks.TryGetValue(t.Id, out var p) ? t.Parts.Where(x => p.Contains(x.Path)) : t.Parts;
-
-    bool Confirm(List<CleanTarget> list)
+    /// The question before a clear: what goes, group by group, and where. On Windows caches are deleted outright (apps rebuild
+    /// them), and your own files go to the Recycle Bin, so it says which is which.
+    public Question Ask(List<CleanTarget> list)
     {
-        var sb = new System.Text.StringBuilder();
-        foreach (var t in list.Where(t => !t.Safe))
+        var bytes = list.Sum(Bytes); var bin = list.Where(t => !t.Safe && t.Id != "trash").ToList(); var caches = list.Where(t => t.Safe).ToList(); var trash = list.Any(t => t.Id == "trash");
+        string They(List<CleanTarget> l) => l.Count switch { 1 => l[0].Title, 2 => $"{l[0].Title} and {Low(l[1].Title)}", _ => string.Join(", ", l.Take(l.Count - 1).Select((t, i) => i == 0 ? t.Title : Low(t.Title))) + ", and " + Low(l[^1].Title) };
+        static string Low(string t) => char.ToLowerInvariant(t[0]) + t[1..];
+        var words = new List<string>();
+        if (bin.Count > 0) words.Add($"{They(bin)} go to the Recycle Bin, and you can undo it. That space comes back when the Recycle Bin is emptied.");
+        if (caches.Count > 0) words.Add($"{They(caches)} {(caches.Count == 1 && !caches[0].Title.EndsWith('s') ? "is" : "are")} deleted now, and your apps make new ones.");
+        if (trash) words.Add("What's in the Recycle Bin is gone for good. You can't undo that part.");
+        string Detail(CleanTarget t)
         {
-            var chosen = Chosen(t).ToList();
-            sb.AppendLine($"{t.Title}: {chosen.Count} of {t.Parts.Count} {(chosen.Count == t.Parts.Count ? "(all of them)" : "(only the ones you ticked)")}, to the Recycle Bin:");
-            foreach (var p in chosen.Take(12)) sb.AppendLine($"   • {p.Name}   {Fmt.Bytes(p.Size)}");
-            if (chosen.Count > 12) sb.AppendLine($"   …and {chosen.Count - 12} more");
-            sb.AppendLine();
+            var c = Chosen(t).ToList();
+            if (t.Id == "trash") return $"{t.Count} thing{(t.Count == 1 ? "" : "s")} you already threw away.";
+            if (t.Safe) return "Your apps make new ones when they need them.";
+            var some = c.Count < t.Parts.Count ? $"{c.Count} of {t.Parts.Count} ticked: " : ""; var names = string.Join(", ", c.Take(4).Select(p => p.Name));
+            return Demo.On && t.Id == "downloads" ? "31 files you haven't opened in 90 days." : $"{some}{names}{(c.Count > 4 ? $", and {c.Count - 4} more" : "")}";
         }
-        var safe = list.Where(t => t.Safe).ToList();
-        if (safe.Count > 0) sb.AppendLine($"Also deleted (apps rebuild these): {string.Join(", ", safe.Select(t => t.Title))}.\n");
-        sb.Append("Nothing else is touched. You can Undo right after.");
-        return MessageBox.Show(sb.ToString(), $"Clear {Fmt.Bytes(list.Sum(Bytes))}?", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+        return new Question
+        {
+            Title = $"Free up {Fmt.Gb(bytes)}?", Text = string.Join(" ", words), From = "Free Up Space", Icon = "space", Danger = trash,
+            Rows = list.Select(t => new QRow(t.Title, Fmt.Gb(Bytes(t)), Detail(t), t.Id == "trash" ? "trash" : t.Symbol)).ToList(), Buttons = { ("no", "Cancel", false), ("yes", $"Free Up {Fmt.Gb(bytes)}", true) },
+        };
     }
+    public Question PickedQuestion => Ask(PickedTargets);
 
-    void ClearMany(List<CleanTarget> list)
+    /// The main button.
+    public void ClearPicked() => ClearAsking(PickedTargets);
+
+    void ClearAsking(List<CleanTarget> list)
     {
-        var chosen = list.SelectMany(t => Chosen(t).Select(x => (x.Path, t.Safe))).ToList();
-        var paths = chosen.Select(c => c.Path).ToList();
+        if (list.Count == 0 || working != null) return;
+        if (list.Any(t => !t.Safe && t.Id != "trash") && !Pro.Allow("Your call cleanup")) return;
+        if (Ui.Answer(Ask(list)) != "yes" || Demo.On) return;
+        var chosen = list.Where(t => t.Id != "trash").SelectMany(t => Chosen(t).Select(x => (x.Path, t.Safe))).ToList();
         var recycled = chosen.Where(c => !c.Safe).Select(c => c.Path).ToList();
-        var bytes = list.Sum(Bytes);
-        var before = Vitals.Snap.DiskFree;
-        working = "Clearing…";
-        Render();
-        Work(() => { foreach (var (p, safe) in chosen) try { Cleaner.Remove(p, safe); } catch { } }, () =>
+        var bytes = list.Sum(Bytes); var binBytes = list.Where(t => !t.Safe && t.Id != "trash").Sum(Bytes); var trash = list.Any(t => t.Id == "trash");
+        working = "Clearing"; Render();
+        Work(() =>
+        {
+            if (trash) Platform.EmptyRecycleBin();      // first, so what this clear moves there can still be put back
+            foreach (var (p, safe) in chosen) try { Cleaner.Remove(p, safe); } catch { }
+        }, () =>
         {
             working = null; checkedIds = null; partPicks.Clear();
             if (recycled.Count > 0)
             {
                 // caches are gone for good; your own files wait in the Recycle Bin, so the disk doesn't get them back yet
-                var binBytes = list.Where(t => !t.Safe).Sum(Bytes);
                 var batch = RecycleKeeper.Remember(recycled, binBytes);
                 result = new Result { Batch = batch.Id, Paths = recycled, Bytes = binBytes, Deleted = bytes - binBytes, Due = batch.Due };
             }
-            else Shell.Toast($"Cleared {Fmt.Bytes(bytes)}. It's back on your disk.");
+            else { result = null; Shell.Toast($"{Fmt.Gb(bytes)} is back on your disk."); }
+            Skin.Current.Notice("cleared", bytes, Shell);
             Refresh();
         });
     }
+    public void Clear(CleanTarget t) => ClearAsking(new() { t });
 
-    void Clear(CleanTarget t)
+    // MARK: After a clear
+
+    /// "6.4 GB is in the Recycle Bin", with Undo, Empty These Now, and Keep for 7 Days. Null when there's nothing to decide.
+    public UIElement? Done()
     {
-        if (t.Id == "trash")
+        if (result is not { } r) return null;
+        var size = Fmt.Gb(r.Bytes);
+        var (head, detail) = r.Emptied is int n ? ($"{size} is back on your disk.", $"Emptied {n} thing{(n == 1 ? "" : "s")} this clear moved. Anything else in your Recycle Bin was left alone.")
+            : r.Emptying ? ($"Emptying {size} from the Recycle Bin.", "Only what this clear moved.")
+            : r.Due is DateTime due ? ($"{size} is in the Recycle Bin until {due:MMM d}.", "Triage empties just these then, and Undo works until it does. Change this in Settings, Files.")
+            : ($"{size} is in the Recycle Bin.", "The space comes back when it's emptied." + (r.Deleted > 0 ? $" {Fmt.Gb(r.Deleted)} of caches is already back." : ""));
+        var buttons = Ui.H(8);
+        if (r.Emptied == null && !r.Emptying)
         {
-            if (MessageBox.Show("Empty the Recycle Bin? This can't be undone.", "Free Up Space", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
-            Work(Platform.EmptyRecycleBin, () => { Shell.Toast("Recycle Bin emptied"); Refresh(); });
-            return;
+            buttons.Children.Add(Ui.Btn("Undo", () => { if (r.Batch != null) RecycleKeeper.Forget(r.Batch); var paths = r.Paths; result = null; Work(() => RecycleBin.Restore(paths), () => { Shell.Toast($"Put {size} back where it was."); Skin.Current.Notice("undone", r.Bytes, Shell); Refresh(); }); }));
+            if (r.Due == null)
+            {
+                if (r.Batch != null) buttons.Children.Add(Ui.Btn("Keep for 7 Days", () => { r.Due = RecycleKeeper.Schedule(r.Batch); Render(); }));
+                buttons.Children.Add(Ui.Btn("Empty These Now", () => { r.Emptying = true; Render(); var id = r.Batch; Work(() => id != null ? RecycleKeeper.EmptyNow(id) : RecycleBin.Purge(r.Paths), gone => { r.Emptying = false; r.Emptied = gone; Refresh(); }); }, primary: true));
+            }
         }
-        if (!t.Safe && !Pro.Allow("Your call cleanup")) return;
-        if (!t.Safe && !Confirm(new() { t })) return;
-        ClearMany(new() { t });
+        else if (r.Emptied != null) buttons.Children.Add(Ui.IconBtn("close", () => { result = null; Render(); }, "Close", 11));
+        return new Box(Part.Need, Ui.Item(Ui.Icon(r.Emptied != null ? "ok" : "trash", 18, Look.Accent), head, detail, buttons)).Also(b => { b.Padding = new Thickness(16, 6, 16, 6); b.Margin = new Thickness(0, 0, 0, 16); });
     }
+
+    // MARK: The page
 
     protected override UIElement Build()
     {
-        var s = Vitals.Snap;
-        var col = new StackPanel();
-        col.Children.Add(Ui.PageTitle("Free Up Space", "Caches are deleted (the apps that made them rebuild them). Your own files go to the Recycle Bin first, with Undo; your disk gets that space back when the Recycle Bin is emptied."));
-        var allMeasured = measured.Count >= targets.Count;
-        var reclaim = targets.Where(t => t.Safe).Sum(t => t.Size);
-        var ring = new Grid { Width = 120, Height = 120 };
-        // the faded part of the ring is what the Recycle Bin is holding: free once it's emptied
-        var binNow = targets.FirstOrDefault(t => t.Id == "trash" && measured.Contains("trash"))?.Size ?? 0;
-        var ghost = s.DiskTotal > 0 ? Math.Min(s.DiskUsedFraction, (double)binNow / s.DiskTotal) : 0;
-        var ringColor = Look.C(s.DiskUsedFraction > 0.9 ? Look.Theme.Warn : s.DiskUsedFraction > 0.8 ? Look.Theme.Heat : Look.Theme.Good);
-        if (ghost > 0.002) ring.Children.Add(new Ring(s.DiskUsedFraction, Color.FromArgb(90, ringColor.R, ringColor.G, ringColor.B), 12));
-        ring.Children.Add(new Ring(s.DiskUsedFraction - ghost, ringColor, 12));
-        ring.Children.Add(Ui.V(0, Ui.T(Fmt.Bytes(s.DiskFree), 16, FontWeights.SemiBold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-            Ui.T(binNow > 0 ? "free now" : "free", 11, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)).Also(v => v.VerticalAlignment = VerticalAlignment.Center));
-        if (binNow > 0) ring.ToolTip = $"{Fmt.Bytes(s.DiskFree)} free now · {Fmt.Bytes(s.DiskFree + binNow)} free after emptying the Recycle Bin";
-        var yours = PickedTargets.Where(t => !t.Safe).Sum(t => Chosen(t).Count());
-        var go = Ui.Btn(working ?? (PickedBytes > 0 ? $"Clear {Fmt.Bytes(PickedBytes)}" + (yours > 0 ? $" · {yours} of your file{(yours == 1 ? "" : "s")}" : "") : "Nothing ticked"), ClearPicked, primary: true);
-        go.IsEnabled = PickedBytes > 0 && working == null;
-        go.HorizontalAlignment = HorizontalAlignment.Left;
-        var summary = Ui.Card(Ui.H(22, ring, Ui.V(6,
-            Ui.T(allMeasured ? $"{Fmt.Bytes(reclaim)} comes back on its own" : "Measuring…", 22, FontWeights.SemiBold),
-            Ui.T("Ticked items are safe: caches and leftovers your apps quietly recreate. Tick anything marked Your call to add it.", 13, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 560),
-            go)), 18);
-        summary.Margin = new Thickness(0, 18, 0, 18);
-        col.Children.Add(summary);
-        if (result != null) col.Children.Add(ResultCard(result));
-        else if (binNow > 0) col.Children.Add(Ui.T($"{Fmt.Bytes(binNow)} is waiting in the Recycle Bin. The faded part of the ring comes back when it's emptied.", 12, color: Look.Secondary, wrap: true).Also(t => t.Margin = new Thickness(0, 0, 0, 14)));
-
-        var cols = new[] { new Col("", 30), new Col("Item", 0, "name"), new Col("", 170), new Col("Size", 90, "size", true), new Col("Items", 64, "count", true), new Col("", 80) };
-        col.Children.Add(Table.Header(cols, sortKey, asc, k => { Table.Toggle(ref sortKey, ref asc, k, k != "name"); Render(); }));
-        IEnumerable<CleanTarget> l = sortKey switch
-        {
-            "name" => targets.OrderBy(t => t.Title),
-            "count" => targets.OrderBy(t => t.Count),
-            _ => targets.OrderBy(t => measured.Contains(t.Id) ? t.Size : -1),
-        };
-        if (!asc) l = l.Reverse();
-        col.Children.Add(Ui.Caps($"{targets.Count} suggestions").Also(t => t.Margin = new Thickness(0, 12, 0, 8)));
-        foreach (var t in l) col.Children.Add(Row(t, cols));
-        return Ui.Scroll(col);
+        var groups = Groups; var body = new List<UIElement?> { Done() };
+        if (Total > 0) body.Add(Ui.Strip(groups.Where(t => t.Size > 0).Select(t => new Share(t.Title, t.Size, IsTicked(t), $"{t.Title}, {Fmt.Gb(t.Size)}")).ToList()));
+        body.Add(Ui.Rows(groups.SelectMany(Group)));
+        body.Add(Skin.Current.Slot("clean.done", this));
+        var foot = Ui.Foot($"{Fmt.Gb(PickedBytes)} ticked", $"{Fmt.Gb(Vitals.Snap.DiskFree)} is free now.", Ui.Btn(ButtonText, ClearPicked, primary: true).Also(b => b.IsEnabled = CanClear));
+        return Ui.Page("Free Up Space", Headline, Hint, null, body, foot);
     }
 
-    /// After a clear: "12 GB is in the Recycle Bin", with Empty now, Keep for 7 days, and Undo.
-    UIElement ResultCard(Result r)
+    IEnumerable<UIElement> Group(CleanTarget t)
     {
-        var size = Fmt.Bytes(r.Bytes);
-        var (head, detail) = r.Emptied is int n ? ($"{Fmt.Bytes(r.Bytes)} is back on your disk.", $"Emptied {n} item{(n == 1 ? "" : "s")} this clear moved. Anything else in your Recycle Bin was left alone.")
-            : r.Emptying ? ($"Emptying {size} from the Recycle Bin…", "Only what this clear moved.")
-            : r.Due is DateTime due ? ($"{size} is in the Recycle Bin until {due:MMM d}.", "Triage empties just these then, and Undo works until it does. Change this in Settings › Files.")
-            : ($"{size} is in the Recycle Bin.", "Your disk gets it back when the Recycle Bin is emptied." + (r.Deleted > 0 ? $" The {Fmt.Bytes(r.Deleted)} of caches is already free." : ""));
-        var buttons = Ui.H(8);
-        if (r.Emptied == null && !r.Emptying && r.Due == null)
-        {
-            buttons.Children.Add(Ui.Btn("Empty Recycle Bin now", () =>
-            {
-                r.Emptying = true; Render();
-                var id = r.Batch;
-                Work(() => id != null ? RecycleKeeper.EmptyNow(id) : RecycleBin.Purge(r.Paths), gone => { r.Emptying = false; r.Emptied = gone; Refresh(); });
-            }, primary: true, small: true));
-            if (r.Batch != null) buttons.Children.Add(Ui.Btn("Keep for 7 days, then empty", () => { r.Due = RecycleKeeper.Schedule(r.Batch); Render(); }, small: true));
-        }
-        if (r.Emptied == null && !r.Emptying)
-        {
-            buttons.Children.Add(Ui.T("—", 13, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center));
-            buttons.Children.Add(Ui.Btn("Undo", () =>
-            {
-                if (r.Batch != null) RecycleKeeper.Forget(r.Batch);
-                var paths = r.Paths; result = null;
-                Work(() => RecycleBin.Restore(paths), () => { Shell.Toast($"Put {size} back where it was"); Refresh(); });
-            }, small: true));
-        }
-        var body = Ui.V(8, Ui.T(head, 15, FontWeights.SemiBold), Ui.T(detail, 12, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 640), buttons);
-        var row = Ui.Row(Ui.H(12, Ui.Icon(r.Emptied != null ? "checkmark.circle" : "trash", 20, Look.Accent), body), Ui.IconBtn("xmark", () => { result = null; Render(); }, "Dismiss", 11));
-        return Ui.Card(row, 16).Also(c => c.Margin = new Thickness(0, 0, 0, 18));
-    }
-
-    // The tick box swallows its own mouse-down: the row opens and closes its item list on mouse-down, and without this a
-    // click on the box also opened the row (and rebuilt it mid-click, so the tick sometimes didn't stick).
-    UIElement Row(CleanTarget t, Col[] cols)
-    {
-        var on = Picked.Contains(t.Id);
-        var partial = partPicks.ContainsKey(t.Id);
-        UIElement box = t.Id == "trash" ? Ui.Icon(t.Symbol, 16, Look.Net) :
-            new Border { Child = Ui.Tick(on, partial, 18) }.Also(x => { x.Cursor = System.Windows.Input.Cursors.Hand; x.Padding = new Thickness(6); x.Background = Brushes.Transparent; x.MouseLeftButtonDown += (_, e) => e.Handled = true; x.MouseLeftButtonUp += (_, e) => { e.Handled = true; Toggle(t); }; x.ToolTip = on ? "Untick to keep" : "Tick to clear"; });
-        var title = Ui.H(6, Ui.T(t.Title, 13, FontWeights.SemiBold));
-        if (t.Parts.Count > 0) title.Children.Add(Ui.T(expanded.Contains(t.Id) ? "▾" : "▸", 11, color: Look.Secondary));
-        var sub = partPicks.TryGetValue(t.Id, out var pp) ? $"{pp.Count} of {t.Parts.Count} picked · {Fmt.Bytes(Bytes(t))}" : t.Detail;
-        var name = Ui.V(2, title, Ui.T(sub, 11, color: partial ? Look.Accent : Look.Secondary, wrap: true));
-        var badge = Ui.Pill(t.Safe ? "Comes back on its own" : "Your call", Look.B(Look.C(t.Safe ? Look.Theme.Good : Look.Theme.Heat), 38), t.Safe ? Look.Good : Look.Heat);
-        var m = measured.Contains(t.Id);
-        UIElement action = t.Id == "trash"
-            ? Ui.Btn("Empty", () => Clear(t), small: true).Also(b => b.IsEnabled = working == null && t.Size > 0)
-            : Ui.IconBtn("arrow.up.forward.square", () => { var f = t.Parts.FirstOrDefault(); if (f != null) Platform.Reveal(f.Path); }, "Show in Explorer");
-        var row = Table.Row(cols, new UIElement?[]
-        {
-            box, name, badge,
-            Ui.T(!m ? "…" : t.Id == "trash" && t.Size == 0 ? "—" : Fmt.Bytes(t.Size), 13, FontWeights.Medium, mono: true),
-            Ui.T(!m ? "" : $"{t.Count} item{(t.Count == 1 ? "" : "s")}", 11, color: Look.Secondary),
-            action,
-        }, click: () => { if (t.Parts.Count == 0) return; if (!expanded.Add(t.Id)) expanded.Remove(t.Id); Render(); });
-        row.Padding = new Thickness(8, 10, 8, 10);
+        var on = IsTicked(t); var m = Measured(t); var open = expanded.Contains(t.Id);
+        var sub = partPicks.TryGetValue(t.Id, out var pp) ? $"{pp.Count} of {t.Parts.Count} ticked, {Fmt.Gb(Bytes(t))}" : t.Detail;
+        void Flip() { if (t.Parts.Count == 0) return; if (!expanded.Add(t.Id)) expanded.Remove(t.Id); RenderKeepingScroll(); }
+        var g = new Grid { MinHeight = 62 * Look.Density };
+        foreach (var w in new[] { new GridLength(34), new GridLength(1, GridUnitType.Star), new GridLength(130 * Math.Max(1, Look.TextScale)), new GridLength(90 * Math.Max(1, Look.TextScale)), new GridLength(40) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+        void Put(FrameworkElement e, int c) { if (e.VerticalAlignment == VerticalAlignment.Stretch) e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, c); g.Children.Add(e); }
+        Put(Ui.Tick(on, IsPartly(t), 18, () => Toggle(t), t.Title).Also(x => x.HorizontalAlignment = HorizontalAlignment.Left), 0);
+        Put(Ui.V(0, Ui.T(t.Title, 14, FontWeights.SemiBold), Ui.T(sub, 11, color: Look.Secondary, wrap: true)).Also(v => { v.VerticalAlignment = VerticalAlignment.Center; v.Margin = new Thickness(0, 8, 16, 8); if (t.Parts.Count > 0) { v.Background = System.Windows.Media.Brushes.Transparent; v.Hand(Flip); } }), 1);
+        Put(Ui.T(Standing(t), 11, color: Look.Secondary), 2);
+        Put(Ui.T(!m ? "Counting" : t.Size == 0 ? "Empty" : Fmt.Gb(t.Size), 14, FontWeights.SemiBold, m ? null : Look.Secondary).Also(x => x.HorizontalAlignment = HorizontalAlignment.Right), 3);
+        if (t.Parts.Count > 0) Put(Ui.IconBtn(open ? "up" : "down", Flip, open ? "Hide what's in it" : "See what's in it", 11).Also(x => x.HorizontalAlignment = HorizontalAlignment.Right), 4);
         var menu = new ContextMenu();
-        menu.Items.Add(Shell.Menu(t.Id == "trash" ? "Empty Recycle Bin…" : "Clear", () => Clear(t)));
-        menu.Items.Add(Shell.Menu("Measure Again", Refresh));
-        row.ContextMenu = menu;
-        var card = Ui.Card(row, 0);
-        card.Margin = new Thickness(0, 0, 0, 8);
-        card.CornerRadius = new CornerRadius(Math.Min(12, Look.Radius));
-        if (!expanded.Contains(t.Id) || t.Parts.Count == 0) return card;
-        var v = new StackPanel();
-        card.Child = null;                 // the row moves into the expanded stack (it can only have one parent)
-        v.Children.Add(row);
-        v.Children.Add(new Border { Height = 1, Background = Look.Stroke, Opacity = 0.5 });
-        var selectable = t.Id != "trash";
-        var head = Ui.Row(Ui.T($"{t.Parts.Count} item{(t.Parts.Count == 1 ? "" : "s")} make up {Fmt.Bytes(t.Size)}", 11, FontWeights.SemiBold, Look.Secondary),
-            selectable ? Ui.H(6, Ui.Btn("Select all", () => SetParts(t, t.Parts.Select(p => p.Path).ToHashSet()), small: true), Ui.Btn("None", () => SetParts(t, new()), small: true),
-                Picked.Contains(t.Id) ? Ui.Btn($"Clear {Chosen(t).Count()} ticked · {Fmt.Bytes(Bytes(t))}", () => Clear(t), small: true, primary: true) : null) : null);
-        head.Margin = new Thickness(14, 8, 14, 8);
-        v.Children.Add(head);
+        menu.Items.Add(Shell.Menu(t.Id == "trash" ? "Empty the Recycle Bin…" : "Clear Only This…", () => Clear(t)));
+        menu.Items.Add(Shell.Menu("Look Again", Refresh));
+        g.ContextMenu = menu;
+        yield return g;
+        if (!open || t.Parts.Count == 0) yield break;
+        var v = new StackPanel { Margin = new Thickness(34, 4, 0, 12) };
+        v.Children.Add(Ui.Row(Ui.T($"{t.Parts.Count} thing{(t.Parts.Count == 1 ? "" : "s")}, biggest first", 11, color: Look.Secondary).Also(x => x.VerticalAlignment = VerticalAlignment.Center), Ui.H(4, Ui.Link("All", () => SetParts(t, t.Parts.Select(p => p.Path).ToHashSet())), Ui.Link("None", () => SetParts(t, new())))));
         foreach (var p in t.Parts.Take(300))
         {
-            var part = p;
-            var pk = PartPicked(t, p);
-            var r = Ui.Row(Ui.H(10,
-                selectable ? Ui.Tick(pk, size: 14) : new Border(),
-                new System.Windows.Controls.Image { Source = Thumbs.Icon(p.Path, 32), Width = 16, Height = 16 },
-                Ui.T(p.Name, 12).Also(x => x.ToolTip = p.Path)),
-                Ui.H(8, Ui.T(Fmt.Bytes(p.Size), 11, color: Look.Secondary, mono: true), Ui.IconBtn("arrow.up.forward.square", () => Platform.Reveal(part.Path), "Show in Explorer", 11)));
-            var rb = new Border { Child = r, Padding = new Thickness(14, 3, 14, 3), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
-            rb.MouseLeftButtonUp += (_, _) =>
-            {
-                if (!selectable) return;
-                var set = partPicks.TryGetValue(t.Id, out var cur) ? new HashSet<string>(cur) : Picked.Contains(t.Id) ? t.Parts.Select(x => x.Path).ToHashSet() : new HashSet<string>();
-                if (!set.Remove(part.Path)) set.Add(part.Path);
-                SetParts(t, set);
-            };
-            v.Children.Add(rb);
+            var part = p; var row = new DockPanel { MinHeight = 30, Background = System.Windows.Media.Brushes.Transparent };
+            var tick = Ui.Tick(PartPicked(t, p), false, 16, () => TogglePart(t, part), p.Name); tick.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(tick, Dock.Left); row.Children.Add(tick);
+            var show = Ui.IconBtn("send", () => Platform.Reveal(part.Path), "Show in File Explorer", 11); DockPanel.SetDock(show, Dock.Right); row.Children.Add(show);
+            var size = Ui.T(Fmt.Gb(p.Size), 12, color: Look.Secondary); size.VerticalAlignment = VerticalAlignment.Center; size.Margin = new Thickness(12, 0, 8, 0); DockPanel.SetDock(size, Dock.Right); row.Children.Add(size);
+            var icon = Ui.FileIcon(p.Path, System.IO.Directory.Exists(p.Path), 18); icon.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
+            row.Children.Add(Ui.T(p.Name, 13).Also(x => { x.ToolTip = p.Path; x.VerticalAlignment = VerticalAlignment.Center; }));
+            v.Children.Add(row);
         }
-        if (t.Parts.Count > 300)
-            v.Children.Add(Ui.T($"…and {t.Parts.Count - 300} smaller items ({Fmt.Bytes(t.Parts.Skip(300).Sum(x => x.Size))})", 11, color: Look.Tertiary).Also(x => x.Margin = new Thickness(14, 4, 14, 8)));
-        card.Child = v;
-        return card;
+        if (t.Parts.Count > 300) v.Children.Add(Ui.Note($"And {t.Parts.Count - 300:N0} smaller things, {Fmt.Gb(t.Parts.Skip(300).Sum(x => x.Size))}."));
+        yield return v;
     }
 }
 

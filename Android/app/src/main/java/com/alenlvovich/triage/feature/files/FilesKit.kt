@@ -11,15 +11,14 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.DocumentsContract
-import android.view.HapticFeedbackConstants
 import android.provider.OpenableColumns
+import android.view.HapticFeedbackConstants
 import android.webkit.MimeTypeMap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -31,13 +30,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
@@ -46,24 +45,18 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -83,9 +76,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
-import kotlinx.coroutines.delay
 import java.io.File
+import kotlinx.coroutines.delay
 
 // Bits every Files screen shares: the error alert and "done" toast (ToolChrome on the iPhone), the progress card,
 // the header with a back arrow, icons for the iPhone's symbol names, and getting files in and out of the phone.
@@ -113,15 +111,16 @@ fun BoxScope.ChromeOverlay(c: Chrome, bottomPad: Int = 24) {
     c.busy?.let { b ->
         Column(Modifier.align(Alignment.Center).width(240.dp).themedCard().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            LinearProgressIndicator(progress = { c.progress.toFloat().coerceIn(0f, 1f) }, Modifier.width(180.dp), color = p.accent, trackColor = p.stroke)
+            LinearProgressIndicator(progress = { c.progress.toFloat().coerceIn(0f, 1f) }, Modifier.width(180.dp))
             Text(b, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = TextAlign.Center)
             Text("${(c.progress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = p.secondary)
         }
     }
+    var said by remember { mutableStateOf("") }
+    c.toast?.let { said = it }
     AnimatedVisibility(c.toast != null, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad.dp),
         enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-        Text(c.toast ?: "", Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+        com.alenlvovich.triage.ui.skin.LocalSkin.current.Note(said, null, Modifier.padding(horizontal = 16.dp)) {}
     }
     val view = LocalView.current
     LaunchedEffect(c.toastId) {
@@ -170,6 +169,7 @@ fun symbolIcon(symbol: String): ImageVector {
         s.startsWith("shippingbox") || s.contains("archive") -> Icons.Filled.Inventory2
         s.contains("chevron.left.forwardslash") -> Icons.Filled.Code
         s.startsWith("house") -> Icons.Filled.Home
+        s.startsWith("menubar") -> Icons.Filled.Computer
         s.contains("arrow.down") || s.contains("download") -> Icons.Filled.Download
         s.contains("desktop") || s.contains("laptop") || s.contains("display") || s.contains("pc") -> Icons.Filled.Computer
         s.contains("externaldrive") || s.contains("internaldrive") || s.contains("server") -> Icons.Filled.Storage

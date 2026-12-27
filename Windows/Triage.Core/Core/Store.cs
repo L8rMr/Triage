@@ -99,7 +99,10 @@ public static class Store
                 var p = PathOf("settings.json");
                 var tmp = p + ".tmp";
                 File.WriteAllText(tmp, S.ToJsonString(Json.Options));
-                File.Move(tmp, p, true);
+                // a virus scanner or a backup can have it open for a moment
+                for (var n = 0; ; n++)
+                    try { File.Move(tmp, p, true); break; }
+                    catch (Exception e) when (n < 4 && (e is IOException or UnauthorizedAccessException)) { Thread.Sleep(15); }
             }
             catch (Exception e) { Trouble("saving settings.json", e); }
         }

@@ -1,6 +1,6 @@
 namespace Triage.Remote;
 
-/// What agents may ping you for (Settings › iPhone › AI alerts). The choices are written into the triage-notify skill
+/// What agents may ping you for (Settings › Phone › AI alerts). The choices are written into the triage-notify skill
 /// and every connected tool's note, so agents follow them, and quiet hours are enforced by Triage itself (alerts are
 /// held and sent when they end), so they hold even for an agent that ignores its instructions.
 /// The Mac app has the same keys, text and rules (Sources/Triage/AIPrefs.swift): change both together.

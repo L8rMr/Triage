@@ -1,8 +1,5 @@
 package com.alenlvovich.triage.feature.tools
 
-import com.alenlvovich.triage.ui.components.SwipeTint
-import com.alenlvovich.triage.ui.components.SwipeRow
-import com.alenlvovich.triage.ui.components.SwipeAction
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -14,26 +11,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,21 +35,29 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.Fmt
+import com.alenlvovich.triage.feature.files.LocalFiles
+import com.alenlvovich.triage.feature.files.fileWords
 import com.alenlvovich.triage.feature.home.HelpBar
-import com.alenlvovich.triage.feature.home.HelpTip
-import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.components.SwipeAction
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import com.alenlvovich.triage.feature.files.LocalFiles
-import com.alenlvovich.triage.feature.files.fileWords
 
 /** A setting with a few choices, opened as a menu (a SwiftUI Picker in a List). */
 @Composable
@@ -109,6 +107,9 @@ object Dupes {
         return out
     }
 
+    /** A group never loses its last copy. */
+    fun canMark(path: String, group: List<String>, marked: Set<String>) = group.any { it != path && it !in marked }
+
     /** After trashing: drop what went, and groups left with one copy. */
     fun after(groups: List<List<DupFile>>, gone: Collection<String>) = groups.map { g -> g.filter { it.path !in gone } }.filter { it.size > 1 }
 }
@@ -139,7 +140,7 @@ fun DuplicatesScreen() {
             running = d.bool("running") ?: false
             status = d.str("status") ?: ""
             val g: List<List<DupFile>> = d.list("groups")
-            if (g != groups || (was && !running)) { groups = g; marked = Dupes.marked(g, Dupes.Keep.Oldest) }
+            if (g != groups || (was && !running)) { groups = g; marked = emptySet() }
             if (running) started = true
         }
     }
@@ -153,7 +154,7 @@ fun DuplicatesScreen() {
             BottomAction("Move ${marked.size} copies (${Fmt.bytes(markedBytes)}) to the ${w.trash}", danger = true) { confirm = true }
     }) {
         ToolList {
-            section(footer = if (running) status.ifEmpty { "Looking…" } else "Files count as duplicates only when their contents are identical, byte for byte. The oldest copy is kept.", key = "setup") {
+            section(footer = if (running) status.ifEmpty { "Looking…" } else "Files count as duplicates only when their contents are identical, byte for byte.", key = "setup") {
                 Row(Modifier.clickable { choosing = true }.then(RowPad)) {
                     Text("Look in", Modifier.weight(1f), color = Triage.palette.text)
                     Text(root?.let { fileName(it) } ?: if (src.phone) "This whole phone" else "Your home folder", color = Triage.palette.secondary)
@@ -175,9 +176,9 @@ fun DuplicatesScreen() {
                 }
             }
             if (groups.isNotEmpty()) {
-                section(key = "keep") {
+                section(footer = "${groups.size} ${if (groups.size == 1) "file has" else "files have"} extra copies. Tick the ones you don't need, or keep one of each:", key = "keep") {
                     Box {
-                        ButtonRow("Keep in each group…") { keepMenu = true }
+                        ButtonRow("Keep one of each…") { keepMenu = true }
                         DropdownMenu(keepMenu, onDismissRequest = { keepMenu = false }) {
                             for ((k, t) in listOf(Dupes.Keep.Oldest to "The oldest copy", Dupes.Keep.Newest to "The newest copy", Dupes.Keep.ShortestPath to "The one with the shortest path"))
                                 DropdownMenuItem(text = { Text(t) }, onClick = { keepMenu = false; marked = Dupes.marked(groups, k) })
@@ -188,10 +189,13 @@ fun DuplicatesScreen() {
                     section(fileName(g.firstOrNull()?.path ?: "") + " · " + Fmt.bytes(g.firstOrNull()?.size ?: 0.0) + " × ${g.size}", key = "g$gi") {
                         g.forEachIndexed { i, f ->
                             val on = f.path in marked
-                            Row(Modifier.clickable { marked = if (on) marked - f.path else marked + f.path }.then(RowPad),
+                            Row(Modifier.semantics { stateDescription = if (on) "Goes to the ${w.trash}" else "Stays" }.clickable {
+                                if (on) marked = marked - f.path
+                                else if (Dupes.canMark(f.path, g.map { it.path }, marked)) marked = marked + f.path
+                                else scope.launch { s.flash(view, "That's the last copy, so it stays") }
+                            }.then(RowPad),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(if (on) Icons.Filled.Delete else Icons.Outlined.CheckCircle, if (on) "Goes to the ${w.trash}" else "Kept",
-                                    tint = if (on) Triage.palette.warn else Triage.palette.good)
+                                Tick(on)
                                 Column {
                                     Text(folderOf(f.path, home), maxLines = 2, style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
                                     Text("Modified " + Fmt.date(f.modified), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
@@ -209,7 +213,7 @@ fun DuplicatesScreen() {
         "Move to ${w.trash}", onDismiss = { confirm = false }) {
         scope.launch {
             s.attempt {
-                val done = src.call("trash", args("paths" to marked.toList())).strings("trashed")
+                val done = src.call("trash", args("paths" to marked.toList(), "groups" to groups.map { g -> g.map { it.path } })).strings("trashed")
                 groups = Dupes.after(groups, done)
                 marked = marked - done.toSet()
                 s.flash(view, "Moved ${done.size} to the ${w.trash}")
@@ -333,7 +337,7 @@ fun UninstallerScreen() {
     }
     LaunchedEffect(round) { load(round > 0); while (loading) { delay(1000); load(false) } }
 
-    TitleBar("App Uninstaller") {
+    com.alenlvovich.triage.feature.home.HelpBar("App Uninstaller", "Uninstalling takes the settings and caches an app left behind too. Everything goes to the ${w.trash}.") {
         Box {
             IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
             DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
@@ -341,13 +345,11 @@ fun UninstallerScreen() {
                 DropdownMenuItem(text = { Text("A to Z", fontWeight = if (!bySize) FontWeight.SemiBold else null) }, onClick = { sortMenu = false; bySize = false })
             }
         }
-        HelpTip("Swipe an app to uninstall it along with the settings and caches it left behind. Everything goes to the ${w.trash}.")
     }
     ToolChrome(s) {
         ToolList(onRefresh = { round++ }) {
             item(key = "search") {
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 14.dp), placeholder = { Text("Find an app") },
-                    leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true)
+                com.alenlvovich.triage.ui.skin.SearchField(query, { query = it }, "Find an app", Modifier.padding(bottom = 14.dp))
             }
             if (loading) item(key = "busy") { Busy("Measuring apps…") }
             rows(Uninstall.shown(apps, query, bySize), key = { it.path }, headerKey = "apps") { a ->
@@ -360,9 +362,10 @@ fun UninstallerScreen() {
                         AppIcon(a.path)
                         Column(Modifier.weight(1f)) {
                             Text(a.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
-                            Text(Uninstall.detail(a), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(Fmt.bytes(a.size + a.leftoverBytes) + " · " + Uninstall.detail(a), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
                         }
-                        Text(Fmt.bytes(a.size + a.leftoverBytes), style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
+                        // its word ends where the rows end
+                        if (edit) TextButton(onClick = { removing = a }, Modifier.offset(x = 12.dp), danger = true) { Text("Uninstall") }
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Uninstall…", color = Triage.palette.warn) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Triage.palette.warn) },
@@ -374,13 +377,13 @@ fun UninstallerScreen() {
     }
     removing?.let { a ->
         Confirm("Uninstall ${a.name}?",
-            "The app (${Fmt.bytes(a.size)}) and ${a.leftovers} leftover item${if (a.leftovers == 1) "" else "s"} (${Fmt.bytes(a.leftoverBytes)}) go to the ${w.trash}. Undo is on the ${w.mac}.",
+            if (w.pc) "Its own uninstaller opens on the PC, and finishes there." else "The app (${Fmt.bytes(a.size)}) and ${a.leftovers} leftover item${if (a.leftovers == 1) "" else "s"} (${Fmt.bytes(a.leftoverBytes)}) go to the ${w.trash}. ${Core.links.onScreen.putBack}",
             "Uninstall ${a.name}", onDismiss = { removing = null }) {
             scope.launch {
                 s.attempt {
                     Core.repo.call("uninstallApp", args("path" to a.path, "confirm" to "REMOVE"))
                     apps = apps.filter { it.path != a.path }
-                    s.flash(view, "${a.name} is in the ${w.trash}")
+                    s.flash(view, if (w.pc) "${a.name}'s own uninstaller is open on the PC" else "${a.name} is in the ${w.trash}", 3500)
                 }
             }
         }
