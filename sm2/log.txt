@@ -2,119 +2,79 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (289.37s)
+Build complete! (437.72s)
 
 /Users/runner/Applications/Triage.app: replacing existing signature
-used 308 s, driving for up to 2032 s
+used 470 s, driving for up to 1870 s
     0s display 0
-    3s screen now 1920.0 1080.0 could be [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
+    4s screen now 1920.0 1080.0 could be [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
     4s trusted True screen <CoreFoundation.CGRect origin=<CoreFoundation.CGPoint x=0.0 y=0.0> size=<CoreFoundation.CGSize width=1920.0 height=1080.0>> scale 1.0 themes ['vitalos', 'classic', 'apple', 'aqua', 'win95', 'xp', 'win11', 'mac1bit', 'gnome', 'braun', 'phosphor', 'rpg', 'rig', 'daybook', 'flip', 'slumber'] tools 23
-    4s ===== slumber Slumber Party
-    9s   started slumber pid 8653 Window"Triage"(360,149 1200x736) using 167504   0.7   0:01.31
-   10s  -- window
-   11s    press Zoom Button"Zoom"(108,68 22x22) 
-   13s   ok  zoom grows the window Window"Triage"(0,31 1920x971) 
-   13s    press Zoom Button"Zoom"(88,59 22x22) 
-   14s   ok  zoom again puts it back Window"Triage"(20,40 1200x736)
-   14s    press Minimize Button"Minimize"(77,68 22x22) 
-   15s   ok  mini takes the window away
-   17s   ok  dock brings it back after mini Window"Triage"(20,40 1200x736)
-   17s    press Minimize Button"Minimize"(77,68 22x22) 
-   18s   ok  mini takes the window away
-   20s   ok  panel brings it back after mini Window"Triage"(20,40 1200x736)
-   21s    press Close Button"Close"(46,68 22x22) 
-   21s   ok  close takes the window away
-   23s   ok  dock brings it back after close Window"Triage"(20,40 1200x736)
-   23s    press Close Button"Close"(46,68 22x22) 
-   23s   ok  close takes the window away
-   25s   ok  panel brings it back after close Window"Triage"(20,40 1200x736)
-   25s    press Close Button"Close"(46,68 22x22) 
-   26s   ok  close takes the window away
-   28s   ok  heart brings it back after close Window"Triage"(20,40 1200x736)
-   30s   ok  drags by its title [(0.62, 10, 'AXGroup')]
-   32s   ok  resizes to 900 by 600, no smaller Window"Triage"(20,40 900x632)
-   32s  -- window took 23s
-   32s  -- extras
-   37s    (pressed, out of view) Button"Grape Soda"(740,1258 37x37)
-   37s   ok  case is Grape Soda Grape Soda
-   37s    (pressed, out of view) Button"Tangerine"(781,1258 36x37)
-   38s   ok  case is Tangerine Tangerine
-   38s    (pressed, out of view) Button"Pool Party"(821,1258 37x37)
-   38s   ok  case is Pool Party Pool Party
-   39s    (pressed, out of view) Button"Bubblegum"(700,1258 36x37)
-   39s   ok  case is Bubblegum Bubblegum
-   41s    (pressed, out of view) CheckBox"Glitter"(806,1325 52x30)
-   41s   ok  Glitter off 0
-   42s    (pressed, out of view) CheckBox"Name in beads"(806,1384 52x30)
-   42s   ok  Name in beads off 0
-   42s    (pressed, out of view) CheckBox"Butterfly clips"(806,1443 52x30)
-   42s   ok  Butterfly clips off 0
-   43s    small windows with clips off: []
-   43s    (pressed, out of view) CheckBox"Glitter"(806,1325 52x30)
-   43s   ok  Glitter on again
-   44s    (pressed, out of view) CheckBox"Name in beads"(806,1384 52x30)
-   44s   ok  Name in beads on again
-   44s    (pressed, out of view) CheckBox"Butterfly clips"(806,1443 52x30)
-   44s   ok  Butterfly clips on again
-   45s   ok  two clips on the corners [(-20, 585, 81, 81), (867, 31, 94, 94)]
-   46s   ok  Help opens with a clip over its corner
-   47s    press Minimize Button"Minimize"(77,68 22x22) 
-   48s   ok  clips go with a minimized window []
-   51s   ok  and come back with it [(-20, 585, 81, 81), (867, 31, 94, 94)]
-   51s    press Close Button"Close"(46,68 22x22) 
-   53s   ok  clips go with a closed window []
-   55s   ok  and come back with that [(-20, 585, 81, 81), (867, 31, 94, 94)]
-   66s   ok  nothing left on the corners in Triage []
-   72s   ok  clips again
-   72s  -- extras took 40s
-   72s  -- files
-   76s   BAD [slumber/files] Triage Test is not in Downloads
-   76s  -- files took 4s
-   76s  -- panel
-   77s   ok  menu bar panel opens
-   80s   ok  the panel stays open on Connectivity
-   81s    macOS asks: “Triage” would like to use Bluetooth. | Triage shows your Bluetooth devices, lets you connect them in one clic -> Button"Allow"(963,413 112x30)
-   83s   BAD [slumber/panel] the panel stays open on Sound
-   85s   ok  the panel stays open on Vitals
-   97s    with the panel open: win95 now win95 panel [(1353, 32, 340, 601, 101)] main [(20, 40, 1200, 736, 0)]
-  100s    with the panel open: phosphor now phosphor panel [(1353, 32, 340, 583, 101)] main [(20, 40, 1200, 736, 0)]
-  103s    with the panel open: slumber now slumber panel [(1353, 32, 340, 655, 101)] main [(20, 40, 1200, 736, 0)]
-  103s   ok  back in slumber
-  104s  -- panel took 28s
-  104s  -- apps
-  110s     menu ['Show Processes', 'Bring to Front', 'Show in Finder', 'Copy Name', 'Quit Spotlight']
-  119s   BAD [slumber/apps] Apps quits TextEdit
-  123s    clear buttons: [Button"Free Up 67.1 MB"(975,477 197x42)]
-  124s   ok  Free Up Space asks first
-  125s   ok  Esc answers Cancel
-  125s  -- apps took 21s
-  125s  -- search
-  144s   BAD [slumber/search] slow to answer: 1.6s, error 0 search
-  145s  -- search took 20s
-  145s  -- stress
-  194s    stress: 89 acts; using before 286320 149.4   0:47.59 after 279680   4.1   1:17.48
-  195s  -- stress took 50s
-  195s   end slumber using 279440  29.5   1:17.93
-  197s    log 24 F  Triage[#:#] [com.apple.runtime-issues:SwiftUI] Invalid frame dimension (negative or non-finite).
-  197s    log 2 F  Triage[#:#] [com.apple.runtime-issues:SwiftUI] Publishing changes from within view updates is not allowed, this will cause undefined behavior.
-  197s    log 1 E  Triage[#:#] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
-  197s    stderr: 
-  197s ===== vitalos Triage
-  200s   started vitalos pid 15348 Window"Triage"(20,40 900x632) using 125808   1.7   0:00.98
-  201s  -- files
-  205s   ok  double click opens a folder
-  206s   ok  Command+Delete moves a file to the Trash
-  206s   ok  Command+Z puts it back
-  207s   ok  New Folder
-  208s    a row: (Button"beta.txt"(254,370 960x34), ['beta.txt']) edit menu undo: 
-  209s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
-  209s    size header: Button"Size"(902,207 104x16) ['Size'] Button"Size"(902,207 104x16)
-  212s   ok  sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['beta.txt', 'photo.png', 'alpha.txt'] ['alpha.txt', 'photo.png', 'beta.txt']
-  217s    note two folders buttons with no name: 2 [Button""(37,58 16x16), Button""(57,58 16x16)]
-  217s   ok  Command+Up goes to the folder above
-  218s  -- files took 17s
-  218s   end vitalos using 164560  41.7   0:03.83
-  218s    log 1 E  Triage[#:be68] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
-  218s    stderr: 
-  218s BAD in all: 4
+    4s ===== vitalos Triage
+   10s   started vitalos pid 14479 Window"Triage"(360,149 1200x736) using 129280   2.1   0:01.77
+   11s  -- files
+   15s   ok  double click opens a folder
+   16s   ok  Command+Delete moves a file to the Trash
+   17s   ok  Command+Z puts it back
+   17s   ok  New Folder
+   18s    a row: (Button"beta.txt"(254,370 960x34), ['beta.txt']) edit menu undo: 
+   19s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
+   20s    size header: Button"Size"(902,207 104x16) ['Size'] Button"Size"(902,207 104x16)
+   22s   ok  sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['beta.txt', 'photo.png', 'alpha.txt'] ['alpha.txt', 'photo.png', 'beta.txt']
+   23s   ok  a new file shows up by itself
+   24s   ok  and goes when it is removed
+   25s   ok  300 at once
+   26s   ok  and gone again
+   32s    note two folders buttons with no name: 2 [Button""(37,58 16x16), Button""(57,58 16x16)]
+   32s   ok  Command+Up goes to the folder above
+   32s  -- files took 22s
+   32s   end vitalos using 174400  35.8   0:05.82
+   34s    log 1 E  Triage[#:a5d7] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+   34s    stderr: 
+   34s ===== slumber Slumber Party
+   38s   started slumber pid 15263 Window"Triage"(360,149 1200x736) using 165248   8.1   0:01.10
+   39s  -- files
+   43s   ok  double click opens a folder
+   44s   ok  Command+Delete moves a file to the Trash
+   45s   ok  Command+Z puts it back
+   46s   ok  New Folder
+   46s    a row: (Button"beta.txt"(457,400 709x42), ['beta.txt']) edit menu undo: 
+   47s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
+   48s    size header: Button"Size"(906,204 62x18) ['Size'] Button"Size"(906,204 62x18)
+   50s   ok  sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['beta.txt', 'photo.png', 'alpha.txt'] ['alpha.txt', 'photo.png', 'beta.txt']
+   51s   ok  a new file shows up by itself
+   52s   ok  and goes when it is removed
+   54s   ok  300 at once
+   55s   ok  and gone again
+   60s    note two folders words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
+   61s   ok  Command+Up goes to the folder above
+   61s  -- files took 22s
+   61s  -- search
+   82s  -- search took 21s
+   82s   end slumber using 224864 180.0   0:25.20
+   83s    log 31 F  Triage[#:b0c2] [com.apple.runtime-issues:SwiftUI] Invalid frame dimension (negative or non-finite).
+   83s    log 2 F  Triage[#:b0c2] [com.apple.runtime-issues:SwiftUI] Publishing changes from within view updates is not allowed, this will cause undefined behavior.
+   83s    log 1 E  Triage[#:b0de] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+   83s    stderr: 
+   83s ===== gnome Linux
+   87s   started gnome pid 17103 Window"Triage"(360,149 1200x736) using 117072   0.7   0:01.17
+   88s  -- files
+   92s   ok  double click opens a folder
+   93s   ok  Command+Delete moves a file to the Trash
+   94s   ok  Command+Z puts it back
+   94s   ok  New Folder
+   95s    a row: (Button"beta.txt"(266,339 948x38), ['beta.txt']) edit menu undo: 
+   96s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
+   97s    size header: Button"Size"(902,161 104x14) ['Size'] Button"Size"(902,161 104x14)
+   99s   ok  sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['beta.txt', 'photo.png', 'alpha.txt'] ['alpha.txt', 'photo.png', 'beta.txt']
+  100s   ok  a new file shows up by itself
+  100s   ok  and goes when it is removed
+  102s   ok  300 at once
+  103s   ok  and gone again
+  108s    note two folders buttons with no name: 2 [Button""(33,56 16x16), Button""(53,56 16x16)]
+  109s   ok  Command+Up goes to the folder above
+  109s  -- files took 22s
+  109s   end gnome using 171824  47.5   0:06.75
+  110s    log 1 E  Triage[#:c5f3] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+  110s    stderr: 
+  110s BAD in all: 0
 driver ended: 0
