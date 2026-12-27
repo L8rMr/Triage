@@ -1,26 +1,14 @@
-BUILD SUCCESSFUL in 3m 25s
-PERF classic home start=2493 frames,janky,p50,p90,gpu50,gpu90= 138 124 (89.86%) 97ms 133ms 4950ms 4950ms  cpu= 5995 65.3 com.alenlvovich.triage
-PERF classic tools start=2363 frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF classic files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF classic heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF classic settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF flip home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF flip tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF flip files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF flip heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF flip settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF daybook home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF daybook tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF daybook files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF daybook heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF daybook settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
-PERF slumber settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+BUILD SUCCESSFUL in 3m 6s
+died at slumber-home
+PERF slumber home start=5942 frames,p50,p90,p99= 48 250ms 350ms 400ms 
+died at slumber-tools
+PERF slumber tools start=3676 frames,p50,p90,p99= 67 150ms 250ms 300ms 
+died at slumber-files
+PERF slumber files start=5880 frames,p50,p90,p99= 
+died at slumber-heart
+died at slumber-heart
+PERF slumber heart start=4130 frames,p50,p90,p99= 48 250ms 350ms 450ms 
+died at slumber-settings
+PERF slumber settings start=5117 frames,p50,p90,p99= 
+died at classic-home
+gave up
