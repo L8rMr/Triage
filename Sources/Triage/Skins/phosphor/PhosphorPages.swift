@@ -398,7 +398,7 @@ struct PhosHeart: View {
 
     private func busiest(_ count: Int) -> some View {
         let apps = Array(monitor.apps.filter(\.canQuit).sorted { $0.memory > $1.memory }.prefix(count))
-        return PhosBox(title: "Busiest apps", right: Phos.t("F5", Phos.bold) + Phos.t(" See all", Phos.normal)) {
+        return PhosBox(title: "Busiest apps", right: Phos.t("F4", Phos.bold) + Phos.t(" See all", Phos.normal)) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: Phos.cw) {
                     Phos.t("App", Phos.half).frame(maxWidth: .infinity, alignment: .leading)
