@@ -23,7 +23,7 @@ struct SlumberSkin: Skin {
         if let s = Self.sized, s.k == k { return s.m }
         var m = Metrics(Sl.kit)
         m.row = 51; m.fileRow = 42; m.buttonRadius = 18; m.fieldRadius = 18; m.buttonPad = 18; m.pad = 26; m.top = 13; m.gap = 14; m.appRow = 52; m.groupRow = 62; m.toolTile = 184 * k
-        m.wholeRows = true; m.iconScale = 1.3; m.fileDate = 76 * k; m.fileSize = 62 * k; m.fileKind = 90 * k; m.snugPanes = true; m.snugDates = false; m.preview = 138; m.panelName = 74 * k; m.factBox = 190 * k
+        m.wholeRows = true; m.iconScale = 1.3; m.fileDate = 76 * k; m.fileSize = 62 * k; m.fileKind = 90 * k; m.snugPanes = true; m.snugDates = false; m.preview = 138; m.panelName = 74 * k; m.factBox = 270 * k
         Self.sized = (k: k, m: m)
         return m
     }
@@ -100,6 +100,7 @@ struct SlumberSkin: Skin {
         case .float: return AnyView(content.environment(\.onRaised, true).background { SlPlate(edge: Sl.softEdge).shadow(color: palette.shadow, radius: 16, y: 6) })
         case .cell: return AnyView(content.slPlate(16))
         case .table: return AnyView(content.padding(.horizontal, p.inset == 0 ? 10 : 0).padding(.vertical, p.inset == 0 ? 4 : 0).slPlate())
+        case .group: return AnyView(SlGroup(content: content))
         default: return AnyView(content.slPlate())
         }
     }
@@ -195,17 +196,7 @@ struct SlumberSkin: Skin {
                 if let a = p.action { a.padding(.top, 8) }
             }
             .padding(.vertical, 22).frame(maxWidth: .infinity, alignment: .leading))
-        case .trouble, .info:
-            let loud = p.kind == .trouble
-            return AnyView(HStack(alignment: .top, spacing: 12) {
-                Icon(p.icon ?? (loud ? "exclamationmark.triangle" : "info.circle"), size: 22).foregroundStyle(loud ? palette.heat : Theme.accent)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(p.title).font(Sl.font(14, p.text.isEmpty && !loud ? 6 : 8)).fixedSize(horizontal: false, vertical: true)
-                    if !p.text.isEmpty { Text(p.text).font(Sl.font(13)).foregroundStyle(palette.ink2).fixedSize(horizontal: false, vertical: true) }
-                }
-                if let a = p.action { Spacer(minLength: 8); a }
-            }
-            .padding(loud ? 14 : 0).background { if loud { SlPlate(radius: 18, fill: Sl.needs, edge: Sl.needsEdge, width: 2) } })
+        case .trouble, .info: return AnyView(SlSaid(p: p))
         }
     }
     @MainActor func tile(_ p: TileParts) -> AnyView {
@@ -238,6 +229,35 @@ struct SlumberSkin: Skin {
 }
 
 // MARK: - How they're drawn
+
+private struct SlRoomKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    /// Room over a card's first heading, on Settings.
+    var slRoom: CGFloat { get { self[SlRoomKey.self] } set { self[SlRoomKey.self] = newValue } }
+}
+private struct SlGroup: View {
+    let content: AnyView
+    @Environment(\.slRoom) private var room
+    var body: some View { content.padding(.top, room).padding(.bottom, room / 2).slPlate() }
+}
+/// A line of explanation, or on yellow when something's wrong. Inside a card it keeps clear of the card's sides.
+private struct SlSaid: View {
+    let p: NoteParts
+    @Environment(\.onRaised) private var raised
+    var body: some View {
+        let loud = p.kind == .trouble, c = Skins.current.palette
+        HStack(alignment: .top, spacing: 12) {
+            Icon(p.icon ?? (loud ? "exclamationmark.triangle" : "info.circle"), size: 22).foregroundStyle(loud ? c.heat : Theme.accent)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(p.title).font(Sl.font(14, p.text.isEmpty && !loud ? 6 : 8)).fixedSize(horizontal: false, vertical: true)
+                if !p.text.isEmpty { Text(p.text).font(Sl.font(13)).foregroundStyle(c.ink2).fixedSize(horizontal: false, vertical: true) }
+            }
+            if let a = p.action { Spacer(minLength: 8); a }
+        }
+        .padding(loud ? 14 : 0).padding(.horizontal, !loud && raised ? 12 : 0).padding(.vertical, !loud && raised ? 6 : 0)
+        .background { if loud { SlPlate(radius: 18, fill: Sl.needs, edge: Sl.needsEdge, width: 2) } }
+    }
+}
 
 private struct SlArrow: Shape {
     func path(in r: CGRect) -> Path { Path { p in p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.midX, y: r.maxY)); p.closeSubpath() } }

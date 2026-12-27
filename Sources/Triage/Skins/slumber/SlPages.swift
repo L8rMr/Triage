@@ -308,7 +308,12 @@ struct SlHeart: View {
             let slim = g.size.width < 820, tall = mirror(g.size.height, slim)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    SlHead(title: HeartWords.sentence(monitor), under: Text("Health \(HeartWords.health(monitor)) of 100. On for \(Clock.upFor).")) { Button("Health History") { model.route = .tool(.history) }.fixedSize() }
+                    SlHead(title: HeartWords.sentence(monitor), under: Text("Health \(HeartWords.health(monitor)) of 100. On for \(Clock.upFor).")) {
+                        HStack(spacing: 10) {
+                            if !slim { Button("Temperatures and Fans") { model.route = .tool(.sensors) }.fixedSize() }
+                            Button("Health History") { model.route = .tool(.history) }.fixedSize()
+                        }
+                    }
                     SlPulse(place: .heart, height: tall, digits: slim ? 72 : 112).help("Your Mac's heart rate").padding(.top, 1)
                     SlHeading("What’s driving it").padding(.top, 12).padding(.bottom, 5)
                     let list = Readings.heart(monitor, home, heat.celsius)
@@ -323,7 +328,7 @@ struct SlHeart: View {
                     HStack(alignment: .center, spacing: 10) {
                         Text("\(HeartWords.lately(monitor)). Under 100 is Calm, 100 to 139 is Busy, 140 and up is Working hard.").font(Sl.font(13)).foregroundStyle(Sl.dim).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
-                        Button("Temperatures and Fans") { model.route = .tool(.sensors) }.fixedSize()
+                        if slim { Button("Temperatures and Fans") { model.route = .tool(.sensors) }.fixedSize() }
                     }
                     .padding(.top, 14)
                 }
@@ -336,7 +341,7 @@ struct SlHeart: View {
     /// All five readings show under it when the window is tall enough.
     private func mirror(_ h: CGFloat, _ slim: Bool) -> CGFloat {
         let rows: CGFloat = 260 * Sl.grow, least: CGFloat = slim ? 160 : 190
-        return min(230, max(least, h - 164 - rows))
+        return min(230, max(least, h - 172 - rows))
     }
 }
 
@@ -681,6 +686,7 @@ private struct SlPreview: View {
     let trash: () -> Void
     @State private var info: [InfoRow] = []
     @State private var verdict: Verdict?
+    @Environment(\.narrow) private var narrow
     private var editable: Bool { ["pdf", "png", "jpg", "jpeg", "heic", "tiff"].contains(url.pathExtension.lowercased()) }
     var body: some View {
         let kind = FileKind.of(url.pathExtension), drawn = [.archives, .installers, .audio, .other].contains(kind) && url.pathExtension != "app"
@@ -688,9 +694,9 @@ private struct SlPreview: View {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack {
                     SlMirror(bulbs: false, corner: 18, frame: 5)
-                    if drawn { Icon(kit: FileWords.icon(url.pathExtension), kind.symbol, size: 72).foregroundStyle(Theme.accent) } else { Thumb(url: url, size: 200).padding(16) }
+                    if drawn { Icon(kit: FileWords.icon(url.pathExtension), kind.symbol, size: narrow ? 52 : 72).foregroundStyle(Theme.accent) } else { Thumb(url: url, size: 200).padding(narrow ? 11 : 16) }
                 }
-                .frame(height: 138)
+                .frame(height: narrow ? 92 : 138)
                 Text(url.lastPathComponent).font(Sl.font(15, 8)).foregroundStyle(Sl.ink).lineLimit(3).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).padding(.top, 12).padding(.bottom, 3)
                 ForEach(info, id: \.k) { r in
                     (Text(r.k + "  ").foregroundStyle(Sl.dim) + Text(r.v).foregroundStyle(Sl.ink)).font(Sl.font(13)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
@@ -756,7 +762,7 @@ struct SlSettings: View {
                     .padding(6)
                 }
                 .frame(width: narrow ? 146 : 172).frame(maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 20, style: .circular)).slPlate(fill: Sl.list).padding(.bottom, 14)
-                ScrollView { p.page.padding(.bottom, 26).padding(.trailing, 4).padding(.top, 1) }.id(p.title)
+                ScrollView { p.page.environment(\.slRoom, 10).padding(.bottom, 26).padding(.trailing, 4).padding(.top, 1) }.id(p.title)
             }
         }
         .padding(.leading, 26).padding(.trailing, 18).padding(.top, 13)

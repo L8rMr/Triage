@@ -25,6 +25,7 @@ struct SlShell: View {
             }
         }
         // Flip's own way of letting the desktop show around it: one keeper of what the window was, so going from one to the other gives back the right thing
+        .background { SlSlimBars() }
         .background { if store.chromeOn { FlipWindow(); SlClipsOutside() } else { SlCaseInk.of(look.color).stops[1].ignoresSafeArea() } }
         .ignoresSafeArea(edges: .top)
     }
@@ -187,10 +188,10 @@ private struct SlTray: View {
     var body: some View {
         let mine = Nav.pinned(pinned), main = Nav.main, k = max(Sl.grow, store.densityScale)
         let big = CGFloat(main.count + 1), few = CGFloat(mine.count), room = high - 24
-        let gaps = (big + few - 1) * 4 + (mine.isEmpty ? 0 : 18)
+        let gaps = (big + few - 1) * 4 + (mine.isEmpty ? 0 : 18) + 28 * k      // with the heart's own line, on every page alike
         // too short for all of it: smaller pans first, and only then do the pinned ones scroll
         let tight = big * 44 * k + few * 34 * k + gaps > room
-        let tall = (tight ? 36 : 44) * k, small = (tight ? 30 : 34) * k
+        let tall = tight ? 36 : 44 * k, small = tight ? 30 : 34 * k
         let left = room - big * tall - few * small - gaps, away = ![.home, .heart].contains(model.route ?? .home)
         let shape = RoundedRectangle(cornerRadius: 26, style: .circular)
         VStack(alignment: .leading, spacing: 4) {
@@ -203,7 +204,7 @@ private struct SlTray: View {
                 .padding(-3).frame(maxHeight: few * (small + 4) + 2)
             }
             Spacer(minLength: 0)
-            if away { SlStrip(mirror: left >= 78 * k) }
+            if away { SlStrip(mirror: left >= 54 * k) }
             spot(Nav.settings, tall, tight ? 30 : 36, false)
         }
         .padding(.horizontal, 10).padding(.vertical, 12).frame(height: max(0, high), alignment: .top)
@@ -243,5 +244,39 @@ private struct SlStrip: View {
             .frame(maxWidth: .infinity).padding(.bottom, 4).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
+    }
+}
+
+/// With a mouse, macOS keeps a wide gray bar beside every list, and the list's headings no longer stand over its columns. Here the bars are the
+/// thin ones that show while something scrolls. Anyone who asked macOS to always show them keeps theirs.
+private struct SlSlimBars: NSViewRepresentable {
+    func makeNSView(context: Context) -> V { V() }
+    func updateNSView(_ v: V, context: Context) {}
+    static func dismantleNSView(_ v: V, coordinator: ()) { v.stop() }
+    final class V: NSView {
+        private var token: NSObjectProtocol?, last = Date.distantPast, waiting = false
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard let w = window, UserDefaults.standard.string(forKey: "AppleShowScrollBars") != "Always" else { return }
+            token = NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: w, queue: .main) { [weak self] _ in self?.soon() }
+            soon()
+        }
+        deinit { if let token { NotificationCenter.default.removeObserver(token) } }
+        func stop() { if let token { NotificationCenter.default.removeObserver(token) }; token = nil }
+        /// Twice a second at most: the window says it was updated after every event.
+        private func soon() {
+            guard !waiting, NSScroller.preferredScrollerStyle == .legacy else { return }
+            waiting = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0.02, 0.5 + last.timeIntervalSinceNow)) { [weak self] in
+                guard let self else { return }
+                self.waiting = false; self.last = Date()
+                if self.token != nil, let all = self.window?.contentView { Self.slim(all) }
+            }
+        }
+        private static func slim(_ v: NSView) {
+            if let s = v as? NSScrollView, s.scrollerStyle == .legacy { s.scrollerStyle = .overlay }
+            for k in v.subviews { slim(k) }
+        }
     }
 }
