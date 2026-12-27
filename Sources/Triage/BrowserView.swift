@@ -390,7 +390,7 @@ struct FileListView: View {
         return HStack(spacing: 12) {
             FileIcon(url: item.url, folder: item.isDir, size: 18).frame(width: 20)
             Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle).nameLook(selected)
-                .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: model.panes.count > 1 ? 90 : 120, maxWidth: .infinity, alignment: .leading)
             if dated {
                 Text(Clock.short(item.modified)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1)
                     .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
