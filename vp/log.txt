@@ -1,14 +1,20 @@
-BUILD SUCCESSFUL in 3m 6s
+BUILD SUCCESSFUL in 3m 19s
+PERF classic home start=2378 frames,p50,p90,p99= 141 97ms 133ms 150ms 
+died at classic-tools
+PERF classic tools start=6871 frames,p50,p90,p99= 
 died at slumber-home
-PERF slumber home start=5942 frames,p50,p90,p99= 48 250ms 350ms 400ms 
+died at slumber-home
+PERF slumber home start=4984 frames,p50,p90,p99= 
 died at slumber-tools
-PERF slumber tools start=3676 frames,p50,p90,p99= 67 150ms 250ms 300ms 
-died at slumber-files
-PERF slumber files start=5880 frames,p50,p90,p99= 
-died at slumber-heart
-died at slumber-heart
-PERF slumber heart start=4130 frames,p50,p90,p99= 48 250ms 350ms 450ms 
-died at slumber-settings
-PERF slumber settings start=5117 frames,p50,p90,p99= 
-died at classic-home
-gave up
+died at slumber-tools
+PERF slumber tools start=4963 frames,p50,p90,p99= 
+died at rig-home
+PERF rig home start=6689 frames,p50,p90,p99= 115 109ms 150ms 250ms 
+PERF rig tools start=2885 frames,p50,p90,p99= 79 150ms 200ms 400ms 
+PERF flip home start=5285 frames,p50,p90,p99= 55 200ms 300ms 500ms 
+PERF flip tools start=3180 frames,p50,p90,p99= 63 200ms 200ms 250ms 
+died at aqua-home
+PERF aqua home start=3893 frames,p50,p90,p99= 61 200ms 250ms 350ms 
+PERF aqua tools start=2984 frames,p50,p90,p99= 68 150ms 250ms 300ms 
+PERF braun home start=2184 frames,p50,p90,p99= 128 105ms 150ms 150ms 
+PERF braun tools start=2585 frames,p50,p90,p99= 68 150ms 200ms 250ms 
