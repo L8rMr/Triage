@@ -198,12 +198,18 @@ internal class Rim(private val at: RoundRect, private val color: Color, reach: F
         fun corner(x: Float, y: Float, k: Float, from: Float) {
             if (k < 1f) return
             val all = if (outside) k + r else k; val e = if (outside) k / all else ((k - r) / k).coerceAtLeast(0f); val m = Offset(x, y)
-            val brush = if (outside) Brush.radialGradient(0f to clear, e to clear, e to color, e + (1 - e) * 0.45f to soft, 1f to clear, center = m, radius = all) else Brush.radialGradient(0f to clear, e to clear, e + (1 - e) * 0.55f to soft, 1f to color, center = m, radius = all)
+            val brush = if (outside) Brush.radialGradient(0f to color, e to color, e + (1 - e) * 0.45f to soft, 1f to clear, center = m, radius = all) else Brush.radialGradient(0f to clear, e to clear, e + (1 - e) * 0.55f to soft, 1f to color, center = m, radius = all)
             parts.add(Part(brush, Offset(x - all, y - all), Size(all * 2, all * 2), from))
         }
         corner(at.left + tl, at.top + tl, tl, 180f); corner(at.right - tr, at.top + tr, tr, 270f); corner(at.right - br, at.bottom - br, br, 0f); corner(at.left + bl, at.bottom - bl, bl, 90f)
     }
-    private val ground = if (outside) at.path() else null
+    // what lies under the shape itself, less the four corners: those already fill theirs from the middle out, so no edge shows twice
+    private val ground = if (!outside) null else Path().apply {
+        val tl = at.topLeftCornerRadius.x; val tr = at.topRightCornerRadius.x; val br = at.bottomRightCornerRadius.x; val bl = at.bottomLeftCornerRadius.x
+        moveTo(at.left + tl, at.top); lineTo(at.right - tr, at.top); lineTo(at.right - tr, at.top + tr); lineTo(at.right, at.top + tr)
+        lineTo(at.right, at.bottom - br); lineTo(at.right - br, at.bottom - br); lineTo(at.right - br, at.bottom); lineTo(at.left + bl, at.bottom)
+        lineTo(at.left + bl, at.bottom - bl); lineTo(at.left, at.bottom - bl); lineTo(at.left, at.top + tl); lineTo(at.left + tl, at.top + tl); close()
+    }
     fun draw(s: DrawScope) { ground?.let { s.drawPath(it, color) }; for (p in parts) if (p.from < 0) s.drawRect(p.brush, p.at, p.size) else s.drawArc(p.brush, p.from, 90f, true, p.at, p.size) }
 }
 
@@ -338,7 +344,7 @@ internal fun Mirror(modifier: Modifier, corner: Dp = 30.dp, frame: Dp = 7.dp, bu
             translate(0f, 4 * d) { drop.draw(this) }
             drawPath(rim, c.metalEdge); drawPath(body, silver)
             spots.forEachIndexed { i, s -> halos[i]?.let { drawCircle(it, 24 * d, s) }; drawCircle(c.metal[1], r + 2 * d, s); drawCircle(globes[i], r, s) }
-            translate(f, f) { clipPath(hole) { drawRect(tint, size = room); drawRect(gleam, size = room) } }
+            translate(f, f) { drawPath(hole, tint); drawPath(hole, gleam) }
             shade.draw(this)
         }
     }.padding(frame).clip(RoundedCornerShape(corner - frame)), content = content)
