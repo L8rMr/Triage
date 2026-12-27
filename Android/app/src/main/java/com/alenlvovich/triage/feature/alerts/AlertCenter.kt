@@ -141,7 +141,7 @@ object AlertCenter {
         show(a)
     }
 
-    /** One notification per alert, on its kind's channel; tapping it opens that computer's screen. */
+    /** One notification per alert, on its kind's channel; tapping it opens it ([AlertOpenActivity]). */
     @SuppressLint("MissingPermission")   // checked just below (needsPermission covers Android 13+)
     private fun show(a: ReceivedAlert) {
         val nm = NotificationManagerCompat.from(app)

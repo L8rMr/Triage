@@ -160,6 +160,17 @@ final class TriageTests: XCTestCase {
         l.clear(); XCTAssertEqual(l.all.map(\.id), ["ask-p-3"], "a question still waiting isn't cleared")
     }
 
+    /// A tapped notification always opens something, whatever it knows about itself.
+    func testATappedNotificationAlwaysOpensSomething() {
+        let now = Date(), t = now.timeIntervalSince1970
+        func a(_ id: String, _ ago: Double, _ end: String? = nil, _ computer: String = "Lich") -> LoggedAlert { .init(id: id, t: t - ago, title: "Claude Code needs you", body: "Which one?", computer: computer, end: end) }
+        func open(_ id: String, _ c: String?, _ log: [LoggedAlert]) -> [String] { let o = AlertCenter.target(id: id, computer: c, log: log, now: now); return [o.id, o.computer] }
+        XCTAssertEqual(open("alert-1", "Lich", []), ["alert-1", "Lich"], "it knows what it is")
+        XCTAssertEqual(open("x", nil, [a("watch-disk-1", 10), a("ask-p-1", 20, "approved"), a("alert-2", 30), a("alert-3", 40)]), ["alert-2", "Lich"], "iCloud's own words: the newest one still open")
+        XCTAssertEqual(open("x", "", [a("alert-2", 7200)]), [AskCenter.Open.list, ""], "too old to be the one tapped")
+        XCTAssertEqual(open("x", nil, []), [AskCenter.Open.list, ""], "nothing known: the Alerts page")
+    }
+
     func testPlansInWords() {
         XCTAssertEqual(PlanWords.title(.trial(1, on: nil)), "Free trial, 1 day left"); XCTAssertTrue(PlanWords.Plan.trial(3, on: "Lich").sells)
         XCTAssertFalse(PlanWords.Plan.full(nil).sells); XCTAssertFalse(PlanWords.Plan.over(on: "Lich").unlocked)
