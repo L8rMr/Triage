@@ -132,6 +132,8 @@ private fun Root() {
             com.alenlvovich.triage.ui.skin.LocalSkin.current.Note(it, null, Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp)) {}
         }
     }
+    // A tapped alert, and answering an AI agent: over any page, and over the connect screen while the computer is still being found.
+    com.alenlvovich.triage.feature.alerts.AskHook()
     // The launch after a crash: one question, and the report goes only on Send.
     val crashed by TriageApp.crashes.asking.collectAsState()
     if (crashed) AlertDialog(

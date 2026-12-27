@@ -148,14 +148,37 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     }
 
     /// Anything left over (the phone was off, or the push was dropped): clear it out when the app comes up.
-    func sweep() {
-        Task {
+    func sweep() { Task { await collect() } }
+
+    @MainActor private var collecting: Task<Void, Never>?
+    /// …written down first: if iOS showed only "Your AI needs you", these are the only words there are. One at a time, so
+    /// a tap that waits for this finds what another one just read.
+    @MainActor func collect() async {
+        if let t = collecting { return await t.value }
+        let t = Task {
             guard let ch = try? await db.recordZoneChanges(inZoneWith: CloudIDs.alertZone, since: nil) else { return }
+            let new = ch.modificationResultsByID.values.compactMap { try? $0.get().record }.filter { $0.recordType == "TriageAlert" }
+            await MainActor.run {
+                for r in new where AlertCenter.fresh(r["at"] as? Date ?? r.creationDate) {
+                    AlertLog.shared.add(id: r.recordID.recordName, title: r["title"] as? String ?? "Your AI needs you", body: r["message"] as? String ?? "",
+                                        computer: r["computer"] as? String ?? "", at: r["at"] as? Date ?? r.creationDate ?? Date())
+                }
+            }
             let ids = ch.modificationResultsByID.filter { id, r in
                 !id.recordName.hasPrefix("watch-") || -((try? r.get().record.creationDate) ?? .distantPast).timeIntervalSinceNow > 30 * 60
             }.map(\.key)
             if !ids.isEmpty { _ = try? await db.modifyRecords(saving: [], deleting: ids) }
         }
+        collecting = t; await t.value; collecting = nil
+    }
+    static func fresh(_ d: Date?, now: Date = Date()) -> Bool { d.map { now.timeIntervalSince($0) < 3600 } ?? false }
+
+    /// What a tapped notification opens. With no details in it (iOS showed iCloud's own words), the newest alert this phone
+    /// knows about; with none of those either, the Alerts page. Never nothing.
+    static func target(id: String, computer: String?, log: [LoggedAlert], now: Date = Date()) -> AskCenter.Open {
+        if let computer, !computer.isEmpty { return .init(id: id, computer: computer) }
+        if let a = log.first(where: { $0.end == nil && !$0.computer.isEmpty && !$0.id.hasPrefix("watch-") && fresh(Date(timeIntervalSince1970: $0.t), now: now) }) { return .init(id: a.id, computer: a.computer) }
+        return .init(id: AskCenter.Open.list, computer: "")
     }
 
     private static func computer(in userInfo: [AnyHashable: Any]) -> String? {
@@ -187,8 +210,13 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     @MainActor private func tapped(_ response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
         Task { await received(info) }
-        guard let name = Self.computer(in: info) else { return }
         let content = response.notification.request.content
+        guard let name = Self.computer(in: info) else {
+            guard [UNNotificationDefaultActionIdentifier, AskRule.open].contains(response.actionIdentifier) else { return }
+            await collect(); AlertLog.shared.reload()
+            AskCenter.shared.open = Self.target(id: "", computer: nil, log: AlertLog.shared.all)
+            return
+        }
         let id = info["alertID"] as? String ?? response.notification.request.identifier
         if AskRule.category(id) != nil {
             if let p = AskRule.payload(response.actionIdentifier, id: id, text: (response as? UNTextInputNotificationResponse)?.userText) {
@@ -199,7 +227,11 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
             return
         }
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        openPage = AlertPage.of(id); openRemote = name
+        // connected, and it's one of the computer's own: straight to what's behind it. Anything else opens the alert itself,
+        // at once: the computer may be asleep, locked, or a minute from connecting, and its words are already here.
+        if let p = AlertPage.of(id), Links.shared.link(for: name)?.phase == .ready { openPage = p; openRemote = name; return }
+        AlertLog.shared.add(id: id, title: content.title, body: content.body, computer: name, at: response.notification.date)
+        AskCenter.shared.open = Self.target(id: id, computer: name, log: [])
     }
 }
 

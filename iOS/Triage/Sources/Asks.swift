@@ -107,7 +107,11 @@ enum AskRule {
 @MainActor final class AskCenter: ObservableObject {
     static let shared = AskCenter()
 
-    struct Open: Identifiable, Equatable { let id: String; let computer: String }
+    struct Open: Identifiable, Equatable {
+        let id: String; let computer: String
+        /// Not one alert: the Alerts page.
+        static let list = "alerts"
+    }
     /// The answer sheet: set by a tapped notification, or the bar in the app.
     @Published var open: Open?
     /// Waiting for an answer, by computer.
@@ -267,6 +271,83 @@ private struct AskFacts: View {
     }
 }
 
+/// What a tapped notification opens, over any page, connected or not.
+struct OpenedAlert: View {
+    let open: AskCenter.Open
+    @ObservedObject var link: MacLink
+    var body: some View {
+        if open.id == AskCenter.Open.list { SheetStack("Done") { AlertsScreen() }.environmentObject(link) }
+        else if AskRule.category(open.id) != nil { AskSheet(open: open) }
+        else { AlertSheet(open: open) }
+    }
+}
+
+/// An alert in its own words.
+private struct AlertWords: View {
+    let alert: LoggedAlert
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Headline(alert.title, small: true)
+                if !alert.body.isEmpty { Text(alert.body).textSelection(.enabled) }
+                Text("\(alert.computer.isEmpty ? "" : "On \(Computers.display(alert.computer)), ")\(alert.line())").type(.subheadline).foregroundStyle(Color.quiet)
+            }
+            .clearRow()
+        }
+    }
+}
+
+/// An alert with nothing to approve: what it said, and what you can do from here. It opens at once, whether or not the
+/// computer answers. If a question turns out to be waiting there, that takes its place.
+struct AlertSheet: View {
+    let open: AskCenter.Open
+    @ObservedObject private var log = AlertLog.shared
+    @ObservedObject private var center = AskCenter.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var question: AskCenter.Open?
+    @State private var reached: Bool?
+
+    private var alert: LoggedAlert { log.all.first { $0.id == open.id } ?? LoggedAlert(id: open.id, t: Date().timeIntervalSince1970, title: "Your AI needs you", body: "", computer: open.computer) }
+    private var name: String { Computers.display(open.computer) }
+
+    var body: some View {
+        if let question { AskSheet(open: question) } else {
+            SheetStack("Done") {
+                Page(name, pulse: reached == true) {
+                    AlertWords(alert: alert)
+                    switch reached {
+                    case nil: Section { Waiting("Connecting to \(name)…").clearRow() }
+                    case false?: Section { Text("Couldn't reach \(name). It may be asleep or off the internet.").foregroundStyle(Color.quiet).clearRow() }
+                    default: EmptyView()
+                    }
+                } foot: {
+                    if reached == true {
+                        switch AlertPage.of(open.id) {
+                        case .apps?: go("See Apps", .apps)
+                        case .space?: go("See Storage", .space)
+                        case .alerts?: go("See Alerts", .alerts)
+                        case nil: go("Open Remote", nil)
+                        }
+                    } else if reached == false { Button("Try Again") { reached = nil; Task { await load() } }.buttonStyle(MainButton()) }
+                }
+                .environment(\.ownHeadline, true)
+            }
+            .environmentObject(Links.shared.link(for: open.computer) ?? Links.shared.active)
+            .task(id: open.id) { await load() }
+        }
+    }
+
+    private func go(_ title: String, _ page: AlertPage?) -> some View {
+        Button(title) { dismiss(); AlertCenter.shared.openPage = page; AlertCenter.shared.openRemote = open.computer }.buttonStyle(MainButton())
+    }
+
+    private func load() async {
+        guard let link = await Links.shared.reachable(open.computer, seconds: 30) else { reached = false; return }
+        reached = true
+        if AlertPage.of(open.id) == nil, let q = await center.refresh(link).first { question = .init(id: q.id, computer: open.computer) }
+    }
+}
+
 /// The whole request, and your answer.
 struct AskSheet: View {
     let open: AskCenter.Open
@@ -282,7 +363,11 @@ struct AskSheet: View {
     var body: some View {
         SheetStack("Not Now") {
             Page(Computers.display(open.computer), pulse: true) {
-                if let ask { form(ask) } else if note == "Connecting…" { Section { Waiting(note).clearRow() } } else { Section { EmptyNote("alerts", note).clearRow() } }
+                if let ask { form(ask) } else {
+                    // what the notification said is here already, however long the computer takes
+                    if let a = AlertLog.shared.all.first(where: { $0.id == open.id }) { AlertWords(alert: a) }
+                    if note == "Connecting…" { Section { Waiting("Connecting to \(Computers.display(open.computer)) so you can answer…").clearRow() } } else { Section { EmptyNote("alerts", note).clearRow() } }
+                }
             } foot: {
                 if let ask { answers_(ask) }
             }

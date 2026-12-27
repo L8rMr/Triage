@@ -218,7 +218,8 @@ enum Demo {
         quit = []
         guard shooting else { return }
         let h = Date().addingTimeInterval(-86400), d: [(String, String, Double, String?)] = [("ask-p-c1", "Codex asked a question", -3600, "timeout"), ("watch-disk-1", "Storage was low", -9000, nil), ("ask-p-c2", "Claude Code wants to run a command", -20000, "approved")]
-        UserDefaults(suiteName: SnapStore.group)?.set(d.map { i, t, ago, end in var e: [String: Any] = ["id": i, "t": h.addingTimeInterval(ago).timeIntervalSince1970, "title": t, "body": "", "computer": name]; e["end"] = end; return e }, forKey: AlertLog.key)
+        let said = ["id": "alert-1", "t": Date().timeIntervalSince1970 - 240, "title": "Claude Code needs you", "body": "The checkout tests pass now. Do you want the new prices on the website today, or after the weekend?", "computer": name] as [String: Any]
+        UserDefaults(suiteName: SnapStore.group)?.set([said] + d.map { i, t, ago, end in var e: [String: Any] = ["id": i, "t": h.addingTimeInterval(ago).timeIntervalSince1970, "title": t, "body": "", "computer": name]; e["end"] = end; return e }, forKey: AlertLog.key)
         AlertLog.shared.reload()
     }
 
@@ -276,6 +277,8 @@ enum Demo {
         case "t-browsers": ReportScreen(id: "browsers", title: "Browser Cleanup", help: "")
         case "space": SpaceScreen()
         case "ask": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "ask-p-1", computer: name) }
+        case "alert": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "alert-1", computer: name) }
+        case "alertlost": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "alert-2", computer: "Lich") }
         case "remoteup": RemoteScreen(exit: {})
         case "remote", "remotebare":
             // the remote screen is pictured the way it's used: the phone on its side, the Mac's screen filling it

@@ -64,7 +64,7 @@ private struct Root: View {
             Button("Don't Send", role: .cancel) { crashes.answer(send: false) }.askCancel()
             Button("Send Report") { crashes.answer(send: true) }
         } message: { Text(CrashReports.askText) }
-        .skinSheet(item: $asks.open) { AskSheet(open: $0) }     // answering an AI agent, connected or not
+        .skinSheet(item: $asks.open) { OpenedAlert(open: $0, link: link) }     // a tapped alert, and answering an AI agent, connected or not
         .themeBackdrop()
         .overlay { Worn { s in if let o = s.overlay() { o } } }
         .overlay { DialogLayer(host: .window) }
@@ -110,7 +110,8 @@ private struct Root: View {
         // On screen and connected: bring back the other computers that were connected last time
         .onChange(of: link.session) { _, _ in links.keepUp(lan: browser.macs) }
         // A tapped "your AI needs you" alert: go to that computer (MainView then opens its screen)
-        .onChange(of: alerts.openRemote) { _, name in
+        // (initial: the tap may be what started the app)
+        .onChange(of: alerts.openRemote, initial: true) { _, name in
             guard let name, !(link.phase == .ready && link.macName == name) else { return }
             links.switchTo(name, lan: browser.macs)
         }
@@ -272,6 +273,7 @@ struct MainView: View {
             .environmentObject(link)
         }
         .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }
+        .onChange(of: link.macName) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }      // another computer that was up already
     }
 
     private func openRemoteIfAsked(_ name: String?) {
