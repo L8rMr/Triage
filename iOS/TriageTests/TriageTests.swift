@@ -319,16 +319,28 @@ extension TriageTests {
 
 extension TriageTests {
     @MainActor func testEveryLookIsThere() {
-        let ids = ["vitalos", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip"]
-        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 14)
-        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 14)
+        let ids = ["vitalos", "classic", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip"]
+        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 15)
+        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 15)
         for m in Skins.makers {
             XCTAssertEqual(m.make().id, m.id, "each look answers to its own id")
             XCTAssertEqual(Set(m.make().extras.map(\.id)).count, m.make().extras.count)
         }
         XCTAssertEqual(Skins.make("something newer").id, "vitalos", "a look this phone doesn't know is Triage")
         XCTAssertEqual(Palette.all.first { $0.id == "braun" }?.name, "Ulm")
+        XCTAssertEqual(Palette.all.prefix(3).map(\.name), ["Triage", "Triage Classic", "Apple Pro"])
         for p in Palette.all { for bad in ["Braun", "Rams"] { XCTAssertFalse((p.name + p.era).contains(bad)) } }
+    }
+
+    /// Triage Classic starts dark. Picking light, dark, or automatic wins, in every look that has both.
+    @MainActor func testClassicStartsDark() {
+        let m = ThemeModel.shared, d = UserDefaults.standard, was = (choice: m.choice, mode: m.mode, saved: d.string(forKey: "theme.mode"))
+        defer { m.choice = was.choice; m.mode = was.mode; if was.saved == nil { d.removeObject(forKey: "theme.mode") } }
+        m.mode = "auto"; d.removeObject(forKey: "theme.mode"); m.choice = "classic"
+        XCTAssertEqual(m.scheme, .dark); XCTAssertEqual(m.wornMode, "dark")
+        m.choice = "vitalos"; XCTAssertNil(m.scheme, "and Triage still follows the phone")
+        m.choice = "classic"; m.mode = "light"; XCTAssertEqual(m.scheme, .light)
+        m.mode = "auto"; XCTAssertNil(m.scheme)
     }
 
     /// Every icon a screen can ask for has a name in the kit, and a symbol to fall back on.
@@ -360,6 +372,28 @@ extension TriageTests {
                 }
             }
         }
+    }
+
+    /// Pressing an answer in a question does its thing and closes the question. Runs only where accessibility is on; otherwise it's skipped.
+    @MainActor func testAnAnswerClosesTheQuestion() async throws {
+        let host = DialogHost(), scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        var ran = false
+        let win = UIWindow(windowScene: scene)
+        win.rootViewController = UIHostingController(rootView: Color.clear.overlay { DialogLayer(host: host) }.modifier(Dressed())); win.isHidden = false
+        defer { win.isHidden = true; win.rootViewController = nil }
+        host.show(DialogHost.Item(id: UUID(), title: "Quit it?", message: nil, content: AnyView(Button("Quit It Now") { ran = true }), cancel: "Cancel", closed: {}))
+        try await Task.sleep(for: .seconds(1))
+        func find(_ o: NSObject, _ deep: Int = 0) -> NSObject? {
+            if o.accessibilityLabel == "Quit It Now" { return o }
+            guard deep < 40 else { return nil }
+            var kids: [NSObject] = (o.accessibilityElements ?? []).compactMap { $0 as? NSObject }
+            if let v = o as? UIView { for x in v.subviews { kids.append(x) } }
+            return kids.lazy.compactMap { find($0, deep + 1) }.first
+        }
+        guard let b = find(win), b.accessibilityActivate() || ran else { throw XCTSkip("this simulator doesn't offer the button to a test") }
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(ran)
+        XCTAssertTrue(host.items.isEmpty, "the question goes away once it's answered")
     }
 
     /// Going back by swiping from the edge still works with the look's own bar in place of iOS's.

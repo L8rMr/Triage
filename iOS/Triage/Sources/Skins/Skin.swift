@@ -245,6 +245,10 @@ struct PulseLook {
     var ahead: Color? = nil
     /// With `ahead`: a soft light around this pass, drawn as two wide faint lines, so there's no blur to pay for.
     var halo: Color? = nil
+    /// A soft light around the whole line in its own color, 0 to 1, only in the dark: three wide faint lines, so there's no blur to pay for.
+    var soft = 0.0
+    /// The pen is a ring in the line's color with this inside it.
+    var ring: Color? = nil
     /// A small mark along the bottom for every second.
     var ticks: Color? = nil
 }

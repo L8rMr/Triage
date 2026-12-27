@@ -100,7 +100,7 @@ internal fun ConfigRows(config: WidgetConfig, full: Boolean, set: (WidgetConfig)
 /** The medium widget, drawn with the app's own pieces in the widget's theme. */
 @Composable
 internal fun Preview(s: WidgetSnap, c: WidgetConfig, caption: String?) {
-    val w = Palette.all.firstOrNull { it.id == s.themeID } ?: Triage.palette
+    val w = widgetPalette(androidx.compose.ui.platform.LocalContext.current, s.themeID)      // the same colors the widget itself takes, light or dark
     val now = System.currentTimeMillis() / 1000.0
     Column(Modifier.fillMaxWidth().background(w.bg, RoundedCornerShape(16.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
