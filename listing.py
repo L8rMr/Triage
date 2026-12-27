@@ -29,7 +29,7 @@ if sys.argv[1] == "ship":
     # the new build has to be finished at Apple before the old version gives up its place in line
     for _ in range(50):      # Apple takes a while to process an upload
         bs = get(f"/builds?filter[app]={app()}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=5")["data"]
-        b = next((x for x in bs if x["attributes"]["processingState"] == "VALID" and not x["attributes"]["expired"]), None)
+        b = next((x for x in bs[:1] if x["attributes"]["processingState"] == "VALID" and not x["attributes"]["expired"]), None)      # the newest one only, never an older one that finished first
         if b: break
         time.sleep(30)
     if not b: print("NO BUILD YET", [x["attributes"]["processingState"] for x in bs], "- setting up the listing only")
@@ -38,7 +38,7 @@ if sys.argv[1] == "ship":
     v = v or must(go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "AFTER_APPROVAL"},
                                                       "relationships": {"app": {"data": {"type": "apps", "id": app()}}}}}))["data"]
     patch = lambda kind, id, **a: must(go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}}))
-    if b: must(go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": b["id"]}})); print("BUILD", b and b["attributes"]["version"])
+    if b: must(go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": b["id"]}})); print("BUILD", b and b["attributes"]["version"], b and b["attributes"]["uploadedDate"])
     info = next(i for i in get(f"/apps/{app()}/appInfos")["data"] if i["attributes"].get("state") not in LIVE)
     for l in get(f"/appInfos/{info['id']}/appInfoLocalizations")["data"]:
         n = NAME.get(l["attributes"]["locale"])
