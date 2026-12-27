@@ -75,7 +75,8 @@ public sealed partial class SlumberSkin : Skin
         T.Faint = Tokens.Blend(T.Dim, T.Bg, 0.16); T.Edge = Edge; T.LineUp = T.Line; T.Hover = Tokens.Blend(T.Bg, T.Selection, 0.55); T.Track = T.TrackUp = T.Dark ? C(0x5A2745) : C(0xF7DCEA); T.WindowEdge = T.Line; T.WarnInk = T.Dark ? T.Bg : Colors.White; T.Pad = 26;
     }
     public override bool TakesColors => false;      // the raspberry is the page's; the case has colors of its own
-    public override WindowShape Shape => new(Round: false, Corners: new CornerRadius(44));
+    /// Windows cuts a window's corners at half the radius it's given, so this is twice the case's own 44.
+    public override WindowShape Shape => new(Round: false, Corners: new CornerRadius(88));
     public override Color Series(string key) => key switch { "cpu" or "app" => T.Dark ? GlossOf("cpu").a : GlossOf("cpu").z, "mem" => GlossOf("mem").z, "net" => T.Dark ? GlossOf("net").a : GlossOf("net").z, "heat" or "hot" => GlossOf("hot").z, "disk" => GlossOf("disk").z, _ => T.Accent };
 
     public override IReadOnlyList<Extra> Extras { get; } = new[]

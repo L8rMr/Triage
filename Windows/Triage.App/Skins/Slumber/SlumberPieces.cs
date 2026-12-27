@@ -153,7 +153,7 @@ public sealed partial class SlumberSkin
     }
     public override UIElement WindowFrame(Window w, string title, UIElement body)
     {
-        w.Background = B(Case[2]); var bar = new Grid { Height = 54 }; var drag = new Border { Background = Brushes.Transparent }; Caption.Drag(drag, w); bar.Children.Add(drag); bar.Children.Add(new Outlined(this, title, 19 * Math.Min(1.15, Grow)) { Margin = new Thickness(26, 4, 74, 0) }); bar.Children.Add(End(Gold(w, Caption.Do.Close)).Also(b => b.Margin = new Thickness(0, 4, 22, 0)));
+        w.Background = B(Case[3]); var bar = new Grid { Height = 54 }; var drag = new Border { Background = Brushes.Transparent }; Caption.Drag(drag, w); bar.Children.Add(drag); bar.Children.Add(new Outlined(this, title, 19 * Math.Min(1.15, Grow)) { Margin = new Thickness(26, 4, 74, 0) }); bar.Children.Add(End(Gold(w, Caption.Do.Close)).Also(b => b.Margin = new Thickness(0, 4, 22, 0)));
         var page = new Grid { Margin = new Thickness(14, 0, 14, 14), Children = { new Sunk(this, B(T.Bg), 30, 2, 7), new RoundClip(29, body) { Margin = new Thickness(1) } } }; var d = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); d.Children.Add(bar); d.Children.Add(page);
         return new Grid { Children = { new Plastic(this, 44) { Quiet = s => new[] { new Rect(20, 0, Math.Max(0, s.Width - 40), Math.Max(0, s.Height - 14)) } }, d } };
     }

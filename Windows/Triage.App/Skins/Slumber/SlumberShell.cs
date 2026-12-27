@@ -32,7 +32,7 @@ sealed class SlumberShell : ShellView
 
     public SlumberShell(Shell shell, SlumberSkin skin) : base(shell)
     {
-        k = skin; var full = shell.WindowState == WindowState.Maximized; Background = Brushes.Transparent; shell.Background = Skin.B(k.Case[2]); clips = k.IsOn("clips");
+        k = skin; var full = shell.WindowState == WindowState.Maximized; Background = Brushes.Transparent; shell.Background = Skin.B(k.Case[3]); clips = k.IsOn("clips");
         Children.Add(plastic = new SlumberSkin.Plastic(k, full ? 0 : 44) { Quiet = Quiet }); var drag = new Border { Background = Brushes.Transparent, Height = Top, VerticalAlignment = VerticalAlignment.Top }; Caption.Drag(drag, shell); Children.Add(drag);
 
         // the bar

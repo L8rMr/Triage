@@ -132,13 +132,14 @@ public sealed partial class SlumberSkin
     // MARK: Apps
 
     string picked = "";
-    AppUsage? Now(AppsPage a) => a.Shown.FirstOrDefault(x => x.Id == picked) ?? a.Shown.FirstOrDefault();
+    /// The app the page is about: the one picked, else the first you could quit. Never Triage by itself.
+    AppUsage? Now(AppsPage a) => a.Shown.FirstOrDefault(x => x.Id == picked) ?? a.Shown.FirstOrDefault(x => !x.IsSystem && !Vitals.IsMe(x));
     UIElement Apps(AppsPage a)
     {
         Live list = null!, head = null!; void Again() { list.Refresh(); head.Refresh(); } a.Redraw = () => list.Refresh(); list = new Live(() => new Adapt(n => Listed(a, n, Again), 680 * Grow)) { HorizontalContentAlignment = HorizontalAlignment.Stretch };
         var field = Ui.Field(a.Words, "Find an app", 136 * Math.Min(1.2, Grow)); Aid.SetSign(field, "search"); field.TextChanged += (_, _) => a.Words = field.Text; Press more = null!; more = (Press)IconButton("more", () => Nav.Open(more, a.More()), "More", 14, false); var pick = Choice(new List<(string, string)> { ("cpu", "Processor"), ("memory", "Memory") }, a.SortedBy, a.SortBy);
         var top = new Live(() => { var x = Vitals.Apps.Where(y => !y.IsSystem && !Vitals.IsMe(y)).MaxBy(y => a.SortedBy == "cpu" ? y.Cpu : y.Memory); return Ui.V(0, Say(x == null ? a.Sentence : $"{x.Name} is using the most.", 32, 9, T.Accent, wrap: true).Also(t => { t.TextTrimming = TextTrimming.None; AutomationProperties.SetHeadingLevel(t, AutomationHeadingLevel.Level1); }), x == null ? null! : Line1($"{Fmt.Ram(x.Memory)} of memory and {x.Cpu:0}% of the processor.")); });
-        head = new Live(() => { if (Now(a) is not { IsSystem: false } x) return new Border(); var b = Btn($"Quit {(x.Name.Length > 16 ? "It" : x.Name)}", () => a.Quit(x), true); b.ToolTip = $"Asks {x.Name} to close the normal way, so you can save first."; return b; });
+        head = new Live(() => { if (Now(a) is not { IsSystem: false } x || Vitals.IsMe(x)) return new Border(); var b = Btn($"Quit {(x.Name.Length > 16 ? "It" : x.Name)}", () => a.Quit(x), true); b.ToolTip = $"Asks {x.Name} to close the normal way, so you can save first."; return b; });
         return Ui.Scroller(new LeftColumn { Child = new StackPanel { Margin = PageGap, MaxWidth = 1500, Children = { new HeadRow(top, Ui.H(9, field, pick, more, head)) { Margin = new Thickness(0, 0, 0, 12) }, list, Small("Quit asks an app to close the normal way, so you can save first.", true).Also(t => t.Margin = new Thickness(0, 12, 0, 0)) } } });
     }
     UIElement Listed(AppsPage a, bool narrow, Action again)
@@ -152,6 +153,7 @@ public sealed partial class SlumberSkin
             v.Children.Add(new Press(Part.Line, g, () => { if (picked == it.Id || on) a.Open(it); picked = it.Id; again(); }, $"{name}. {Fmt.Ram(x.Memory)} of memory, {x.Cpu:0.#}% of the processor.") { On = on, Padding = default, ContextMenu = a.MenuFor(x), ToolTip = on ? "Click again to see its processes" : null }); if (!a.IsOpen(x)) continue;
             foreach (var p in x.Processes.OrderByDescending(p => p.Cpu).ThenByDescending(p => p.Memory).Take(60)) { var proc = p; var r = Cols(w); r.MinHeight = 30 * Grow; r.Margin = new Thickness(12, 0, 12, 0); At(r, Small($"{p.Name}, {p.Pid}"), 1).ToolTip = p.Path; At(r, End(Small(Fmt.Pct(p.Cpu))), 2); At(r, End(Small(Fmt.Ram(p.Memory))), 4); if (!x.IsSystem) At(r, End(Link("End", () => a.End(it, proc))), 5); v.Children.Add(r); }
         }
+        if (first) v.Children.Add(Say("No app by that name is running.", 14, c: T.Dim).Also(t => t.Margin = new Thickness(12, 14, 12, 12)));
         return new Box(Part.Card, v) { Padding = new Thickness(6, 2, 6, 6), Margin = new Thickness(1) };
     }
 
