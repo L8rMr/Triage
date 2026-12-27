@@ -1,0 +1,71 @@
+BUILD SUCCESSFUL in 3m 13s
+PERF classic home start=2602 frames,janky,p50,p90,gpu50,gpu90= 129 115 (89.15%) 105ms 150ms 4950ms 4950ms  cpu= 5945 70.0 com.alenlvovich.triage
+SCROLL classic home 107 96 (89.72%) 101ms 150ms 4950ms 4950ms 
+PERF classic tools start=2469 frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic tools 
+PERF classic files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic files 
+PERF classic heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic heart 
+PERF classic settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic settings 
+PERF slumber home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber home 
+PERF slumber tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber tools 
+PERF slumber files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber files 
+PERF slumber heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber heart 
+PERF slumber settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber settings 
+PERF flip home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL flip home 
+PERF flip tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL flip tools 
+PERF flip files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL flip files 
+PERF flip heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL flip heart 
+PERF flip settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL flip settings 
+PERF vitalos home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL vitalos home 
+PERF vitalos tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL vitalos tools 
+PERF vitalos files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL vitalos files 
+PERF vitalos heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL vitalos heart 
+PERF vitalos settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL vitalos settings 
+PERF daybook home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL daybook home 
+PERF daybook tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL daybook tools 
+PERF daybook files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL daybook files 
+PERF daybook heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL daybook heart 
+PERF daybook settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL daybook settings 
+PERF slumber home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber home 
+PERF slumber tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber tools 
+PERF slumber files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber files 
+PERF slumber heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber heart 
+PERF slumber settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL slumber settings 
+PERF classic home start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic home 
+PERF classic tools start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic tools 
+PERF classic files start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic files 
+PERF classic heart start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic heart 
+PERF classic settings start= frames,janky,p50,p90,gpu50,gpu90=  cpu=
+SCROLL classic settings 
