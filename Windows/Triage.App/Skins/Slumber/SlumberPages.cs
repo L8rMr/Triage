@@ -31,7 +31,12 @@ public sealed partial class SlumberSkin
     /// The mirror with its bulbs, the number big beside the pulse. It opens Heart.
     FrameworkElement BigMirror(PulseSize size, double tall, double figure, double left, double at, Action? open)
     {
-        var big = Math.Min(1.2, Grow); var line = Math.Round(figure * 0.89); var words = new Live(() => Ui.V(0, Say($"{Vitals.Bpm:0}", figure * big / Look.TextScale, 9, Beat(Vitals.Bpm), line: line * big / Look.TextScale).Also(t => t.TextTrimming = TextTrimming.None), Two("bpm, ", Vitals.Word, size == PulseSize.Heart ? 16 : 15).Also(t => t.Margin = new Thickness(3, (size == PulseSize.Heart ? 20 : 12) - figure * 0.19, 0, 0)))) { Margin = new Thickness(7 + at, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+        // three figures take the room of two, and "Working hard" its own line, so the pulse always starts where it did
+        var big = Math.Min(1.2, Grow); var heart = size == PulseSize.Heart; var words = new Live(() =>
+        {
+            var f = Math.Round(Vitals.Bpm) >= 100 ? figure * 0.75 : figure; var small = heart ? 16.0 : 15; var word = Vitals.Word; var n = Say($"{Vitals.Bpm:0}", f * big / Look.TextScale, 9, Beat(Vitals.Bpm), line: Math.Round(f * 0.89) * big / Look.TextScale); n.TextTrimming = TextTrimming.None;
+            var say = word.Contains(' ') ? Ui.V(0, Say("bpm", small), Say(word, small, 8)) : (FrameworkElement)Two("bpm, ", word, small); say.Margin = new Thickness(3, (heart ? 20 : 12) - f * 0.19, 0, 0); return Ui.V(0, n, say);
+        }) { Margin = new Thickness(7 + at, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
         var wide = Math.Max(left * big, 7 + at + 118 * Grow); var m = Mirror(size, tall, wide, words, true); if (open == null) return m; return new Press(Part.Act, m, open, "Heart. One heartbeat for the whole computer.") { Padding = default, HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = "Open Heart" };
     }
     FrameworkElement Meters(HomePage h, bool narrow)
