@@ -521,6 +521,8 @@ struct WinFileKeys: View {
 struct WinFilesPage<Under: View>: View {
     let look: WinFiles.Look, rule: Color
     @ViewBuilder let under: Under
+    /// Two folders need the preview's room; it comes over them once a file is chosen.
+    private var over: Bool { narrow || model.panes.count > 1 }
     @EnvironmentObject var model: AppModel
     @ObservedObject private var phones = PhoneFiles.shared
     @AppStorage("inspector") private var inspector = true
@@ -530,9 +532,9 @@ struct WinFilesPage<Under: View>: View {
             if let id = phones.showing { PhonePane(id: id).id(id) } else {
                 HStack(spacing: 0) {
                     VStack(spacing: 0) { WinPanes(look: look); under }
-                    if inspector && !narrow { side }
+                    if inspector && !over { side }
                 }
-                .overlay(alignment: .trailing) { if inspector && narrow && !model.active.selection.isEmpty { side } }
+                .overlay(alignment: .trailing) { if inspector && over && !model.active.selection.isEmpty { side } }
                 .background { WinFileKeys(pane: model.active) }
                 .quickLookPreview($model.peek)
             }

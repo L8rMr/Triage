@@ -716,7 +716,7 @@ struct BitFiles: View {
     @AppStorage("inspector") private var info = true
     var body: some View {
         GeometryReader { g in
-            let places = g.size.width >= 740, room = g.size.width - (places ? 186 : 0), beside = info && phones.showing == nil && room >= 800
+            let places = g.size.width >= 740, room = g.size.width - (places ? 186 : 0), beside = info && phones.showing == nil && room >= (model.panes.count > 1 ? 1000 : 800)
             HStack(alignment: .top, spacing: 10) {
                 if places { BitWindow(title: "Folders", palette: true, scrolls: false) { LocationsSidebar() }.frame(width: 176) }
                 if let id = phones.showing { BitWindow(title: "Phone", key: "files", close: bitAway) { PhonePane(id: id).id(id) } }
