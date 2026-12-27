@@ -30,7 +30,7 @@ struct SlumberLevel: View {
 private struct SlumberBar9: View {
     let part: Double, color: Color
     var body: some View {
-        Capsule().fill(Vanity.c("glass3")).overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(color).frame(width: max(9, g.size.width * CGFloat(min(max(part, 0), 1)))) } }.frame(height: 9).accessibilityHidden(true)
+        Capsule().fill(Vanity.empty).overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(color).frame(width: max(9, g.size.width * CGFloat(min(max(part, 0), 1)))) } }.frame(height: 9).accessibilityHidden(true)
     }
 }
 
@@ -211,14 +211,14 @@ struct SlumberHome: View {
                 } else {
                     HStack(spacing: 10) {
                         SlumberGem(colors: [color, color])
-                        Text(a.name).type(.subheadline).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        SlumberBar9(part: a.secs / most, color: color).frame(width: wide && m.width < 800 ? 40 : 84)
+                        Text(a.name).type(.subheadline).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                        SlumberBar9(part: a.secs / most, color: color).frame(width: wide && m.width < 800 ? 34 : 84)
                         Text(Fmt.span(a.secs)).type(.subheadline.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 62, alignment: .trailing)
                     }
                 }
             }
             Chart(g.week) { d in
-                BarMark(x: .value("Day", d.label), y: .value("Hours", d.secs / 3600)).foregroundStyle(d.label == "Today" ? Color.phosphor : Vanity.c("glass3")).cornerRadius(5)
+                BarMark(x: .value("Day", d.label), y: .value("Hours", d.secs / 3600)).foregroundStyle(d.label == "Today" ? Color.phosphor : Vanity.empty).cornerRadius(5)
             }
             .chartYAxis(.hidden).chartXAxis { AxisMarks { _ in AxisValueLabel().foregroundStyle(Color.quiet) } }.frame(height: 74)
         }

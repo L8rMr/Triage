@@ -23,7 +23,7 @@ final class SlumberSkin: Skin {
     func makeTokens() -> Tokens {
         var t = Tokens.from(id)
         t.headline = t.accent; t.danger = t.accent; t.dangerInk = t.accentInk
-        t.hint = t.dim; t.edge = Vanity.edge; t.track = Vanity.c("glass3"); t.folder = t.accent; t.file = t.accent; t.bleed = 0
+        t.hint = t.dim; t.edge = Vanity.edge; t.track = Vanity.empty; t.folder = t.accent; t.file = t.accent; t.bleed = 0
         t.shadow = Vanity.plum.opacity(0.3)
         // ten points of case on each side, then the page's own margin
         t.pad = Self.pad ? 36 : 26; t.gap = 14; t.inset = 14; t.radius = 20; t.border = 1.5; t.row = 56; t.buttonHeight = 54; t.field_ = 46
@@ -576,7 +576,7 @@ struct SlumberDialog: View {
             }
             .padding(18).background(Vanity.page, in: inside).clipShape(inside)
             .padding(7).background { SlumberCase().clipShape(outside) }
-            .overlay { ZStack { outside.strokeBorder(.white.opacity(0.7), lineWidth: 1.5); outside.strokeBorder(Vanity.caseEdge, lineWidth: 2).padding(-2) }.allowsHitTesting(false) }
+            .overlay { ZStack { outside.strokeBorder(Palette.duo(0xFFE3F2, 0xB84A8C), lineWidth: 1.5); outside.strokeBorder(Vanity.caseEdge, lineWidth: 2).padding(-2) }.allowsHitTesting(false) }
             .background { outside.fill(Vanity.plum).shadow(color: Vanity.ink.opacity(0.4), radius: 20, y: 14) }
             .frame(maxWidth: 460).padding(20)
         }

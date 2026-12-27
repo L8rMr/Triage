@@ -9,6 +9,8 @@ import UIKit
 
     static let page = c("bg"), paper = c("surface"), deep = c("deep"), heading = c("heading"), edge = c("edge"), hair = Palette.duo(0xF9DCEA, 0x5A2445)
     static let caseEdge = c("caseEdge"), rim = Palette.duo(0xD9559B, 0xA8487F), softEdge = Palette.duo(0xE88ABB, 0xA8487F), pick = c("selection")
+    /// The part of a flat bar that isn't filled.
+    static let empty = Palette.duo(0xF8CFE3, 0x6B2A50)
     /// The soft shade inside anything sunk.
     static let sunk = Palette.duo(0xB00A62, 0x120109)
     /// These stay as they are when the lights go down.
@@ -362,6 +364,9 @@ struct SlumberGloss: View {
         .accessibilityHidden(true)
     }
 
+    private static let gleam = shade(0.62, 0.1), lit = shade(0, 0.42)
+    private static func shade(_ light: CGFloat, _ dark: CGFloat) -> Color { Color(UIColor { UIColor(white: 1, alpha: $0.userInterfaceStyle == .dark ? dark : light) }) }
+
     private static func draw(_ g: GraphicsContext, _ s: CGSize, _ part: Double, _ mark: Double?, _ colors: [Color], _ glitter: Bool, _ drift: CGFloat, _ wantsCap: Bool) {
         // under 140 points across there's no room for the cap
         let h = s.height, capW: CGFloat = !wantsCap || s.width < 140 ? 0 : s.width < 210 ? 40 : 58, w = s.width - capW, k = h / 28
@@ -394,7 +399,12 @@ struct SlumberGloss: View {
         }
         // the shine along the top of the glass
         let shine = CGRect(x: 12 * k, y: 5 * k, width: max(0, w - 20 * k), height: 5 * k)
-        g.fill(Path(roundedRect: shine, cornerRadius: 2.5 * k), with: .color(Color.white.opacity(0.62)))
+        g.fill(Path(roundedRect: shine, cornerRadius: 2.5 * k), with: .color(Self.gleam))
+        // with the lights down only the gloss catches the light; the empty glass hardly does
+        g.drawLayer { l in
+            l.clip(to: Path(CGRect(x: 0, y: 0, width: f > 0 ? inset + max(room * f, 5) : 0, height: h)))
+            l.fill(Path(roundedRect: shine, cornerRadius: 2.5 * k), with: .color(Self.lit))
+        }
         g.stroke(bar(box.insetBy(dx: 0.75, dy: 0.75), h / 2 - 0.75, capW > 0 ? 4.5 : h / 2 - 0.75), with: .color(Vanity.edge), lineWidth: 1.5)
         if let mark { g.fill(Path(CGRect(x: inset + room * CGFloat(min(max(mark, 0), 1)) - 1, y: 0, width: 2, height: h)), with: .color(Vanity.deep)) }
         guard capW > 0 else { return }
@@ -587,7 +597,7 @@ struct SlumberButton: View {
 struct SlumberShiny: View {
     var down = false, off = false
     var body: some View {
-        if off { Capsule().fill(Vanity.c("glass3")).overlay(Capsule().strokeBorder(Vanity.softEdge.opacity(0.6), lineWidth: 1.5)) }
+        if off { Capsule().fill(Vanity.empty).overlay(Capsule().strokeBorder(Vanity.softEdge.opacity(0.6), lineWidth: 1.5)) }
         else {
             ZStack {
                 Capsule().fill(Vanity.plum.opacity(0.18)).offset(y: down ? 2 : 5)
