@@ -2,224 +2,119 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (535.16s)
+Build complete! (289.37s)
 
 /Users/runner/Applications/Triage.app: replacing existing signature
-used 569 s, driving for up to 1771 s
-    1s display 0
-    4s screen now 1920.0 1080.0 could be [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
+used 308 s, driving for up to 2032 s
+    0s display 0
+    3s screen now 1920.0 1080.0 could be [(640, 480), (800, 600), (960, 540), (1024, 576), (1024, 768), (1280, 720), (1280, 960), (1344, 756), (1344, 1008), (1600, 900), (1600, 1200), (1920, 1080)]
     4s trusted True screen <CoreFoundation.CGRect origin=<CoreFoundation.CGPoint x=0.0 y=0.0> size=<CoreFoundation.CGSize width=1920.0 height=1080.0>> scale 1.0 themes ['vitalos', 'classic', 'apple', 'aqua', 'win95', 'xp', 'win11', 'mac1bit', 'gnome', 'braun', 'phosphor', 'rpg', 'rig', 'daybook', 'flip', 'slumber'] tools 23
-    5s ===== slumber Slumber Party
-   13s   started slumber pid 15880 Window"Triage"(360,149 1200x736) using 174400   0.5   0:02.36
-   13s  -- pages
-   16s    note Home words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   16s    note Home buttons with no name: 2 [Button""(1189,692 6x59), Button""(1189,115 6x0)]
-   18s    note Heart words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   18s    note Heart buttons with no name: 2 [Button""(1189,648 6x103), Button""(1189,115 6x0)]
-   19s    note Files words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   19s    note Files buttons with no name: 2 [Button""(935,528 6x163), Button""(935,231 6x0)]
-   21s    note Free Up Space words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   23s    note Apps words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   23s    note Apps buttons with no name: 2 [Button""(1157,319 6x387), Button""(1157,235 6x0)]
-   25s    note Hardware words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   25s    note Hardware buttons with no name: 2 [Button""(1189,747 6x4), Button""(1189,115 6x0)]
-   27s    note Tools words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   27s    note Tools buttons with no name: 2 [Button""(1189,711 6x40), Button""(1189,115 6x0)]
-   28s    note Settings words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-   28s    note Settings buttons with no name: 11 [CheckBox""(1110,1813 52x30), CheckBox""(1110,1861 52x30), CheckBox""(1110,1909 52x30)]
-   32s   ok  help opens
-   32s   ok  Esc closes help
-   39s  -- pages took 26s
-   39s  -- window
-   40s    press Zoom Button"Zoom"(108,68 22x22) 
-   42s   ok  zoom grows the window Window"Triage"(0,31 1920x971) 
-   42s    press Zoom Button"Zoom"(88,59 22x22) 
-   42s   ok  zoom again puts it back Window"Triage"(20,40 1200x736)
-   43s    press Minimize Button"Minimize"(77,68 22x22) 
-   44s   ok  mini takes the window away
-   46s   ok  dock brings it back after mini Window"Triage"(20,40 1200x736)
-   46s    press Minimize Button"Minimize"(77,68 22x22) 
-   47s   ok  mini takes the window away
-   50s   ok  panel brings it back after mini Window"Triage"(20,40 1200x736)
-   50s    press Close Button"Close"(46,68 22x22) 
-   51s   ok  close takes the window away
-   52s   ok  dock brings it back after close Window"Triage"(20,40 1200x736)
-   52s    press Close Button"Close"(46,68 22x22) 
-   53s   ok  close takes the window away
-   55s   ok  panel brings it back after close Window"Triage"(20,40 1200x736)
-   55s    press Close Button"Close"(46,68 22x22) 
-   56s   ok  close takes the window away
-   58s   ok  heart brings it back after close Window"Triage"(20,40 1200x736)
-   61s   ok  drags by its title [(0.62, 10, 'AXGroup')]
-   63s   ok  resizes to 900 by 600, no smaller Window"Triage"(20,40 900x632)
-   63s  -- window took 24s
-   63s  -- small
-   65s    note small Home buttons with no name: 2 [Button""(889,457 6x190), Button""(889,115 6x0)]
-   66s    note small Heart buttons with no name: 2 [Button""(889,621 6x26), Button""(889,115 6x0)]
-   68s    note small Files buttons with no name: 2 [Button""(863,389 6x176), Button""(863,231 6x0)]
-   71s    note small Apps buttons with no name: 2 [Button""(857,316 6x276), Button""(857,280 6x0)]
-   72s    note small Hardware buttons with no name: 2 [Button""(889,453 6x194), Button""(889,115 6x0)]
-   73s    note small Tools buttons with no name: 2 [Button""(889,471 6x176), Button""(889,115 6x0)]
-   75s    note small Settings buttons with no name: 11 [CheckBox""(810,2789 52x30), CheckBox""(810,2837 52x30), CheckBox""(810,2885 52x30)]
-   79s    the key did nothing; from the menu: True
-   81s   ok  full screen Window"Triage"(0,0 1920x1080)
-   84s    press Zoom Button"Zoom"(88,28 22x22) 
-   86s    zoom in full screen: full screen now True
-   90s   ok  leaves full screen
-   92s  -- small took 29s
-   92s  -- extras
-   97s   ok  case is Grape Soda Grape Soda
-   98s   ok  case is Tangerine Tangerine
-   99s   ok  case is Pool Party Pool Party
-  100s   ok  case is Bubblegum Bubblegum
-  101s   ok  Glitter off 0
-  102s    (pressed, out of view) CheckBox"Name in beads"(1106,770 52x30)
-  102s   ok  Name in beads off 0
-  102s    (pressed, out of view) CheckBox"Butterfly clips"(1106,829 52x30)
-  103s   ok  Butterfly clips off 0
-  103s    small windows with clips off: []
-  104s   ok  Glitter on again
-  104s    (pressed, out of view) CheckBox"Name in beads"(1106,770 52x30)
-  104s   ok  Name in beads on again
-  105s    (pressed, out of view) CheckBox"Butterfly clips"(1106,829 52x30)
-  105s   ok  Butterfly clips on again
-  105s   ok  two clips on the corners [(-20, 689, 81, 81), (1167, 31, 94, 94)]
-  106s   ok  Help opens with a clip over its corner
-  107s    press Minimize Button"Minimize"(77,68 22x22) 
-  109s   ok  clips go with a minimized window []
-  112s   ok  and come back with it [(-20, 689, 81, 81), (1167, 31, 94, 94)]
-  112s    press Close Button"Close"(46,68 22x22) 
-  114s   ok  clips go with a closed window []
-  116s   ok  and come back with that [(-20, 689, 81, 81), (1167, 31, 94, 94)]
-  127s   ok  nothing left on the corners in Triage []
-  130s   BAD [slumber/extras] clips again
-  131s  -- extras took 39s
-  131s  -- large
-  135s   started slumber pid 20095 Window"Triage"(360,149 1200x736) using 165584  10.6   0:01.34
-  142s    note large Home words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  142s    note large Home buttons with no name: 2 [Button""(1189,516 6x235), Button""(1189,115 6x0)]
-  144s    note large Heart words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  144s    note large Heart buttons with no name: 2 [Button""(1189,593 6x158), Button""(1189,115 6x0)]
-  145s    note large Files words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  145s    note large Files buttons with no name: 2 [Button""(978,493 6x172), Button""(978,247 6x0)]
-  147s    note large Free Up Space words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  148s    note large Apps words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  148s    note large Apps buttons with no name: 2 [Button""(1157,360 6x359), Button""(1157,314 6x0)]
-  150s    note large Hardware words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  150s    note large Hardware buttons with no name: 2 [Button""(1189,554 6x197), Button""(1189,115 6x0)]
-  151s    note large Tools words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  151s    note large Tools buttons with no name: 2 [Button""(1189,585 6x166), Button""(1189,115 6x0)]
-  152s    note large Settings words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  152s    note large Settings buttons with no name: 11 [CheckBox""(1110,2026 52x30), CheckBox""(1110,2074 52x30), CheckBox""(1110,2122 52x30)]
-  154s    note large-900 Home buttons with no name: 2 [Button""(889,391 6x256), Button""(889,115 6x0)]
-  156s    note large-900 Heart buttons with no name: 2 [Button""(889,549 6x98), Button""(889,115 6x0)]
-  157s    note large-900 Files buttons with no name: 2 [Button""(863,395 6x176), Button""(863,237 6x0)]
-  160s    note large-900 Apps buttons with no name: 2 [Button""(868,452 6x173), Button""(868,426 6x0)]
-  161s    note large-900 Hardware buttons with no name: 2 [Button""(889,359 6x288), Button""(889,115 6x0)]
-  163s    note large-900 Tools buttons with no name: 2 [Button""(889,391 6x256), Button""(889,115 6x0)]
-  164s    note large-900 Settings buttons with no name: 11 [CheckBox""(810,3505 52x30), CheckBox""(810,3553 52x30), CheckBox""(810,3601 52x30)]
-  169s   started slumber pid 21025 Window"Triage"(360,149 1200x736) using 162944   1.0   0:01.22
-  170s  -- large took 39s
-  170s  -- tools
-  172s    note Tidy Downloads words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  174s    note Clipboard words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  176s    note PDF Editor words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  179s    note Converter words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  181s    note Batch Rename words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  181s    note Batch Rename buttons with no name: 4 [Button""(505,309 20x13), Button""(505,322 20x13), Button""(596,309 20x13)]
-  183s    note Folder Autopilot words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  187s    note Disk Map words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  187s    note Disk Map buttons with no name: 2 [Button""(1163,573 6x152), Button""(1163,279 6x0)]
-  190s    note Drive Health words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  190s    note Drive Health buttons with no name: 2 [Button""(1163,709 6x16), Button""(1163,220 6x0)]
-  192s    note Duplicate Finder words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  194s    note Forgotten Files words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  194s    note Forgotten Files buttons with no name: 2 [CheckBox""(294,283 22x26), CheckBox""(294,319 22x26)]
-  199s    note App Uninstaller words on words: 18 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  199s    note App Uninstaller buttons with no name: 2 [Button""(849,445 6x245), Button""(849,232 6x0)]
-  202s    note Startup Items words on words: 17 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  202s    note Startup Items buttons with no name: 2 [Button""(1163,555 6x135), Button""(1163,325 6x0)]
-  204s    note Network by App words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  206s    note Servers and Ports words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  209s    note Health History words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  211s    note Wi-Fi words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  211s    note Wi-Fi buttons with no name: 1 [CheckBox""(780,214 42x24)]
-  213s    note Sound Mixer words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  213s    note Sound Mixer buttons with no name: 1 [Button""(294,222 20x15)]
-  216s    note Temperatures and Fans words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  218s    note Camera and Mic words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  221s    note Crash History words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  223s    note Browser Cleanup words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  225s    note Alerts words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  225s    note Alerts buttons with no name: 2 [Button""(1189,711 6x40), Button""(1189,115 6x0)]
-  225s  -- tools took 55s
-  225s  -- settings
-  227s    note Settings Appearance words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  227s    note Settings Appearance buttons with no name: 11 [CheckBox""(1110,1813 52x30), CheckBox""(1110,1861 52x30), CheckBox""(1110,1909 52x30)]
-  235s    note Settings Phone words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  235s    note Settings Phone buttons with no name: 2 [Button""(1171,454 6x297), Button""(1171,199 6x0)]
-  237s    note Settings Alerts words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  237s    note Settings Alerts buttons with no name: 2 [Button""(1171,612 6x139), Button""(1171,199 6x0)]
-  239s    note Settings Menu bar words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  239s    note Settings Menu bar buttons with no name: 14 [CheckBox""(1110,268 52x30), CheckBox""(1110,316 52x30), CheckBox""(1110,364 52x30)]
-  241s    note Settings Files words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  241s    note Settings Files buttons with no name: 2 [CheckBox""(1110,253 52x30), CheckBox""(1110,392 52x30)]
-  243s    note Settings AI words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  243s    note Settings AI buttons with no name: 12 [CheckBox""(1110,345 52x30), CheckBox""(1110,427 52x30), CheckBox""(1110,518 52x30)]
-  245s    note Settings Privacy words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  245s    note Settings Privacy buttons with no name: 2 [Button""(1171,568 6x183), Button""(1171,199 6x0)]
-  247s    note Settings Advanced words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  247s    note Settings Advanced buttons with no name: 8 [CheckBox""(1110,253 52x30), CheckBox""(1110,484 52x30), CheckBox""(1110,1223 52x30)]
-  248s    note Settings Plan words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  248s  -- settings took 23s
-  248s  -- files
-  253s   ok  double click opens a folder
-  254s   ok  Command+Delete moves a file to the Trash
-  254s   ok  Command+Z puts it back
-  255s   ok  New Folder
-  256s    a row: (Button"beta.txt"(457,400 709x42), ['beta.txt']) edit menu undo: 
-  257s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
-  258s    size header: Button"Size"(906,204 62x18) ['Size'] Button"Size"(906,204 62x18)
-  260s   BAD [slumber/files] sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['alpha.txt', 'beta.txt', 'photo.png'] ['alpha.txt', 'beta.txt', 'photo.png']
-  265s    note two folders words on words: 15 [(StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,62 92x31)), (StaticText"Triage"(181,63 92x31), StaticText"Triage"(182,63 92x31))]
-  266s   ok  Command+Up goes to the folder above
-  266s  -- files took 18s
-  266s  -- apps
-  271s     Button"Quit TextEdit"(1048,137 124x36)
-  272s   ok  Apps quits TextEdit
-  275s    clear buttons: [Button"Free Up 67.1 MB"(975,540 197x42)]
-  277s   ok  Free Up Space asks first
-  277s   ok  Esc answers Cancel
-  277s  -- apps took 10s
-  277s  -- search
-  299s  -- search took 22s
-  299s  -- panel
-  301s   ok  menu bar panel opens
-  303s    macOS is asking about Bluetooth
-  303s    macOS asks: “Triage” would like to use Bluetooth. | Triage shows your Bluetooth devices, lets you connect them in one clic -> Button"Allow"(963,413 112x30)
-  305s   BAD [slumber/panel] the panel stays open on Connectivity
-  307s   ok  the panel stays open on Sound
-  309s   ok  the panel stays open on Vitals
-  320s    with the panel open: win95 now win95 panel [(1353, 32, 340, 601, 101)] main [(20, 40, 1200, 736, 0)]
-  322s    with the panel open: phosphor now phosphor panel [(1353, 32, 340, 583, 101)] main [(20, 40, 1200, 736, 0)]
-  325s    with the panel open: slumber now slumber panel [(1353, 32, 340, 655, 101)] main [(20, 40, 1200, 736, 0)]
-  325s   ok  back in slumber
-  329s  -- panel took 30s
-  329s  -- switch
-  357s   BAD [slumber/switch] slow to answer: 1.7s, error 0 slumber
-  391s   BAD [slumber/switch] did not change to slumber from flip
-  391s    switched through all; slow: [('slumber', 2.1), ('slumber', 3.4)] using 334400   0.2   2:41.46
-  409s    mode light
-  409s  -- switch took 79s
-  409s  -- busy
-  432s  -- busy took 24s
-  432s  -- stress
-  482s    stress: 90 acts; using before 343616   5.2   2:46.67 after 346496   2.5   3:04.76
-  483s  -- stress took 51s
-  483s   end slumber using 346512  28.1   3:05.16
-  486s    log 42 F  Triage[#:f0d1] [com.apple.runtime-issues:SwiftUI] Invalid frame dimension (negative or non-finite).
-  486s    log 2 F  Triage[#:f0d1] [com.apple.runtime-issues:SwiftUI] Publishing changes from within view updates is not allowed, this will cause undefined behavior.
-  486s    log 1 E  Triage[#:f0e7] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
-  486s    stderr: 2026-12-27 03:59:20.674 Triage[21025:61649] <NSMetadataQuery: 0xb022e2b80> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-  486s BAD in all: 5
+    4s ===== slumber Slumber Party
+    9s   started slumber pid 8653 Window"Triage"(360,149 1200x736) using 167504   0.7   0:01.31
+   10s  -- window
+   11s    press Zoom Button"Zoom"(108,68 22x22) 
+   13s   ok  zoom grows the window Window"Triage"(0,31 1920x971) 
+   13s    press Zoom Button"Zoom"(88,59 22x22) 
+   14s   ok  zoom again puts it back Window"Triage"(20,40 1200x736)
+   14s    press Minimize Button"Minimize"(77,68 22x22) 
+   15s   ok  mini takes the window away
+   17s   ok  dock brings it back after mini Window"Triage"(20,40 1200x736)
+   17s    press Minimize Button"Minimize"(77,68 22x22) 
+   18s   ok  mini takes the window away
+   20s   ok  panel brings it back after mini Window"Triage"(20,40 1200x736)
+   21s    press Close Button"Close"(46,68 22x22) 
+   21s   ok  close takes the window away
+   23s   ok  dock brings it back after close Window"Triage"(20,40 1200x736)
+   23s    press Close Button"Close"(46,68 22x22) 
+   23s   ok  close takes the window away
+   25s   ok  panel brings it back after close Window"Triage"(20,40 1200x736)
+   25s    press Close Button"Close"(46,68 22x22) 
+   26s   ok  close takes the window away
+   28s   ok  heart brings it back after close Window"Triage"(20,40 1200x736)
+   30s   ok  drags by its title [(0.62, 10, 'AXGroup')]
+   32s   ok  resizes to 900 by 600, no smaller Window"Triage"(20,40 900x632)
+   32s  -- window took 23s
+   32s  -- extras
+   37s    (pressed, out of view) Button"Grape Soda"(740,1258 37x37)
+   37s   ok  case is Grape Soda Grape Soda
+   37s    (pressed, out of view) Button"Tangerine"(781,1258 36x37)
+   38s   ok  case is Tangerine Tangerine
+   38s    (pressed, out of view) Button"Pool Party"(821,1258 37x37)
+   38s   ok  case is Pool Party Pool Party
+   39s    (pressed, out of view) Button"Bubblegum"(700,1258 36x37)
+   39s   ok  case is Bubblegum Bubblegum
+   41s    (pressed, out of view) CheckBox"Glitter"(806,1325 52x30)
+   41s   ok  Glitter off 0
+   42s    (pressed, out of view) CheckBox"Name in beads"(806,1384 52x30)
+   42s   ok  Name in beads off 0
+   42s    (pressed, out of view) CheckBox"Butterfly clips"(806,1443 52x30)
+   42s   ok  Butterfly clips off 0
+   43s    small windows with clips off: []
+   43s    (pressed, out of view) CheckBox"Glitter"(806,1325 52x30)
+   43s   ok  Glitter on again
+   44s    (pressed, out of view) CheckBox"Name in beads"(806,1384 52x30)
+   44s   ok  Name in beads on again
+   44s    (pressed, out of view) CheckBox"Butterfly clips"(806,1443 52x30)
+   44s   ok  Butterfly clips on again
+   45s   ok  two clips on the corners [(-20, 585, 81, 81), (867, 31, 94, 94)]
+   46s   ok  Help opens with a clip over its corner
+   47s    press Minimize Button"Minimize"(77,68 22x22) 
+   48s   ok  clips go with a minimized window []
+   51s   ok  and come back with it [(-20, 585, 81, 81), (867, 31, 94, 94)]
+   51s    press Close Button"Close"(46,68 22x22) 
+   53s   ok  clips go with a closed window []
+   55s   ok  and come back with that [(-20, 585, 81, 81), (867, 31, 94, 94)]
+   66s   ok  nothing left on the corners in Triage []
+   72s   ok  clips again
+   72s  -- extras took 40s
+   72s  -- files
+   76s   BAD [slumber/files] Triage Test is not in Downloads
+   76s  -- files took 4s
+   76s  -- panel
+   77s   ok  menu bar panel opens
+   80s   ok  the panel stays open on Connectivity
+   81s    macOS asks: “Triage” would like to use Bluetooth. | Triage shows your Bluetooth devices, lets you connect them in one clic -> Button"Allow"(963,413 112x30)
+   83s   BAD [slumber/panel] the panel stays open on Sound
+   85s   ok  the panel stays open on Vitals
+   97s    with the panel open: win95 now win95 panel [(1353, 32, 340, 601, 101)] main [(20, 40, 1200, 736, 0)]
+  100s    with the panel open: phosphor now phosphor panel [(1353, 32, 340, 583, 101)] main [(20, 40, 1200, 736, 0)]
+  103s    with the panel open: slumber now slumber panel [(1353, 32, 340, 655, 101)] main [(20, 40, 1200, 736, 0)]
+  103s   ok  back in slumber
+  104s  -- panel took 28s
+  104s  -- apps
+  110s     menu ['Show Processes', 'Bring to Front', 'Show in Finder', 'Copy Name', 'Quit Spotlight']
+  119s   BAD [slumber/apps] Apps quits TextEdit
+  123s    clear buttons: [Button"Free Up 67.1 MB"(975,477 197x42)]
+  124s   ok  Free Up Space asks first
+  125s   ok  Esc answers Cancel
+  125s  -- apps took 21s
+  125s  -- search
+  144s   BAD [slumber/search] slow to answer: 1.6s, error 0 search
+  145s  -- search took 20s
+  145s  -- stress
+  194s    stress: 89 acts; using before 286320 149.4   0:47.59 after 279680   4.1   1:17.48
+  195s  -- stress took 50s
+  195s   end slumber using 279440  29.5   1:17.93
+  197s    log 24 F  Triage[#:#] [com.apple.runtime-issues:SwiftUI] Invalid frame dimension (negative or non-finite).
+  197s    log 2 F  Triage[#:#] [com.apple.runtime-issues:SwiftUI] Publishing changes from within view updates is not allowed, this will cause undefined behavior.
+  197s    log 1 E  Triage[#:#] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+  197s    stderr: 
+  197s ===== vitalos Triage
+  200s   started vitalos pid 15348 Window"Triage"(20,40 900x632) using 125808   1.7   0:00.98
+  201s  -- files
+  205s   ok  double click opens a folder
+  206s   ok  Command+Delete moves a file to the Trash
+  206s   ok  Command+Z puts it back
+  207s   ok  New Folder
+  208s    a row: (Button"beta.txt"(254,370 960x34), ['beta.txt']) edit menu undo: 
+  209s   ok  right click opens a menu ['Open', 'Peek', 'Reveal in Finder', 'Open in Terminal', 'Can I delete this?', 'Copy Path', 'Batch Rename', 'Convert', 'Move to Trash']
+  209s    size header: Button"Size"(902,207 104x16) ['Size'] Button"Size"(902,207 104x16)
+  212s   ok  sorts by size ['alpha.txt', 'beta.txt', 'photo.png'] ['beta.txt', 'photo.png', 'alpha.txt'] ['alpha.txt', 'photo.png', 'beta.txt']
+  217s    note two folders buttons with no name: 2 [Button""(37,58 16x16), Button""(57,58 16x16)]
+  217s   ok  Command+Up goes to the folder above
+  218s  -- files took 17s
+  218s   end vitalos using 164560  41.7   0:03.83
+  218s    log 1 E  Triage[#:be68] [com.apple.AppKit:Application] Error registering app with intents framework: Error Domain=NSCocoaErrorDomain Code=# UserInfo={NSDebugDescription=<private>}
+  218s    stderr: 
+  218s BAD in all: 4
 driver ended: 0
