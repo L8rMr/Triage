@@ -249,7 +249,7 @@ struct PulseLook {
     var halo: Color? = nil
     /// A soft light around the whole line in its own color, 0 to 1, only in the dark: three wide faint lines, so there's no blur to pay for.
     var soft = 0.0
-    /// `soft` in the light too.
+    /// `soft` in the light too, in finer steps.
     var softByDay = false
     /// The pen is a ring in the line's color with this inside it.
     var ring: Color? = nil

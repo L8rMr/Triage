@@ -157,7 +157,7 @@ struct SettingsScreen: View {
                                     // a checkmark too, not just a ring (the ring alone vanishes on some themes)
                                     if on { Image(systemName: "checkmark.circle.fill").font(.body.weight(.bold)).symbolRenderingMode(.palette).foregroundStyle(Color.white, Color.black).padding(4) }
                                 }
-                            Text(p.name).type(.footnote.weight(.semibold))
+                            Text(p.name).type(.footnote.weight(.semibold)).multilineTextAlignment(.center)
                             Text(p.era).type(.caption2).foregroundStyle(Color.quiet).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         }
                     }

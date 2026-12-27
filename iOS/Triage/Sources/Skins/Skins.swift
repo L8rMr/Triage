@@ -82,6 +82,10 @@ struct Tokens: Sendable {
     var field = Color.white, button = Color.white, buttonInk = Color.black
     var shade = Color.black.opacity(0.4), shadow = Color.black.opacity(0.2)
     var folder: Color? = nil
+    /// A file's own icon, while it has no picture. nil: the quiet text's color.
+    var file: Color? = nil
+    /// How far left of its margin a line may run on Remote's page. nil: to the edge of the screen.
+    var bleed: CGFloat? = nil
 
     var radius: CGFloat = 16, border: CGFloat = 1
     /// The page's side margin, the space between groups, and inside a group.
