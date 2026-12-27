@@ -1,1 +1,9 @@
-BUILD SUCCESSFUL in 5m 41s
+BUILD SUCCESSFUL in 5m 35s
+died at slumber-alerts
+died at slumber-ask
+died at slumber-space
+died at slumber-remote
+died at slumber-heart
+died at slumber-moving
+died at slumber-moving
+gave up
