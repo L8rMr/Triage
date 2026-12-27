@@ -1,7 +1,5 @@
-BUILD SUCCESSFUL in 7m 44s
-no "Tangerine" to tap (tang)
-no "Pool Party" to tap (pool)
-no "Glitter" to tap (plain)
-no "Name in Beads" to tap (plain)
-no "Butterfly Clips" to tap (plain)
-no "Bubblegum" to tap (plain)
+BUILD SUCCESSFUL in 5m 26s
+died at slumber-computers
+never saw Tangerine (tang)
+died at slumber-x-tang
+died at slumber-x-space
