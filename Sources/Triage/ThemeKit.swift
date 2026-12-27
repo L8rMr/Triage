@@ -189,7 +189,7 @@ extension AppTheme {
                  accent: Color(hex6: 0xC80F72), good: Color(hex6: 0xC80F72), heart: Color(hex6: 0xC80F72), cpu: Color(hex6: 0x8453D1),
                  mem: Color(hex6: 0xEE6C1B), net: Color(hex6: 0x1497A6), heat: Color(hex6: 0xE0A400), warn: Color(hex6: 0x6B2FC4),
                  selection: Color(hex6: 0xFFD3E8), selectionText: Color(hex6: 0x3D0A2B),
-                 font: nil, boldFont: nil, mono: nil, radius: 20, cardStyle: .flat,
+                 font: nil, boldFont: nil, mono: nil, radius: 20, cardStyle: .flat, first: .light,
                  swatch: (Color(hex6: 0xBFEFF2), Color(hex6: 0xFFF7FB), Color(hex6: 0xFF7DBC), Color(hex6: 0xC80F72))),
     ]
 }

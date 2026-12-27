@@ -363,11 +363,15 @@ struct SlSpace: View {
     let p: SpaceFacts
     @EnvironmentObject var monitor: SystemMonitor
     @State private var open: Set<String> = []
+    private var found: String {
+        if p.measuring { return "Looking for what could go." }
+        return p.total == 0 ? "Nothing to clear. This disk is tidy." : "You could get \(Fmt.gb(p.total, 1)) back."
+    }
     var body: some View {
         let s = monitor.snap, used = Int64(clamping: s.diskTotal) - Int64(clamping: s.diskFree), r = Readings.storage(monitor, HomeModel.shared)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SlHead(title: p.measuring ? "Looking for what could go." : p.total == 0 ? "Nothing to clear. This disk is tidy." : "You could get \(Fmt.gb(p.total, 1)) back.", under: Text("Triage ticked what’s safe. The rest is your call.")) { Button("Measure Again", action: p.again).fixedSize() }
+                SlHead(title: found, under: Text("Triage ticked what’s safe. The rest is your call.")) { Button("Measure Again", action: p.again).fixedSize() }
                 SlTube(value: r.value, mark: r.mark).padding(.top, 14)
                 HStack { Text("\(Fmt.gb(used)) used"); Spacer(minLength: 8); Text("\(Fmt.gb(s.diskFree)) free of \(Fmt.gb(s.diskTotal))") }.font(Sl.font(14)).foregroundStyle(Sl.dim).padding(.top, 3).padding(.bottom, 14)
                 if let done = p.result { done.padding(.bottom, 14) }

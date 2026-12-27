@@ -333,8 +333,8 @@ private struct SlQuestion: View {
         .ignoresSafeArea(edges: .top)
     }
     private var icon: String {
-        let t = q.title.lowercased()
-        return t.contains("quit") ? "apps" : t.contains("space") || t.contains("move") || t.contains("clear") ? "space" : t.contains("trash") || t.contains("delete") ? "trash" : t.contains("reset") ? "settings" : "help"
+        let t = q.title.lowercased(), by: [(String, String)] = [("quit", "apps"), ("space", "space"), ("move", "space"), ("clear", "space"), ("trash", "trash"), ("delete", "trash"), ("reset", "settings")]
+        return by.first { t.contains($0.0) }?.1 ?? "help"
     }
     private var small: some View {
         let c = SlCaseInk.of(look.color), out = RoundedRectangle(cornerRadius: 28, style: .circular)
