@@ -55,37 +55,36 @@ if sys.argv[1] == "ship":
         if loc in PROMO: w["promotionalText"] = PROMO[loc]
         patch("appStoreVersionLocalizations", l["id"], **w)
         if loc != "en-US": continue
-        # the new set goes up first and is checked, then the old dark one goes
+        # each set is put up again only if it changed
         sets = get(f"/appStoreVersionLocalizations/{l['id']}/appScreenshotSets?include=appScreenshots")["data"]
-        big = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
-        names = [os.path.basename(f) for f in sorted(glob.glob("shots/*.png"))]
-        if big and len(sets) == 1:
-            up = [get(f"/appScreenshots/{x['id']}")["data"]["attributes"] for x in big["relationships"]["appScreenshots"]["data"]]
-            if [(u["fileName"], u["assetDeliveryState"]["state"], u.get("sourceFileChecksum")) for u in up] == [(n, "COMPLETE", hashlib.md5(open("shots/" + n, "rb").read()).hexdigest()) for n in names]:
-                print("SCREENSHOTS already up", len(up)); continue
-        if big:
-            for x in big["relationships"]["appScreenshots"]["data"]: must(go("DELETE", f"/appScreenshots/{x['id']}"))
-        else:
-            big = must(go("POST", "/appScreenshotSets", json={"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
-                       "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": l["id"]}}}}}))["data"]
-        ids = []
-        for f in sorted(glob.glob("shots/*.png")):
-            raw = open(f, "rb").read()
-            s = must(go("POST", "/appScreenshots", json={"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(raw)},
-                     "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": big["id"]}}}}}))["data"]
-            for o in s["attributes"]["uploadOperations"]:
-                r = requests.request(o["method"], o["url"], headers={h["name"]: h["value"] for h in o["requestHeaders"]}, data=raw[o["offset"]:o["offset"] + o["length"]]); r.raise_for_status()
-            patch("appScreenshots", s["id"], uploaded=True, sourceFileChecksum=hashlib.md5(raw).hexdigest()); ids.append(s["id"])
-        for _ in range(40):
-            got = {i: get(f"/appScreenshots/{i}")["data"]["attributes"]["assetDeliveryState"]["state"] for i in ids}
-            if set(got.values()) == {"COMPLETE"}: break
-            if "FAILED" in got.values(): print("STOP: a screenshot failed", got); raise SystemExit(1)
-            time.sleep(10)
-        else: print("STOP: screenshots still processing"); raise SystemExit(1)
-        must(go("PATCH", f"/appScreenshotSets/{big['id']}/relationships/appScreenshots", json={"data": [{"type": "appScreenshots", "id": i} for i in ids]}))
-        for s in sets:
-            if s["id"] != big["id"]: must(go("DELETE", f"/appScreenshotSets/{s['id']}")); print("REMOVED old set", s["attributes"]["screenshotDisplayType"])
-        print("SCREENSHOTS", len(ids))
+        for kind, where in (("APP_IPHONE_67", "shots"), ("APP_IPAD_PRO_3GEN_129", "ipad")):
+            files = sorted(glob.glob(where + "/*.png")); assert files and len(files) <= 10, where
+            big = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == kind), None)
+            if big:
+                old = big["relationships"]["appScreenshots"]["data"]
+                up = [get(f"/appScreenshots/{x['id']}")["data"]["attributes"] for x in old]
+                if [(u["fileName"], u["assetDeliveryState"]["state"], u.get("sourceFileChecksum")) for u in up] == [(os.path.basename(f), "COMPLETE", hashlib.md5(open(f, "rb").read()).hexdigest()) for f in files]:
+                    print("SCREENSHOTS already up", kind, len(up)); continue
+                for x in old: must(go("DELETE", f"/appScreenshots/{x['id']}"))
+            else:
+                big = must(go("POST", "/appScreenshotSets", json={"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": kind},
+                           "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": l["id"]}}}}}))["data"]
+            ids = []
+            for f in files:
+                raw = open(f, "rb").read()
+                s = must(go("POST", "/appScreenshots", json={"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(raw)},
+                         "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": big["id"]}}}}}))["data"]
+                for o in s["attributes"]["uploadOperations"]:
+                    r = requests.request(o["method"], o["url"], headers={h["name"]: h["value"] for h in o["requestHeaders"]}, data=raw[o["offset"]:o["offset"] + o["length"]]); r.raise_for_status()
+                patch("appScreenshots", s["id"], uploaded=True, sourceFileChecksum=hashlib.md5(raw).hexdigest()); ids.append(s["id"])
+            for _ in range(40):
+                got = {i: get(f"/appScreenshots/{i}")["data"]["attributes"]["assetDeliveryState"]["state"] for i in ids}
+                if set(got.values()) == {"COMPLETE"}: break
+                if "FAILED" in got.values(): print("STOP: a screenshot failed", kind, got); raise SystemExit(1)
+                time.sleep(10)
+            else: print("STOP: screenshots still processing"); raise SystemExit(1)
+            must(go("PATCH", f"/appScreenshotSets/{big['id']}/relationships/appScreenshots", json={"data": [{"type": "appScreenshots", "id": i} for i in ids]}))
+            print("SCREENSHOTS", kind, len(ids))
     if not b: print("READY: everything but the build"); raise SystemExit(0)
     subs = get(f"/reviewSubmissions?filter[app]={app()}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
     sub = subs[0] if subs else must(go("POST", "/reviewSubmissions", json={"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app()}}}}}))["data"]
