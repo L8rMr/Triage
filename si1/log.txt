@@ -1,11 +1,11 @@
 ** TEST BUILD SUCCEEDED **
 IOSurfaceClientSetSurfaceNotify failed e00002c7
-2026-12-27 02:46:24.791685+0000 Triage[19738:57205] fopen failed for data file: errno = 2 (No such file or directory)
-2026-12-27 02:46:25.567573+0000 Triage[19738:57205] fopen failed for data file: errno = 2 (No such file or directory)
-objc[19738]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10bb7c398) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1109f4310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+2026-12-27 03:35:16.961375+0000 Triage[18735:54859] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-27 03:35:17.833555+0000 Triage[18735:54859] fopen failed for data file: errno = 2 (No such file or directory)
+objc[18735]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10f60c398) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1101f8310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
 /Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:24: -[TriageTests.TriageTests testPhotos] : Test skipped - Photos isn't allowed in this simulator
-Test Case '-[TriageTests.TriageTests testPhotos]' skipped (0.137 seconds).
-	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 16.263 (16.477) seconds
-	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 16.263 (16.478) seconds
-	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 16.263 (16.480) seconds
+Test Case '-[TriageTests.TriageTests testPhotos]' skipped (0.081 seconds).
+	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 15.214 (15.330) seconds
+	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 15.214 (15.331) seconds
+	 Executed 37 tests, with 1 test skipped and 0 failures (0 unexpected) in 15.214 (15.332) seconds
 ** TEST EXECUTE SUCCEEDED **
