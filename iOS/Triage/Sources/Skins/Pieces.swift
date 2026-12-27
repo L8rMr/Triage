@@ -164,6 +164,7 @@ struct PageFrame: ViewModifier {
             .environment(\.openHeart, { heart = true })              // the top bar too: some looks keep the pulse there
             .background { Worn { $0.backdrop() }.ignoresSafeArea() }
             .background { SwipeBack(pushed: $pushed).frame(width: 0, height: 0).accessibilityHidden(true) }
+            .environment(\.pageTitle, title)
             .navigationTitle(title)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $alerts) { AlertsScreen() }

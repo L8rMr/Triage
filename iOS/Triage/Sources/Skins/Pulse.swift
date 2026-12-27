@@ -140,7 +140,7 @@ struct PulseTrace: View {
         }
         for (p, a, b, old) in [(stale, head, 1.0, true), (fresh, 0.0, max(head, 0.001), false)] where !p.isEmpty {
             if look.glow > 0 { g.drawLayer { l in l.addFilter(.blur(radius: look.glow)); l.stroke(p, with: fade(a, b), style: StrokeStyle(lineWidth: look.width * 2, lineCap: .round, lineJoin: .round)) } }
-            if look.soft > 0, scheme == .dark {
+            if look.soft > 0, scheme == .dark || look.softByDay {
                 for (wide, a) in [(CGFloat(6), 0.05), (4, 0.08), (2.4, 0.14)] { g.stroke(p, with: .color(ink.opacity(a * look.soft)), style: StrokeStyle(lineWidth: look.width * wide, lineCap: .round, lineJoin: .round)) }
             }
             guard let ahead = look.ahead else { g.stroke(p, with: fade(a, b), style: style); continue }

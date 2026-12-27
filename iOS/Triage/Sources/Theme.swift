@@ -27,6 +27,8 @@ struct Palette: Identifiable {
 
     /// One bit: black and white only, so levels are drawn as dither patterns instead of colors.
     var oneBit: Bool { cardStyle == .oneBit }
+    /// What's around its page, on its swatch in Settings; nil: nothing is.
+    var rim: Color? = nil
     /// Folders and files (the icon's glass folder); nil means the accent.
     var folder: Color? = nil
     /// Which of light and dark a look that has both starts in, until someone picks. nil: the phone's.

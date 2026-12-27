@@ -257,6 +257,7 @@ struct Swatch: View {
         let w: CGFloat = big ? 92 : 40, h: CGFloat = big ? 58 : 28
         ZStack(alignment: .bottomLeading) {
             RoundedRectangle(cornerRadius: big ? 12 : 7).fill(p.bg)
+            if let rim = p.rim { RoundedRectangle(cornerRadius: big ? 12 : 7).strokeBorder(rim, lineWidth: big ? 6 : 3) }
             RoundedRectangle(cornerRadius: big ? 6 : 3).fill(p.card)
                 .frame(width: w * 0.6, height: h * 0.45)
                 .overlay(RoundedRectangle(cornerRadius: big ? 6 : 3).stroke(p.stroke, lineWidth: 0.5))
@@ -325,7 +326,7 @@ struct ExtrasSection: View {
         let skin = Skins.current
         if !skin.extras.isEmpty {
             Section {
-                ForEach(skin.extras) { e in ExtraSwitch(skin: skin.id, extra: e) }
+                ForEach(skin.extras) { e in if e.choices.isEmpty { ExtraSwitch(skin: skin.id, extra: e) } else { ExtraPick(skin: skin.id, extra: e) } }
             } header: { Text("Extras") } footer: { Text("Only in \(theme.palette.name). Everything works without them.") }
         }
     }
@@ -337,6 +338,31 @@ private struct ExtraSwitch: View {
     var body: some View {
         Toggle(isOn: $on) { VStack(alignment: .leading, spacing: 1) { Text(extra.title); Text(extra.what).type(.footnote).foregroundStyle(Color.quiet) } }
             .onChange(of: on) { _, _ in ThemeModel.shared.touched() }
+    }
+}
+
+/// An extra with a few to choose from.
+private struct ExtraPick: View {
+    let skin: String, extra: Extra
+    @ObservedObject private var theme = ThemeModel.shared
+    var body: some View {
+        let now = Extra.pick(skin, extra)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { words; Spacer(minLength: 8); few(now) }
+            VStack(alignment: .leading, spacing: 4) { words; few(now) }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+    private var words: some View { VStack(alignment: .leading, spacing: 1) { Text(extra.title); Text(extra.what).type(.footnote).foregroundStyle(Color.quiet) } }
+    private func few(_ now: String) -> some View {
+        HStack(spacing: 4) {
+            ForEach(extra.choices) { c in
+                Button { UserDefaults.standard.set(c.id, forKey: Extra.key(skin, extra.id)); theme.touched() } label: {
+                    Worn { $0.swatch(c.colors, on: c.id == now) }.frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(PlainPress()).accessibilityLabel(c.id).accessibilityAddTraits(c.id == now ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel(extra.title)
     }
 }
 

@@ -122,8 +122,16 @@ final class Kit {
         }
     }
 
+    /// A font that lacks some alphabets, and the one that steps in for them, so a name in Cyrillic still looks like its page.
+    private static let steppingIn = ["Sniglet-ExtraBold": "Nunito-ExtraBold"]
+
     /// "system", "system-mono", or a family's name, in a weight. Nil when that family isn't here.
     static func font(_ family: String, _ size: CGFloat, _ w: UIFont.Weight, digits: Bool = false) -> UIFont? {
+        guard let other = steppingIn[family] else { return plain(family, size, w, digits) }
+        guard let f = plain(family, size, w, digits) else { return nil }
+        return UIFont(descriptor: f.fontDescriptor.addingAttributes([.cascadeList: [UIFontDescriptor(name: other, size: size)]]), size: size)
+    }
+    private static func plain(_ family: String, _ size: CGFloat, _ w: UIFont.Weight, _ digits: Bool) -> UIFont? {
         switch family {
         case "system": return digits ? .monospacedDigitSystemFont(ofSize: size, weight: w) : .systemFont(ofSize: size, weight: w)
         case "system-mono": return .monospacedSystemFont(ofSize: size, weight: w)
