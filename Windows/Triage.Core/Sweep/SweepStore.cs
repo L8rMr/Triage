@@ -54,7 +54,7 @@ public sealed class SweepStore
     public static string Say(SecretPlace p) => p.Where switch
     {
         "git" => $"Saved in Git with {p.Project}, so everyone with the project has it", "remote" => $"In {p.Project}'s own Git address", "synced" => "In a folder that's copied online", "history" => "Typed into a command, and still in its history",
-        "agent" => $"In what {p.Project} wrote down, so it was sent to the company that runs it", "download" => "In Downloads", _ => p.Project.Length > 0 ? $"In {p.Project}, only on this PC" : "In your own settings, only on this PC",
+        "agent" => $"Seen by {p.Project}, so it was sent to the company that runs it", "download" => "In Downloads", _ => p.Project.Length > 0 ? $"In {p.Project}, only on this PC" : "In your own settings, only on this PC",
     };
     /// What to do about it, the worst place first.
     public static string Do(SecretFind f) => f.Level switch

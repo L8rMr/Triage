@@ -22,7 +22,7 @@ public sealed class SweepPage : PageBase
     protected override UIElement Build()
     {
         var last = store.Last; var all = store.Shown; var high = all.Count(f => f.Level == "high");
-        var say = store.Busy ? "Looking for passwords and keys." : last.At == 0 ? "See what's been left lying around." : all.Count == 0 ? "No passwords or keys lying around." : high > 0 ? $"{high:N0} {(high == 1 ? "has" : "have")} got out, or could." : $"{all.Count:N0} found. None in Git or online.";
+        var say = store.Busy ? "Looking for passwords and keys." : last.At == 0 ? "See what's been left lying around." : all.Count == 0 ? "No passwords or keys lying around." : high > 0 ? $"{ToolPages.Plural(high, "key")} may have leaked." : $"{all.Count:N0} found. None in Git or online.";
         var go = store.Busy ? Ui.Btn("Stop", store.Stop) : Ui.Btn(last.At == 0 ? "Look Now" : "Look Again", () => _ = store.Look(), primary: last.At == 0);
         return ToolPages.Page("sweep", say, null, go, Body(last, all));
     }
@@ -32,7 +32,7 @@ public sealed class SweepPage : PageBase
         if (store.Busy) { yield return Ui.Waiting(store.Where.Length > 0 ? "Looking in " + Platform.Tilde(store.Where) : "Starting"); yield break; }
         if (last.At > 0)
         {
-            foreach (var (level, title, note) in new[] { ("high", "These got out, or could", "In Git, in a web address, or in a folder that's copied online."), ("mid", "Somewhere they shouldn't be", "In a command history, in Downloads, or in what an AI agent wrote down."), ("low", "Where you'd expect them", "Settings files, only on this PC.") })
+            foreach (var (level, title, note) in new[] { ("high", "These may have leaked", "In Git, in a web address, or in a folder that's copied online."), ("mid", "Somewhere they shouldn't be", "In a command history, in Downloads, or in what an AI agent wrote down."), ("low", "Where you'd expect them", "Settings files, only on this PC.") })
             {
                 var l = all.Where(f => f.Level == level).ToList(); if (l.Count == 0) continue;
                 yield return Ui.Section(title, note, Ui.Rows(l.Take(100).SelectMany(Find)));
