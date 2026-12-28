@@ -20,6 +20,8 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     string Session = "",        // which of the agent's conversations: two can be open at once
     string About = "")          // the agent's own few words for what a command does ("" when it gave none)
 {
+    /// One of your own rules is asking (Agent Guard): shown on this PC straight away, and its words are Triage's.
+    public bool Guard { get; init; }
     /// The whole request fits in a notification, so it can be approved from there. Anything longer has to be opened and
     /// read first: nobody should approve the half of a command they can see.
     public bool Short => Fits(Kind, Text, Cut);
@@ -35,7 +37,7 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     {
         return new D
         {
-            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About, ["connector"] = Session == Connector.Session_,
+            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About, ["connector"] = Session == Connector.Session_ || Guard, ["guard"] = Guard,
             ["choices"] = Choices.Select(c => (object?)new D { ["question"] = c.Question, ["many"] = c.Many, ["options"] = c.Options.Cast<object?>().ToList() }).ToList(),
         };
     }
@@ -44,7 +46,7 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     public static Ask? From_(JsonNode? n) 
     {
         // only Triage itself can say a request's words are its own: one that comes in saying so is shown like any other
-        try { return n.Deserialize<Ask>() is { } a ? a with { Session = a.Session == Connector.Session_ ? "" : a.Session } : null; } catch { return null; }
+        try { return n.Deserialize<Ask>() is { } a ? a with { Session = a.Session == Connector.Session_ ? "" : a.Session, Guard = false } : null; } catch { return null; }
     }
 }
 
@@ -322,11 +324,11 @@ public sealed class Asks
     /// Shows it on this PC, and takes it down again.
     public Action<Ask> Show = _ => { }; public Action<string> Hide = _ => { };
     /// Every question from the connector still open, for Alerts on this PC.
-    public List<Ask> Here { get { lock (open) return open.Values.Where(w => w.Told || w.Ask.Session == Connector.Session_).Select(w => w.Ask).ToList(); } }
+    public List<Ask> Here { get { lock (open) return open.Values.Where(w => w.Told || w.Ask.Guard || w.Ask.Session == Connector.Session_).Select(w => w.Ask).ToList(); } }
 
     /// For the connector, whose apps show nothing of their own: on this PC straight away, and on the phone as well once
     /// you're away. null: nobody answered in time.
-    public async Task<JsonObject?> Hold(Ask ask, TimeSpan most)
+    public async Task<JsonObject?> Hold(Ask ask, TimeSpan most, CancellationToken gone = default)
     {
         var w = new Waiting { Ask = ask };
         lock (open) { if (open.Count >= 20) return null; open[ask.Id] = w; }
@@ -334,7 +336,7 @@ public sealed class Asks
         try
         {
             var until = DateTime.UtcNow + most; var next = DateTime.UtcNow;
-            while (DateTime.UtcNow < until && !w.Done.Task.IsCompleted)
+            while (DateTime.UtcNow < until && !w.Done.Task.IsCompleted && !gone.IsCancellationRequested)
             {
                 if (!w.Told && DateTime.UtcNow >= next && On() && Away)
                 {
@@ -374,7 +376,9 @@ public sealed class Asks
         using var gone = new CancellationTokenSource();
         _ = Task.Run(async () => { try { while (await s.ReadAsync(new byte[16]) > 0) { } } catch { } try { gone.Cancel(); } catch { } });
         JsonObject? got = null;
-        try { got = await Shared.Wait(ask, gone.Token); } catch (OperationCanceledException) { }
+        // you said yes to exactly this a moment ago, on the guard's own card: once is enough
+        if (Triage.Guard.AgentGuard.Shared.Answered(ask)) got = new() { ["answer"] = "allow", ["at"] = "pc" };
+        else try { got = await Shared.Wait(ask, gone.Token); } catch (OperationCanceledException) { }
         await s.WriteAsync(Encoding.UTF8.GetBytes(new JsonObject { ["answer"] = got?.DeepClone() }.ToJsonString() + "\n"));
         await s.FlushAsync();
     }

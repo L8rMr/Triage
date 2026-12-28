@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RemoteServer.shared.start()   // iPhone companion (off until turned on in Settings)
         LidAwake.shared.start()       // Settings › Advanced › Stay reachable with the lid closed
         AIAlerts.shared.start()       // `triage notify …` from AI agents → the iPhone
+        AgentGuard.shared.tell = { t, w in DispatchQueue.main.async { HealthLog.shared.notify(title: t, body: w); AIAlerts.shared.guardAlert(t, w) } }
+        AgentGuard.shared.start()     // what AI agents may do here (Tools › Agent Guard)
         Updater.shared.start()        // new code on GitHub → build, install, reopen
         TrashKeeper.start()           // empties Triage's own clears from the Trash when they're due
         // ⌘⇧2: grab text from anywhere on screen · ⌥⇧V: clipboard history

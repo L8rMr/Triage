@@ -55,6 +55,7 @@ extension ToolID {
         case .converter: return "convert"
         case .diskhealth: return "drives"
         case .duplicates: return "dupes"
+        case .guardian: return "lock"
         case .uninstaller: return "uninstall"
         default: return rawValue
         }
@@ -78,7 +79,7 @@ struct ToolGroup: Identifiable {
                                                        t(.rename, "Many names at once"), t(.autopilot, "Files that sort themselves"), t(.clipboard, "Things you copied")]),
             ToolGroup(title: "This computer", items: [Item(id: "hardware", title: "Hardware", text: "What's inside", icon: "hardware", symbol: "cpu", route: .hardware, tool: nil),
                                                       t(.diskhealth, "Is the disk all right?"), t(.sensors, "How hot, how fast"), t(.history, "Days and weeks"),
-                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app")]),
+                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app"), t(.guardian, "What AI agents may do")]),
         ]
     }()
 }
@@ -256,6 +257,8 @@ final class Needs: ObservableObject {
         for a in Asks.shared.waiting where a.kind == "permission" {
             out.append(Need(id: a.id, title: a.plain, text: Self.waitingLine(a), icon: "ai", symbol: "text.bubble", button: "Review", what: .ask(a)))
         }
+        // something changed what an agent may do (Agent Guard)
+        for c in AgentGuard.shared.changes.prefix(2) { out.append(Need(id: "guard:" + c.path, title: AgentGuard.title(c), text: AgentGuard.words(c), icon: "lock", symbol: "lock.shield", button: "Review", what: .go(.tool(.guardian)))) }
         if let h = m.heart {
             // only what's really wrong: the gentle advice stays on Heart
             let bad = Set(h.factors.filter { $0.stress >= 0.65 }.map(\.id))
@@ -282,7 +285,7 @@ final class Needs: ObservableObject {
         }
     }
     private static func waitingLine(_ a: Ask) -> String {
-        if a.session == Connector.session { return AIAlerts.clip(a.text, 160) }
+        if a.session == Connector.session || a.guarded { return AIAlerts.clip(a.text, 160) }
         guard let f = AskFacts.of(a.text).first else { return "It's waiting for your answer." }
         return String(f.dropLast()) + ", and it's waiting for your answer."
     }
@@ -527,7 +530,7 @@ struct AskSheet: View {
     @State private var why = ""
 
     var body: some View {
-        let facts = AskFacts.of(ask.text), connector = ask.session == Connector.session
+        let facts = AskFacts.of(ask.text), connector = ask.session == Connector.session || ask.guarded
         VStack(alignment: .leading, spacing: 14) {
             Text(ask.plain).font(.ui(size: 18, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
             if !connector { VStack(alignment: .leading, spacing: 6) {
@@ -536,7 +539,7 @@ struct AskSheet: View {
                 ForEach(facts, id: \.self) { Text($0).font(.ui(size: 13)) }
             } }
             ScrollView {
-                Text(ask.text).font(connector ? .ui(size: 13) : .ui(size: 12, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                Text(ask.text).font(connector && !ask.guarded ? .ui(size: 13) : .ui(size: 12, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
             }
             .frame(minHeight: 56, maxHeight: 200).fixedSize(horizontal: false, vertical: ask.text.count < 400)
             .background(Theme.bg, in: RoundedRectangle(cornerRadius: Skins.current.metrics.radius))

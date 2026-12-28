@@ -154,7 +154,7 @@ enum AIPrefs {
     }
 
     private static func and(_ a: [String]) -> String {
-        a.count <= 1 ? a.joined() : a.dropLast().joined(separator: ", ") + " and " + a.last!
+        a.count <= 1 ? a.joined() : a.dropLast().joined(separator: ", ") + (a.count > 2 ? ", and " : " and ") + a.last!
     }
 
     private static func list(_ a: [String]) -> String {
