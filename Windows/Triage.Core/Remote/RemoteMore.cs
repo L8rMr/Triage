@@ -214,7 +214,7 @@ public static partial class RemoteApi
         return Directory.Exists(p);
     }
 
-    static string? CleanName(string? n)
+    public static string? CleanName(string? n)
     {
         if (n == null) return null;
         var t = n.Trim();

@@ -315,6 +315,42 @@ public sealed class Asks
         }
     }
 
+    /// Shows it on this PC, and takes it down again.
+    public Action<Ask> Show = _ => { }; public Action<string> Hide = _ => { };
+    /// Every question from the connector still open, for Alerts on this PC.
+    public List<Ask> Here { get { lock (open) return open.Values.Where(w => w.Told || w.Ask.Session == Connector.Session_).Select(w => w.Ask).ToList(); } }
+
+    /// For the connector, whose apps show nothing of their own: on this PC straight away, and on the phone as well once
+    /// you're away. null: nobody answered in time.
+    public async Task<JsonObject?> Hold(Ask ask, TimeSpan most)
+    {
+        var w = new Waiting { Ask = ask };
+        lock (open) { if (open.Count >= 20) return null; open[ask.Id] = w; }
+        Show(ask);
+        try
+        {
+            var until = DateTime.UtcNow + most; var next = DateTime.UtcNow;
+            while (DateTime.UtcNow < until && !w.Done.Task.IsCompleted)
+            {
+                if (!w.Told && DateTime.UtcNow >= next && On() && Away)
+                {
+                    w.Told = true;
+                    // no phone could be reached, or it's quiet hours: it's still here on the PC, and worth another try in a minute
+                    if (!await Tell(ask)) { w.Told = false; next = DateTime.UtcNow.AddMinutes(1); }
+                }
+                await Task.WhenAny(w.Done.Task, Task.Delay(Beat));
+            }
+            return w.Done.Task.IsCompletedSuccessfully ? w.Done.Task.Result : null;
+        }
+        finally
+        {
+            lock (open) open.Remove(ask.Id);
+            w.Done.TrySetResult(null);
+            Hide(ask.Id);
+            if (w.Told) Gone(ask.Id);
+        }
+    }
+
     /// The answer, from a phone or from Triage's own window here. The first one counts; a second, or one that's too late, is told so.
     public Ask Answer(string id, JsonObject answer)
     {

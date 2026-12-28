@@ -38,7 +38,7 @@ public static class Needs
     /// agent's question shows at once.
     public static void Look(Shell shell)
     {
-        var asks = Demo.On ? Demo.Asks : Asks.Shared.Pending;
+        var asks = Demo.On ? Demo.Asks : Asks.Shared.Here;
         var now = asks.Where(a => a.Kind != "reply").Select(a => new Need("ask:" + a.Id, "ai", Title(a), Detail(a), "Review", () => AskDialog.Review(shell, a), Level: 1)).ToList();
         var warn = new List<Need>();
         if (!Demo.On && Vitals.Heart is { } h)
@@ -66,6 +66,7 @@ public static class Needs
     public static string Title(Asked a) => a.About.Length > 0 ? $"{a.From} wants to {char.ToLowerInvariant(a.About[0])}{a.About[1..].TrimEnd('.')}" : a.Title;
     static string Detail(Asked a)
     {
+        if (a.Session == Connector.Session_) return a.Text.Replace("\n", " ") is { Length: > 160 } t ? t[..159] + "…" : a.Text.Replace("\n", " ");
         var first = a.Kind == "choice" ? "It's waiting for your answer." : AskWords.Notes(a.Title, a.Text)[0];
         return a.Kind == "choice" ? first : first == AskWords.Unknown ? "It's waiting for your answer." : $"{first.TrimEnd('.')}, and it's waiting for your answer.";
     }
@@ -74,9 +75,19 @@ public static class Needs
 /// An AI agent's question, on this PC: what Triage can see in it, the exact command, and Deny or Approve. Not Now leaves it in Alerts.
 public static class AskDialog
 {
-    public static Question Build(Asked a, TextBox why)
+    /// `pick`: for a question from an AI app that uses Triage as a connector, whose answers are pressed right here.
+    public static Question Build(Asked a, TextBox why, Action<string>? pick = null)
     {
-        var body = new StackPanel();
+        var body = new StackPanel(); var connector = a.Session == Connector.Session_;
+        if (connector)
+        {
+            body.Children.Add(new Box(Part.Code, new ScrollViewer { MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Ui.T(a.Text, 13, wrap: true) }));
+            if (a.Kind == "choice") foreach (var o in a.Choices[0].Options) body.Children.Add(Ui.Btn(o, () => pick?.Invoke(o)).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 8, 0, 0); }));
+            else { body.Children.Add(Ui.Caps("Why not (if you deny it)").Also(t => t.Margin = new Thickness(0, 16, 0, 6))); body.Children.Add(why); }
+            var c = new Question { Title = a.Title, From = a.From, Icon = "ai", Body = body, Width = 440 };
+            c.Buttons.Add(("later", "Not Now", false)); c.Buttons.Add(("deny", a.Kind == "choice" ? "Don't Answer" : "Deny", false)); if (a.Kind == "permission") c.Buttons.Add(("approve", "Approve", true));
+            return c;
+        }
         if (a.Kind == "choice") foreach (var c in a.Choices) body.Children.Add(Ui.V(2, Ui.T(c.Question, 13, FontWeights.SemiBold, wrap: true), Ui.T(string.Join(", ", c.Options), 12, color: Look.Secondary, wrap: true)).Also(v => v.Margin = new Thickness(0, 0, 0, 10)));
         else
         {
@@ -97,17 +108,27 @@ public static class AskDialog
     public static void Review(Shell shell, Asked a)
     {
         var why = Ui.Field("", "Optional");
-        var said = shell.Ask(Build(a, why));
-        if (said is not ("deny" or "approve")) return;
+        string? picked = null;
+        var said = shell.Ask(Build(a, why, o => { picked = o; shell.CloseQuestion("choose"); }));
+        if (said is not ("deny" or "approve" or "choose")) return;
+        Answer(a, said, picked ?? why.Text, s => shell.Toast(s));
+        Needs.Look(shell);
+    }
+
+    /// said: approve, deny, or choose (`words` is the answer picked, or why not).
+    public static void Answer(Asked a, string said, string words, Action<string> tell)
+    {
         try
         {
             // the same door a phone's answer comes through: the first answer counts, and a late one is told so
-            Asks.Shared.Answer(a.Id, new JsonObject { ["answer"] = said == "approve" ? "allow" : "deny", ["message"] = said == "deny" ? why.Text.Trim() : "", ["at"] = "pc" });
-            RemoteServer.Shared.Record("This PC", $"{(said == "approve" ? "Approved" : "Denied")}: {a.Title}");
-            shell.Toast(said == "approve" ? $"Approved. {a.From} is going ahead." : $"Denied. {a.From} knows.");
+            var o = new JsonObject { ["answer"] = said == "approve" ? "allow" : said, ["message"] = said == "deny" ? words.Trim() : "", ["at"] = "pc" };
+            if (said == "choose") o["answers"] = new JsonObject { [a.Choices[0].Question] = words };
+            Asks.Shared.Answer(a.Id, o);
+            var what = a.Session == Connector.Session_ ? $"{a.Title}. {ConnectorStore.Plain(a.Text, 160)}" : a.Title;
+            RemoteServer.Shared.Record("This PC", $"{(said == "approve" ? "Approved" : said == "deny" ? "Denied" : "Answered")}: {what}");
+            tell(said == "approve" ? $"Approved. {a.From} is going ahead." : said == "deny" ? $"Denied. {a.From} knows." : $"Answered. {a.From} knows.");
         }
-        catch (Exception e) { shell.Toast(e.Message); }
-        Needs.Look(shell);
+        catch (Exception e) { tell(e.Message); }
     }
 }
 

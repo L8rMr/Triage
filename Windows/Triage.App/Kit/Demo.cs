@@ -71,6 +71,23 @@ public static class Demo
         };
     }
 
+    public static readonly List<(Triage.Remote.ConnectorApp app, bool on)> ConnectorApps = new()
+    {
+        (new("claude-desktop", "Claude", Array.Empty<string>(), "json", "", "", ""), true), (new("claude", "Claude Code", Array.Empty<string>(), "claude", "", "", ""), true), (new("cursor", "Cursor", Array.Empty<string>(), "json", "", "", ""), false),
+    };
+    static Triage.Remote.ConnectorStore? connector;
+    public static Triage.Remote.ConnectorStore Connector
+    {
+        get
+        {
+            if (connector is { } c) return c;
+            c = new(_ => null, (_, _) => { }, null); c.Turn(true); c.Met("claude-desktop", "Claude", Time.Now - 20); c.Met("claude", "Claude Code", Time.Now - 20);
+            c.Set("claude", x => { x.Levels = new() { ["names"] = "allow", ["apps"] = "ask", ["servers"] = "ask", ["tidy"] = "ask" }; x.Folders = new() { Triage.Platform.Home + @"\Projects\website" }; });
+            return connector = c;
+        }
+    }
+    public static readonly Triage.Remote.Ask ConnectorAsk = new("ask-l-demo2", "Claude", "permission", "Claude wants to clear space", "Clear:\nDeveloper caches, 6.2 GB, deleted for good: npm, pip, NuGet, Yarn, and Gradle download caches. They download again when a project needs them.\nOld downloads, 4.1 GB, to the Recycle Bin: Things in Downloads you haven't opened in 90 days.", "", new(), false, false, Triage.Remote.Connector.Session_);
+    public static readonly Triage.Remote.Ask ConnectorQuestion = new("ask-c-demo3", "Claude Code", "choice", "Claude Code has a question", "When should the new prices go live?", "", new() { new("When should the new prices go live?", false, new() { "Today", "Friday", "After the weekend" }) }, false, false, Triage.Remote.Connector.Session_);
     public static readonly List<Triage.Remote.Ask> Asks = new() { new("ask-l-demo", "Claude Code", "permission", "Claude Code wants to run", "git push origin main\nnpm run deploy", @"C:\Projects\website", new(), false, false, "", "Put the new website online") };
 
     /// Heart over 24 hours: average 72, highest 112 at 4:10 PM.

@@ -282,6 +282,7 @@ final class Needs: ObservableObject {
         }
     }
     private static func waitingLine(_ a: Ask) -> String {
+        if a.session == Connector.session { return AIAlerts.clip(a.text, 160) }
         guard let f = AskFacts.of(a.text).first else { return "It's waiting for your answer." }
         return String(f.dropLast()) + ", and it's waiting for your answer."
     }
@@ -526,21 +527,25 @@ struct AskSheet: View {
     @State private var why = ""
 
     var body: some View {
-        let facts = AskFacts.of(ask.text)
+        let facts = AskFacts.of(ask.text), connector = ask.session == Connector.session
         VStack(alignment: .leading, spacing: 14) {
             Text(ask.plain).font(.ui(size: 18, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 6) {
+            if !connector { VStack(alignment: .leading, spacing: 6) {
                 Text("What Triage can see in it").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 if facts.isEmpty { Text("Triage can't tell what this does.").font(.ui(size: 13)) }
                 ForEach(facts, id: \.self) { Text($0).font(.ui(size: 13)) }
-            }
+            } }
             ScrollView {
-                Text(ask.text).font(.ui(size: 12, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                Text(ask.text).font(connector ? .ui(size: 13) : .ui(size: 12, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
             }
             .frame(minHeight: 56, maxHeight: 200).fixedSize(horizontal: false, vertical: ask.text.count < 400)
             .background(Theme.bg, in: RoundedRectangle(cornerRadius: Skins.current.metrics.radius))
             if ask.cut { Text("This is only the start of it. Read the rest where \(ask.from) is running before you approve.").font(.ui(size: 12)).foregroundStyle(Theme.warn).fixedSize(horizontal: false, vertical: true) }
             if !ask.folder.isEmpty { Text("In the folder \(ask.folder)").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
+            if ask.kind == "choice", let q = ask.choices.first {
+                VStack(spacing: 8) { ForEach(q.options, id: \.self) { o in Button { pick(q, o) } label: { Text(o).frame(maxWidth: .infinity) } } }
+                HStack { Button("Not Now") { done() }.buttonStyle(.quiet).keyboardShortcut(.cancelAction); Spacer(); Button("Don't Answer") { answer("deny") } }
+            } else {
             TextField("Why not (if you deny it)", text: $why).fieldLook()
             HStack(spacing: 8) {
                 Button("Not Now") { done() }.buttonStyle(.quiet).keyboardShortcut(.cancelAction)
@@ -548,8 +553,15 @@ struct AskSheet: View {
                 Button { answer("deny") } label: { Text("Deny").frame(width: 84) }
                 Button { answer("allow") } label: { Text("Approve").frame(width: 84) }.disabled(ask.cut)
             }
+            }
         }
         .padding(24).frame(width: 480).background(Theme.panel).environment(\.onRaised, true)
+    }
+
+    private func pick(_ q: AskChoice, _ o: String) {
+        let took = Asks.shared.answer(ask.id, ["answer": "choose", "answers": [q.question: o], "here": true]) != nil
+        UndoCenter.shared.show(took ? "Answered" : "That question was already answered")
+        done()
     }
 
     private func answer(_ what: String) {

@@ -79,6 +79,10 @@ jobs:
         run: .build/release/Triage --undo-check
       - name: Answering an AI agent from the phone
         run: .build/release/Triage --ask-check
+      - name: What other AI apps may ask Triage
+        run: |
+          python3 Tools/connector/gen.py --check
+          .build/release/Triage --connector-check
       - name: A password box waiting with nobody there
         run: .build/release/Triage --signin-check
       - name: What's under the pointer, without asking about our own windows

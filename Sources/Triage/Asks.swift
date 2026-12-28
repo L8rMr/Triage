@@ -287,6 +287,33 @@ final class Asks {
         return nil
     }
 
+    /// Shows it on this Mac, and takes it down again.
+    var show: (Ask) -> Void = { _ in }, hide: (String) -> Void = { _ in }
+
+    /// For the connector, whose apps show nothing of their own: on this Mac straight away, and on the phone as well once
+    /// you're away. Blocks the calling thread. nil: nobody answered in time.
+    func hold(_ ask: Ask, for secs: TimeInterval) -> [String: Any]? {
+        let w = Waiting(ask)
+        guard lock.withLock({ () -> Bool in if open.count >= 20 { return false }; open[ask.id] = w; return true }) else { return nil }
+        show(ask)
+        defer {
+            let told = lock.withLock { () -> Bool in open[ask.id] = nil; w.done = true; return w.told }
+            hide(ask.id)
+            if told { gone(ask.id) }
+        }
+        let until = Date().addingTimeInterval(secs)
+        var next = Date()
+        while Date() < until {
+            if !w.told, Date() >= next, on(), idle() >= awaySeconds() {
+                lock.withLock { w.told = true }
+                // no phone could be reached, or it's quiet hours: it's still here on the Mac, and worth another try in a minute
+                if !tell(ask) { lock.withLock { w.told = false }; next = Date().addingTimeInterval(60) }
+            }
+            if w.ready.wait(timeout: .now() + 0.4) == .success { return lock.withLock { w.answer } }
+        }
+        return nil
+    }
+
     /// The phone's answer. The first one counts; a second, or one that's too late, is told so (nil).
     func answer(_ id: String, _ a: [String: Any]) -> Ask? {
         lock.withLock {
