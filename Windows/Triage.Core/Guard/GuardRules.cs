@@ -33,6 +33,9 @@ public sealed class GuardWords { public string Text { get; set; } = ""; public s
 
 public sealed class GuardSet
 {
+    public bool On { get; set; }
+    /// Agents it leaves alone.
+    public List<string> Skip { get; set; } = new();
     public Dictionary<string, string> Levels { get; set; } = new();
     public List<GuardFolder> Folders { get; set; } = new();
     public List<GuardWords> Words { get; set; } = new();
@@ -88,7 +91,7 @@ public static class GuardRules
 /// Your rules, where they're kept, and which agents they're on for.
 public sealed class GuardStore
 {
-    static readonly Lazy<GuardStore> shared = new(() => new(Store.Str, (k, v) => Store.Set(k, v), Key()));
+    static readonly Lazy<GuardStore> shared = new(() => new(Store.Str, (k, v) => Store.Set(k, v), SealKeyBytes()));
     public static GuardStore Shared => shared.Value;
     public const string DataKey = "guard.rules", SealKey = "guard.seal";
     readonly object gate = new(); readonly Func<string, string?> get; readonly Action<string, string> put; readonly byte[]? key;
@@ -96,6 +99,9 @@ public sealed class GuardStore
     public event Action? Changed;
     /// The rules weren't the ones Triage wrote, so everything they're about asks.
     public bool Tampered { get; private set; }
+
+    /// For `triage guard`: reads what the running Triage wrote, and writes nothing.
+    public static GuardStore Reading() => new(Store.Str, (_, _) => { }, Secrets.Get("guard-seal"));
 
     public GuardStore(Func<string, string?> get, Action<string, string> put, byte[]? key)
     {
@@ -106,7 +112,7 @@ public sealed class GuardStore
         Tampered = true; set = Strict(s ?? new()); Save();
     }
     static GuardSet Strict(GuardSet s) { foreach (var k in GuardKind.All) if (s.Level(k.Id) == "off") s.Levels[k.Id] = "ask"; foreach (var w in s.Words) if (w.Level is not ("ask" or "never")) w.Level = "ask"; return s; }
-    static byte[]? Key() { if (Secrets.Get("guard-seal") is { Length: 32 } k) return k; k = RandomNumberGenerator.GetBytes(32); return Secrets.Set("guard-seal", k) ? k : null; }
+    public static byte[]? SealKeyBytes() { if (Secrets.Get("guard-seal") is { Length: 32 } k) return k; k = RandomNumberGenerator.GetBytes(32); return Secrets.Set("guard-seal", k) ? k : null; }
     string Seal(string raw) => Convert.ToHexString(HMACSHA256.HashData(key!, Encoding.UTF8.GetBytes(raw)));
     void Save() { var raw = JsonSerializer.Serialize(set); put(DataKey, raw); if (key != null) put(SealKey, Seal(raw)); }
 

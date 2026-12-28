@@ -165,7 +165,7 @@ public sealed class AiAlerts
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 var ms = new MemoryStream();
                 var buf = new byte[4096];
-                while (ms.Length < 65_536)      // a question to answer carries the whole command
+                while (ms.Length < 1_000_000)      // a question to answer carries the whole command
                 {
                     var n = await s.ReadAsync(buf, cts.Token);
                     if (n <= 0) break;
@@ -176,6 +176,12 @@ public sealed class AiAlerts
                 if (o?["connector"] is JsonObject k)       // another AI app asking about this PC
                 {
                     await Connector.Shared.Serve(s, k);
+                    try { s.WaitForPipeDrain(); } catch { }
+                    return;
+                }
+                if (o?["guard"] is JsonObject g)           // an agent about to do something (Agent Guard)
+                {
+                    await Triage.Guard.AgentGuard.Serve(s, g);
                     try { s.WaitForPipeDrain(); } catch { }
                     return;
                 }

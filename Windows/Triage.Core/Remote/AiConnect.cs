@@ -188,7 +188,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var s = (System.IO.File.Exists(path) ? Stripped(System.IO.File.ReadAllText(path)) : "").TrimEnd('\r', '\n');
             if (s.Length > 0) s += "\n\n";
-            System.IO.File.WriteAllText(path, s + text + "\n");
+            Put(path, s + text + "\n");
             return true;
         }
         catch { return false; }
@@ -252,7 +252,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             string? note = null;
             if (on && theirs) note = "Codex already runs its own notify program, so Triage left it alone. Codex still has the skill.";
             else if (on) { lines.Insert(0, $"notify = ['{Cmd.Replace("'", "")}', 'notify', '--auto', '--from', 'Codex']  {TomlMark}"); changed = true; }
-            if (changed) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); System.IO.File.WriteAllText(path, string.Join("\n", lines)); }
+            if (changed) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); Put(path, string.Join("\n", lines)); }
             return note;
         }
         catch { return null; }
@@ -267,7 +267,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             if (!s.Contains(Begin)) return;
             var o = Stripped(s);
             while (o.EndsWith("\n\n")) o = o[..^1];
-            if (o.Trim().Length == 0) System.IO.File.Delete(path); else System.IO.File.WriteAllText(path, o);
+            if (o.Trim().Length == 0) { Before(path); System.IO.File.Delete(path); After(path); } else Put(path, o);
         }
         catch { }
     }
@@ -315,13 +315,13 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             if (hooks.Count == 0) root.Remove("hooks"); else root["hooks"] = hooks;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var now = root.ToJsonString(Pretty);
-            if (!System.IO.File.Exists(path) || System.IO.File.ReadAllText(path) != now) System.IO.File.WriteAllText(path, now);
+            if (!System.IO.File.Exists(path) || System.IO.File.ReadAllText(path) != now) Put(path, now);
             return true;
         }
         catch { return false; }
     }
 
-    static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    internal static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// Waits for the phone: an hour at most, and it's always free to be answered at the computer meanwhile.
     static JsonObject AskHook(string from) => new()
@@ -332,22 +332,22 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
     /// A quoted path only works in Git Bash (what Claude Code runs hooks in): PowerShell takes it for a piece of text, and
     /// Codex's way in fails on it too. So the agents get a small command file in a folder whose path needs no quotes
     /// wherever that's possible, and the same line works in Git Bash, PowerShell, and cmd. The build tries all three.
-    static string AskCommand(string from)
+    static string AskCommand(string from) => HookCommand("triage-ask.cmd", "ask", from == "Codex" ? "codex" : "claude");
+    internal static string HookCommand(string name, string verb, string from)
     {
-        var file = AskFile;
+        var file = Path.Combine(UserHome, "AppData", "Local", "Triage", "bin", name);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var exe = Exe.Replace('/', '\\');
         foreach (var v in new[] { "LOCALAPPDATA", "USERPROFILE" })      // a name with accents in it would be garbled in a command file
             if (Environment.GetEnvironmentVariable(v) is { Length: > 3 } at && exe.StartsWith(at + "\\", StringComparison.OrdinalIgnoreCase)) { exe = $"%{v}%{exe[at.Length..]}"; break; }
-        var text = $"@\"{exe}\" ask %*\r\n";
+        var text = $"@\"{exe}\" {verb} %*\r\n";
         if (!System.IO.File.Exists(file) || System.IO.File.ReadAllText(file) != text) System.IO.File.WriteAllText(file, text);
         var plain = Plain(file) ? file : Short(file) is { } s && Plain(s) ? s : null;
-        if (from == "Codex") return $"{plain ?? $"\"{file}\""} --from codex";
+        if (from == "codex") return $"{plain ?? $"\"{file}\""} --from codex";
+        if (from is "cursor" or "gemini") return $"{plain ?? $"& \"{file}\""} --from {from}";      // PowerShell
         return $"{(plain ?? $"\"{file}\"").Replace('\\', '/')} --from claude";
     }
 
-    /// The command file agents run (tests point UserHome somewhere else, and it follows).
-    static string AskFile => Path.Combine(UserHome, "AppData", "Local", "Triage", "bin", "triage-ask.cmd");
     static bool Plain(string p) => System.Text.RegularExpressions.Regex.IsMatch(p, @"^[A-Za-z0-9:\\/._~-]+$");
     /// Windows' old 8-letter name for a path with spaces, where it keeps one.
     static string? Short(string p)
@@ -359,7 +359,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "GetShortPathNameW")] static extern int GetShortPathName(string p, [System.Runtime.InteropServices.Out] char[] b, int n);
 
     /// Ours goes last (or away); everything else in the list stays exactly where it was.
-    static void PutHook(JsonObject hooks, string name, JsonObject? ours)
+    internal static void PutHook(JsonObject hooks, string name, JsonObject? ours)
     {
         var list = new JsonArray();
         if (hooks[name] is JsonArray old) foreach (var e in old) if (e != null && !IsOurs(e)) list.Add(e.DeepClone());
@@ -381,9 +381,9 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             PutHook(hooks, "PermissionRequest", on && AiPrefs.Answer ? AskHook("Codex") : null);
             PutHook(hooks, "Stop", on && AiPrefs.Answer && AiPrefs.Reply ? AskHook("Codex") : null);
             if (hooks.Count == 0) root.Remove("hooks");
-            if (root.Count == 0) { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); return true; }
+            if (root.Count == 0) { if (System.IO.File.Exists(path)) { Before(path); System.IO.File.Delete(path); After(path); } return true; }
             var now = root.ToJsonString(Pretty);
-            if (now != text) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); System.IO.File.WriteAllText(path, now); }
+            if (now != text) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); Put(path, now); }
             return true;
         }
         catch { return false; }
@@ -391,13 +391,19 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
 
     static bool IsOurs(JsonNode entry)
     {
-        if (entry["hooks"] is not JsonArray hs) return false;
-        foreach (var h in hs)
+        // most agents keep a list inside each entry; Cursor's entry is the command itself
+        foreach (var h in entry["hooks"] is JsonArray hs ? hs.ToList() : new() { entry })
         {
-            var c = h?["command"]?.GetValue<string>() ?? "";
-            if (c.Contains("triage-ask.cmd", StringComparison.OrdinalIgnoreCase) || System.Text.RegularExpressions.Regex.IsMatch(c, @"TRIAGE~\d\.CMD""? --from (claude|codex)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return true;
+            var c = (h as JsonObject)?["command"] is JsonValue v && v.TryGetValue<string>(out var t) ? t : "";
+            if (c.Contains("triage-ask.cmd", StringComparison.OrdinalIgnoreCase) || c.Contains("triage-guard.cmd", StringComparison.OrdinalIgnoreCase) || System.Text.RegularExpressions.Regex.IsMatch(c, @"TRIAGE~\d\.CMD""? --from (claude|codex|cursor|gemini)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return true;
             if ((c.Contains(" notify") || c.Contains(" ask --from")) && (c.Contains("Triage.exe", StringComparison.OrdinalIgnoreCase) || c.Contains("triage.cmd", StringComparison.OrdinalIgnoreCase))) return true;
         }
         return false;
     }
+    /// In the places only the guard uses (before each action), any of ours is the guard's.
+    internal static bool IsGuard(JsonNode entry) => IsOurs(entry);
+
+    /// Agent Guard watches these files: it's told when it's Triage itself that's changing one.
+    public static Action<string> Before = _ => { }, After = _ => { };
+    static void Put(string path, string text) { Before(path); System.IO.File.WriteAllText(path, text); After(path); }
 }

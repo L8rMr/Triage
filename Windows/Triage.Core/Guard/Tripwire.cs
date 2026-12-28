@@ -155,10 +155,12 @@ public sealed class Tripwire
     }
 
     /// Looks at every file that has changed since last time. Cheap: a hundred or so times and sizes.
-    public void Look()
+    public void Look() => Look(null);
+    /// Or only at this one.
+    public void Look(string? only)
     {
         var tell = new List<TripChange>(); var any = false;
-        foreach (var p in Paths().Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+        foreach (var p in Paths().Distinct(StringComparer.OrdinalIgnoreCase).Where(p => only == null || p.Equals(only, StringComparison.OrdinalIgnoreCase)).ToList())
         {
             FileInfo i; try { i = new FileInfo(p); } catch { continue; }
             var now = i.Exists ? (i.LastWriteTimeUtc, i.Length) : (DateTime.MinValue, -1L);
@@ -182,7 +184,7 @@ public sealed class Tripwire
                 else if (open.Remove(p)) any = true;
             }
         }
-        lock (gate) { started = true; if (any) Save(); }
+        lock (gate) { if (only == null) started = true; if (any) Save(); }
         foreach (var c in tell) Tell(c);
         if (any) Changed?.Invoke();
     }
@@ -208,7 +210,7 @@ public sealed class Tripwire
     public void Fine(string p) { lock (gate) { open.Remove(p); try { var there = File.Exists(p); saved.Files[p] = new() { Text = there ? Read(p) : "", There = there, At = Time.Now }; } catch { } Save(); } Changed?.Invoke(); }
 
     /// Triage changed this file itself (you pressed Connect): only when nothing else in it is waiting for you.
-    public void Mine(string p) { bool waiting; lock (gate) waiting = open.ContainsKey(p) || !saved.Files.ContainsKey(p); if (!waiting) Fine(p); }
+    public void Mine(string p) { bool waiting; lock (gate) waiting = open.ContainsKey(p) || !saved.Files.Keys.Any(k => k.Equals(p, StringComparison.OrdinalIgnoreCase)); if (!waiting) Fine(p); }
 
     /// "Put it back": the file as you last knew it. What's there now is kept beside it. null when it worked.
     public string? Back(string p)

@@ -75,8 +75,10 @@ public static class ConnectorSetup
             case "toml": return EditToml(a.File, on ? exe : null, a.Id);
             default:
                 if (ClaudeExe() is not { } claude) return false;
+                AiConnect.Before(a.File);
                 Tool(claude, "mcp remove --scope user triage");
                 if (on) Tool(claude, $"mcp add --scope user triage -- \"{exe}\" mcp --as {a.Id}");
+                AiConnect.After(a.File);
                 return Has(a) == on;
         }
     }
@@ -120,13 +122,14 @@ public static class ConnectorSetup
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(f)!); AiConnect.Before(f);
             if (old != null && !System.IO.File.Exists(f + ".before-triage")) System.IO.File.Copy(f, f + ".before-triage");
             // a link to a file kept elsewhere stays a link
             var real = new FileInfo(f) is { Exists: true, LinkTarget: not null } i ? i.ResolveLinkTarget(true)?.FullName ?? f : f;
             var tmp = real + ".triage-new";
             System.IO.File.WriteAllText(tmp, text, new UTF8Encoding(false));
             if (System.IO.File.Exists(real)) System.IO.File.Replace(tmp, real, null); else System.IO.File.Move(tmp, real);
+            AiConnect.After(f);
             return true;
         }
         catch { return false; }

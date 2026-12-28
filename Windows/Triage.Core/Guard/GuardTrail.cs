@@ -149,20 +149,22 @@ public sealed class GuardLog
 {
     public sealed class Entry { public double At { get; set; } public string From { get; set; } = ""; public string Session { get; set; } = ""; public string Folder { get; set; } = ""; public string Tool { get; set; } = ""; public string Kind { get; set; } = ""; public string What { get; set; } = ""; public List<string> Effects { get; set; } = new(); public string Said { get; set; } = ""; public string Rule { get; set; } = ""; }
     public static readonly GuardLog Shared = new(Path.Combine(Store.Dir, "guard-log.jsonl"));
-    readonly string file; readonly object gate = new(); List<Entry>? all; public event Action? Changed;
+    readonly string file; readonly object gate = new(); List<Entry>? all; long size = -1; public event Action? Changed;
     public GuardLog(string file) { this.file = file; }
     List<Entry> All()
     {
-        if (all != null) return all;
-        all = new(); try { foreach (var l in File.ReadLines(file)) try { if (JsonSerializer.Deserialize<Entry>(l) is { } e) all.Add(e); } catch { } } catch { }
-        if (all.Count > 6000) { all = all.Skip(all.Count - 4000).ToList(); try { File.WriteAllLines(file, all.Select(e => JsonSerializer.Serialize(e))); } catch { } }
+        // `triage guard` writes here too, from its own process
+        long n = 0; try { n = new FileInfo(file) is { Exists: true } i ? i.Length : 0; } catch { }
+        if (all != null && n == size) return all;
+        size = n; all = new(); try { foreach (var l in File.ReadLines(file)) try { if (JsonSerializer.Deserialize<Entry>(l) is { } e) all.Add(e); } catch { } } catch { }
+        if (all.Count > 6000) { all = all.Skip(all.Count - 4000).ToList(); try { File.WriteAllLines(file, all.Select(e => JsonSerializer.Serialize(e))); size = new FileInfo(file).Length; } catch { } }
         return all;
     }
-    /// Said: "stopped", "asked" (waiting), "approved", "denied", or "" for something only noted.
+    /// Said: "stopped", "approved", "denied", "nobody" (no answer), "gone" (the agent moved on), or "" for something only noted.
     public void Add(GuardAct a, string said, string rule)
     {
         var e = new Entry { At = Time.Now, From = a.From, Session = a.Session, Folder = a.Folder, Tool = a.Tool, Kind = a.Kind, What = GuardTrail.Mask(a.What.Length > 600 ? a.What[..600] + "…" : a.What), Effects = a.Effects.ToList(), Said = said, Rule = rule };
-        lock (gate) { All().Add(e); try { File.AppendAllText(file, JsonSerializer.Serialize(e) + "\n"); } catch { } }
+        lock (gate) try { File.AppendAllText(file, JsonSerializer.Serialize(e) + "\n"); } catch { }
         Changed?.Invoke();
     }
     public List<Entry> Since(double t) { lock (gate) return All().Where(e => e.At >= t).ToList(); }
