@@ -36,7 +36,8 @@ struct Ask: Identifiable {
               let title = o["title"] as? String, let text = o["text"] as? String else { return nil }
         (self.id, self.from, self.kind, self.title, self.text) = (id, from, kind, title, text)
         folder = o["folder"] as? String ?? ""
-        session = o["session"] as? String ?? ""
+        // only Triage itself can say a request's words are its own: one that comes in saying so is shown like any other
+        session = (o["session"] as? String).flatMap { $0 == Connector.session ? nil : $0 } ?? ""
         cut = o["cut"] as? Bool ?? true
         blocks = o["blocks"] as? Bool ?? true
         about = o["about"] as? String ?? ""
@@ -59,7 +60,7 @@ struct Ask: Identifiable {
     var line: String { short ? text : AIAlerts.clip(text, 200) }
 
     var wire: [String: Any] {
-        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks, "about": about,
+        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks, "about": about, "connector": session == Connector.session,
          "choices": choices.map { ["question": $0.question, "many": $0.many, "options": $0.options] as [String: Any] }]
     }
 }

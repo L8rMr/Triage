@@ -186,11 +186,11 @@ public sealed class Connector
         switch (t.Name)
         {
             case "overview":
-                Looked(c, "Looked at how this PC is doing");
+                Looked(c, "Looked at how this PC is doing"); Monitor.Shared.Fresh();
                 return Yes(ConnectorShape.Overview(Op(c, "vitals"), Op(c, "info")));
             case "list_apps":
             {
-                Looked(c, "Looked at what's running");
+                Looked(c, "Looked at what's running"); Monitor.Shared.Fresh();
                 var apps = ConnectorShape.L(G(Op(c, "apps"), "apps"));
                 if (a["app"] != null) return Yes(ConnectorShape.Processes(Op(c, "appProcesses", new() { ["id"] = G(ConnectorShape.Pick(S("app"), apps), "id")?.ToString() })));
                 return Yes(ConnectorShape.Apps(apps, S("sort") == "memory", a.Int("limit") ?? 20));
@@ -244,6 +244,7 @@ public sealed class Connector
 
             case "quit_app":
             {
+                Monitor.Shared.Fresh();
                 var x = ConnectorShape.Pick(S("app"), ConnectorShape.L(G(Op(c, "apps"), "apps"))); var force = a.Bool("force") ?? false;
                 var name = P(G(x, "name")?.ToString(), 80); var id = G(x, "id")?.ToString(); var mem = ConnectorShape.Mem(G(x, "memory")); var n = (int)ConnectorShape.Num(G(x, "processes"));
                 if (G(x, "system") is true) return No($"{name} is part of the system, or belongs to another account, so Triage won't quit it.");

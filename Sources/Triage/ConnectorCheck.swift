@@ -113,6 +113,7 @@ enum ConnectorCheck {
         ok(asks.hold(q1, for: 5)?["answer"] as? String == "allow" && shown == [q1.id] && hidden == [q1.id] && phone == 0, "asked here at once, and not on the phone while you're here")
         asks.idle = { 100 }
         ok(asks.hold(q(), for: 1) == nil && phone == 1 && hidden.count == 2 && asks.waiting.isEmpty, "away: the phone too, and no answer is a no")
+        ok(Ask(q().wire)?.session == "" && q().wire["connector"] as? Bool == true, "a request from anywhere else can't pass for one of these")
         ok(asks.answer(q1.id, ["answer": "allow"]) == nil, "an answer that comes late changes nothing")
 
         print(bad == 0 ? "The connector keeps to its rules" : "\(bad) wrong")

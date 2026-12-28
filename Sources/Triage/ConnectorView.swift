@@ -117,6 +117,9 @@ final class ConnectorHUD {
         p.closed = { [weak self] in self?.later(a.id) }
         if let s = NSScreen.main?.visibleFrame { p.setFrameTopLeftPoint(NSPoint(x: s.maxX - p.frame.width - 20, y: s.maxY - 20)) }
         p.orderFrontRegardless()
+        // a click already on its way to whatever was here before doesn't answer
+        p.ignoresMouseEvents = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { p.ignoresMouseEvents = false }
         panel = p; up = a.id
     }
 

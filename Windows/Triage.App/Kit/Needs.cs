@@ -82,7 +82,7 @@ public static class AskDialog
         if (connector)
         {
             body.Children.Add(new Box(Part.Code, new ScrollViewer { MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Ui.T(a.Text, 13, wrap: true) }));
-            if (a.Kind == "choice") foreach (var o in a.Choices[0].Options) body.Children.Add(Ui.Btn(o, () => pick?.Invoke(o)).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 8, 0, 0); }));
+            if (a.Kind == "choice") foreach (var o in a.Choices[0].Options) body.Children.Add(Ui.Btn(o, () => pick?.Invoke(o)).Also(b => { if (b is Press p) p.Partial = true; b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 8, 0, 0); }));
             else { body.Children.Add(Ui.Caps("Why not (if you deny it)").Also(t => t.Margin = new Thickness(0, 16, 0, 6))); body.Children.Add(why); }
             var c = new Question { Title = a.Title, From = a.From, Icon = "ai", Body = body, Width = 440 };
             c.Buttons.Add(("later", "Not Now", false)); c.Buttons.Add(("deny", a.Kind == "choice" ? "Don't Answer" : "Deny", false)); if (a.Kind == "permission") c.Buttons.Add(("approve", "Approve", true));

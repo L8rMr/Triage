@@ -101,6 +101,8 @@ public static class ConnectorTests
         asks.Idle = () => 100; Check(asks.Hold(Q(), TimeSpan.FromSeconds(1)).Result == null && phone == 1 && hidden.Count == 2 && asks.Here.Count == 0, "away: the phone too, and no answer is a no");
         var late = false; try { asks.Answer(q1.Id, J("""{"answer":"allow"}""")); } catch (RemoteError) { late = true; } Check(late, "an answer that comes late changes nothing");
 
+        Check(Ask.From_(Q().Json())!.Session == "" && (bool)Q().Wire()["connector"]!, "a request from anywhere else can't pass for one of these");
+
         // the rules, end to end: a real file, moved only after a yes
         asks.Idle = () => 0; var pro = true; var mineStore = new ConnectorStore(_ => null, (_, _) => { }, null); var con = new Connector(() => mineStore, () => pro, asks) { Patience = TimeSpan.FromSeconds(1) };
         string Do(string tool, string a, string who = "claude") { var o = con.Run((who, who), tool, J(a)); return o["ok"] is true ? "ok " + JsonNode.Parse(Json.Bytes(o["data"]!))!.ToJsonString() : "no " + o["error"]; }

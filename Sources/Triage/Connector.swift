@@ -182,10 +182,12 @@ final class Connector {
         switch t.name {
         case "overview":
             looked(c, "Looked at how this Mac is doing")
+            SystemMonitor.shared.fresh()
             guard case .success(let i) = op(c, "info") else { return Self.no("Triage is still starting. Try again in a moment.") }
             return look("vitals") { ConnectorShape.overview($0, i) }
         case "list_apps":
             looked(c, "Looked at what's running")
+            SystemMonitor.shared.fresh()
             guard case .success(let d) = op(c, "apps"), let apps = d["apps"] as? [[String: Any]] else { return Self.no("Triage is still starting. Try again in a moment.") }
             if a["app"] != nil {
                 switch ConnectorShape.pick(s("app"), apps) {
@@ -235,6 +237,7 @@ final class Connector {
         case "read_file": return read(c, s("path"), n("offset") ?? 0)
 
         case "quit_app":
+            SystemMonitor.shared.fresh()
             guard case .success(let d) = op(c, "apps"), let apps = d["apps"] as? [[String: Any]] else { return Self.no("Triage is still starting. Try again in a moment.") }
             switch ConnectorShape.pick(s("app"), apps) {
             case .failure(let e): return Self.no(e.message)

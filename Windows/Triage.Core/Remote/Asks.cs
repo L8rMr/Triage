@@ -35,13 +35,17 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     {
         return new D
         {
-            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About,
+            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About, ["connector"] = Session == Connector.Session_,
             ["choices"] = Choices.Select(c => (object?)new D { ["question"] = c.Question, ["many"] = c.Many, ["options"] = c.Options.Cast<object?>().ToList() }).ToList(),
         };
     }
 
     public JsonObject Json() => (JsonObject)JsonNode.Parse(JsonSerializer.Serialize(this))!;
-    public static Ask? From_(JsonNode? n) { try { return n.Deserialize<Ask>(); } catch { return null; } }
+    public static Ask? From_(JsonNode? n) 
+    {
+        // only Triage itself can say a request's words are its own: one that comes in saying so is shown like any other
+        try { return n.Deserialize<Ask>() is { } a ? a with { Session = a.Session == Connector.Session_ ? "" : a.Session } : null; } catch { return null; }
+    }
 }
 
 static class AiAlertText

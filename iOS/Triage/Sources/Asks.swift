@@ -15,6 +15,8 @@ struct PhoneAsk: Decodable, Identifiable, Equatable {
     var choices: [Choice]? = nil
     /// The agent's own few words for what a command does.
     var about: String? = nil
+    /// From an AI app that uses Triage as a connector: Triage wrote these words itself, so there's no command to make sense of.
+    var connector: Bool? = nil
 
     /// The project's folder by its own name.
     var place: String? { folder.flatMap { f in f.isEmpty ? nil : f.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) } }
@@ -389,7 +391,7 @@ struct AskSheet: View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
                 Headline(AskWords.title(a), small: true)
-                if a.kind == "permission" {
+                if a.kind == "permission", a.connector != true {
                     AskFacts(notes: AskPlain.notes(title: a.title, text: a.text))
                 }
             }
@@ -397,9 +399,9 @@ struct AskSheet: View {
         }
         if a.kind != "choice" {
             Section {
-                Text(a.text).type(a.kind == "permission" ? .callout.monospaced() : .callout).textSelection(.enabled)
+                Text(a.text).type(a.kind == "permission" && a.connector != true ? .callout.monospaced() : .callout).textSelection(.enabled)
                 if a.cut == true { Label("This is only the first part. It's too long to approve from here: see the rest on the computer.", symbol: "warning").type(.footnote).foregroundStyle(Color.amber) }
-            } header: { Text(a.kind == "permission" ? "The exact commands" : "What it said") } footer: { Text(place(a)) }
+            } header: { Text(a.connector == true ? "Exactly what happens if you approve" : a.kind == "permission" ? "The exact commands" : "What it said") } footer: { Text(place(a)) }
         } else if a.cut == true {
             Section { Label("This is only the first part. See the rest on the computer.", symbol: "warning").foregroundStyle(Color.amber) }
         }
@@ -421,7 +423,7 @@ struct AskSheet: View {
     private func place(_ a: PhoneAsk) -> String { [a.folder.flatMap { $0.isEmpty ? nil : "In \($0)," }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ") }
     private func waits(_ a: PhoneAsk) -> String {
         let since = AlertLog.shared.all.first { $0.id == a.id && $0.late != true }.map { "Asked \(Fmt.stamp($0.t)). " } ?? ""
-        return since + "It waits here for about an hour, then goes back to the computer."
+        return since + (a.connector == true ? "It waits for 10 minutes. After that, nothing happens." : "It waits here for about an hour, then goes back to the computer.")
     }
 
     /// Deny and Approve, side by side at the same size.

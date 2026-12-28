@@ -85,6 +85,27 @@ public sealed class Monitor
     /// True while background readings are off and nothing's showing them: the numbers are from the last reading.
     public volatile bool Paused;
 
+    // An AI app is asking (the connector): readings come as often as with a window open, for a minute after each question.
+    double askedUntil, appsAt; int ticking;
+    bool Asked => Time.Now < Volatile.Read(ref askedUntil);
+    /// Waits for readings from right now: two of them, because an app's share of the processor is the difference. A few
+    /// seconds at most, and none at all when they're already coming in.
+    public void Fresh()
+    {
+        var t = timer; if (t == null) return;
+        var live = Asked && Time.Now - Volatile.Read(ref appsAt) < 3;
+        Volatile.Write(ref askedUntil, Time.Now + 60);
+        if (live) return;
+        var until = Time.Now + 5;
+        for (var n = 0; n < 2; n++)
+        {
+            var was = Volatile.Read(ref appsAt);
+            if (n > 0) Thread.Sleep(900);
+            t.Change(0, Timeout.Infinite);
+            while (Volatile.Read(ref appsAt) == was && Time.Now < until) Thread.Sleep(40);
+        }
+    }
+
     public void Start()
     {
         if (timer != null) return;
@@ -94,9 +115,14 @@ public sealed class Monitor
 
     void Tick()
     {
+        if (Interlocked.Exchange(ref ticking, 1) == 1) return;       // one's under way, and it sets the next
+        try { Reading(); } finally { Volatile.Write(ref ticking, 0); }
+    }
+    void Reading()
+    {
         // Background readings off: nothing is read while no window is open and no phone is watching; look again in a
         // second, so readings pick up the moment a window opens (heart.bgrate 0 = Off in Settings › Heart & Readings)
-        if (!(Showing || Remote.RemoteServer.Watching) && Store.Dbl("heart.bgrate", 5) <= 0 && !Watch.Needed)      // an alert someone turned on needs the readings
+        if (!(Showing || Remote.RemoteServer.Watching || Asked) && Store.Dbl("heart.bgrate", 5) <= 0 && !Watch.Needed)      // an alert someone turned on needs the readings
         {
             Paused = true;
             timer?.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
@@ -106,14 +132,15 @@ public sealed class Monitor
         try
         {
             ticks++;
-            var wantApps = ticks % 3 == 1 || Apps.Count == 0 || LiveApps;
+            var wantApps = ticks % 3 == 1 || Apps.Count == 0 || LiveApps || Asked;
             var s = stats.Snapshot();
             var a = wantApps ? sampler.Sample() : null;
             Apply(s, a);
+            if (a != null) Volatile.Write(ref appsAt, Time.Now);
         }
         catch { }
         try { Watch.Shared.Read(this); } catch { }
-        var showing = Showing || Remote.RemoteServer.Watching;
+        var showing = Showing || Remote.RemoteServer.Watching || Asked;
         var next = showing ? Store.Dbl("heart.rate", 1.5) : Store.Dbl("heart.bgrate", 5) is > 0 and var bg ? bg : 10;
         timer?.Change(TimeSpan.FromSeconds(next), Timeout.InfiniteTimeSpan);
     }
