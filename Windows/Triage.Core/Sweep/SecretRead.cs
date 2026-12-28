@@ -44,7 +44,7 @@ public static class SecretRead
         {
             var end = text.IndexOf('\n', at); if (end < 0) end = text.Length; line++; var l = text.AsSpan(at, Math.Min(end - at, LongestLine)).ToString(); at = end + 1;
             void Add(string what, string secret, bool sure) { if (o.Count < 200 && seen.Add(secret)) o.Add(new(what, Hide(secret), line, sure, secret)); }
-            foreach (var s in shapes) if (l.Contains(s.Hint, StringComparison.Ordinal)) foreach (Match m in s.Re.Matches(l)) { var v = m.Groups["s"].Success ? m.Groups["s"].Value : m.Value; if (s.What == "Private key") Add(s.What, v + "|" + Next(text, at), true); else if (!Example.IsMatch(v) && (s.What != "Password in a web address" || Likely(v, 4))) Add(s.What, v, true); }
+            foreach (var s in shapes) if (l.Contains(s.Hint, StringComparison.Ordinal)) foreach (Match m in s.Re.Matches(l)) { var v = m.Groups["s"].Success ? m.Groups["s"].Value : m.Value; if (s.What == "Private key") { if (Body(l[(m.Index + m.Length)..], text, at) is { } k) Add(s.What, v + "|" + k, true); } else if (!Example.IsMatch(v) && (s.What != "Password in a web address" || Likely(v, 4))) Add(s.What, v, true); }
             if (!words) { if (end == text.Length) break; continue; }
             foreach (Match m in Named.Matches(l))
             {
@@ -58,7 +58,12 @@ public static class SecretRead
         }
         return o;
     }
-    static string Next(string t, int at) { if (at >= t.Length) return ""; var e = t.IndexOf('\n', at); return t[at..(e < 0 ? t.Length : e)].Trim(); }
+    /// The key itself, after its heading: on the same line (in JSON), or within the next few. null: only the heading, as in instructions.
+    static string? Body(string rest, string t, int at)
+    {
+        var e = at; for (var i = 0; i < 5 && e < t.Length; i++) { e = t.IndexOf('\n', e); if (e < 0) { e = t.Length; break; } e++; }
+        var m = Regex.Match(rest + "\n" + (at < t.Length ? t[at..Math.Min(e, at + 2000)] : ""), @"[A-Za-z0-9+/=]{40,}"); return m.Success && !Example.IsMatch(m.Value) && Bits(m.Value) > 3 ? m.Value : null;
+    }
     static bool Any(string t, params string[] w) => w.Any(x => t.Contains(x, StringComparison.OrdinalIgnoreCase));
     /// "passwordField", "secretName", "tokenUrl": about one, not one.
     static bool NotIt(string name) => Regex.IsMatch(name, @"(field|label|name|url|uri|path|file|hint|text|type|id|length|policy|reset|error|message|placeholder|regex|pattern|input|column|header|prefix|suffix|count|limit|expir\w*|ttl|hash(ed)?|public\w*|publishable\w*)$", RegexOptions.IgnoreCase);
