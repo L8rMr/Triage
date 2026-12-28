@@ -33,7 +33,7 @@ struct ConnectorTool {
                 guard let s = v as? String, s.count <= 4000 else { return "`\(k)` has to be text." }
                 if let e = p["enum"] as? [String], !e.contains(s) { return "`\(k)` has to be one of: \(e.joined(separator: ", "))." }
             case "integer":
-                guard !Self.isBool(v), let n = v as? Double, n.isFinite, n == n.rounded(), abs(n) < 1e15 else { return "`\(k)` has to be a whole number." }
+                guard !Self.isBool(v), let n = (v as? NSNumber)?.doubleValue, n.isFinite, n == n.rounded(), abs(n) < 1e15 else { return "`\(k)` has to be a whole number." }
                 if let m = p["minimum"] as? Double, n < m { return "`\(k)` can't be under \(Int(m))." }
                 if let m = p["maximum"] as? Double, n > m { return "`\(k)` can't be over \(Int(m))." }
             case "boolean": guard Self.isBool(v) else { return "`\(k)` has to be true or false." }
