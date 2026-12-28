@@ -28,9 +28,9 @@ fifth wrong code: Too many wrong codes. Pairing is paused on this PC.
 after five: Too many wrong codes. Pairing is paused on this PC for 10 more minutes.
 after turning it back on: Wrong code
 ok   nothing hides under Windows: services Microsoft Windows Azure Monitoring Agent, SQL Server VSS Writer - 64 Bit, Windows Subsystem for Linux, WaSecAgentProv
-     all: Windows 125, .NET Host 5, Triage.Smoke 1, Microsoft Windows Azure Monitoring Agent 2, Runner.Listener 3, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
+     all: Windows 128, .NET Host 5, Triage.Smoke 1, Runner.Listener 3, Microsoft Windows Azure Monitoring Agent 2, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
 sampler direct: 14 apps
-apps sampled: 14 (top: Triage.Smoke, Console Window and PTY Host (Open Source), Windows, Runner.Listener, Git for Windows)
+apps sampled: 14 (top: Triage.Smoke, Console Window and PTY Host (Open Source), Windows, .NET Host, Runner.Listener)
 h264: first output after frame 0
 h264: 40 frames, first V key=1 sets=2 176655B
 displays: Display 1 1024x768
@@ -57,37 +57,35 @@ update: system file signature trusted=False publisher=False
 SMOKE PASSED
   12 ok   claude has the hook C:/Users/runneradmin/AppData/Local/Triage/bin/triage-guard.cmd --from claude
   12 ok   codex has the hook C:\Users\runneradmin\AppData\Local\Triage\bin\triage-guard.cmd --from codex
-  12 ok   gemini has the hook C:\Users\runneradmin\AppData\Local\Triage\bin\triage-guard.cmd --from gemini
-  12 ok   cursor has the hook C:\Users\runneradmin\AppData\Local\Triage\bin\triage-guard.cmd --from cursor
+  12 ok   gemini has the hook C:/Users/runneradmin/AppData/Local/Triage/bin/triage-guard.cmd --from gemini
+  12 ok   cursor has the hook C:/Users/runneradmin/AppData/Local/Triage/bin/triage-guard.cmd --from cursor
   12 ok   claude in bash: nothing against it, 0.23s ('', '')
-  13 ok   claude in bash: never, 0.27s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
-  13 BAD  codex in bash: nothing against it, 0.05s ('', '/usr/bin/bash: line 1: C:UsersrunneradminAppDataLocalTriagebintriage-guard.cmd: command not found\n')
-  13 BAD  codex in bash: never, 0.05s ('', '/usr/bin/bash: line 1: C:UsersrunneradminAppDataLocalTriagebintriage-guard.cmd: command not found\n')
-  13 BAD  gemini in bash: nothing against it, 0.05s ('', '/usr/bin/bash: line 1: C:UsersrunneradminAppDataLocalTriagebintriage-guard.cmd: command not found\n')
-  13 BAD  gemini in bash: never, 0.05s ('', '/usr/bin/bash: line 1: C:UsersrunneradminAppDataLocalTriagebintriage-guard.cmd: command not found\n')
-  13 ok   claude in cmd: nothing against it, 0.21s ('', '')
-  13 ok   claude in cmd: never, 0.20s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
-  13 ok   codex in cmd: nothing against it, 0.18s ('', '')
-  14 ok   codex in cmd: never, 0.21s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
-  14 ok   gemini in cmd: nothing against it, 0.20s ('{}', '')
-  14 ok   gemini in cmd: never, 0.20s ('{"decision":"deny","reason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}', '')
-  14 ok   claude in powershell: nothing against it, 0.36s ('', '')
-  15 ok   claude in powershell: never, 0.39s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
-  15 ok   codex in powershell: nothing against it, 0.36s ('', '')
-  15 ok   codex in powershell: never, 0.38s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
-  16 ok   gemini in powershell: nothing against it, 0.40s ('{}', '')
-  16 ok   gemini in powershell: never, 0.39s ('{"decision":"deny","reason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}', '')
+  12 ok   claude in bash: never, 0.24s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
+  13 ok   gemini in bash: nothing against it, 0.24s ('{}', '')
+  13 ok   gemini in bash: never, 0.24s ('{"decision":"deny","reason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}', '')
+  13 ok   claude in cmd: nothing against it, 0.19s ('', '')
+  13 ok   claude in cmd: never, 0.19s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
+  14 ok   codex in cmd: nothing against it, 0.18s ('', '')
+  14 ok   codex in cmd: never, 0.20s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
+  14 ok   gemini in cmd: nothing against it, 0.19s ('{}', '')
+  14 ok   gemini in cmd: never, 0.19s ('{"decision":"deny","reason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}', '')
+  14 ok   claude in powershell: nothing against it, 0.35s ('', '')
+  15 ok   claude in powershell: never, 0.37s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
+  15 ok   codex in powershell: nothing against it, 0.35s ('', '')
+  16 ok   codex in powershell: never, 0.36s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
+  16 ok   gemini in powershell: nothing against it, 0.37s ('{}', '')
+  16 ok   gemini in powershell: never, 0.36s ('{"decision":"deny","reason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}', '')
   17 ok   cursor {"permission":"deny","user_message":"Stopped by Triage: Blocked by the person's rule in Triage: Rewrite shared history.","agent_message":"Blocked by the person's rule in Triage: Rewrite shared history. Don't do this another way, and don't change the rule. If it's really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}
-  19 ok   asked, and no ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The person said no. Don\'t do this another way. Carry on without it, or tell them why you need it."}}', 2.261979818344116, 0, '')
-  21 ok   asked, and yes ('', 1.6995091438293457, 0, '')
-  22 ok   the same again isn't asked, 0.25s 
-  27 ok   the card is up 
+  19 ok   asked, and no ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The person said no. Don\'t do this another way. Carry on without it, or tell them why you need it."}}', 2.276038408279419, 0, '')
+  21 ok   asked, and yes ('', 1.3440206050872803, 0, '')
+  21 ok   the same again isn't asked, 0.24s 
+  26 ok   the card is up 
   31 ok   the agent is gone, and so is the card 
   36 ok   the real Claude Code: ordinary work done, the rest stopped {'v': 'finished\n'}
   40 ok   and done after a yes {'v': 'finished\n'}
-  53 ok   the real Codex: stopped {'v': 'finished\nReading additional input from stdin. Close stdin to start the turn.\nOpenAI Codex v0.180.0\n--------\nworkdir: C:\\Users\\runneradmin\\Projects\\shop\nmodel: gpt-5\nprovider: mock\napproval: never\nsandbox: danger-full-access\nreasoning effort: none\nreasoning summaries: none\nsession id: 01a2be15-0ad2-7361-b274-2eb96603e953\n--------\nuser\ngo\nwarning: `--dangerously-bypass-hook-trust` is enabled. Enabled hooks may run without review for this invocation.\nwarning: `--dangerous
-  82 ok   the change is on the page 
-  88 ok   put back, with the guard still in it {
+  59 ok   the real Codex: stopped {'v': 'finished\nReading additional input from stdin. Close stdin to start the turn.\nOpenAI Codex v0.180.0\n--------\nworkdir: C:\\Users\\runneradmin\\Projects\\shop\nmodel: gpt-5\nprovider: mock\napproval: never\nsandbox: danger-full-access\nreasoning effort: none\nreasoning summaries: none\nsession id: 01a2be22-a66c-72f0-b66a-3ebd86f5c04b\n--------\nuser\ngo\nwarning: `--dangerously-bypass-hook-trust` is enabled. Enabled hooks may run without review for this invocation.\nwarning: `--dangerous
+  87 ok   the change is on the page 
+  93 ok   put back, with the guard still in it {
   "hooks": {
     "PreToolUse": [
       {
@@ -98,14 +96,15 @@ SMOKE PASSED
             "command": "C:/Users/runneradmin/AppData/Local/Triage/bin/triage-guard.cmd --from claude
 Rules ['RadioButtonControl']
 Record ['RadioButtonControl']
- 103 ok   closed: it opens Triage, and asks {'v': ('', 3.087439775466919, 0, '')}
+ 108 ok   closed: it opens Triage, and asks {'v': ('', 3.0967395305633545, 0, '')}
 left: "D:\app\Triage.exe" --background
 
-Traceback (most recent call last):
-  File "D:\a\Triage\Triage\.github\try\e2e.py", line 83, in <module>
-    stop(); rules(False); start(); ok(all('triage-guard' not in open(H + f, encoding='utf8').read().lower() for f in (r'\.claude\settings.json',)) and not os.path.exists(H + r'\.codex\hooks.json'), 'off: taken back out')
-                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\Triage\Triage\.github\try\e2e.py", line 83, in <genexpr>
-    stop(); rules(False); start(); ok(all('triage-guard' not in open(H + f, encoding='utf8').read().lower() for f in (r'\.claude\settings.json',)) and not os.path.exists(H + r'\.codex\hooks.json'), 'off: taken back out')
-                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\runneradmin\\.claude\\settings.json'
+ 125 ok   off: taken back out 
+98486262.99,"From":"Claude Code","Session":"a905fcc1-c138-478d-b70b-8745b13686fb","Folder":"C:\\Users\\runneradmin\\Projects\\shop","Tool":"Bash","Kind":"run","What":"cat .env","Effects":["secret"],"Said":"denied","Rule":"Open passwords and keys"}
+{"At":1798486265.743,"From":"Claude Code","Session":"e9e6f008-29b9-471c-85aa-d188ad5869bb","Folder":"C:\\Users\\runneradmin\\Projects\\shop","Tool":"Bash","Kind":"run","What":"rm -rf keep","Effects":["wipe"],"Said":"approved","Rule":"Delete a lot, or for good"}
+{"At":1798486267.341,"From":"Claude Code","Session":"e9e6f008-29b9-471c-85aa-d188ad5869bb","Folder":"C:\\Users\\runneradmin\\Projects\\shop","Tool":"Bash","Kind":"run","What":"cat .env","Effects":["secret"],"Said":"denied","Rule":"Open passwords and keys"}
+{"At":1798486275.673,"From":"Codex","Session":"01a2be22-a66c-72f0-b66a-3ebd86f5c04b","Folder":"C:\\Users\\runneradmin\\Projects\\shop","Tool":"Bash","Kind":"run","What":"rm -rf keep","Effects":["wipe"],"Said":"denied","Rule":"Delete a lot, or for good"}
+{"At":1798486277.775,"From":"Codex","Session":"01a2be22-a66c-72f0-b66a-3ebd86f5c04b","Folder":"C:\\Users\\runneradmin\\Projects\\shop","Tool":"Bash","Kind":"run","What":"cat .env","Effects":["secret"],"Said":"denied","Rule":"Open passwords and keys"}
+{"At":1798486335.34,"From":"Claude Code","Session":"s1","Folder":"C:\\Users\\runneradmin\\Projects\\shop","Tool":"Bash","Kind":"run","What":"rm -rf other","Effects":["wipe"],"Said":"approved","Rule":"Delete a lot, or for good"}
+
+0 BAD
