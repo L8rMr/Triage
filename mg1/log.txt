@@ -1,0 +1,60 @@
+    [0;36m|[0;0m                                                                                                                                     `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                                                                                                                                 `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                                                                                     `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                                                                               `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                                                                                                             `- [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+    [0;36m|[0;0m                                                                                                          `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                                                                          `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                                                                                                `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                                                              `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                                                `- [1;31merror: [1;39mcannot find '$find' in scope[0;0m
+    [0;36m|[0;0m                                                                              `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                                      `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                                                                   `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                           `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                                       `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                                                      `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                                                    `- [1;31merror: [1;39mcannot find '$words' in scope[0;0m
+    [0;36m|[0;0m                                           `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                                          `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                                     `- [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+    [0;36m|[0;0m                              `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                           `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m                        `- [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+    [0;36m|[0;0m                  `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m             |                                                                                                      `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m         `- [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+    [0;36m|[0;0m     `- [1;31merror: [1;39m'@State' can only be applied to a 'var' declaration with a simple name (from macro 'State ')[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:471:109: [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:12:24: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:12:5: [1;31merror: [1;39m'@State' can only be applied to a 'var' declaration with a simple name (from macro 'State ')[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:12:67: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:12:96: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:106: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:117: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:129: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:24: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:43: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:5: [1;31merror: [1;39m'@State' can only be applied to a 'var' declaration with a simple name (from macro 'State ')[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:59: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:78: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:13:94: [1;31merror: [1;39maccessor macro 'State()' can only apply to a single variable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:138:116: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:168:52: [1;31merror: [1;39mcannot find '$words' in scope[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:180:133: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:189:80: [1;31merror: [1;39mcannot find '$find' in scope[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:209:18: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:209:30: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:209:42: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:209:9: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:210:27: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:211:106: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:215:55: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:246:9: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:48:111: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:48:27: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:48:70: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+/Users/runner/work/Triage/Triage/Sources/Triage/GuardView.swift:54:54: [1;31merror: [1;39mcannot assign to property: 'self' is immutable[0;0m
+error: Build failed
+error: SwiftCompile normal arm64 failed with a nonzero exit code. Command line:     cd /Users/runner/work/Triage
