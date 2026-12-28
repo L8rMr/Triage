@@ -1,0 +1,139 @@
+server: Waiting for your iPhone on port 52384 (port 52384)
+license: LicenseInfo { Plan = family, Computers = 10, People = 5, Issued = 1/10/2026 12:00:00 AM, UpdatesUntil = 1/10/2027 12:00:00 AM, Id = af7482ecf4887620, Founder = , Lifetime = False, Gift = False, Beta = False, Expires = False, PlanName = Triage Family, UpdatesLine = Included until January 10, 2027. After that Triage keeps working as it is., Seats = 5 people, up to 10 computers, every phone }
+build date: 2026-12-28
+lifetime: LicenseInfo { Plan = lifetime, Computers = 3, People = 1, Issued = 12/6/2026 12:00:00 AM, UpdatesUntil = 12/31/9999 11:59:59 PM, Id = c9714a01d759002a, Founder = 42, Lifetime = True, Gift = False, Beta = False, Expires = False, PlanName = Founder's Lifetime · updates forever, UpdatesLine = Updates forever, including future major versions., Seats = You, on up to 3 computers (any mix of Mac and PC), plus all your phones } founder 42
+beta: LicenseInfo { Plan = beta, Computers = 3, People = 1, Issued = 12/7/2026 12:00:00 AM, UpdatesUntil = 3/31/2027 12:00:00 AM, Id = 32755137d13cdca8, Founder = , Lifetime = False, Gift = False, Beta = True, Expires = True, PlanName = Triage Beta, UpdatesLine = Full version until March 31, 2027, then Triage keeps going on the free plan. Thank you for testing., Seats = You, on up to 3 computers (any mix of Mac and PC), plus all your phones }
+hello: runnervm8z2it platform=windows paired=false
+paired: ready=ready  ops=72
+qr pairing: fingerprint matches, ready
+relay deliver: pushed 0, kept for 1
+kept alert handed over: Kept for you
+hello as "license.key": error Bad hello
+legacy pairing: ready · old entry removed True
+before Allow: "Click Allow on the PC first" · counted 0
+pro in hello: true · trialDays 14 · license op True
+license from phone, foreign key: That key doesn't check out. Copy it again from your receipt email, dashes and all.
+free PC, screenStart: Part of Triage Pro: Remote screen. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+free PC, mkdir: Part of Triage Pro: Remote files. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+free PC, toolPorts: Part of Triage Pro: Tools. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+away: {"ready":false,"reachable":false,"screen":true,"control":true,"firewall":true}
+       (This phone only lets computers look.)
+       (This phone only lets computers look.)
+ai alert: pipe said {"ok":true,"via":"link","note":"Sent to your iPhone"} · phone got "Smoke needs you" from runnervm8z2it
+Sent to your iPhone
+ai alert from hook JSON: exit 0, title "Claude Code needs you"
+wrong code: Wrong code three times. Start pairing again.
+second pairing: Another device is pairing with this PC. Try again in a minute.
+fifth wrong code: Too many wrong codes. Pairing is paused on this PC.
+after five: Too many wrong codes. Pairing is paused on this PC for 10 more minutes.
+after turning it back on: Wrong code
+ok   nothing hides under Windows: services Microsoft Windows Azure Monitoring Agent, SQL Server VSS Writer - 64 Bit, Windows Subsystem for Linux, WaSecAgentProv
+     all: Windows 131, .NET Host 5, Triage.Smoke 1, Runner.Listener 3, Microsoft Windows Azure Monitoring Agent 2, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
+sampler direct: 14 apps
+apps sampled: 14 (top: Triage.Smoke, Windows, Console Window and PTY Host (Open Source), Git for Windows, .NET Host)
+h264: first output after frame 0
+h264: 40 frames, first V key=1 sets=2 176655B
+displays: Display 1 1024x768
+scroll: under pointer (512, 384) scrolls = False
+appfit: 1 open windows (Windows Terminal Host), 0 icons
+update: system file signature trusted=False publisher=False
+SMOKE PASSED
+ok   the official client reads the list 23
+ok   starts off 3.2s The connector is turned off. The person can turn it on in Triage ? Settings ? AI.
+opened Triage by itself, 4s
+ok   find_files is off 
+ok   list_folder is off 
+ok   read_file is off 
+ok   quit_app is off 
+ok   end_process is off 
+ok   container is off 
+ok   stop_server is off 
+ok   clear_space is off 
+ok   move_to_trash is off 
+ok   move_files is off 
+ok   rename_file is off 
+ok   make_folder is off 
+ok   control_computer is off 
+^ settings written by something else: everything off
+ok   overview {} 0.1s {"computer": "runnervm8z2it", "model": "Microsoft Corporation Virtual Machine", "chip": "INTEL(R) XEON(R) PLATINUM 8573C", "system": "Windows Server 2025 Datacenter 24H2", "on_since": "2026-12-28T12:53:13+00:00", "now": "2026-12-28T13:00:52+00:00", "processor_percent": 3.5, "memory": {"used": "3.4 GB", "total": "16.0 GB", "swap": "0.0 GB"}, "disk": {"free": "26.1 GB", "total": "161 GB"}, "network": {"down": "3.5 KB/s", "up": "662 bytes/s"}, "heat": "normal
+ok   list_apps {'limit': 4} 0.0s {"apps": [{"app": "Windows", "processor_percent": 0, "memory": "0.6 GB", "processes": 123, "part_of_system": true}, {"app": ".NET Host", "processor_percent": 0, "memory": "0.4 GB", "processes": 4, "part_of_system": false}, {"app": "Python", "processor_percent": 0, "memory": "0.1 GB", "processes": 2, "part_of_system": false}, {"app": "Microsoft Windows Azure Monitoring Agent", "processor_percent": 0, "memory": "0.1 GB", "processes": 2, "part_of_system": tru
+ok   apps are there 
+ok   list_apps {'limit': 3, 'sort': 'memory'} 0.0s {"apps": [{"app": "Windows", "processor_percent": 0, "memory": "0.6 GB", "processes": 123, "part_of_system": true}, {"app": ".NET Host", "processor_percent": 0, "memory": "0.4 GB", "processes": 4, "part_of_system": false}, {"app": "Python", "processor_percent": 0, "memory": "0.1 GB", "processes": 2, "part_of_system": false}], "running": 15}
+ok   apps are there 
+ok   history {'hours': 2} 0.0s {"from": "2026-12-28T11:00:52+00:00", "to": "2026-12-28T13:00:52+00:00", "readings": 2, "busiest_moment": {"time": "2026-12-28T13:00:30+00:00", "processor_percent": 0, "memory_percent": 21.2, "busiest": "Windows"}, "fullest_memory": {"time": "2026-12-28T13:00:42+00:00", "processor_percent": 0, "memory_percent": 21.2, "busiest": "Windows"}, "average_processor_percent": 0, "most_often_busiest": [{"app": "Windows", "percent_of_readings": 100}], "timeline": [{
+ok   network {} 3.0s {"apps": [], "available": true}
+ok   servers {} 0.2s {"listening": [{"port": 22, "app": "sshd", "command": "C:\\Windows\\System32\\OpenSSH\\sshd.exe", "pid": 3880, "reachable_from": "other computers too"}, {"port": 53, "app": "dockerd", "command": "C:\\Windows\\system32\\dockerd.exe", "pid": 3696, "reachable_from": "other computers too"}, {"port": 135, "app": "Host Process for Windows Services", "command": "C:\\Windows\\system32\\svchost.exe", "pid": 1076, "reachable_from": "other computers too"}, {"port": 1
+ok   sees the test server 
+ok   storage {} 2.9s {"can_be_cleared": [{"id": "temp", "what": "Temporary files", "about": "Leftovers apps and installers dropped in your Temp folder. Anything still in use is skipped.", "size": "397 MB", "safe": true, "how": "clear_space"}, {"id": "dev", "what": "Developer caches", "about": "npm, pip, NuGet, Yarn, and Gradle download caches. They download again when a project needs them.", "size": "287 MB", "safe": true, "how": "clear_space"}, {"id": "updates", "what": "Wind
+ok   report {'kind': 'sensors'} 0.5s {"summary": "Running fine", "sections": [{"title": "Microsoft Hyper-V Video", "note": "Driver 10.0.26100.1150 from 6-21-2006", "rows": [{"what": "Usage", "about": "The busiest part of the graphics chip", "value": "12%"}, {"what": "Graphics memory", "about": "", "value": "0 KB"}, {"what": "Desktop Window Manager", "about": "Graphics use", "value": "12%"}, {"what": "Windows Terminal Host", "about": "Graphics use", "value": "12%"}]}, {"title": "Fans", "note":
+ok   report {'kind': 'camera_mic'} 0.0s {"summary": "Nothing is using your camera or mic", "sections": [{"title": "Last time each app used it", "note": "No app has used the camera or mic yet.", "rows": []}]}
+ok   report {'kind': 'crashes'} 0.1s {"summary": "No crashes in 60 days", "sections": [{"title": "Last 60 days", "note": "Windows writes it down when an app or the PC crashes. There's nothing there.", "rows": []}]}
+ok   report {'kind': 'browsers'} 0.0s {"summary": "557 KB of cache", "sections": [{"title": "Google Chrome", "note": "Remove an extension from Google Chrome's own Extensions page.", "rows": [{"what": "Cache", "about": "Saved copies of pages and pictures. Sites load a little slower the first time after clearing.", "value": "0 bytes"}]}, {"title": "Microsoft Edge", "note": "Remove an extension from Microsoft Edge's own Extensions page.", "rows": [{"what": "Cache", "about": "Saved copies of pages
+ok   report {'kind': 'startup'} 0.0s {"items": [{"name": "AzureArcSetup", "program": "C:\\Windows\\AzureArcSetup\\Systray\\AzureArcSysTray.exe", "by": "", "on": true, "running": true}, {"name": "SecurityHealth", "program": "C:\\Windows\\system32\\SecurityHealthSystray.exe", "by": "Microsoft Corporation", "on": true, "running": false}, {"name": "Service Fabric Local Cluster Manager", "program": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Service Fabric Local Cluster Ma
+ok   find_files is off 
+ok   list_folder is off 
+ok   read_file is off 
+ok   quit_app is off 
+ok   end_process is off 
+ok   container is off 
+ok   stop_server is off 
+ok   clear_space is off 
+ok   move_to_trash is off 
+ok   move_files is off 
+ok   rename_file is off 
+ok   make_folder is off 
+ok   control_computer is off 
+ok   list_folder {'folder': 'C:\\Users\\runneradmin\\Projects\\demo', 'items': [{'name': 'way', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\way', 'folder': True, 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'api_token.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\api_token.txt', 'size': '1 bytes', 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'big.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\big.txt', 'size': '200 KB', 'changed': '2026-12-2
+ok   list refused C:\Windows Triage shows AI apps this person's own folders only, never AppData or anything hidden.
+ok   list refused C:\Users\runneradmin\AppData Triage shows AI apps this person's own folders only, never AppData or anything hidden.
+ok   list refused C:\ Triage shows AI apps this person's own folders only, never AppData or anything hidden.
+ok   list refused \ Give the folder's full path, or ~ for home.
+ok   list refused ::pc Give the folder's full path, or ~ for home.
+ok   list refused C:\Users\runneradmin\Projects\demo\..\..\AppData Triage shows AI apps this person's own folders only, never AppData or anything hidden.
+ok   list refused C:\Users\runneradmin\.ssh Triage shows AI apps this person's own folders only, never AppData or anything hidden.
+ok   find_files 0.1s {'files': [{'name': 'big.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\big.txt', 'size': '200 KB', 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'api_token.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\api_token.txt', 'size': '1 bytes', 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'notes.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\notes.txt', 'size': '22 bytes', 'changed': '2026-12-28T13:00:23+00:00'}]}
+ok   read_file 
+ok   a long file, every part 100000
+ok   read refused \.env Triage never opens keys, passwords, or hidden files for an AI app, whatever folder they're in.
+ok   read refused \api_token.txt Triage never opens keys, passwords, or hidden files for an AI app, whatever folder they're in.
+ok   read refused \way\plan.txt That isn't in a folder Claude Code can read. The person picked: ~\Projects\demo. They can add one in Triage ? Settings ? AI.
+ok   read refused \..\other\plan.txt That isn't in a folder Claude Code can read. The person picked: ~\Projects\demo. They can add one in Triage ? Settings ? AI.
+ok   read refused \pic.bin That isn't a plain text file, so Triage can't read it out.
+ok   read refused  That file can't be read. Folders and apps can't be opened this way.
+ok   read refused \notes.txt:x Triage never opens keys, passwords, or hidden files for an AI app, whatever folder they're in.
+ok   read refused \notes.txt::$DATA Triage never opens keys, passwords, or hidden files for an AI app, whatever folder they're in.
+ok   read refused over the network That isn't in a folder Claude Code can read. The person picked: ~\Projects\demo. They can add one in Triage ? Settings ? AI.
+BAD  quit an app it may quit No app called Notepad is running.
+ok   never Triage itself Triage can't be quit this way
+ok   never part of Windows lsass is part of Windows, so Triage won't end it
+ok   end a process {'done': True}
+ok   keep awake {'done': True}
+ok   trash after a yes 1.7s {'moved': ['C:\\Users\\runneradmin\\Documents\\a-old.txt'], 'couldnt_move': []}
+ok   kept after a no They said no. Don't ask again unless they bring it up.
+ok   and not asked again They said no to this a few minutes ago. Don't ask again unless they bring it up.
+ok   move after a yes {'moved_to': ['C:\\Users\\runneradmin\\Documents\\box\\b-old.txt', 'C:\\Users\\runneradmin\\Documents\\box\\c-old.txt'], 'couldnt_move': []}
+ok   rename after a yes {'path': 'C:\\Users\\runneradmin\\Documents\\box\\c new.txt'}
+ok   stop a server after a yes {'done': True}
+ok   a question answered here {'answer': 'Friday'}
+ok   never offers to trash C:\Windows\win.ini C:\Windows\win.ini is a protected place, so Triage leaves it alone.
+ok   never offers to trash C:\Users\runneradmin\Documents C:\Users\runneradmin\Documents is a protected place, so Triage leaves it alone.
+ok   never offers to trash C:\Users\runneradmin C:\Users\runneradmin is a protected place, so Triage leaves it alone.
+ok   never offers to trash C:\Users\runneradmin\Projects\demo\.env C:\Users\runneradmin\Projects\demo\.env is a protected place, so Triage leaves it alone.
+ok   never offers to trash rel.txt rel.txt isn't there. Give full paths, as find_files shows them.
+ok   nobody there 40s {'status': 'waiting', 'request_id': 'req-c62b22e2', 'note': "It's waiting for this person's answer, on this PC and on their phone. Nothing has been changed yet. Carry on with something else, and look once a minute with check_request."}
+ok   approved late 
+ok   done, and told so {'moved': ['C:\\Users\\runneradmin\\Documents\\box\\b-old.txt'], 'couldnt_move': []}
+ok   cut off This person cut off Codex in Triage. Don't try again unless they say they've changed that.
+Traceback (most recent call last):
+  File "D:\a\Triage\Triage\.github\try\e2e.py", line 85, in <module>
+    time.sleep(2); left = subprocess.run(['wmic', 'process', 'where', "name='Triage.exe'", 'get', 'commandline'], capture_output=True, text=True).stdout; print('left running:', ' | '.join(l.strip() for l in left.splitlines() if l.strip()))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
