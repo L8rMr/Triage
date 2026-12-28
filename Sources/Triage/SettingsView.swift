@@ -113,7 +113,7 @@ struct SettingsView: View {
         case .alerts: AlertsPage()
         case .menubar: MenuBarPage()
         case .files: FilesPage()
-        case .ai: ProGate(Pro.isUnlocked ? nil : "AI alerts") { AIAlertsGroup() }
+        case .ai: ProGate(Pro.isUnlocked ? nil : "AI alerts") { ConnectorGroup(); AIAlertsGroup() }
         case .privacy: PermissionsView(embedded: true)
         case .advanced: StartupGroup(); UpdatesGroup(); ReadingsGroup(); ShortcutsGroup(); AdvancedPage(); ContactGroup()
         case .plan: LicensePage()
@@ -685,6 +685,50 @@ private struct ReadyForAwayGroup: View {
             }
         }
     }
+}
+
+// MARK: - The connector: AI apps that can ask Triage about this Mac
+
+private struct ConnectorGroup: View {
+    @ObservedObject private var store = ConnectorStore.shared
+    @ObservedObject private var setup = ConnectorSetup.shared
+    @State private var said: String?
+    @State private var open: String? = SystemMonitor.demo ? "claude" : nil
+
+    var body: some View {
+        Group_(title: "Connect Triage to your AI", note: "Ask Claude, Codex, and others why this Mac is slow, what's filling it, or what happened last night.") {
+            Row(title: "Let AI apps use Triage", hint: store.on ? "Each one starts by looking only. You decide the rest below." : "Off: they can't see or do anything here.") {
+                Toggle("Let AI apps use Triage", isOn: Binding(get: { store.on }, set: { store.turn($0) })).noLabel().toggleStyle(.skinSwitch)
+            }
+            ForEach(setup.apps) { a in
+                let on = setup.connected.contains(a.id)
+                Row(title: a.name, hint: on ? store.clients.first { $0.id == a.id }.map(ConnectorView.about) ?? "Connected" : "Adds Triage to \(a.name)'s own list of connectors.") {
+                    HStack(spacing: 8) {
+                        if on, store.clients.contains(where: { $0.id == a.id }) { more(a.id) }
+                        Button(on ? "Disconnect" : "Connect") {
+                            on ? setup.disconnect(a) { said = $0 ?? "Took Triage out of \(a.name)." } : setup.connect(a) { said = $0 ?? "Added Triage to \(a.name). \(a.after)" }
+                        }
+                        .disabled(setup.busy != nil)
+                    }
+                }
+                if open == a.id { ConnectorClientPage(id: a.id) }
+            }
+            // ones that were set up by hand, or that have been taken out since
+            ForEach(store.clients.filter { c in !setup.apps.contains { $0.id == c.id && setup.connected.contains(c.id) } }) { c in
+                Row(title: c.name, hint: ConnectorView.about(c)) {
+                    HStack(spacing: 8) { more(c.id); Button("Forget") { store.forget(c.id); if open == c.id { open = nil } } }
+                }
+                if open == c.id { ConnectorClientPage(id: c.id) }
+            }
+            if let said { Row(title: said) { EmptyView() } }
+            if store.tampered { Row(title: "Something other than Triage changed these choices, so every AI app went back to looking only.") { EmptyView() } }
+            CommandRow(title: "Any other AI app: add these lines to its connector (MCP) settings", text: ConnectorSetup.lines)
+            Row(title: "Where it goes", hint: "What an AI app looks up here goes to the company that runs it, like anything you type to it. Everything it does is in Settings › Phone, in the Connection Log.") { EmptyView() }
+        }
+        .onAppear { setup.refresh() }
+    }
+
+    private func more(_ id: String) -> some View { Button(open == id ? "Done" : "Permissions") { open = open == id ? nil : id } }
 }
 
 // MARK: - AI alerts

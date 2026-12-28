@@ -21,6 +21,8 @@ if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfChec
 if CommandLine.arguments.contains("--undo-check") { exit(RemoteUndo.selfCheck()) }
 // `--ask-check`: answering an AI agent from the phone (CI), then quit.
 if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
+// `--connector-check`: what other AI apps may ask Triage, and the words both sides use (CI), then quit.
+if CommandLine.arguments.contains("--connector-check") { exit(ConnectorCheck.run()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
 // `--scroll-check`: what's under the pointer, without ever asking Accessibility about our own windows (CI), then quit.

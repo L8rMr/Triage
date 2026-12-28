@@ -51,6 +51,7 @@ public sealed class AiAlerts
         asks.AwaySeconds = () => AiPrefs.AwaySeconds;
         asks.Tell = TellPhones;
         asks.Gone = Settled;
+        Connector.Shared.Notify = (m, t, f) => Handle(m, t, f);        // the same rules as `triage notify`
         asks.Missed = a => { if (AiPrefs.Answer) later.Add(a, Time.Now, "PC"); };
         asks.Plain = e => License.IsUnlocked ? Alert(e.Message, e.Title, e.From) : Task.CompletedTask;
         SignInWatch.Shared.Start();
@@ -172,6 +173,12 @@ public sealed class AiAlerts
                     if (Array.IndexOf(buf, (byte)'\n', 0, n) >= 0) break;
                 }
                 var o = JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray())) as JsonObject;
+                if (o?["connector"] is JsonObject k)       // another AI app asking about this PC
+                {
+                    await Connector.Shared.Serve(s, k);
+                    try { s.WaitForPipeDrain(); } catch { }
+                    return;
+                }
                 if (Triage.Remote.Ask.From_(o?["ask"]) is { } ask)
                 {
                     await Asks.Serve(s, ask);

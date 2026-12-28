@@ -58,16 +58,32 @@ final class SystemMonitor: ObservableObject {
         if i % 7 == 0 || apps.isEmpty || i < Self.historyLength { apply(Sample.snapshot(i), Sample.apps(i)) } else { apply(Sample.snapshot(i), nil) }
     }
 
+    // An AI app is asking (the connector): readings come as often as with a window open, for a minute after each question.
+    private var askedUntil = Date.distantPast, appsAt = Date.distantPast       // on main
+    private var asked: Bool { Date() < askedUntil }
+    /// Waits for readings from right now: two of them, because an app's share of the processor is the difference. A few
+    /// seconds at most, and none at all when they're already coming in. Not on main.
+    func fresh() {
+        let live: Bool = DispatchQueue.main.sync { let l = asked && Date().timeIntervalSince(appsAt) < 3; askedUntil = Date().addingTimeInterval(60); return l }
+        if live { return }
+        let until = Date().addingTimeInterval(5)
+        for n in 0..<2 {
+            if n > 0 { usleep(900_000) }
+            let was: Date = DispatchQueue.main.sync { let w = appsAt; tick(); return w }
+            while DispatchQueue.main.sync(execute: { appsAt }) == was, Date() < until { usleep(40_000) }
+        }
+    }
+
     private func tick() {
         if Self.demo { return }
         tickCount2 &+= 1
-        let showing = AppVisibility.anythingShowing || RemoteServer.watching
+        let showing = AppVisibility.anythingShowing || RemoteServer.watching || asked
         let d = UserDefaults.standard
         schedule(showing ? (d.object(forKey: "heart.rate") as? Double ?? 1.5) : (d.object(forKey: "heart.bgrate") as? Double ?? 5))
         PerfLog.shared.tick()
         if tickCount2 % 5 == 1, (UserDefaults.standard.string(forKey: "bar.items") ?? "").contains("wifi") { WiFiModel.shared.refresh() }
         if tickCount2 % 12 == 2, let bar = UserDefaults.standard.string(forKey: "bar.items"), bar.contains("headphones") || bar.contains("mouse") { BluetoothModel.shared.refresh() }
-        let wantApps = tickCount2 % 3 == 1 || apps.isEmpty
+        let wantApps = tickCount2 % 3 == 1 || apps.isEmpty || asked
         queue.async { [weak self] in
             guard let self else { return }
             let s = self.stats.snapshot()
@@ -109,6 +125,7 @@ final class SystemMonitor: ObservableObject {
             next.append(app)
         }
         apps = next
+        appsAt = Date()
         appHistory = appHistory.filter { seen.contains($0.key) }
     }
 

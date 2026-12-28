@@ -1687,6 +1687,7 @@ enum RemoteKeychain {
 
     /// True once the Keychain really holds it.
     @discardableResult static func set(_ d: Data, for account: String) -> Bool {
+        if Shots.active { return false }
         delete(account)
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
                                   kSecValueData: d, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
@@ -1695,6 +1696,7 @@ enum RemoteKeychain {
     }
 
     static func get(_ account: String) -> Data? {
+        if Shots.active { return nil }       // pictures never touch your keys, and never wait on macOS asking about them
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
                                   kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]
         var out: CFTypeRef?
@@ -1702,6 +1704,7 @@ enum RemoteKeychain {
     }
 
     static func delete(_ account: String) {
+        if Shots.active { return }
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
         SecItemDelete(q as CFDictionary)
     }

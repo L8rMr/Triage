@@ -72,6 +72,10 @@ public static class Program
             return Asks.Cli(args[1..], () => Stdin.Read(),
                 new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above(), Ancestry.HungUp());
         }
+        // `triage mcp`: an AI app that uses Triage as a connector (Settings › AI)
+        if (args.Length > 0 && args[0] == "mcp")
+            return ConnectorCli.Run(args[1..], Console.OpenStandardInput(), Console.OpenStandardOutput(), AiAlerts.PipeName,
+                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }));
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {
@@ -186,6 +190,7 @@ public sealed class TriageApplication : Application
         if (ShotsDir == null) LicenseCheckIn.Start();       // tells triage.fyi the key is in use (its hash only), about once a day
         AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
         if (ShotsDir == null && !Flavor.IsStore) NetworkRepair.Start();   // (the Store package declares its firewall rules) keeps Windows' firewall from locking the iPhone out, no clicks
+        if (ShotsDir == null) ConnectorCard.Start();   // an AI app's request for your yes
         if (ShotsDir == null) RecycleKeeper.Start();   // empties Triage's own clears from the Recycle Bin when they're due
         AutoInstallCommand();
         _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Flavor.Exe; Triage.Remote.AiConnect.Upgrade(); });
@@ -621,6 +626,7 @@ public static class Shots
 
     static void Story(Shell w, List<(string name, Action act)> plan)
     {
+        var ai = Environment.GetEnvironmentVariable("TRIAGE_SHOTS_AI") != null;      // the AI page and its cards too
         foreach (var (id, mode, big, name) in themes!)
         {
             void Add(string page, Action act) => plan.Add(($"{name}-{page}", act));
@@ -637,6 +643,9 @@ public static class Shots
             Add("extra", () => { if (Skin.Current.OwnPage("slow", w) != null) w.Go("slow"); });
             Add("tray", () => TrayPanel.Make().Show("vitals"));
             Add("question", () => { TrayPanel.Current?.Hide(); w.Go("clean"); if (w.Page is CleanPage c) w.ShowQuestion(c.PickedQuestion); });
+            if (ai) Add("ai", () => { w.ShowQuestion(null); Stage(w, 1200, 2000); w.Go("settings:ai"); });
+            if (ai) Add("connector", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.ConnectorAsk, Ui.Field("", "Optional"))); });
+            if (ai) Add("connector-question", () => w.ShowQuestion(AskDialog.Build(Demo.ConnectorQuestion, Ui.Field("", ""))));
             Add("home-900", () => { w.ShowQuestion(null); Stage(w, 900, 600); w.Go("home"); });
         }
     }

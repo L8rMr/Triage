@@ -36,7 +36,8 @@ struct Ask: Identifiable {
               let title = o["title"] as? String, let text = o["text"] as? String else { return nil }
         (self.id, self.from, self.kind, self.title, self.text) = (id, from, kind, title, text)
         folder = o["folder"] as? String ?? ""
-        session = o["session"] as? String ?? ""
+        // only Triage itself can say a request's words are its own: one that comes in saying so is shown like any other
+        session = (o["session"] as? String).flatMap { $0 == Connector.session ? nil : $0 } ?? ""
         cut = o["cut"] as? Bool ?? true
         blocks = o["blocks"] as? Bool ?? true
         about = o["about"] as? String ?? ""
@@ -59,7 +60,7 @@ struct Ask: Identifiable {
     var line: String { short ? text : AIAlerts.clip(text, 200) }
 
     var wire: [String: Any] {
-        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks, "about": about,
+        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks, "about": about, "connector": session == Connector.session,
          "choices": choices.map { ["question": $0.question, "many": $0.many, "options": $0.options] as [String: Any] }]
     }
 }
@@ -281,6 +282,33 @@ final class Asks {
             if !w.told && i >= awaySeconds() {
                 lock.withLock { w.told = true }
                 if !tell(ask) { missed(ask); return nil }
+            }
+            if w.ready.wait(timeout: .now() + 0.4) == .success { return lock.withLock { w.answer } }
+        }
+        return nil
+    }
+
+    /// Shows it on this Mac, and takes it down again.
+    var show: (Ask) -> Void = { _ in }, hide: (String) -> Void = { _ in }
+
+    /// For the connector, whose apps show nothing of their own: on this Mac straight away, and on the phone as well once
+    /// you're away. Blocks the calling thread. nil: nobody answered in time.
+    func hold(_ ask: Ask, for secs: TimeInterval) -> [String: Any]? {
+        let w = Waiting(ask)
+        guard lock.withLock({ () -> Bool in if open.count >= 20 { return false }; open[ask.id] = w; return true }) else { return nil }
+        show(ask)
+        defer {
+            let told = lock.withLock { () -> Bool in open[ask.id] = nil; w.done = true; return w.told }
+            hide(ask.id)
+            if told { gone(ask.id) }
+        }
+        let until = Date().addingTimeInterval(secs)
+        var next = Date()
+        while Date() < until {
+            if !w.told, Date() >= next, on(), idle() >= awaySeconds() {
+                lock.withLock { w.told = true }
+                // no phone could be reached, or it's quiet hours: it's still here on the Mac, and worth another try in a minute
+                if !tell(ask) { lock.withLock { w.told = false }; next = Date().addingTimeInterval(60) }
             }
             if w.ready.wait(timeout: .now() + 0.4) == .success { return lock.withLock { w.answer } }
         }

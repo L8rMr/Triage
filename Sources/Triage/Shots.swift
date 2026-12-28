@@ -225,6 +225,15 @@ enum Shots {
                 let root = RootView().environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).frame(width: size.width, height: size.height).themed()
                 if !(await shoot(root, size: size, to: out.appendingPathComponent("\(asked)-\(name).png"), monitor: monitor, settle: settle)) { bad += 1 }
             }
+            func sheet<V: View>(_ name: String, _ v: V) async {
+                let s = v.environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).themedPanel().fixedSize()
+                if !(await shoot(s, size: nil, to: out.appendingPathComponent("\(asked)-\(name).png"), monitor: monitor, settle: 3)) { bad += 1 }
+            }
+            if ProcessInfo.processInfo.environment["TRIAGE_SHOTS_AI"] != nil {       // only the AI page and its cards
+                d.set("AI", forKey: "settings.section"); await page("ai", .settings, CGSize(width: 1200, height: 2000)); d.set("Appearance", forKey: "settings.section")
+                await sheet("connector", AskSheet(ask: Sample.connectorAsk) {}); await sheet("connector-question", AskSheet(ask: Sample.connectorQuestion) {})
+                continue
+            }
             await page("home", .home); await page("heart", .heart)
             model.active.go(Places.downloads); try? await Task.sleep(for: .milliseconds(400)); model.active.selection = [printer]
             await page("files", .files, settle: 6)
@@ -233,10 +242,6 @@ enum Shots {
             asking = true; await page("ask", .clean, settle: 6); asking = false
             await page("home-900", .home, CGSize(width: 900, height: 600))
             for e in Skins.current.extras where Skins.current.page(.extra(e.id)) != nil { await page("extra-\(e.id)", .extra(e.id)) }
-            func sheet<V: View>(_ name: String, _ v: V) async {
-                let s = v.environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).themedPanel().fixedSize()
-                if !(await shoot(s, size: nil, to: out.appendingPathComponent("\(asked)-\(name).png"), monitor: monitor, settle: 3)) { bad += 1 }
-            }
             if all {
                 for t in ToolID.allCases where t != .clean { await page("tool-\(t.rawValue)", t.route, settle: 6) }
                 for x in SettingsView.Section.allCases where x != .appearance { d.set(x.rawValue, forKey: "settings.section"); await page("settings-\(x.title.lowercased().replacingOccurrences(of: " ", with: "-"))", .settings, settle: 3) }
