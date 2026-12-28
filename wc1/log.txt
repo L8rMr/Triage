@@ -28,9 +28,9 @@ fifth wrong code: Too many wrong codes. Pairing is paused on this PC.
 after five: Too many wrong codes. Pairing is paused on this PC for 10 more minutes.
 after turning it back on: Wrong code
 ok   nothing hides under Windows: services Microsoft Windows Azure Monitoring Agent, SQL Server VSS Writer - 64 Bit, Windows Subsystem for Linux, WaSecAgentProv
-     all: Windows 131, .NET Host 5, Triage.Smoke 1, Runner.Listener 3, Microsoft Windows Azure Monitoring Agent 2, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
+     all: Windows 120, .NET Host 5, Triage.Smoke 1, Microsoft Windows Azure Monitoring Agent 2, Runner.Listener 3, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
 sampler direct: 14 apps
-apps sampled: 14 (top: Triage.Smoke, Windows, Console Window and PTY Host (Open Source), Git for Windows, .NET Host)
+apps sampled: 14 (top: Triage.Smoke, Console Window and PTY Host (Open Source), Windows, .NET Host, Microsoft Windows Azure Monitoring Agent)
 h264: first output after frame 0
 h264: 40 frames, first V key=1 sets=2 176655B
 displays: Display 1 1024x768
@@ -55,20 +55,20 @@ ok   rename_file is off
 ok   make_folder is off 
 ok   control_computer is off 
 ^ settings written by something else: everything off
-ok   overview {} 0.1s {"computer": "runnervm8z2it", "model": "Microsoft Corporation Virtual Machine", "chip": "INTEL(R) XEON(R) PLATINUM 8573C", "system": "Windows Server 2025 Datacenter 24H2", "on_since": "2026-12-28T12:53:13+00:00", "now": "2026-12-28T13:00:52+00:00", "processor_percent": 3.5, "memory": {"used": "3.4 GB", "total": "16.0 GB", "swap": "0.0 GB"}, "disk": {"free": "26.1 GB", "total": "161 GB"}, "network": {"down": "3.5 KB/s", "up": "662 bytes/s"}, "heat": "normal
-ok   list_apps {'limit': 4} 0.0s {"apps": [{"app": "Windows", "processor_percent": 0, "memory": "0.6 GB", "processes": 123, "part_of_system": true}, {"app": ".NET Host", "processor_percent": 0, "memory": "0.4 GB", "processes": 4, "part_of_system": false}, {"app": "Python", "processor_percent": 0, "memory": "0.1 GB", "processes": 2, "part_of_system": false}, {"app": "Microsoft Windows Azure Monitoring Agent", "processor_percent": 0, "memory": "0.1 GB", "processes": 2, "part_of_system": tru
+ok   overview {} 1.1s {"computer": "runnervm8z2it", "model": "Microsoft Corporation Virtual Machine", "chip": "AMD EPYC 7763 64-Core Processor", "system": "Windows Server 2025 Datacenter 24H2", "on_since": "2026-12-28T13:11:13+00:00", "now": "2026-12-28T13:18:19+00:00", "processor_percent": 9.6, "memory": {"used": "3.4 GB", "total": "16.0 GB", "swap": "0.0 GB"}, "disk": {"free": "29.2 GB", "total": "161 GB"}, "network": {"down": "991 bytes/s", "up": "2.2 KB/s"}, "heat": "normal
+ok   list_apps {'limit': 4} 0.0s {"apps": [{"app": "Windows", "processor_percent": 4.2, "memory": "0.6 GB", "processes": 126, "part_of_system": true}, {"app": "Triage", "processor_percent": 3.3, "memory": "0.0 GB", "processes": 2, "part_of_system": false}, {"app": "Console Window and PTY Host (Open Source)", "processor_percent": 2.1, "memory": "0.0 GB", "processes": 2, "part_of_system": false}, {"app": ".NET Host", "processor_percent": 0, "memory": "0.2 GB", "processes": 4, "part_of_syste
 ok   apps are there 
-ok   list_apps {'limit': 3, 'sort': 'memory'} 0.0s {"apps": [{"app": "Windows", "processor_percent": 0, "memory": "0.6 GB", "processes": 123, "part_of_system": true}, {"app": ".NET Host", "processor_percent": 0, "memory": "0.4 GB", "processes": 4, "part_of_system": false}, {"app": "Python", "processor_percent": 0, "memory": "0.1 GB", "processes": 2, "part_of_system": false}], "running": 15}
+ok   list_apps {'limit': 3, 'sort': 'memory'} 0.0s {"apps": [{"app": "Windows", "processor_percent": 4.2, "memory": "0.6 GB", "processes": 126, "part_of_system": true}, {"app": ".NET Host", "processor_percent": 0, "memory": "0.2 GB", "processes": 4, "part_of_system": false}, {"app": "Python", "processor_percent": 0, "memory": "0.1 GB", "processes": 2, "part_of_system": false}], "running": 15}
 ok   apps are there 
-ok   history {'hours': 2} 0.0s {"from": "2026-12-28T11:00:52+00:00", "to": "2026-12-28T13:00:52+00:00", "readings": 2, "busiest_moment": {"time": "2026-12-28T13:00:30+00:00", "processor_percent": 0, "memory_percent": 21.2, "busiest": "Windows"}, "fullest_memory": {"time": "2026-12-28T13:00:42+00:00", "processor_percent": 0, "memory_percent": 21.2, "busiest": "Windows"}, "average_processor_percent": 0, "most_often_busiest": [{"app": "Windows", "percent_of_readings": 100}], "timeline": [{
+ok   history {'hours': 2} 0.0s {"from": "2026-12-28T11:18:19+00:00", "to": "2026-12-28T13:18:19+00:00", "readings": 2, "busiest_moment": {"time": "2026-12-28T13:17:56+00:00", "processor_percent": 0, "memory_percent": 20.6, "busiest": "Windows"}, "fullest_memory": {"time": "2026-12-28T13:18:09+00:00", "processor_percent": 0, "memory_percent": 22.2, "busiest": "Windows"}, "average_processor_percent": 0, "most_often_busiest": [{"app": "Windows", "percent_of_readings": 100}], "timeline": [{
 ok   network {} 3.0s {"apps": [], "available": true}
-ok   servers {} 0.2s {"listening": [{"port": 22, "app": "sshd", "command": "C:\\Windows\\System32\\OpenSSH\\sshd.exe", "pid": 3880, "reachable_from": "other computers too"}, {"port": 53, "app": "dockerd", "command": "C:\\Windows\\system32\\dockerd.exe", "pid": 3696, "reachable_from": "other computers too"}, {"port": 135, "app": "Host Process for Windows Services", "command": "C:\\Windows\\system32\\svchost.exe", "pid": 1076, "reachable_from": "other computers too"}, {"port": 1
+ok   servers {} 0.2s {"listening": [{"port": 22, "app": "sshd", "command": "C:\\Windows\\System32\\OpenSSH\\sshd.exe", "pid": 3868, "reachable_from": "other computers too"}, {"port": 53, "app": "dockerd", "command": "C:\\Windows\\system32\\dockerd.exe", "pid": 3744, "reachable_from": "other computers too"}, {"port": 135, "app": "Host Process for Windows Services", "command": "C:\\Windows\\system32\\svchost.exe", "pid": 1084, "reachable_from": "other computers too"}, {"port": 1
 ok   sees the test server 
-ok   storage {} 2.9s {"can_be_cleared": [{"id": "temp", "what": "Temporary files", "about": "Leftovers apps and installers dropped in your Temp folder. Anything still in use is skipped.", "size": "397 MB", "safe": true, "how": "clear_space"}, {"id": "dev", "what": "Developer caches", "about": "npm, pip, NuGet, Yarn, and Gradle download caches. They download again when a project needs them.", "size": "287 MB", "safe": true, "how": "clear_space"}, {"id": "updates", "what": "Wind
-ok   report {'kind': 'sensors'} 0.5s {"summary": "Running fine", "sections": [{"title": "Microsoft Hyper-V Video", "note": "Driver 10.0.26100.1150 from 6-21-2006", "rows": [{"what": "Usage", "about": "The busiest part of the graphics chip", "value": "12%"}, {"what": "Graphics memory", "about": "", "value": "0 KB"}, {"what": "Desktop Window Manager", "about": "Graphics use", "value": "12%"}, {"what": "Windows Terminal Host", "about": "Graphics use", "value": "12%"}]}, {"title": "Fans", "note":
+ok   storage {} 4.9s {"can_be_cleared": [{"id": "temp", "what": "Temporary files", "about": "Leftovers apps and installers dropped in your Temp folder. Anything still in use is skipped.", "size": "397 MB", "safe": true, "how": "clear_space"}, {"id": "dev", "what": "Developer caches", "about": "npm, pip, NuGet, Yarn, and Gradle download caches. They download again when a project needs them.", "size": "287 MB", "safe": true, "how": "clear_space"}, {"id": "updates", "what": "Wind
+ok   report {'kind': 'sensors'} 0.6s {"summary": "Running fine", "sections": [{"title": "Microsoft Hyper-V Video", "note": "Driver 10.0.26100.1150 from 6-21-2006", "rows": [{"what": "Usage", "about": "The busiest part of the graphics chip", "value": "15%"}, {"what": "Graphics memory", "about": "", "value": "0 KB"}, {"what": "Windows Terminal Host", "about": "Graphics use", "value": "15%"}, {"what": "Desktop Window Manager", "about": "Graphics use", "value": "3.8%"}]}, {"title": "Fans", "note"
 ok   report {'kind': 'camera_mic'} 0.0s {"summary": "Nothing is using your camera or mic", "sections": [{"title": "Last time each app used it", "note": "No app has used the camera or mic yet.", "rows": []}]}
-ok   report {'kind': 'crashes'} 0.1s {"summary": "No crashes in 60 days", "sections": [{"title": "Last 60 days", "note": "Windows writes it down when an app or the PC crashes. There's nothing there.", "rows": []}]}
-ok   report {'kind': 'browsers'} 0.0s {"summary": "557 KB of cache", "sections": [{"title": "Google Chrome", "note": "Remove an extension from Google Chrome's own Extensions page.", "rows": [{"what": "Cache", "about": "Saved copies of pages and pictures. Sites load a little slower the first time after clearing.", "value": "0 bytes"}]}, {"title": "Microsoft Edge", "note": "Remove an extension from Microsoft Edge's own Extensions page.", "rows": [{"what": "Cache", "about": "Saved copies of pages
+ok   report {'kind': 'crashes'} 0.1s {"summary": "1 crash this week", "sections": [{"title": "Last 60 days", "note": "From Windows' own event log.", "rows": [{"what": "SearchHost", "about": "Crashed. It noticed something was wrong and stopped itself.", "value": "Dec 28, 1:12 PM"}]}]}
+ok   report {'kind': 'browsers'} 0.0s {"summary": "558 KB of cache", "sections": [{"title": "Google Chrome", "note": "Remove an extension from Google Chrome's own Extensions page.", "rows": [{"what": "Cache", "about": "Saved copies of pages and pictures. Sites load a little slower the first time after clearing.", "value": "0 bytes"}]}, {"title": "Microsoft Edge", "note": "Remove an extension from Microsoft Edge's own Extensions page.", "rows": [{"what": "Cache", "about": "Saved copies of pages
 ok   report {'kind': 'startup'} 0.0s {"items": [{"name": "AzureArcSetup", "program": "C:\\Windows\\AzureArcSetup\\Systray\\AzureArcSysTray.exe", "by": "", "on": true, "running": true}, {"name": "SecurityHealth", "program": "C:\\Windows\\system32\\SecurityHealthSystray.exe", "by": "Microsoft Corporation", "on": true, "running": false}, {"name": "Service Fabric Local Cluster Manager", "program": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Service Fabric Local Cluster Ma
 ok   find_files is off 
 ok   list_folder is off 
@@ -83,7 +83,7 @@ ok   move_files is off
 ok   rename_file is off 
 ok   make_folder is off 
 ok   control_computer is off 
-ok   list_folder {'folder': 'C:\\Users\\runneradmin\\Projects\\demo', 'items': [{'name': 'way', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\way', 'folder': True, 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'api_token.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\api_token.txt', 'size': '1 bytes', 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'big.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\big.txt', 'size': '200 KB', 'changed': '2026-12-2
+ok   list_folder {'folder': 'C:\\Users\\runneradmin\\Projects\\demo', 'items': [{'name': 'way', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\way', 'folder': True, 'changed': '2026-12-28T13:17:50+00:00'}, {'name': 'api_token.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\api_token.txt', 'size': '1 bytes', 'changed': '2026-12-28T13:17:50+00:00'}, {'name': 'big.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\big.txt', 'size': '200 KB', 'changed': '2026-12-2
 ok   list refused C:\Windows Triage shows AI apps this person's own folders only, never AppData or anything hidden.
 ok   list refused C:\Users\runneradmin\AppData Triage shows AI apps this person's own folders only, never AppData or anything hidden.
 ok   list refused C:\ Triage shows AI apps this person's own folders only, never AppData or anything hidden.
@@ -91,7 +91,7 @@ ok   list refused \ Give the folder's full path, or ~ for home.
 ok   list refused ::pc Give the folder's full path, or ~ for home.
 ok   list refused C:\Users\runneradmin\Projects\demo\..\..\AppData Triage shows AI apps this person's own folders only, never AppData or anything hidden.
 ok   list refused C:\Users\runneradmin\.ssh Triage shows AI apps this person's own folders only, never AppData or anything hidden.
-ok   find_files 0.1s {'files': [{'name': 'big.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\big.txt', 'size': '200 KB', 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'api_token.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\api_token.txt', 'size': '1 bytes', 'changed': '2026-12-28T13:00:23+00:00'}, {'name': 'notes.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\notes.txt', 'size': '22 bytes', 'changed': '2026-12-28T13:00:23+00:00'}]}
+ok   find_files 0.1s {'files': [{'name': 'api_token.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\api_token.txt', 'size': '1 bytes', 'changed': '2026-12-28T13:17:50+00:00'}, {'name': 'big.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\big.txt', 'size': '200 KB', 'changed': '2026-12-28T13:17:50+00:00'}, {'name': 'notes.txt', 'path': 'C:\\Users\\runneradmin\\Projects\\demo\\notes.txt', 'size': '22 bytes', 'changed': '2026-12-28T13:17:50+00:00'}]}
 ok   read_file 
 ok   a long file, every part 100000
 ok   read refused \.env Triage never opens keys, passwords, or hidden files for an AI app, whatever folder they're in.
@@ -103,12 +103,12 @@ ok   read refused  That file can't be read. Folders and apps can't be opened thi
 ok   read refused \notes.txt:x Triage never opens keys, passwords, or hidden files for an AI app, whatever folder they're in.
 ok   read refused \notes.txt::$DATA Triage never opens keys, passwords, or hidden files for an AI app, whatever folder they're in.
 ok   read refused over the network That isn't in a folder Claude Code can read. The person picked: ~\Projects\demo. They can add one in Triage ? Settings ? AI.
-BAD  quit an app it may quit No app called Notepad is running.
+ok   quit an app it may quit {'done': True, 'note': 'Notepad was asked to quit. It may stop to ask about unsaved work.'}
 ok   never Triage itself Triage can't be quit this way
 ok   never part of Windows lsass is part of Windows, so Triage won't end it
 ok   end a process {'done': True}
 ok   keep awake {'done': True}
-ok   trash after a yes 1.7s {'moved': ['C:\\Users\\runneradmin\\Documents\\a-old.txt'], 'couldnt_move': []}
+ok   trash after a yes 1.8s {'moved': ['C:\\Users\\runneradmin\\Documents\\a-old.txt'], 'couldnt_move': []}
 ok   kept after a no They said no. Don't ask again unless they bring it up.
 ok   and not asked again They said no to this a few minutes ago. Don't ask again unless they bring it up.
 ok   move after a yes {'moved_to': ['C:\\Users\\runneradmin\\Documents\\box\\b-old.txt', 'C:\\Users\\runneradmin\\Documents\\box\\c-old.txt'], 'couldnt_move': []}
@@ -120,20 +120,12 @@ ok   never offers to trash C:\Users\runneradmin\Documents C:\Users\runneradmin\D
 ok   never offers to trash C:\Users\runneradmin C:\Users\runneradmin is a protected place, so Triage leaves it alone.
 ok   never offers to trash C:\Users\runneradmin\Projects\demo\.env C:\Users\runneradmin\Projects\demo\.env is a protected place, so Triage leaves it alone.
 ok   never offers to trash rel.txt rel.txt isn't there. Give full paths, as find_files shows them.
-ok   nobody there 40s {'status': 'waiting', 'request_id': 'req-c62b22e2', 'note': "It's waiting for this person's answer, on this PC and on their phone. Nothing has been changed yet. Carry on with something else, and look once a minute with check_request."}
+ok   nobody there 40s {'status': 'waiting', 'request_id': 'req-616c2fa2', 'note': "It's waiting for this person's answer, on this PC and on their phone. Nothing has been changed yet. Carry on with something else, and look once a minute with check_request."}
 ok   approved late 
 ok   done, and told so {'moved': ['C:\\Users\\runneradmin\\Documents\\box\\b-old.txt'], 'couldnt_move': []}
 ok   cut off This person cut off Codex in Triage. Don't try again unless they say they've changed that.
-Traceback (most recent call last):
-  File "D:\a\Triage\Triage\.github\try\e2e.py", line 85, in <module>
-    time.sleep(2); left = subprocess.run(['wmic', 'process', 'where', "name='Triage.exe'", 'get', 'commandline'], capture_output=True, text=True).stdout; print('left running:', ' | '.join(l.strip() for l in left.splitlines() if l.strip()))
-                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 548, in run
-    with Popen(*popenargs, **kwargs) as process:
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1026, in __init__
-    self._execute_child(args, executable, preexec_fn, close_fds,
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1538, in _execute_child
-    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
-                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [WinError 2] The system cannot find the file specified
+left running: D:\app\Triage.exe --background | 
+files ['D:\\chome\\health-log.json', 'D:\\chome\\remote-log.json']
+[{"T":1798463876.927,"Bpm":63.30724753481324,"Cpu":0,"Mem":20.57749670340206,"Health":93,"Top":"Windows"},{"T":1798463889.263,"Bpm":63.316318349370015,"Cpu":0,"Mem":22.17543744167305,"Health":93,"Top":"Windows"},{"T":1798463911.321,"Bpm":63.50637904924937,"Cpu":0,"Mem":21.17557076041049,"Health":92,"Top":"Windows"},{"T":1798463981.819,"Bpm":63.51408073947142,"Cpu":5.670103092783505,"Mem":21.321386638886764,"Health":92,"Top":"Console Window and PTY Host (Open Source)"}]
+":1798463937.196,"Device":"This PC","Action":"Approved: Claude Code wants to rename a file. Rename ~\\Documents\\box\\c-old.txt to c new.txt"},{"T":1798463936.462,"Device":"Claude Code","Action":"Moved 2 items to ~\\Documents\\box"},{"T":1798463936.447,"Device":"This PC","Action":"Approved: Claude Code wants to move 2 files. Move into ~\\Documents\\box: ~\\Documents\\b-old.txt ~\\Documents\\c-old.txt"},{"T":1798463935.071,"Device":"This PC","Action":"Denied: Claude Code wants to move something to the Recycle Bin. Move to the Recycle Bin: ~\\Documents\\b-old.txt"},{"T":1798463934.424,"Device":"Claude Code","Action":"Moved to the Recycle Bin: ~\\Documents\\a-old.txt"},{"T":1798463934.315,"Device":"This PC","Action":"Approved: Claude Code wants to move something to the Recycle Bin. Move to the Recycle Bin: ~\\Documents\\a-old.txt"},{"T":1798463931.672,"Device":"Claude Code","Action":"Ended PING (process 7036)"},{"T":1798463927.174,"Device":"Claude Code","Action":"Quit Notepad"},{"T":1798463921.123,"Device":"Claude Code","Action":"Read ~\\Projects\\demo\\big.txt"},{"T":1798463921.114,"Device":"Claude Code","Action":"Read ~\\Projects\\demo\\notes.txt"},{"T":1798463921.036,"Device":"Claude Code","Action":"Looked for files"},{"T":1798463920.975,"Device":"Claude Code","Action":"Looked in folders"},{"T":1798463903.06,"Device":"Claude Code","Action":"Looked at storage"},{"T":1798463902.884,"Device":"Claude Code","Action":"Looked at servers and containers"},{"T":1798463899.849,"Device":"Claude Code","Action":"Looked at network use"},{"T":1798463899.831,"Device":"Claude Code","Action":"Looked at what happened earlier"},{"T":1798463899.824,"Device":"Claude Code","Action":"Looked at what's running"},{"T":1798463898.78,"Device":"Claude Code","Action":"Looked at how this PC is doing"}]
+0 BAD
