@@ -17,7 +17,7 @@ struct ConnectorClientPage: View {
                 ForEach(ConnectorKind.all) { k in
                     line(k.title, k.hint) {
                         if k.choices == [.off, .allow] {
-                            Toggle(k.title, isOn: Binding(get: { c.level(k.id) == .allow }, set: { v in store.set(id) { $0.levels[k.id] = v ? .allow : .off } })).labelsHidden().toggleStyle(.skinSwitch)
+                            Toggle(k.title, isOn: Binding(get: { c.level(k.id) == .allow }, set: { v in store.set(id) { $0.levels[k.id] = v ? .allow : .off } })).noLabel().toggleStyle(.skinSwitch)
                         } else {
                             Choose(k.title, selection: Binding(get: { c.level(k.id) }, set: { v in store.set(id) { $0.levels[k.id] = v } }), options: k.choices.map { ($0, Self.word($0)) })
                         }

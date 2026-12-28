@@ -698,7 +698,7 @@ private struct ConnectorGroup: View {
     var body: some View {
         Group_(title: "Connect Triage to your AI", note: "Ask Claude, Codex, and others why this Mac is slow, what's filling it, or what happened last night.") {
             Row(title: "Let AI apps use Triage", hint: store.on ? "Each one starts by looking only. You decide the rest below." : "Off: they can't see or do anything here.") {
-                Toggle("Let AI apps use Triage", isOn: Binding(get: { store.on }, set: { store.turn($0) })).labelsHidden().toggleStyle(.skinSwitch)
+                Toggle("Let AI apps use Triage", isOn: Binding(get: { store.on }, set: { store.turn($0) })).noLabel().toggleStyle(.skinSwitch)
             }
             ForEach(setup.apps) { a in
                 let on = setup.connected.contains(a.id)
@@ -723,7 +723,7 @@ private struct ConnectorGroup: View {
             if let said { Row(title: said) { EmptyView() } }
             if store.tampered { Row(title: "Something other than Triage changed these choices, so every AI app went back to looking only.") { EmptyView() } }
             CommandRow(title: "Any other AI app: add these lines to its connector (MCP) settings", text: ConnectorSetup.lines)
-            Row(title: "What an AI app looks up here goes to the company that runs it, like anything you type to it. Everything it does is in Settings › Phone, in the Connection Log.") { EmptyView() }
+            Row(title: "Where it goes", hint: "What an AI app looks up here goes to the company that runs it, like anything you type to it. Everything it does is in Settings › Phone, in the Connection Log.") { EmptyView() }
         }
         .onAppear { setup.refresh() }
     }
