@@ -1,6 +1,6 @@
 # Triage for iPhone: App Store keyword ranks
 
-Checked 2026-12-27. Lower is better. Full history in ranks.csv.
+Checked 2026-12-28. Lower is better. Full history in ranks.csv.
 
 ## US
 
@@ -12,7 +12,7 @@ Checked 2026-12-27. Lower is better. Full history in ranks.csv.
 | activity monitor | not in top 200 |  |
 | system monitor | not in top 200 |  |
 | mac monitor | not in top 200 |  |
-| pc monitor | not in top 200 |  |
+| pc monitor | 160 | new |
 | cpu temperature | not in top 200 |  |
 | cpu monitor | not in top 200 |  |
 | ram monitor | not in top 200 |  |
@@ -22,7 +22,7 @@ Checked 2026-12-27. Lower is better. Full history in ranks.csv.
 | file manager | not in top 200 |  |
 | ai agent | not in top 200 |  |
 | claude code | not in top 200 |  |
-| triage | 107 | down 33 |
+| triage | not in top 200 |  |
 
 ## MX
 
@@ -44,4 +44,4 @@ Checked 2026-12-27. Lower is better. Full history in ranks.csv.
 | file manager | not in top 200 |  |
 | ai agent | not in top 200 |  |
 | claude code | not in top 200 |  |
-| triage | 14 | new |
+| triage | not in top 200 |  |
