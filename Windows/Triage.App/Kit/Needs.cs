@@ -40,6 +40,8 @@ public static class Needs
     {
         var asks = Demo.On ? Demo.Asks : Asks.Shared.Here;
         var now = asks.Where(a => a.Kind != "reply").Select(a => new Need("ask:" + a.Id, "ai", Title(a), Detail(a), "Review", () => AskDialog.Review(shell, a), Level: 1)).ToList();
+        // something changed what an agent may do (Agent Guard)
+        if (!Demo.On) foreach (var c in (Triage.Guard.AgentGuard.Shared.Wire?.Open ?? new()).Take(2)) now.Add(new Need("guard:" + c.Path, "lock", Triage.Guard.AgentGuard.Title(c), Triage.Guard.AgentGuard.Words(c), "Review", () => shell.Go("tool:guard"), Level: 1));
         var warn = new List<Need>();
         if (!Demo.On && Vitals.Heart is { } h)
             foreach (var s in Coach.Suggestions(h, Vitals.Snap, Vitals.Apps, shell).Where(s => s.Id is not ("iphone" or "tidy" or "general" or "restart") && !PutOff(s.Id)))

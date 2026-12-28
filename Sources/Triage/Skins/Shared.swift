@@ -257,6 +257,8 @@ final class Needs: ObservableObject {
         for a in Asks.shared.waiting where a.kind == "permission" {
             out.append(Need(id: a.id, title: a.plain, text: Self.waitingLine(a), icon: "ai", symbol: "text.bubble", button: "Review", what: .ask(a)))
         }
+        // something changed what an agent may do (Agent Guard)
+        for c in AgentGuard.shared.changes.prefix(2) { out.append(Need(id: "guard:" + c.path, title: AgentGuard.title(c), text: AgentGuard.words(c), icon: "lock", symbol: "lock.shield", button: "Review", what: .go(.tool(.guardian)))) }
         if let h = m.heart {
             // only what's really wrong: the gentle advice stays on Heart
             let bad = Set(h.factors.filter { $0.stress >= 0.65 }.map(\.id))

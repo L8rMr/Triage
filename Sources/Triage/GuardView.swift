@@ -26,7 +26,7 @@ struct GuardView: View {
     private var set: GuardSet { store.rules }
 
     var body: some View {
-        ToolPage(tool: .guardian, finding: run.map { sentence($0.title.isEmpty ? "A session in \($0.project)" : $0.title) } ?? headline) {
+        ToolPage(tool: .guardian, subtitle: run.map { "\($0.from) in \($0.project), \(Self.day($0.began)), \(Self.span($0))" }, finding: run.map { sentence($0.title.isEmpty ? "A session in \($0.project)" : $0.title) } ?? headline) {
             if run == nil { ThemeSegments(selection: $tab, options: [("now", "Now"), ("rules", "Rules"), ("record", "Record")]) }
         } content: {
             ScrollView {
@@ -193,7 +193,7 @@ struct GuardView: View {
 
     @ViewBuilder private var record: some View {
         if let runs {
-            if runs.isEmpty { Note(.empty, icon: "sparkles", "Nothing here yet", text: "When Claude Code, Codex, Cursor, or Gemini CLI does something on this Mac, it shows up here.") }
+            if runs.isEmpty { Note(.empty, icon: "text.bubble", "Nothing here yet", text: "When Claude Code, Codex, Cursor, or Gemini CLI does something on this Mac, it shows up here.") }
             else {
                 HStack(spacing: 8) { FilterField(hint: "Find a session", text: $find, search: true).frame(width: 240); Button("Look Again") { self.runs = nil; look() } }
                 let l = Array(runs.filter { find.isEmpty || TextFilter.matches("\($0.title) \($0.project) \($0.from)", find) }.prefix(120)), days = Self.days(l)
@@ -201,7 +201,7 @@ struct GuardView: View {
                 ForEach(days, id: \.0) { day, l in
                     group(day) {
                         ForEach(Array(l.enumerated()), id: \.element.file) { i, r in
-                            Button { open(r) } label: { row(r.title.isEmpty ? "A session in \(r.project)" : Self.line(r.title), "\(r.from) in \(r.project), \(Self.span(r))", first: i == 0, icon: "sparkles", lines: 1) { Icon("chevron.right", size: 11).foregroundStyle(Theme.ink2) }.contentShape(Rectangle()) }.buttonStyle(.plain)
+                            Button { open(r) } label: { row(r.title.isEmpty ? "A session in \(r.project)" : Self.line(r.title), "\(r.from) in \(r.project), \(Self.span(r))", first: i == 0, icon: "text.bubble", lines: 1) { Icon("chevron.right", size: 11).foregroundStyle(Theme.ink2) }.contentShape(Rectangle()) }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -228,7 +228,7 @@ struct GuardView: View {
             let l = all.filter { !notable || $0.notable || mark($0) != nil }
             let counts = [("run", "command"), ("write", "change"), ("read", "look"), ("web", "page"), ("tool", "connector call"), ("agent", "helper")].compactMap { k in let n = all.filter { $0.kind == k.0 }.count; return n > 0 ? plural(n, k.1) : nil }
             VStack(spacing: 0) {
-                row("\(r.from) in \(r.project)", "\(Self.day(r.began)), \(Self.span(r)). " + (counts.isEmpty ? "It didn't do anything." : ListFormatter.localizedString(byJoining: counts) + "."), first: true) {}
+                row("In all", counts.isEmpty ? "It didn't do anything." : ListFormatter.localizedString(byJoining: counts) + ".", first: true) {}
                 row("Only what matters", "Deletes, passwords and keys, installs, work put online, and anything outside the project.") { toggle("Only what matters", notable) { notable = $0; most = 200 } }
             }
             .glass(12, .group)
@@ -241,7 +241,7 @@ struct GuardView: View {
     }
     private func act(_ a: GuardAct, _ said: String?, _ first: Bool) -> some View {
         let line = GuardTrail.line(a), tags = Array(a.effects.filter { $0 != "hidden" && !($0 == "delete" && a.has("wipe")) }.prefix(3))
-        return row(Self.line(line), a.at > 0 ? Self.clock(a.at) : nil, first: first, icon: ["run": "server.rack", "write": "pencil", "read": "eye", "web": "globe", "agent": "sparkles"][a.kind] ?? "wrench.and.screwdriver", lines: 2) {
+        return row(Self.line(line), a.at > 0 ? Self.clock(a.at) : nil, first: first, icon: ["run": "server.rack", "write": "pencil", "read": "eye", "web": "globe", "agent": "text.bubble"][a.kind] ?? "wrench.and.screwdriver", lines: 2) {
             HStack(spacing: 6) {
                 if let said { Tag(Self.word(said), ["stopped", "denied"].contains(said) ? .heat : .plain) } else if a.went == false { Tag("Didn't work") }
                 ForEach(tags, id: \.self) { Tag(GuardTrail.word($0), ["wipe", "secret", "settings", "history"].contains($0) ? .heat : .plain) }
