@@ -186,15 +186,18 @@ enum ConnectorCLI {
         return s
     }
 
+    static func openTriage() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        p.arguments = ["-g", "-b", "com.alenlvovich.triage"]
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice
+        try? p.run(); p.waitUntilExit()
+    }
     private static let opening = NSLock()
     private static func launch() -> Int32? {
         opening.withLock {
             if let s = connect() { return s }
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-            p.arguments = ["-g", "-b", "com.alenlvovich.triage"]
-            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice
-            try? p.run(); p.waitUntilExit()
+            openTriage()
             for _ in 0..<40 { if let s = connect() { return s }; usleep(500_000) }
             return nil
         }

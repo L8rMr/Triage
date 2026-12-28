@@ -87,6 +87,7 @@ public static class Demo
         }
     }
     public static readonly Triage.Remote.Ask ConnectorAsk = new("ask-l-demo2", "Claude", "permission", "Claude wants to clear space", "Clear:\nDeveloper caches, 6.2 GB, deleted for good: npm, pip, NuGet, Yarn, and Gradle download caches. They download again when a project needs them.\nOld downloads, 4.1 GB, to the Recycle Bin: Things in Downloads you haven't opened in 90 days.", "", new(), false, false, Triage.Remote.Connector.Session_);
+    public static readonly Triage.Remote.Ask GuardAsk = new("ask-l-demo4", "Claude Code", "permission", "Claude Code wants to delete a lot at once", "rm -rf dist public uploads\n\nYour rule: Delete a lot, or for good", "website", new(), false, false) { Guard = true };
     public static readonly Triage.Remote.Ask ConnectorQuestion = new("ask-c-demo3", "Claude Code", "choice", "Claude Code has a question", "When should the new prices go live?", "", new() { new("When should the new prices go live?", false, new() { "Today", "Friday", "After the weekend" }) }, false, false, Triage.Remote.Connector.Session_);
     public static readonly List<Triage.Remote.Ask> Asks = new() { new("ask-l-demo", "Claude Code", "permission", "Claude Code wants to run", "git push origin main\nnpm run deploy", @"C:\Projects\website", new(), false, false, "", "Put the new website online") };
 

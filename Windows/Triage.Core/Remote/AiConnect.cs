@@ -173,7 +173,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         return s.Trim();
     }
 
-    public static string List(IList<string> a) => a.Count <= 1 ? string.Join("", a) : string.Join(", ", a.Take(a.Count - 1)) + " and " + a[^1];
+    public static string List(IList<string> a) => a.Count <= 1 ? string.Join("", a) : string.Join(", ", a.Take(a.Count - 1)) + (a.Count > 2 ? ", and " : " and ") + a[^1];
 
     /// Once a phone is paired and there's an AI tool here that isn't connected, the app may ask a single time.
     public static bool ShouldAsk() =>
@@ -344,7 +344,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (!System.IO.File.Exists(file) || System.IO.File.ReadAllText(file) != text) System.IO.File.WriteAllText(file, text);
         var plain = Plain(file) ? file : Short(file) is { } s && Plain(s) ? s : null;
         if (from == "codex") return $"{plain ?? $"\"{file}\""} --from codex";
-        if (from is "cursor" or "gemini") return $"{plain ?? $"& \"{file}\""} --from {from}";      // PowerShell
+        if (from is "cursor" or "gemini") return $"{plain?.Replace('\\', '/') ?? $"& \"{file}\""} --from {from}";      // PowerShell
         return $"{(plain ?? $"\"{file}\"").Replace('\\', '/')} --from claude";
     }
 

@@ -30,6 +30,9 @@ final class AIConnect: ObservableObject {
     /// Set when Codex already runs a notify program of its own, which Triage leaves alone.
     @Published private(set) var codexNote: String?
 
+    /// Agent Guard watches these files: it's told when it's Triage itself that's changing one.
+    static var before: (String) -> Void = { _ in }, after: (String) -> Void = { _ in }
+
     static let begin = "<!-- triage:ai-alerts -->"
     static let end = "<!-- /triage:ai-alerts -->"
     private static let askedKey = "ai.connectAsked"
@@ -216,7 +219,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
     }
 
     private static func list(_ a: [String]) -> String {
-        a.count <= 1 ? a.joined() : a.dropLast().joined(separator: ", ") + " and " + a.last!
+        a.count <= 1 ? a.joined() : a.dropLast().joined(separator: ", ") + (a.count > 2 ? ", and " : " and ") + a.last!
     }
 
     // MARK: Instruction files: one marked block, replaced in place, never anything else touched
@@ -229,6 +232,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         while s.hasSuffix("\n") || s.hasSuffix("\r") { s.removeLast() }
         if !s.isEmpty { s += "\n\n" }
         s += text + "\n"
+        before(path); defer { after(path) }
         do { try s.write(toFile: path, atomically: true, encoding: .utf8); return true } catch { return false }
     }
 
@@ -262,6 +266,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         guard let s = try? String(contentsOfFile: path, encoding: .utf8), s.contains(begin) else { return }
         var out = stripped(s)
         while out.hasSuffix("\n\n") { out.removeLast() }
+        before(path); defer { after(path) }
         if out.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { try? FileManager.default.removeItem(atPath: path) }
         else { try? out.write(toFile: path, atomically: true, encoding: .utf8) }
     }
@@ -298,6 +303,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         guard let out = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return false }
         try? FileManager.default.createDirectory(atPath: h + "/.claude", withIntermediateDirectories: true)
         if FileManager.default.contents(atPath: path) == out { return true }
+        before(path); defer { after(path) }
         return FileManager.default.createFile(atPath: path, contents: out)
     }
 
@@ -326,9 +332,11 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         putHook(&hooks, "PermissionRequest", on && AIPrefs.answer ? askHook("Codex") : nil)
         putHook(&hooks, "Stop", on && AIPrefs.answer && AIPrefs.reply ? askHook("Codex") : nil)
         root["hooks"] = hooks.isEmpty ? nil : hooks
-        if root.isEmpty { try? FileManager.default.removeItem(atPath: path); return true }
+        if root.isEmpty { before(path); try? FileManager.default.removeItem(atPath: path); after(path); return true }
         guard let out = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return false }
-        return old == out || FileManager.default.createFile(atPath: path, contents: out)
+        if old == out { return true }
+        before(path); defer { after(path) }
+        return FileManager.default.createFile(atPath: path, contents: out)
     }
 
     private static func isOurs(_ entry: [String: Any]) -> Bool {
@@ -367,6 +375,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
     private static func writeToml(_ path: String, _ lines: [String], changed: Bool) {
         guard changed else { return }
         try? FileManager.default.createDirectory(atPath: h + "/.codex", withIntermediateDirectories: true)
+        before(path); defer { after(path) }
         try? lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
 

@@ -61,7 +61,7 @@ public static class GuardTrail
             acts |= S(o["type"]) is "assistant" or "response_item";
         }
         if (folder.Length == 0 || !acts && title.Length == 0) return null;
-        var run = new GuardRun(id, from, folder, title, began > 0 ? began : last, last, file);
+        var run = new GuardRun(id, from, folder, title, began > 0 ? began : last, Math.Max(began, last), file);
         if (title.Length > 0) lock (heads) { if (heads.Count > 2000) heads.Clear(); heads[file] = run; }
         return run;
     }
@@ -91,16 +91,16 @@ public static class GuardTrail
 
     static List<GuardAct> Parse(GuardRun r, string file)
     {
-        var o = new List<(string id, GuardAct act)>(); var how = new Dictionary<string, bool>(); var folder = r.Folder;
+        var o = new List<(string id, GuardAct act)>(); var how = new Dictionary<string, bool>(); var seen = new HashSet<string>(); var folder = r.Folder;
         foreach (var line in Lines(file))
         {
             if (!(line.Contains("tool_use") || line.Contains("tool_result") || line.Contains("_call") || line.Contains("turn_context"))) continue;
             if (J(line) is not { } d) continue;
             var at = T(d["timestamp"]); if (S(d["cwd"]) is { Length: > 0 } c) folder = c;
-            if ((d["message"] as JsonObject)?["content"] is JsonArray parts)
+            if (S(d["type"]) is "assistant" or "user" && (d["message"] as JsonObject)?["content"] is JsonArray parts)      // it keeps copies of what it sent, too
                 foreach (var p in parts.OfType<JsonObject>())
                 {
-                    if (S(p["type"]) == "tool_use") o.Add((S(p["id"]), GuardRead.Tool(r.From, r.Id, folder, S(p["name"]), p["input"] as JsonObject ?? new(), at)));
+                    if (S(p["type"]) == "tool_use" && seen.Add(S(p["id"]))) o.Add((S(p["id"]), GuardRead.Tool(r.From, r.Id, folder, S(p["name"]), p["input"] as JsonObject ?? new(), at)));
                     else if (S(p["type"]) == "tool_result") how[S(p["tool_use_id"])] = p["is_error"]?.ToString() != "true";
                 }
             if (d["payload"] is not JsonObject q) continue;
@@ -116,10 +116,25 @@ public static class GuardTrail
                 case "web_search_call": o.Add(("", GuardRead.Tool(r.From, r.Id, folder, "web_search", new JsonObject { ["query"] = S((q["action"] as JsonObject)?["query"]) }, at))); break;
                 case "function_call_output" or "custom_tool_call_output":
                     var said = S(q["output"]); if (said.Length == 0) said = q["output"]?.ToJsonString() ?? "";
-                    var m = Regex.Match(said.Length > 4000 ? said[..4000] : said, @"exit(?:ed with)?[_ ]code""?:?\s*(-?\d+)"); if (m.Success) how[S(q["call_id"])] = m.Groups[1].Value == "0"; break;
+                    var m = Regex.Match(said.Length > 4000 ? said[..4000] : said, @"exit(?:ed with)?[_ ]code""?:?\s*(-?\d+)"); if (m.Success) how[S(q["call_id"])] = m.Groups[1].Value == "0"; else if (said.StartsWith("Command blocked by")) how[S(q["call_id"])] = false; break;
             }
         }
         return o.Select(x => how.TryGetValue(x.id, out var w) ? x.act with { Went = w } : x.act).ToList();
+    }
+
+    /// These, and the ones only Triage has written down (Cursor, Gemini CLI).
+    public static List<GuardRun> All(string home, GuardLog log, double since) =>
+        Runs(home, since, 400).Concat(log.Since(since).Where(e => e.From is "Cursor" or "Gemini CLI").GroupBy(e => (e.From, e.Session)).Select(g => new GuardRun(g.Key.Session, g.Key.From, g.First().Folder, "", g.First().At, g.Last().At, ""))).OrderByDescending(r => r.Last).ToList();
+    public static List<GuardAct> Acts(GuardRun r, GuardLog log) => r.File.Length > 0 ? Acts(r)
+        : log.Since(r.Began).Where(e => e.From == r.From && e.Session == r.Id).Select(e => new GuardAct(e.From, e.Session, e.Folder, e.Kind, e.Tool, e.What, e.Kind is "write" or "read" ? new[] { new GuardPath(GuardPaths.Full(e.What, e.Folder), e.Kind == "write") } : Array.Empty<GuardPath>(), e.Effects, e.At, null)).ToList();
+
+    /// A session as plain text, to keep or send to someone.
+    public static string Text(GuardRun r, List<GuardAct> acts)
+    {
+        string At(double t, string f) => DateTimeOffset.FromUnixTimeMilliseconds((long)(t * 1000)).LocalDateTime.ToString(f);
+        var s = new StringBuilder(); s.Append($"{r.From} in {r.Folder}\n{At(r.Began, "f")} to {At(r.Last, "f")}\n"); if (r.Title.Length > 0) s.Append($"Asked: {r.Title}\n"); s.Append('\n');
+        foreach (var a in acts) s.Append($"{(a.At > 0 ? At(a.At, "T") : "")}  {(a.Kind == "run" ? "$ " + Mask(a.What.Trim()) : Line(a))}{(a.Effects.Count > 0 ? $"  [{string.Join(", ", a.Effects.Select(Word))}]" : "")}{(a.Went == false ? "  (didn't work)" : "")}\n");
+        return s.ToString();
     }
 
     // MARK: In words

@@ -72,6 +72,10 @@ public static class Program
             return Asks.Cli(args[1..], () => Stdin.Read(),
                 new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above(), Ancestry.HungUp());
         }
+        // `triage guard`: an agent about to do something (Agent Guard)
+        if (args.Length > 0 && args[0] == "guard")
+            return Triage.Guard.AgentGuard.Cli(args[1..], () => Stdin.Read(), new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, AiAlerts.PipeName,
+                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }), Ancestry.Above(), Ancestry.HungUp());
         // `triage mcp`: an AI app that uses Triage as a connector (Settings › AI)
         if (args.Length > 0 && args[0] == "mcp")
             return ConnectorCli.Run(args[1..], Console.OpenStandardInput(), Console.OpenStandardOutput(), AiAlerts.PipeName,
@@ -192,6 +196,12 @@ public sealed class TriageApplication : Application
         if (ShotsDir == null && !Flavor.IsStore) NetworkRepair.Start();   // (the Store package declares its firewall rules) keeps Windows' firewall from locking the iPhone out, no clicks
         if (ShotsDir == null) ConnectorCard.Start();   // an AI app's request for your yes
         if (ShotsDir == null) RecycleKeeper.Start();   // empties Triage's own clears from the Recycle Bin when they're due
+        if (ShotsDir == null)
+        {
+            var guard = Triage.Guard.AgentGuard.Shared; void Sync() => Task.Run(() => { try { guard.Sync(License.IsUnlocked); } catch { } });
+            guard.Tell = (title, words) => { Dispatcher.BeginInvoke(() => Tray.Balloon(title, words)); _ = AiAlerts.Shared.Send(title, words); };
+            License.Shared.Changed += Sync; Sync();
+        }
         AutoInstallCommand();
         _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Flavor.Exe; Triage.Remote.AiConnect.Upgrade(); });
         var ask = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
@@ -644,6 +654,8 @@ public static class Shots
             Add("tray", () => TrayPanel.Make().Show("vitals"));
             Add("question", () => { TrayPanel.Current?.Hide(); w.Go("clean"); if (w.Page is CleanPage c) w.ShowQuestion(c.PickedQuestion); });
             if (ai) Add("ai", () => { w.ShowQuestion(null); Stage(w, 1200, 2000); w.Go("settings:ai"); });
+            if (ai) foreach (var t in new[] { "now", "rules", "record", "one" }) Add("guard-" + t, () => { Stage(w, 1200, t is "rules" or "now" ? 1300 : 800); w.Go("tool:guard"); (w.Page as GuardPage)?.Show(t); });
+            if (ai) Add("guard-card", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.GuardAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.ConnectorAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector-question", () => w.ShowQuestion(AskDialog.Build(Demo.ConnectorQuestion, Ui.Field("", ""))));
             Add("home-900", () => { w.ShowQuestion(null); Stage(w, 900, 600); w.Go("home"); });

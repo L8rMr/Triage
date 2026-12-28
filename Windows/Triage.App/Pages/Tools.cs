@@ -84,6 +84,7 @@ public static class ToolPages
         "wifi" => new WifiPage(s),
         "sound" => new SoundPage(s),
         "overlay" => new OverlayPage(s),
+        "guard" => new GuardPage(s),
         "sensors" or "privacy" or "crashes" or "browsers" or "alerts" => new ReportPage(s, id),
         _ => new ToolsHub(s),
     };

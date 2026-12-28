@@ -172,7 +172,7 @@ public sealed class AgentGuard
         {
             Wire = new Tripwire(AiConnect.UserHome, Store.PathOf("guard-files.json"), GuardStore.SealKeyBytes(), By);
             Wire.Tell = c => Tell(Title(c), Words(c)); Wire.Changed += () => Changed?.Invoke(); Wire.Begin();
-            if (Wire.Tampered) Tell("Agent Guard’s list was changed", "Something other than Triage changed the list of files it watches, so it’s starting again from how they are now. Look over your agents’ settings.");
+            if (Wire.Tampered) Tell("Agent Guard's list was changed", "Something other than Triage changed the list of files it watches, so it's starting again from how they are now. Look over your agents' settings.");
             AiConnect.Before = p => Wire?.Look(p); AiConnect.After = p => Wire?.Mine(p);
             timer = new Timer(_ => Beat(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5));
         }
@@ -202,7 +202,7 @@ public sealed class AgentGuard
         catch { }
         return "";
     }
-    public static string Title(TripChange c) => c.Hidden ? $"Hidden text in {Name(c)}" : c.Project.Length > 0 ? $"{c.Project}: {c.Owner}’s settings changed" : c.Owner is "Your shell" or "Git" or "SSH" ? $"{(c.Owner == "Your shell" ? "Your shell’s startup file" : $"{c.Owner}’s settings")} changed" : $"{c.Owner}’s settings changed";
+    public static string Title(TripChange c) => c.Hidden ? $"Hidden text in {Name(c)}" : c.Project.Length > 0 ? $"{c.Project}: {c.Owner}'s settings changed" : c.Owner is "Your shell" or "Git" or "SSH" ? $"{(c.Owner == "Your shell" ? "Your shell's startup file" : $"{c.Owner}'s settings")} changed" : $"{c.Owner}'s settings changed";
     static string Name(TripChange c) => c.Path.Replace('\\', '/').Split('/')[^1];
     public static string Words(TripChange c)
     {

@@ -162,7 +162,7 @@ final class AIAlerts: ObservableObject {
         setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &nosig, socklen_t(MemoryLayout<Int32>.size))
         var data = Data()
         var buf = [UInt8](repeating: 0, count: 4096)
-        while data.count < 65_536 {      // a question to answer carries the whole command
+        while data.count < 1_000_000 {      // a question to answer carries the whole command
             let n = read(c, &buf, buf.count)
             if n <= 0 { break }
             data.append(buf, count: n)
@@ -174,6 +174,10 @@ final class AIAlerts: ObservableObject {
         }
         if let k = o["connector"] as? [String: Any] {
             Thread.detachNewThread { Connector.shared.serve(c, k) }     // another AI app asking about this Mac
+            return
+        }
+        if let g = o["guard"] as? [String: Any] {
+            Thread.detachNewThread { AgentGuard.shared.serve(c, g) }    // an agent about to do something (Agent Guard)
             return
         }
         if let ask = Ask(o["ask"] as? [String: Any]) {
@@ -212,6 +216,11 @@ final class AIAlerts: ObservableObject {
         if CloudPresence.shared.canAlert { Task { await CloudPresence.shared.deleteAlerts([id]) } }
     }
 
+    /// From Agent Guard: something changed what an agent may do.
+    func guardAlert(_ title: String, _ words: String) {
+        guard Pro.isUnlocked else { return }
+        send(AIAlert(id: "alert-" + UUID().uuidString, title: Self.clip(title, 80), message: Self.clip(words, 240), from: "Agent Guard")) { _ in }
+    }
     /// From the connector: the same rules as `triage notify`.
     func relay(_ o: [String: Any], answer: @escaping ([String: Any]) -> Void) { q.async { self.handle(o, answer: answer) } }
 
@@ -587,6 +596,7 @@ enum TriageCLI {
         switch args[1] {
         case "ask": return AskCLI.run(Array(args.dropFirst(2)))       // Claude Code's or Codex's own hook, waiting for the phone
         case "notify": return notify(Array(args.dropFirst(2)))
+        case "guard": return GuardCLI.run(Array(args.dropFirst(2)))   // an agent about to do something (Agent Guard)
         case "mcp": return ConnectorCLI.run(Array(args.dropFirst(2)))       // an AI app that uses Triage as a connector
         case "help", "--help", "-h": print(usage); return 0
         default: return nil          // -psn_…, --open-pdf and friends belong to the app

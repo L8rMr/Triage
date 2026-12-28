@@ -75,6 +75,7 @@ public static class GuardTests
             {"type":"assistant","timestamp":"2026-12-28T10:00:05.000Z","cwd":"/work/shop","message":{"role":"assistant","content":[{"type":"text","text":"ok"},{"type":"tool_use","id":"t1","name":"Read","input":{"file_path":"/work/shop/src/a.ts"}},{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"rm -rf src && git push --force"}}]}}
             {"type":"user","timestamp":"2026-12-28T10:00:06.000Z","cwd":"/work/shop","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","is_error":true,"content":"no"}]}}
             not json at all
+            {"type":"api-request-blob","message":{"role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"rm -rf src && git push --force"}}]}}
             {"type":"assistant","timestamp":"2026-12-28T10:00:09.000Z","cwd":"/work/shop","message":{"role":"assistant","content":[{"type":"tool_use","id":"t3","name":"mcp__github__create_issue","input":{"title":"x"}}]}}
             """);
             Put(".claude/projects/-work-shop/11111111-aaaa/subagents/agent-1.jsonl", """{"type":"assistant","timestamp":"2026-12-28T10:00:07.000Z","cwd":"/work/shop","message":{"role":"assistant","content":[{"type":"tool_use","id":"s1","name":"Bash","input":{"command":"cat .env"}}]}}""");

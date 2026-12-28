@@ -66,7 +66,7 @@ public static class Needs
     public static string Title(Asked a) => a.About.Length > 0 ? $"{a.From} wants to {char.ToLowerInvariant(a.About[0])}{a.About[1..].TrimEnd('.')}" : a.Title;
     static string Detail(Asked a)
     {
-        if (a.Session == Connector.Session_) return a.Text.Replace("\n", " ") is { Length: > 160 } t ? t[..159] + "…" : a.Text.Replace("\n", " ");
+        if (a.Session == Connector.Session_ || a.Guard) return a.Text.Replace("\n", " ") is { Length: > 160 } t ? t[..159] + "…" : a.Text.Replace("\n", " ");
         var first = a.Kind == "choice" ? "It's waiting for your answer." : AskWords.Notes(a.Title, a.Text)[0];
         return a.Kind == "choice" ? first : first == AskWords.Unknown ? "It's waiting for your answer." : $"{first.TrimEnd('.')}, and it's waiting for your answer.";
     }
@@ -78,10 +78,10 @@ public static class AskDialog
     /// `pick`: for a question from an AI app that uses Triage as a connector, whose answers are pressed right here.
     public static Question Build(Asked a, TextBox why, Action<string>? pick = null)
     {
-        var body = new StackPanel(); var connector = a.Session == Connector.Session_;
+        var body = new StackPanel(); var connector = a.Session == Connector.Session_ || a.Guard;
         if (connector)
         {
-            body.Children.Add(new Box(Part.Code, new ScrollViewer { MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Ui.T(a.Text, 13, wrap: true) }));
+            body.Children.Add(new Box(Part.Code, new ScrollViewer { MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Ui.T(a.Text, 13, mono: a.Guard, wrap: true) }));
             if (a.Kind == "choice") foreach (var o in a.Choices[0].Options) body.Children.Add(Ui.Btn(o, () => pick?.Invoke(o)).Also(b => { if (b is Press p) p.Partial = true; b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 8, 0, 0); }));
             else { body.Children.Add(Ui.Caps("Why not (if you deny it)").Also(t => t.Margin = new Thickness(0, 16, 0, 6))); body.Children.Add(why); }
             var c = new Question { Title = a.Title, From = a.From, Icon = "ai", Body = body, Width = 440 };
@@ -124,7 +124,7 @@ public static class AskDialog
             var o = new JsonObject { ["answer"] = said == "approve" ? "allow" : said, ["message"] = said == "deny" ? words.Trim() : "", ["at"] = "pc" };
             if (said == "choose") o["answers"] = new JsonObject { [a.Choices[0].Question] = words };
             Asks.Shared.Answer(a.Id, o);
-            var what = a.Session == Connector.Session_ ? $"{a.Title}. {ConnectorStore.Plain(a.Text, 160)}" : a.Title;
+            var what = a.Session == Connector.Session_ || a.Guard ? $"{a.Title}. {ConnectorStore.Plain(a.Text, 160)}" : a.Title;
             RemoteServer.Shared.Record("This PC", $"{(said == "approve" ? "Approved" : said == "deny" ? "Denied" : "Answered")}: {what}");
             tell(said == "approve" ? $"Approved. {a.From} is going ahead." : said == "deny" ? $"Denied. {a.From} knows." : $"Answered. {a.From} knows.");
         }
