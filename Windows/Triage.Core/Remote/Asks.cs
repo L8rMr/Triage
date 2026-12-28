@@ -35,13 +35,17 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     {
         return new D
         {
-            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About,
+            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About, ["connector"] = Session == Connector.Session_,
             ["choices"] = Choices.Select(c => (object?)new D { ["question"] = c.Question, ["many"] = c.Many, ["options"] = c.Options.Cast<object?>().ToList() }).ToList(),
         };
     }
 
     public JsonObject Json() => (JsonObject)JsonNode.Parse(JsonSerializer.Serialize(this))!;
-    public static Ask? From_(JsonNode? n) { try { return n.Deserialize<Ask>(); } catch { return null; } }
+    public static Ask? From_(JsonNode? n) 
+    {
+        // only Triage itself can say a request's words are its own: one that comes in saying so is shown like any other
+        try { return n.Deserialize<Ask>() is { } a ? a with { Session = a.Session == Connector.Session_ ? "" : a.Session } : null; } catch { return null; }
+    }
 }
 
 static class AiAlertText
@@ -311,6 +315,42 @@ public sealed class Asks
         {
             lock (open) open.Remove(ask.Id);
             w.Done.TrySetResult(null);
+            if (w.Told) Gone(ask.Id);
+        }
+    }
+
+    /// Shows it on this PC, and takes it down again.
+    public Action<Ask> Show = _ => { }; public Action<string> Hide = _ => { };
+    /// Every question from the connector still open, for Alerts on this PC.
+    public List<Ask> Here { get { lock (open) return open.Values.Where(w => w.Told || w.Ask.Session == Connector.Session_).Select(w => w.Ask).ToList(); } }
+
+    /// For the connector, whose apps show nothing of their own: on this PC straight away, and on the phone as well once
+    /// you're away. null: nobody answered in time.
+    public async Task<JsonObject?> Hold(Ask ask, TimeSpan most)
+    {
+        var w = new Waiting { Ask = ask };
+        lock (open) { if (open.Count >= 20) return null; open[ask.Id] = w; }
+        Show(ask);
+        try
+        {
+            var until = DateTime.UtcNow + most; var next = DateTime.UtcNow;
+            while (DateTime.UtcNow < until && !w.Done.Task.IsCompleted)
+            {
+                if (!w.Told && DateTime.UtcNow >= next && On() && Away)
+                {
+                    w.Told = true;
+                    // no phone could be reached, or it's quiet hours: it's still here on the PC, and worth another try in a minute
+                    if (!await Tell(ask)) { w.Told = false; next = DateTime.UtcNow.AddMinutes(1); }
+                }
+                await Task.WhenAny(w.Done.Task, Task.Delay(Beat));
+            }
+            return w.Done.Task.IsCompletedSuccessfully ? w.Done.Task.Result : null;
+        }
+        finally
+        {
+            lock (open) open.Remove(ask.Id);
+            w.Done.TrySetResult(null);
+            Hide(ask.Id);
             if (w.Told) Gone(ask.Id);
         }
     }

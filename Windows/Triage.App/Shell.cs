@@ -274,13 +274,17 @@ public sealed class Shell : Window
         string? answer = null; var loop = new DispatcherFrame(); Grid? layer = null;
         var before = Keyboard.FocusedElement;
         void Done(string? a) { if (layer == null) return; answer = a; questions.Children.Remove(layer); layer = null; loop.Continue = false; }
-        layer = Layer(q, Done);
+        layer = Layer(q, Done); var outer = answering; answering = Done;
         void Gone(object? s, EventArgs e) => Done(null);
         Closed += Gone;
-        try { Dispatcher.PushFrame(loop); } finally { Closed -= Gone; }
+        try { Dispatcher.PushFrame(loop); } finally { Closed -= Gone; answering = outer; }
         before?.Focus();
         return answer;
     }
+
+    Action<string?>? answering;
+    /// Answers the question that's up, from something inside it.
+    public void CloseQuestion(string a) => answering?.Invoke(a);
 
     Grid Layer(Question q, Action<string?> done)
     {

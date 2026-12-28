@@ -286,6 +286,7 @@ enum LicenseStore {
     static let service = "com.alenlvovich.triage.license"
 
     static func set(_ d: Data, _ account: String) {
+        if Shots.active { return }       // pictures never touch your keys
         delete(account)
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
                                   kSecValueData: d, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlock, kSecAttrLabel: "Triage license"]
@@ -293,6 +294,7 @@ enum LicenseStore {
     }
 
     static func get(_ account: String) -> Data? {
+        if Shots.active { return nil }
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
                                   kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]
         var out: CFTypeRef?
@@ -300,6 +302,7 @@ enum LicenseStore {
     }
 
     static func delete(_ account: String) {
+        if Shots.active { return }
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
         SecItemDelete(q as CFDictionary)
     }

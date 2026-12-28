@@ -23,7 +23,7 @@ extension RemoteAPI {
         case "toolScan": hub.scan(a, done)
         case "toolApps": hub.apps(a, done)
         case "uninstallApp": hub.uninstall(a, s, done)
-        case "toolStartup": hub.startup(done)
+        case "toolStartup": hub.startup(quiet: a["quiet"] as? Bool ?? false, done)
         case "startupSet": hub.startupSet(a, s, done)
         case "loginItemRemove": hub.loginItemRemove(a, s, done)
         case "toolNetwork": hub.network(done)
@@ -174,16 +174,17 @@ final class ToolHub {
 
     // MARK: Startup Items
 
-    func startup(_ done: @escaping Done) {
+    /// quiet: without the login items, which macOS asks you about the first time.
+    func startup(quiet: Bool = false, _ done: @escaping Done) {
         startupM.load()
-        startupM.loadLoginItems()
+        if !quiet { startupM.loadLoginItems() }
         // both loads are quick; give them a moment, then answer with what's there
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [self] in
             let items = startupM.items.map { i -> [String: Any] in
                 ["id": i.plist.path, "label": i.label, "program": i.program, "scope": i.scope, "kind": i.kind,
                  "enabled": i.enabled, "running": i.running, "canToggle": i.canToggle, "vendor": i.vendor]
             }
-            done(.success(["items": items, "login": startupM.loginItems]))
+            done(.success(["items": items, "login": startupM.loginItems, "loginKnown": startupM.loadedLogin]))
         }
     }
 

@@ -38,6 +38,7 @@ public sealed class SettingsPage : PageBase
         CloudPresence.Shared.Changed += () => On("phone");
         PortMap.Tcp.Changed += _ => On("phone");
         AiAlerts.Shared.Changed += () => On("ai");
+        ConnectorStore.Shared.Changed += () => On("ai");
     }
 
     public override void Reopen(string route)
@@ -352,6 +353,7 @@ public sealed class SettingsPage : PageBase
     IEnumerable<UIElement?> AiTab()
     {
         if (!Pro.IsUnlocked) { yield return Ui.Section("When an AI needs you", "Permission prompts and questions buzz your phone, so you can step away while it works.", Pro.Card("AI alerts")); yield break; }
+        foreach (var e in ConnectorSettings.Build(this, RenderKeepingScroll, Command)) yield return e;
         AiConnect.Exe = Exe;
         var found = AiConnect.Found(); var open = found.Where(t => t.File != null && !AiConnect.IsConnected(t)).ToList();
         var tools = new List<UIElement?>();

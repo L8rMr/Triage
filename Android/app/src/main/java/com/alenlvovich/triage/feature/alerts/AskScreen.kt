@@ -145,7 +145,12 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
         if (a == null && note == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { CircularProgressIndicator(); Text("Connecting to $shown so you can answer…", color = p.secondary) }
         if (a != null) {
             SheetTitle(a.sentence)
-            if (a.kind == "permission") {
+            if (a.kind == "permission" && a.connector) {
+                Group("Exactly what happens if you approve", Modifier.padding(top = 8.dp), card = false) {
+                    SelectionContainer { Text(a.text, Modifier.fillMaxWidth().themedCard().padding(16.dp), color = p.text, style = MaterialTheme.typography.bodyLarge) }
+                    Text("On $shown", style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                }
+            } else if (a.kind == "permission") {
                 Group("What Triage can see in it", Modifier.padding(top = 8.dp), card = false) {
                     LocalSkin.current.Facts(AskPlain.notes(a.title, a.text).map { n -> noteIcon(n).let { (icon, name) -> IconSpec(icon, name) } to n }, Modifier)
                 }
@@ -156,7 +161,7 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
                 }
             } else if (a.kind != "choice") SelectionContainer { Text(a.text, color = p.text, style = MaterialTheme.typography.bodyLarge) }
             history.firstOrNull { it.id == a.id && it.told }?.let {
-                Text("Asked ${com.alenlvovich.triage.feature.home.HomeText.ago(System.currentTimeMillis() / 1000.0 - it.at).substringBefore(",")} ago. It waits here for about an hour, then goes back to the computer.", color = p.secondary, style = MaterialTheme.typography.bodyMedium)
+                Text("Asked ${com.alenlvovich.triage.feature.home.HomeText.ago(System.currentTimeMillis() / 1000.0 - it.at).substringBefore(",")} ago. ${if (a.connector) "It waits for 10 minutes. After that, nothing happens." else "It waits here for about an hour, then goes back to the computer."}", color = p.secondary, style = MaterialTheme.typography.bodyMedium)
             }
             if (a.cut) Text("This is only the first part. It's too long to approve from here: see the rest on the computer.", color = p.warn, style = MaterialTheme.typography.bodyMedium)
             for (c in a.choices) {

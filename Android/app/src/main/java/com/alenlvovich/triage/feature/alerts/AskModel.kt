@@ -21,6 +21,8 @@ data class PhoneAsk(
     val folder: String = "", val cut: Boolean = false, val choices: List<AskChoice> = emptyList(),
     /** The agent's own few words for what a command does. */
     val about: String = "",
+    /** From an AI app that uses Triage as a connector: Triage wrote these words itself, so there's no command to make sense of. */
+    val connector: Boolean = false,
 ) {
     /** The last part of the folder, for a sentence: "website". */
     val place: String? get() = folder.trimEnd('/', '\\').split('/', '\\').last().ifEmpty { null }

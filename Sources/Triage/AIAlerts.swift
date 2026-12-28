@@ -64,6 +64,8 @@ final class AIAlerts: ObservableObject {
         asks.on = { AIPrefs.answer && Pro.isUnlocked && RemoteServer.shared.canControl }
         asks.tell = { self.tellPhones($0) }
         asks.gone = { self.settled($0) }
+        asks.show = { a in DispatchQueue.main.async { ConnectorHUD.shared.add(a) } }
+        asks.hide = { id in DispatchQueue.main.async { ConnectorHUD.shared.drop(id) } }
         asks.missed = { if AIPrefs.answer { self.later.add($0, now: Date().timeIntervalSince1970, machine: "Mac") } }
         asks.plain = { e in if Pro.isUnlocked { self.alert(e.message, e.title, e.from) { _ in } } }
         SignInWatch.shared.start()
@@ -170,6 +172,10 @@ final class AIAlerts: ObservableObject {
             Self.reply(c, ["ok": false, "error": "Triage didn't understand that"])
             return
         }
+        if let k = o["connector"] as? [String: Any] {
+            Thread.detachNewThread { Connector.shared.serve(c, k) }     // another AI app asking about this Mac
+            return
+        }
         if let ask = Ask(o["ask"] as? [String: Any]) {
             Thread.detachNewThread { Asks.shared.serve(c, ask) }       // held open until the phone answers
             return
@@ -205,6 +211,9 @@ final class AIAlerts: ObservableObject {
         RemoteServer.shared.pushAlertGone(id)
         if CloudPresence.shared.canAlert { Task { await CloudPresence.shared.deleteAlerts([id]) } }
     }
+
+    /// From the connector: the same rules as `triage notify`.
+    func relay(_ o: [String: Any], answer: @escaping ([String: Any]) -> Void) { q.async { self.handle(o, answer: answer) } }
 
     /// On q. One request from `triage notify`, however it arrived (the socket, or the drop folder).
     private func handle(_ o: [String: Any], answer: @escaping ([String: Any]) -> Void) {
@@ -578,6 +587,7 @@ enum TriageCLI {
         switch args[1] {
         case "ask": return AskCLI.run(Array(args.dropFirst(2)))       // Claude Code's or Codex's own hook, waiting for the phone
         case "notify": return notify(Array(args.dropFirst(2)))
+        case "mcp": return ConnectorCLI.run(Array(args.dropFirst(2)))       // an AI app that uses Triage as a connector
         case "help", "--help", "-h": print(usage); return 0
         default: return nil          // -psn_…, --open-pdf and friends belong to the app
         }
@@ -587,6 +597,8 @@ enum TriageCLI {
     triage notify "message" [--title "Title"] [--from "Claude Code"]
       Sends the message to your paired iPhone. Tapping it opens this Mac's screen in Triage.
       With no message, reads it from standard input (plain text, or a hook's JSON with a "message" field).
+    triage mcp [--as claude]
+      The connector: run by an AI app, not by you. Set it up in Triage › Settings › AI.
     """
 
     private static func notify(_ a: [String]) -> Int32 {
