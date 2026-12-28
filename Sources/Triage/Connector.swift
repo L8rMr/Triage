@@ -220,7 +220,7 @@ final class Connector {
             return Self.yes(ConnectorShape.storage(sp, drives))
         case "report":
             looked(c, "Looked at a report")
-            if s("kind") == "startup" { return look("toolStartup") { ConnectorShape.startup($0) } }
+            if s("kind") == "startup" { return look("toolStartup", ["quiet": true]) { ConnectorShape.startup($0) } }
             return look("toolReport", ["id": s("kind") == "camera_mic" ? "privacy" : s("kind")]) { ConnectorShape.report($0) }
 
         case "find_files":

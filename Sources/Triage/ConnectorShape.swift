@@ -105,7 +105,9 @@ enum ConnectorShape {
          "drives": (v["drives"] as? [D] ?? []).map { ["name": $0["name"] ?? "", "size": size($0["size"]), "health": $0["summary"] ?? "", "notes": $0["notes"] ?? []] as D }]
     }
     static func startup(_ d: D) -> D {
-        ["items": (d["items"] as? [D] ?? []).prefix(150).map { ["name": $0["label"] ?? $0["name"] ?? "", "program": $0["program"] ?? "", "by": $0["vendor"] ?? "", "on": $0["enabled"] ?? true, "running": $0["running"] ?? false] as D }, "login_items": d["login"] ?? []]
+        var o: D = ["items": (d["items"] as? [D] ?? []).prefix(150).map { ["name": $0["label"] ?? $0["name"] ?? "", "program": $0["program"] ?? "", "by": $0["vendor"] ?? "", "on": $0["enabled"] ?? true, "running": $0["running"] ?? false] as D }, "login_items": d["login"] ?? []]
+        if d["loginKnown"] as? Bool == false { o["note"] = "Login items aren't known yet: they show once the person has opened Startup Items in Triage." }
+        return o
     }
     static func report(_ d: D) -> D {
         ["summary": d["headline"] ?? "", "sections": (d["sections"] as? [D] ?? []).map { s -> D in
