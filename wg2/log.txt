@@ -28,9 +28,9 @@ fifth wrong code: Too many wrong codes. Pairing is paused on this PC.
 after five: Too many wrong codes. Pairing is paused on this PC for 10 more minutes.
 after turning it back on: Wrong code
 ok   nothing hides under Windows: services Microsoft Windows Azure Monitoring Agent, SQL Server VSS Writer - 64 Bit, Windows Subsystem for Linux, WaSecAgentProv
-     all: Windows 130, .NET Host 5, Triage.Smoke 1, Microsoft Windows Azure Monitoring Agent 2, Runner.Listener 3, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
+     all: Windows 122, .NET Host 5, Triage.Smoke 1, Microsoft Windows Azure Monitoring Agent 2, Runner.Listener 3, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
 sampler direct: 14 apps
-apps sampled: 15 (top: Triage.Smoke, Windows, Console Window and PTY Host (Open Source), Git for Windows, .NET Host)
+apps sampled: 14 (top: Triage.Smoke, Console Window and PTY Host (Open Source), Windows, provjobd, .NET Host)
 h264: first output after frame 0
 h264: 40 frames, first V key=1 sets=2 176655B
 displays: Display 1 1024x768
