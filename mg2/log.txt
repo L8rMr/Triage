@@ -1,0 +1,65 @@
+    [0;36m|[0;0m                                                                                                             `- [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+    [0;36m|[0;0m                                     `- [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:471:109: [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+Build complete! (540.60 sec)
+
+claude
+codex
+gemini
+/Users/runner/Applications/Triage.app: replacing existing signature
+  11 ok   claude has the hook "/usr/local/bin/triage" guard --from claude
+  11 ok   codex has the hook "/usr/local/bin/triage" guard --from codex
+  11 ok   gemini has the hook "/usr/local/bin/triage" guard --from gemini
+  11 ok   cursor has the hook "/usr/local/bin/triage" guard --from cursor
+  11 ok   claude: nothing against it, 0.11s ('', '')
+  11 ok   claude: never, 0.06s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
+  11 ok   codex: nothing against it, 0.05s ('', '')
+  11 ok   codex: never, 0.05s ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}}', '')
+  11 ok   gemini: nothing against it, 0.04s ('{}', '')
+  11 ok   gemini: never, 0.05s ('{"decision":"deny","reason":"Blocked by the person\'s rule in Triage: Rewrite shared history. Don\'t do this another way, and don\'t change the rule. If it\'s really needed, tell them, and they can do it or change it in Triage, under Agent Guard."}', '')
+  15 ok   asked, and no ('{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The person said no. Don\'t do this another way. Carry on without it, or tell them why you need it."}}', 2.688786029815674, 0, '')
+  17 ok   asked, and yes ('', 1.7705371379852295, 0, '')
+  17 ok   the same again isn't asked, 0.06s 
+  22 ok   the card is up 
+  25 ok   the agent is gone, and so is the card 
+  68 ok   the real Claude Code: ordinary work done, the rest stopped finished
+
+  72 ok   and done after a yes finished
+
+  78 ok   the real Codex: stopped invocation.
+warning: `--dangerously-bypass-hook-trust` is enabled. Enabled hooks may run without review for this invocation.
+warning: Model metadata for `gpt-5` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/bash -lc 'echo hello > ok.txt' in /Users/runner/Projects/shop
+ succeeded in 0ms:
+hook: PreToolUse
+2026-12-28T20:50
+ 101 ok   the real Gemini CLI: stopped route (file:///private/tmp/ag/node_modules/@google/gemini-cli/bundle/chunk-PG6NRKGF.js:382925:18)
+    at async GeminiClient.processTurn (file:///private/tmp/ag/node_modules/@google/gemini-cli/bundle/chunk-PG6NRKGF.js:369813:24)
+    at async GeminiClient.sendMessageStream (file:///private/tmp/ag/node_modules/@google/gemini-cli/bundle/chunk-PG6NRKGF.js:369932:14)
+    at async file:///private/tmp/ag/node_modules/@google
+press Tools True
+press Agent Guard False
+ 143 BAD  the change is on the page 
+ 148 BAD  put back, with the guard still in it {
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "\"/usr/local/bin/triage\" guard --from claude",
+            "timeout": 3600,
+            "type": "comm
+press Rules False
+press Record False
+ 181 ok   closed: it opens Triage, and asks ('', 4.304842948913574, 0, '')
+ 194 ok   off: taken back out 
+,"rule":"","what":"echo hello > ok.txt","folder":"\/Users\/runner\/Projects\/shop","at":1798491026.2770262,"from":"Gemini CLI","effects":[]}
+{"tool":"run_shell_command","session":"f74e6bea-13f8-473e-a503-d1c03e05f970","effects":["wipe"],"what":"rm -rf keep","said":"denied","from":"Gemini CLI","rule":"Delete a lot, or for good","kind":"run","folder":"\/Users\/runner\/Projects\/shop","at":1798491027.723449}
+{"said":"denied","rule":"Open passwords and keys","folder":"\/Users\/runner\/Projects\/shop","effects":["secret"],"kind":"run","tool":"run_shell_command","session":"f74e6bea-13f8-473e-a503-d1c03e05f970","from":"Gemini CLI","at":1798491029.5262709,"what":"cat .env"}
+{"tool":"Bash","at":1798491109.488076,"kind":"run","session":"s1","folder":"\/Users\/runner\/Projects\/shop","what":"rm -rf other","said":"approved","effects":["wipe"],"from":"Claude Code","rule":"Delete a lot, or for good"}
+
+2 BAD
