@@ -655,6 +655,7 @@ public static class Shots
             Add("question", () => { TrayPanel.Current?.Hide(); w.Go("clean"); if (w.Page is CleanPage c) w.ShowQuestion(c.PickedQuestion); });
             if (ai) Add("ai", () => { w.ShowQuestion(null); Stage(w, 1200, 2000); w.Go("settings:ai"); });
             if (ai) foreach (var t in new[] { "now", "rules", "record", "one" }) Add("guard-" + t, () => { Stage(w, 1200, t is "rules" or "now" ? 1300 : 800); w.Go("tool:guard"); (w.Page as GuardPage)?.Show(t); });
+            if (ai) Add("sweep", () => { Stage(w, 1200, 1100); w.Go("tool:sweep"); (w.Page as SweepPage)?.ShowFirst(); });
             if (ai) Add("guard-card", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.GuardAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.ConnectorAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector-question", () => w.ShowQuestion(AskDialog.Build(Demo.ConnectorQuestion, Ui.Field("", ""))));

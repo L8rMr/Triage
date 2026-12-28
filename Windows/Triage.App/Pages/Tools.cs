@@ -85,6 +85,7 @@ public static class ToolPages
         "sound" => new SoundPage(s),
         "overlay" => new OverlayPage(s),
         "guard" => new GuardPage(s),
+        "sweep" => new SweepPage(s),
         "sensors" or "privacy" or "crashes" or "browsers" or "alerts" => new ReportPage(s, id),
         _ => new ToolsHub(s),
     };
