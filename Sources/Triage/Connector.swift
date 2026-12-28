@@ -293,7 +293,7 @@ final class Connector {
         case "move_files":
             let paths = a["paths"] as? [String] ?? [], to = s("to")
             if let bad = cant(paths) { return Self.no(bad) }
-            guard RemoteAPI.writableDir(to) else { return Self.no("Triage can't put things in \(p(to)). It has to be a folder that exists, inside this person's own folders.") }
+            guard RemoteAPI.writableDir(to) else { return Self.no("Triage can't put things in \(p(to, 200)). It has to be a folder that exists, inside this person's own folders.") }
             return change(c, "tidy", paths.count == 1 ? "move a file" : "move \(paths.count) files", "Move into \(p(RemoteAPI.tilde(to), 400)):\n" + shown(paths), left) {
                 self.did(c, "move", ["paths": paths, "dir": to]) { ["moved_to": $0["done"] ?? [], "couldnt_move": $0["failed"] ?? []] }
             }

@@ -31,6 +31,7 @@ final class ConnectorSetup: ObservableObject {
     ] }
 
     func refresh() {
+        if SystemMonitor.demo { apps = Self.all(Self.h).filter { ["claude-desktop", "claude", "cursor"].contains($0.id) }; connected = ["claude-desktop", "claude"]; return }
         let found = Self.all(Self.h).filter { $0.home.contains(where: FileManager.default.fileExists(atPath:)) }
         DispatchQueue.global(qos: .userInitiated).async {
             let on = Set(found.filter { Self.has($0) }.map(\.id))

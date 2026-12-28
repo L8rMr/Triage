@@ -96,6 +96,8 @@ enum Sample {
 
     static let ask = Ask(from: "Claude Code", kind: "permission", title: "Claude Code wants to run", text: "git push origin main\nnpm run deploy", folder: "~/Projects/website",
                          cut: false, blocks: false, about: "Put the new website online")
+    static let connectorAsk = Ask(from: "Claude", kind: "permission", title: "Claude wants to clear space", text: "Move to the Trash:\nDeveloper caches, 6.2 GB: npm, pip, and Homebrew downloads. They download again when a project needs them.\nOld downloads, 4.1 GB: Things in Downloads you haven't opened in 90 days.", folder: "", session: Connector.session, cut: false, blocks: false)
+    static let connectorQuestion = Ask(from: "Claude Code", kind: "choice", title: "Claude Code has a question", text: "When should the new prices go live?", folder: "", session: Connector.session, choices: [AskChoice(question: "When should the new prices go live?", many: false, options: ["Today", "Friday", "After the weekend"])], cut: false, blocks: false)
     static var needs: [Need] {
         [Need(id: ask.id, title: ask.plain, text: "It sends work online, and it's waiting for your answer.", icon: "ai", symbol: "text.bubble", button: "Review", what: .ask(ask))]
     }

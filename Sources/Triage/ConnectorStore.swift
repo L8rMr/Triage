@@ -41,7 +41,16 @@ struct ConnectorKind: Identifiable {
 }
 
 final class ConnectorStore: ObservableObject {
-    static let shared = ConnectorStore()
+    static let shared = SystemMonitor.demo ? sample : ConnectorStore()
+    /// For pictures: made-up choices, kept nowhere.
+    private static var sample: ConnectorStore {
+        let name = "triage.connector-sample", d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        let s = ConnectorStore(d, key: nil)
+        s.turn(true); s.met("claude-desktop", "Claude"); s.met("claude", "Claude Code")
+        s.set("claude") { $0.levels = ["names": .allow, "apps": .ask, "servers": .ask, "tidy": .ask]; $0.folders = [NSHomeDirectory() + "/Projects/website"] }
+        return s
+    }
     private struct Saved: Codable { var on = false; var clients: [ConnectorClient] = [] }
     static let dataKey = "connector.settings", sealKey = "connector.seal"
 

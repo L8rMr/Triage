@@ -693,7 +693,7 @@ private struct ConnectorGroup: View {
     @ObservedObject private var store = ConnectorStore.shared
     @ObservedObject private var setup = ConnectorSetup.shared
     @State private var said: String?
-    @State private var open: String?
+    @State private var open: String? = SystemMonitor.demo ? "claude" : nil
 
     var body: some View {
         Group_(title: "Connect Triage to your AI", note: "Ask Claude, Codex, and others why this Mac is slow, what's filling it, or what happened last night.") {
