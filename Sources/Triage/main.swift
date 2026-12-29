@@ -29,6 +29,8 @@ if CommandLine.arguments.contains("--guard-check") { exit(GuardCheck.run()) }
 if CommandLine.arguments.contains("--sweep-check") { exit(SweepCheck.run()) }
 // `--tally-check`: Your Stats: days that add up, and Undo taking its number back (CI), then quit.
 if CommandLine.arguments.contains("--tally-check") { exit(TallyCheck.run()) }
+// `--xray-check`: Process X-Ray, on real processes (CI), then quit.
+if CommandLine.arguments.contains("--xray-check") { exit(XRayCheck.run()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
 // `--scroll-check`: what's under the pointer, without ever asking Accessibility about our own windows (CI), then quit.

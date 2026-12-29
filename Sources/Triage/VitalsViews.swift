@@ -176,7 +176,7 @@ struct AppRow: View {
                             Text(Fmt.gb(p.memory, 1)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .trailing)
                             Color.clear.frame(width: narrow ? 64 : 260, height: 1)
                         }
-                        .font(.ui(size: 12)).monospacedDigit()
+                        .font(.ui(size: 12)).monospacedDigit().xrays(p.pid)
                     }
                     if app.processes.count > 12 {
                         Text("And \(app.processes.count - 12) more").font(.ui(size: 12)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)

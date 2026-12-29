@@ -220,6 +220,7 @@ extension View {
                 Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }
             }
+            XRayButton(app: a)
             Button("Copy Name") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(a.name, forType: .string) }
             if a.canQuit { Divider(); Button("Quit \(a.name)") { AppsDesk.shared.quit(a, m) } }
         }
@@ -241,7 +242,7 @@ struct ProcessList: View {
                     Text(Fmt.pct(p.cpu)).frame(width: 80, alignment: .trailing)
                     Text(Fmt.gb(p.memory, 1)).foregroundStyle(Theme.ink2).frame(width: 90, alignment: .trailing)
                 }
-                .font(.ui(size: 12)).monospacedDigit()
+                .font(.ui(size: 12)).monospacedDigit().xrays(p.pid)
             }
             if app.processes.count > 12 { Text("And \(app.processes.count - 12) more").font(.ui(size: 12)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading) }
         }

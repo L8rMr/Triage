@@ -252,6 +252,7 @@ struct EraAppMenu: View {
             Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }
         }
+        XRayButton(app: app)
         Button("Copy Name") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(app.name, forType: .string) }
         if app.canQuit { Divider(); Button("Quit \(app.name)", action: quit) }
     }

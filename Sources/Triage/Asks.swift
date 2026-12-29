@@ -435,7 +435,7 @@ enum Ancestry {
         return (pid_t(i.pbi_ppid), i.pbi_start_tvsec * 1_000_000 + i.pbi_start_tvusec)
     }
 
-    private static func args(_ pid: pid_t) -> [String] {
+    static func args(_ pid: pid_t) -> [String] {
         var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid], size = 0
         guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return [] }
         var b = [UInt8](repeating: 0, count: size)
