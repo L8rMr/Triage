@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,7 +111,7 @@ private fun StatBars(r: Stats, one: StatRow, go: (Int) -> Unit) {
     val p = Triage.palette
     val most = one.bars.maxOrNull() ?: 0.0
     val n = minOf(one.bars.size, r.at.size, r.labels.size)
-    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
         for (i in 0 until n) {
             val on = r.at[i] == r.back
             Column(
@@ -121,7 +122,7 @@ private fun StatBars(r: Stats, one: StatRow, go: (Int) -> Unit) {
                     if (most > 0 && one.bars[i] > 0) Box(Modifier.fillMaxWidth().height((110 * one.bars[i] / most).coerceAtLeast(3.0).dp).background(if (on) p.accent else p.accent.copy(alpha = 0.4f)))
                 }
                 // every other one: twelve dates side by side don't fit a phone
-                Text(if (n < 7 || (n - 1 - i) % 2 == 0) r.labels[i] else "", Modifier.padding(top = 5.dp), style = MaterialTheme.typography.labelSmall, color = if (on) p.text else p.secondary, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
+                Text(if (n < 7 || (n - 1 - i) % 2 == 0) r.labels[i] else "", Modifier.padding(top = 5.dp).wrapContentWidth(unbounded = true), style = MaterialTheme.typography.labelSmall, color = if (on) p.text else p.secondary, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
             }
         }
     }
