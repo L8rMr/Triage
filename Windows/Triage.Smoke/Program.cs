@@ -1068,7 +1068,6 @@ failures += Triage.ConnectorTests.Run();
         failures += Triage.GuardTests.Run();
         failures += Triage.SweepTests.Run();
         failures += TallyTests.Run();
-        failures += XRayTests.Run();
 
 // 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
 {
@@ -1210,6 +1209,9 @@ failures += Triage.ConnectorTests.Run();
     Check(!File.Exists(pending) && !CrashReports.Settle(), "Never deletes the waiting report");
 }
 
+// Process X-Ray last: it leaves Windows checking files for a few seconds, and the overlay's test wants a quiet PC
+failures += XRayTests.Run();
+if (OperatingSystem.IsWindows() && Triage.FrameWatch.Allowed()) { foreach (var wait in new[] { 0, 20 }) { Thread.Sleep(wait * 1000); Triage.FrameWatch.Shared.Start(); var fr = FrameTest.Run(60, 4.0); Thread.Sleep(1500); Console.WriteLine($"TEMP overlay {wait}s after: drew {fr / 4.0:0}, read {Triage.FrameWatch.Shared.Read(Environment.ProcessId)?.Fps:0.0}"); } }
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;
 

@@ -227,7 +227,7 @@ public static class XRayer
         try
         {
             var who = ""; if (GetTokenInformation(t, 1, b, 1024, out _)) { var sid = new System.Security.Principal.SecurityIdentifier(Marshal.ReadIntPtr(b)); try { who = sid.Translate(typeof(System.Security.Principal.NTAccount)).Value; } catch { who = sid.Value; } }
-            return (who[(who.IndexOf('\\') + 1)..], GetTokenInformation(t, 20, b, 1024, out _) && Marshal.ReadInt32(b) != 0);
+            return (who[(who.IndexOf('\\') + 1)..], GetTokenInformation(t, 20, b, 4, out _) && Marshal.ReadInt32(b) != 0);
         }
         catch { return ("", false); }
         finally { Marshal.FreeHGlobal(b); CloseHandle(t); }
