@@ -76,7 +76,7 @@ final class Kit {
 
     /// An icon by its name in names.json. `on`: how it looks chosen. `small`: a pixel theme's 16x16.
     func icon(_ name: String, on: Bool = false, small: Bool = false, dark: Bool = false) -> UIImage? {
-        let own = name == "appmark", name = name == "stats" ? "speedup" : name        // Your Stats wears the gauge
+        let own = name == "appmark"
         var tries: [String] = []
         if dark { if on { tries.append(name + "-on-dark") }; tries.append(name + "-dark") }
         if on { tries.insert(name + "-on", at: dark ? 1 : 0) }
