@@ -1,0 +1,23 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (600.36s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+  32 ok   scrolls: Secrets Sweep 
+  47 ok   scrolls: Agent Guard 
+  62 ok   scrolls: Temperatures and Fans 
+  76 ok   scrolls: Camera and Mic 
+  91 ok   scrolls: Crash History 
+ 106 ok   scrolls: Browser Cleanup 
+ 121 ok   scrolls: Startup Items 
+ 136 ok   scrolls: Servers and Ports 
+ 151 ok   scrolls: Your Stats 
+ 166 ok   scrolls: Drive Health 
+ 180 ok   scrolls: Health History 
+ 195 ok   scrolls: Clipboard 
+ 221 BAD  HUNG after scrolling to 0.3 ['17571']
+line cpu ['%CPU', 'STAT', '100.1', 'R<']
+ 227 BAD  scrolls: Process X-Ray 
+1 BAD
