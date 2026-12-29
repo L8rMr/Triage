@@ -1,60 +1,60 @@
-30 files, all of them its own or part of Windows.
+  58 ok   it ended 
+  67 ok   typing apps opens Apps Quit
+ServiceFabricLocalClusterManager
+0%
+7 MB
+Quit
+Quit
+Git for Windows
+0%
+6 MB
+Quit
+Quit
+Windows Subsystem for Linux
+0%
+5 MB
+Quit
+Quit
+WaSecAgentProv
+0%
+2 MB
+Quit
+Quit
+SQL Server VSS Writer - 64 Bit
+0%
+1 MB
+Quit
+Quit
+Windows
+2%
+705 MB
+Quit asks an app to close the normal way, so you can save first.
+  71 ok   an app 
+3 ['Runner.Worker.exe, 4084', 'Runner.Listener.exe, 7684', 'conhost.exe, 3620']
+  77 ok   its process opens here 6, started 4 minutes ago
+services.exe
+services.exe
+Process 956, started 4 minutes ago
+svchost.exe
+svchost.exe
+Process 2520, started 4 minutes ago
+hosted-compute-agent
+hosted-compute-agent
+Process 7416, started 2 minutes ago
+Runner.Listener.exe
+Runner.Listener.exe
+Process 7684, started 2 minutes ago
+Runner.Worker.exe
+Runner.Worker.exe
+Process 4084, started 2 minutes ago
+conhost.exe
+This one, started 2 minutes ago
+What it's talking to
+Nothing right now.
+Loaded inside it
+17 files, all of them its own or part of Windows.
 All of this
 As text, with passwords and keys in the command hidden.
 Copy
 Copy
-End It?
-End It?
-End xraytarget.exe?
-It closes at once, and anything not saved in it is lost.
-Cancel
-Cancel
-End It
-End It
-  55 ok   yes 
-  55 ok   it ended 
-  64 BAD  an app 
-0 []
-  64 BAD  its process opens here Triage
-runnervm8z2it. This PC, and your phones
-runnervm8z2it
-Settings
-Settings
-Home
-Home
-Files
-Files
-Free Up Space
-Free Up Space
-Apps
-Apps
-Hardware
-Hardware
-Tools
-Tools
-Tidy Downloads
-Tidy Downloads
-Clipboard
-Clipboard
-PDF Editor
-PDF Editor
-Minimize
-?
-Maximize
-?
-Close
-?
-Help (F1)
-Alerts
-Show the sidebar (Ctrl+B)
-Back (Alt+Left)
-Forward (Alt+Right)
-Find a file, or say what you want done
-Find a file, or say what you want done
-Ctrl+K
-Heart, 63 beats per minute, calm
-Name or number
-Name or number
-Process X-Ray
-Pick a process to see all the way through it.
-5 BAD
+3 BAD
