@@ -1,2 +1,30 @@
-D:\a\Triage\Triage\Windows\Triage.App\Pages\RewindPage.cs(57,344): error CS0119: 'RewindPage.Look(PastWindow)' is a method, which is not valid in the given context
-D:\a\Triage\Triage\Windows\Triage.App\Pages\RewindPage.cs(57,356): error CS0119: 'RewindPage.Look(PastWindow)' is a method, which is not valid in the given context
+  60 ok   an app opening was written down {"T":1798556436.016,"Kind":"away","Title":"You stepped away","Detail":"","Weight":3}
+  60 ok   and closing ll 5.1 opened","Detail":"","Weight":1}
+  74 ok   the page 4) was installed.
+  76 ok   the last hour 
+  84 ok   has the start work Adapter Virtual Bus
+  87 ok   everything 
+  88 ok   has the small things 
+  91 ok   pick a time 
+  99 ok   today 
+ 102 ok   the day before 
+ 110 ok   yesterday 
+0 BAD
+     77 in 69 ms, shut: ; power 1, net 4, crash 1, change 5, away 3, phone 61, agent 1, busy 1
+       12-29 15:26:46 phone | Smoke iPhone: Disconnected · closed here | 
+       12-29 15:26:46 phone | This PC: Remote access set to Full control | 
+       12-29 15:26:46 phone | This PC: Smoke iPhone set to follow this PC's access | 
+       12-29 15:26:46 phone | Smoke iPhone: Pairing failed: wrong code three times | 
+       12-29 15:26:47 phone | Smoke iPhone: Pairing refused: Another device is pairing with this PC. Try again in a minute. | 
+       12-29 15:26:47 phone | Smoke iPhone: Pairing failed: too many wrong codes | 
+       12-29 15:26:47 phone | This PC: Pairing paused for 10 minutes: 5 wrong codes | 
+       12-29 15:26:48 phone | Smoke iPhone: Pairing refused: Too many wrong codes. Pairing is paused on this PC for 10 more minutes. | 
+       12-29 15:26:48 phone | This PC: Pairing turned back on | 
+       12-29 15:26:52 phone | claude: Looked at how this PC is doing | 
+       12-29 15:26:54 phone | claude: Renamed a.txt to b.txt | 
+       12-29 15:26:55 phone | claude: Read ~\connector-smoke-c95ce4\b.txt | 
+     The PC started up, An app crashed, then Microsoft.NET.Workloads.11.0.100 (x64) was installed.
+rewind: all good
+ok   x-ray: one that isn't there
+x-ray: all good
+SMOKE PASSED
