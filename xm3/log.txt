@@ -1,0 +1,39 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (663.69s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+      45 ms; /bin/bash | Apple, and the signature is intact | /bin/sh -c "exec 7<held.txt; T=ghp_••••; sleep 40; echo" | /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-6DF6D8F7 | runner | from Triage < bash < bash < Runner.Worker < Runner.Listener < hosted-compute-agent < bash < launchd | kids ["sleep"] | 1 loaded | files ["held.txt"]
+      this one: Signed only by the computer that built it, so there's no name on it
+all good
+  17 ok   the page opens 
+  21 ok   and asks which p, 466
+  21 ok   type a name 
+  23 ok   pick it 
+  33 ok   says: bash started xraytarget 
+  33 ok   says: temporary files 
+  33 ok   says: Signed only by the computer 
+  33 ok   says: --token 
+  33 ok   says: held.txt 
+  33 ok   says: launchd 
+  33 ok   says: Everything about 
+  33 ok   says: End It 
+  33 ok   the token is hidden 
+  33 ok   its parent 
+  40 BAD  opens s X-Ray
+  40 ok   a part of macOS has no End 
+  40 ok   back 
+  43 ok   to the first one 
+  46 ok   End It 
+  48 ok   asks first Triage
+/bin/bash: line 1: 19917 Killed: 9               ./xraytarget --token ghp_aB3dE5gH7jK9aB3dE5gH7jK9aB3dE5gH7jK9
+  49 ok   yes 
+  53 ok   it ended  564
+  54 BAD  Apps 
+  60 ok   an app opens up 
+row: True
+  61 ok   its processes can be pressed 
+  66 BAD  and open here .
+3 BAD
