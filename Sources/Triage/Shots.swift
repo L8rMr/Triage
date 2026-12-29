@@ -234,6 +234,7 @@ enum Shots {
                 for t in ["now", "rules", "record", "one"] { GuardView.showing = t; await page("guard-\(t)", .tool(.guardian), CGSize(width: 1200, height: ["now", "rules"].contains(t) ? 1300 : 800)); await page("blank", .hardware, settle: 1) }
                 await page("sweep", .tool(.sweep), CGSize(width: 1200, height: 1100))
                 await page("live", .tool(.live), CGSize(width: 1200, height: 1500))
+                await page("rewind", .tool(.rewind), CGSize(width: 1200, height: 1300))
                 await page("xray", .tool(.xray), CGSize(width: 1200, height: 1700))
                 for t in ["day", "week", "year"] { StatsView.showing = t; await page("tools", .utilities); await page("stats-" + t, .tool(.stats), CGSize(width: 1200, height: 1500)) }
                 try? FileManager.default.removeItem(at: out.appendingPathComponent("\(asked)-blank.png")); await page("tools", .utilities); await sheet("guard-card", AskSheet(ask: GuardDemo.ask) {})

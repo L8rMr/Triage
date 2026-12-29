@@ -102,7 +102,10 @@ final class SystemMonitor: ObservableObject {
         push(&memHistory, s.memFraction * 100)
         push(&netInHistory, s.netIn)
         push(&netOutHistory, s.netOut)
-        if let a = fresh { applyApps(a) }
+        if let a = fresh {
+            applyApps(a)
+            if !Self.demo, PastLog.on { let l = a.filter(\.canQuit).map { (id: $0.id, name: $0.name) }, idle = AIAlerts.idleSeconds(), t = Date().timeIntervalSince1970; PastLog.q.async { PastLog.shared.take(l, idle: idle, now: t) } }
+        }
 
         var reading = Cardiologist.read(s, apps: apps)
         if Self.demo { reading.told = (Sample.bpm(demoStep), 89) }

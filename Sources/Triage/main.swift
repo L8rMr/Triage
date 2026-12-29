@@ -31,6 +31,8 @@ if CommandLine.arguments.contains("--sweep-check") { exit(SweepCheck.run()) }
 if CommandLine.arguments.contains("--tally-check") { exit(TallyCheck.run()) }
 // `--xray-check`: Process X-Ray, on real processes (CI), then quit.
 if CommandLine.arguments.contains("--xray-check") { exit(XRayCheck.run()) }
+// `--rewind-check`: Rewind, on what this Mac wrote down (CI), then quit.
+if CommandLine.arguments.contains("--rewind-check") { exit(RewindCheck.run()) }
 // `--wires-check`: Live Connections, on real connections (CI), then quit.
 if CommandLine.arguments.contains("--wires-check") { exit(WiresCheck.run()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
