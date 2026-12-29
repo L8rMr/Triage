@@ -136,7 +136,7 @@ public static class XRayer
         if ((uint)r == 0x80096010) return new("broken", SignerOf(path));
         return SignerOf(path) is { Length: > 0 } who ? new("signed", who + " (Windows doesn't fully trust it)") : new("unsigned");
     }
-    static Maker Named(string file) { var who = SignerOf(file); return who.StartsWith("Microsoft Windows") || who == "Microsoft Corporation" ? new("system", who) : new("signed", who.Length > 0 ? who : "Someone"); }
+    static Maker Named(string file) { var who = SignerOf(file); return who.StartsWith("Microsoft Windows") || who is "Microsoft Corporation" or ".NET" ? new("system", who) : new("signed", who.Length > 0 ? who : "Someone"); }
     static string SignerOf(string file) { try { using var c = new X509Certificate2(X509Certificate.CreateFromSignedFile(file)); return c.GetNameInfo(X509NameType.SimpleName, false) ?? ""; } catch { return ""; } }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct FileInfo_ { public uint cb; [MarshalAs(UnmanagedType.LPWStr)] public string path; public IntPtr file, subject; }
