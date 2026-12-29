@@ -1,60 +1,24 @@
-  58 ok   it ended 
-  67 ok   typing apps opens Apps Quit
-ServiceFabricLocalClusterManager
-0%
-7 MB
-Quit
-Quit
-Git for Windows
-0%
-6 MB
-Quit
-Quit
-Windows Subsystem for Linux
-0%
-5 MB
-Quit
-Quit
-WaSecAgentProv
-0%
-2 MB
-Quit
-Quit
-SQL Server VSS Writer - 64 Bit
-0%
-1 MB
-Quit
-Quit
-Windows
-2%
-705 MB
-Quit asks an app to close the normal way, so you can save first.
-  71 ok   an app 
-3 ['Runner.Worker.exe, 4084', 'Runner.Listener.exe, 7684', 'conhost.exe, 3620']
-  77 ok   its process opens here 6, started 4 minutes ago
-services.exe
-services.exe
-Process 956, started 4 minutes ago
-svchost.exe
-svchost.exe
-Process 2520, started 4 minutes ago
-hosted-compute-agent
-hosted-compute-agent
-Process 7416, started 2 minutes ago
-Runner.Listener.exe
-Runner.Listener.exe
-Process 7684, started 2 minutes ago
-Runner.Worker.exe
-Runner.Worker.exe
-Process 4084, started 2 minutes ago
-conhost.exe
-This one, started 2 minutes ago
-What it's talking to
-Nothing right now.
-Loaded inside it
-17 files, all of them its own or part of Windows.
-All of this
-As text, with passwords and keys in the command hidden.
-Copy
-Copy
-3 BAD
+  27 ok   the page asks which piler.exe
+  28 ok   a box to type in 
+  34 ok   pick it 
+  36 ok   says: started xraytarget 
+  36 ok   says: temporary files 
+  36 ok   says: Nobody signed it 
+  36 BAD  says: --token ghp_ ack (Alt+Left)
+  36 ok   says: How it got here 
+  36 BAD  says: Everything about ack (Alt+Left)
+  36 ok   says: End It 
+  36 ok   the token is hidden 
+  36 ok   no empty description 
+  42 ok   its parent 
+  42 ok   opens  software does one of these.
+  46 ok   back 
+  46 ok   to the first one ed7dbe72fabcf1ad5d994b
+  51 BAD  End It 
+  51 BAD  asks first e
+  52 BAD  yes 
+  52 BAD  it ended 
+  61 ok   typing apps opens Apps rManager
+  65 ok   an app 
+  70 ok   its process opens here 8, started 3 minutes ago
+6 BAD
