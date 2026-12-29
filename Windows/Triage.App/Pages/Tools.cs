@@ -87,6 +87,7 @@ public static class ToolPages
         "guard" => new GuardPage(s),
         "sweep" => new SweepPage(s),
         "stats" => new StatsPage(s),
+        "live" => new WiresPage(s),
         "xray" => new XRayPage(s),
         "sensors" or "privacy" or "crashes" or "browsers" or "alerts" => new ReportPage(s, id),
         _ => new ToolsHub(s),

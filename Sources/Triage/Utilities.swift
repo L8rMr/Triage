@@ -7,7 +7,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
     case clean, tidy, clipboard, pdf, converter, rename, autopilot
     case diskmap, diskhealth, duplicates, forgotten, uninstaller
     case startup, network, ports, history, wifi, sound
-    case guardian = "guard", sweep, stats, xray
+    case guardian = "guard", sweep, stats, xray, live
     case sensors, privacy, crashes, browsers, alerts      // each one is a report: Reports.swift
 
     var id: String { rawValue }
@@ -41,6 +41,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .sweep: return "Secrets Sweep"
         case .stats: return "Your Stats"
         case .xray: return "Process X-Ray"
+        case .live: return "Live Connections"
         }
     }
 
@@ -73,6 +74,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .sweep: return "magnifyingglass"
         case .stats: return "gauge.with.dots.needle.33percent"
         case .xray: return "eye"
+        case .live: return "point.3.connected.trianglepath.dotted"
         }
     }
 
@@ -100,6 +102,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .privacy: return "Which app has your camera or mic on right now, and which ones had it before."
         case .crashes: return "What crashed or froze, when, and why, in plain words."
         case .alerts: return "Pick what to watch, like heat or a busy processor, and hear about it here and on every phone."
+        case .live: return "Who every app is connected to, as it happens, and what's worth a second look."
         case .xray: return "Everything about one running process: what started it, who made it, and what it's doing."
         case .stats: return "What Triage has done for you, by day, week, month, and year."
         case .sweep: return "Finds passwords and keys left lying around in projects, command history, Downloads, and what AI agents wrote down."
@@ -140,6 +143,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .sweep: SweepView()
         case .stats: StatsView()
         case .xray: XRayView()
+        case .live: WiresView()
         case .sensors, .privacy, .crashes, .browsers, .alerts: ReportView(tool: self)
         }
     }

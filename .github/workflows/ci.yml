@@ -87,6 +87,7 @@ jobs:
           .build/release/Triage --sweep-check
           .build/release/Triage --tally-check
           .build/release/Triage --xray-check
+          .build/release/Triage --wires-check
       - name: A password box waiting with nobody there
         run: .build/release/Triage --signin-check
       - name: What's under the pointer, without asking about our own windows
