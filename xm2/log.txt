@@ -2,36 +2,38 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (595.48s)
+Build complete! (526.84s)
 
 /Users/runner/Applications/Triage.app: replacing existing signature
-      55 ms; /bin/bash | Apple, and the signature is intact | /bin/sh -c "exec 7<held.txt; T=ghp_••••; sleep 40; echo" | /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-707E5F67 | runner | from Triage < bash < bash < Runner.Worker < Runner.Listener < hosted-compute-agent < bash < launchd | kids ["sleep"] | 1 loaded | files ["held.txt"]
+      47 ms; /bin/bash | Apple, and the signature is intact | /bin/sh -c "exec 7<held.txt; T=ghp_••••; sleep 40; echo" | /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-B935BC9E | runner | from Triage < bash < bash < Runner.Worker < Runner.Listener < hosted-compute-agent < bash < launchd | kids ["sleep"] | 1 loaded | files ["held.txt"]
       this one: Signed only by the computer that built it, so there's no name on it
 all good
-  17 ok   the page opens 
-  21 ok   and asks which 572
+  18 ok   the page opens 
+  22 ok   and asks which erviced, 539
   22 ok   type a name 
   23 ok   pick it 
-  48 ok   says: bash started xraytarget 
-  48 ok   says: temporary files 
-  48 ok   says: Signed only by the computer 
-  48 ok   says: --token 
-  48 ok   says: held.txt 
-  48 ok   says: launchd 
-  48 ok   says: Everything about 
-  48 ok   says: End It 
-  48 ok   the token is hidden 
-  61 BAD  its parent 
-  75 BAD  opens 
-  75 ok   a part of macOS has no End 
-  87 BAD  back 
-  92 BAD  to the first one 
- 111 BAD  End It 
- 116 BAD  asks first 
- 128 BAD  yes 
- 134 BAD  it ended 
- 147 BAD  Apps 
- 155 BAD  an app opens up 
+  49 BAD  HUNG after scrolling to 0.5 ['16601']
+line cpu ['%CPU', 'STAT', '97.6', 'R<']
+  56 ok   says: bash started xraytarget 
+  56 ok   says: temporary files 
+  56 ok   says: Signed only by the computer 
+  56 ok   says: --token 
+  56 ok   says: held.txt 
+  56 ok   says: launchd 
+  56 ok   says: Everything about 
+  56 ok   says: End It 
+  56 ok   the token is hidden 
+  68 BAD  its parent 
+  82 BAD  opens 
+  82 ok   a part of macOS has no End 
+  95 BAD  back 
+  99 BAD  to the first one 
+ 118 BAD  End It 
+ 123 BAD  asks first 
+ 136 BAD  yes 
+ 142 BAD  it ended 
+ 154 BAD  Apps 
+ 163 BAD  an app opens up 
 row: False
- 160 BAD  its processes can be pressed 
+ 168 BAD  its processes can be pressed 
 11 BAD
