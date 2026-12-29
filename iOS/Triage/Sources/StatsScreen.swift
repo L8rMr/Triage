@@ -24,7 +24,7 @@ struct StatsScreen: View {
     var body: some View {
         Page("Your Stats", sentence: stats?.headline, help: "What Triage did on the \(W.mac): space, apps, files, AI agents, and phones. Tap one to see it on the chart. Only numbers are kept, and they stay on the \(W.mac).") {
             if old { EmptyNote("info", "Update Triage on the \(W.mac) to use this") } else {
-                Section { Choose("Show", Binding(get: { span }, set: { span = $0; back = 0 }), [("Day", "day"), ("Week", "week"), ("Month", "month"), ("Year", "year"), ("All", "all")]).clearRow() }
+                Section { Choose("Show", Binding(get: { span }, set: { span = $0; back = 0 }), [("Day", "day"), ("Week", "week"), ("Month", "month"), ("Year", "year"), ("All", "all")]).lineLimit(1).minimumScaleFactor(0.5).clearRow() }
                 if let s = stats {
                     if !s.at.isEmpty, let one { Section { chart(s, one) } header: { Text("\(one.title) by \(s.span)").head() } footer: { Text(one.bars.contains { $0 > 0 } ? "The most was \(one.most)." : "Nothing yet. Tap anything below to see it here.").head() } }
                     ForEach(s.groups, id: \.title) { g in Section { ForEach(g.rows) { row($0, s.at.isEmpty) } } header: { Text(g.title).head() } }
@@ -60,8 +60,8 @@ struct StatsScreen: View {
                 Button { back = s.at[i] } label: {
                     VStack(spacing: 5) {
                         Rectangle().fill(on ? Color.phosphor : Color.phosphor.opacity(0.4)).frame(maxWidth: 26).frame(height: most > 0 && r.bars[i] > 0 ? max(3, 110 * r.bars[i] / most) : 0).padding(.horizontal, 2)
-                        // every other one: twelve dates side by side don't fit a phone
-                        Text((n - 1 - i) % 2 == 0 || n < 7 ? s.labels[i] : " ").type(.caption2).foregroundStyle(on ? Color.ink : Color.quiet).lineLimit(1).fixedSize().frame(width: 10)
+                        // every other one, and never bigger: twelve dates side by side don't fit a phone
+                        Text((n - 1 - i) % 2 == 0 || n < 7 ? s.labels[i] : " ").type(.caption2).foregroundStyle(on ? Color.ink : Color.quiet).lineLimit(1).fixedSize().frame(width: 10).dynamicTypeSize(...DynamicTypeSize.large)
                     }
                     .frame(maxWidth: .infinity, minHeight: 132, alignment: .bottom).contentShape(Rectangle())
                 }
