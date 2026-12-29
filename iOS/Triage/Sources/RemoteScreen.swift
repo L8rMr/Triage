@@ -25,7 +25,9 @@ final class RemoteFrames: ObservableObject {
     /// The window App mode shows closed on the computer.
     @Published var appGone: Int?
     /// The computer has an approval or sign-in prompt up: what to tell the person, and whether the phone can answer it.
-    @Published var prompt: String? { didSet { regate() } }
+    @Published var prompt: String? { didSet { regate(); if prompt != oldValue { promptRead = false } } }
+    /// Swiped away: it comes back only for the next one.
+    @Published var promptRead = false
     @Published var promptControl = false { didSet { regate() } }
     /// The PC has Triage's prompt helper; what the prompt is; and the PC's id (to find this phone's key for it).
     @Published var promptHelper = false
@@ -322,7 +324,7 @@ struct RemoteScreen: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let p = frames.prompt {
+            if let p = frames.prompt, !frames.promptRead {
                 let what = "Windows is asking for approval or a sign-in"
                 HStack(alignment: .top, spacing: 10) {
                     Icon(frames.sealedLive ? "lock.open.fill" : "lock.shield.fill")
@@ -334,15 +336,20 @@ struct RemoteScreen: View {
                              : p)
                             .type(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     }
+                    Spacer(minLength: 0)
+                    Button { frames.promptRead = true } label: { Icon("xmark").font(.system(size: 13, weight: .semibold)).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                        .buttonStyle(PlainPress()).foregroundStyle(Color.quiet).accessibilityLabel("Dismiss").padding(.vertical, -12).padding(.trailing, -12)
                 }
                 .padding(12)
                 .modifier(Floating())
+                .modifier(SwipeAway { frames.promptRead = true })
                 .padding(.horizontal, 14).padding(.bottom, 120)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .combine).accessibilityAction(named: "Dismiss") { frames.promptRead = true }
             }
         }
         .animation(.snappy, value: frames.prompt)
+        .animation(.snappy, value: frames.promptRead)
         .animation(.snappy, value: frames.note)
         .animation(.easeInOut(duration: 0.25), value: chrome)
         .skinSheet(isPresented: $scanningPrompt) { PairScanner { tookPromptCode($0) } }
@@ -2071,6 +2078,8 @@ private struct SwipeField: UIViewRepresentable {
         f.textColor = UIColor(Skins.tokens.ink)
         f.tintColor = UIColor(Color.phosphor)
         f.font = .systemFont(ofSize: 17)
+        // as wide as the page leaves it, however much is typed: it scrolls inside
+        f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal); f.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let pad = UIView(frame: CGRect(x: 0, y: 0, width: 8, height: 1))
         f.leftView = pad; f.leftViewMode = .always
         f.keyboardAppearance = .dark
@@ -2188,6 +2197,17 @@ final class MirrorField: UITextField, UITextFieldDelegate {
             }
         }
         if !handled { super.pressesBegan(presses, with: event) }
+    }
+}
+
+/// A message that goes away with a flick in any direction, and springs back when you change your mind.
+struct SwipeAway: ViewModifier {
+    let gone: () -> Void
+    @State private var at: CGSize = .zero
+    func body(content: Content) -> some View {
+        content.offset(at).opacity(1 - min(0.6, hypot(at.width, at.height) / 300)).gesture(DragGesture(minimumDistance: 8).onChanged { at = $0.translation }.onEnded { d in
+            if hypot(d.translation.width, d.translation.height) > 60 || hypot(d.predictedEndTranslation.width, d.predictedEndTranslation.height) > 160 { gone() } else { withAnimation(.snappy) { at = .zero } }
+        })
     }
 }
 

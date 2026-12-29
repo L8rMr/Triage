@@ -465,6 +465,21 @@ extension TriageTests {
         XCTAssertEqual(t(nil), "Claude Code wants to run 2 commands")
     }
 
+    /// A long line typed on the Remote page once pushed the whole page wider than the phone.
+    @MainActor func testTypingALotDoesntWidenThePage() throws {
+        let host = UIHostingController(rootView: VStack { Color.gray.frame(height: 40); SwipeTyper(active: .constant(true), send: { _ in }, mods: { [] }) }.padding(16))
+        let w = UIWindow(frame: CGRect(x: 0, y: 0, width: 377, height: 700)); w.rootViewController = host; w.makeKeyAndVisible(); defer { w.isHidden = true }
+        func field(_ v: UIView) -> MirrorField? { v as? MirrorField ?? v.subviews.lazy.compactMap(field).first }
+        host.view.layoutIfNeeded(); let f = try XCTUnwrap(field(host.view)); let before = f.convert(f.bounds, to: w)
+        f.text = String(repeating: "a long line of words ", count: 12); f.invalidateIntrinsicContentSize(); host.view.setNeedsLayout(); host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3)); host.view.layoutIfNeeded(); let after = f.convert(f.bounds, to: w)
+        XCTAssertEqual(before.width, after.width, accuracy: 0.5); XCTAssertGreaterThanOrEqual(after.minX, 0); XCTAssertLessThanOrEqual(after.maxX, 377); XCTAssertLessThan(host.sizeThatFits(in: CGSize(width: 377, height: 700)).width, 378)
+    }
+    /// The message about a password box goes away when it's told to, and the next one still shows.
+    @MainActor func testAReadPromptStaysAwayUntilTheNextOne() {
+        let f = RemoteFrames(); f.prompt = "one"; f.promptRead = true; f.prompt = "one"; XCTAssertTrue(f.promptRead); f.prompt = nil; XCTAssertFalse(f.promptRead); f.prompt = "two"; XCTAssertFalse(f.promptRead)
+    }
+
     func testBeatsAreNeverCutInHalf() {
         let e = ECGEngine(); for _ in 0..<600 { e.step(1.0 / 30, bpm: 78, flat: false) }
         let s = Sweep()

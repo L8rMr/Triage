@@ -23,6 +23,8 @@ struct SignInRule {
     static let stays = 12.0
     /// A box that was already there when you left is probably one you opened yourself, so it gets longer.
     static let yours = 120.0
+    /// macOS' own prompt covers the screen, so anyone there would have touched something by now.
+    static let prompts = 15.0
 
     /// The one to tell the phone about now, once each.
     mutating func tick(now: Double, idle: Double, away: Double, at: SignIn?) -> SignIn? {
@@ -33,7 +35,7 @@ struct SignInRule {
         let k = at.system ? at.kind : at.app
         if k != key { key = k; since = now; before = first; told = false }
         seen = now
-        guard !told, now - since >= Self.stays, idle >= (before && !at.system ? max(away, Self.yours) : max(away, Self.still)) else { return nil }
+        guard !told, now - since >= Self.stays, idle >= (at.system ? Self.prompts : before ? max(away, Self.yours) : max(away, Self.still)) else { return nil }
         told = true
         return at
     }
@@ -79,6 +81,10 @@ final class SignInWatch {
     private var rule = SignInRule()
     private var timer: Timer?
     private let q = DispatchQueue(label: "triage.signin-watch", qos: .utility)
+    /// Somebody was using this Mac from a phone. (On main.)
+    private var remoteAt = 0.0
+    /// The alert that's on the phone now: it comes off once there's nothing to answer. (On q.)
+    private var out: String?
 
     func start() {     // on main
         guard timer == nil else { return }
@@ -88,13 +94,22 @@ final class SignInWatch {
 
     private func look() {
         guard Self.on, Pro.isUnlocked, !RemoteServer.shared.devices.isEmpty else { return }
-        let idle = AIAlerts.idleSeconds(), front = NSWorkspace.shared.frontmostApplication, away = Double(AIPrefs.awaySeconds)
+        let idle = idleNow(), front = NSWorkspace.shared.frontmostApplication, away = Double(AIPrefs.awaySeconds)
         q.async {
-            let now = Date().timeIntervalSince1970
-            guard let s = self.rule.tick(now: now, idle: idle, away: away, at: idle < SignInRule.still ? nil : Self.waiting(front)) else { return }
+            let now = Date().timeIntervalSince1970, at = idle < SignInRule.still ? nil : Self.waiting(front)
+            if at == nil, let id = self.out { self.out = nil; RemoteServer.shared.pushAlertGone(id) }
+            guard let s = self.rule.tick(now: now, idle: idle, away: away, at: at) else { return }
             let w = SignInRule.words(s, "Mac")
-            AIAlerts.shared.waiting(w.title, w.message) { ok in if !ok { self.q.async { self.rule.failed(now: Date().timeIntervalSince1970) } } }
+            AIAlerts.shared.waiting(w.title, w.message, still: { self.idleNow() >= SignInRule.still && Self.waiting(NSWorkspace.shared.frontmostApplication) != nil }) { ok, id in
+                self.q.async { if ok { self.out = id } else { self.rule.failed(now: Date().timeIntervalSince1970) } }
+            }
         }
+    }
+
+    /// Seconds since anybody used this Mac, here or from a phone: whoever has its screen on their phone sees the box already.
+    private func idleNow() -> Double {     // on main
+        let now = Date().timeIntervalSince1970; if RemoteServer.shared.watcher != nil { remoteAt = now }
+        return min(AIAlerts.idleSeconds(), now - remoteAt)
     }
 
     // MARK: What's on screen
@@ -145,7 +160,7 @@ final class SignInWatch {
         ok(heard(30) { $0 >= 12 ? box : nil } == [32], "not before you count as away")
         ok(heard(30) { _ in box } == [120], "a sign-in you left open yourself gets two minutes")
         ok(heard(300) { _ in box } == [300], "or your own time, if that's longer")
-        ok(heard(30) { _ in admin } == [32], "an admin prompt doesn't wait that long")
+        ok(heard(30) { _ in admin } == [20] && heard(300) { _ in admin } == [20], "an admin prompt doesn't wait for you to count as away")
         ok(heard(30) { $0 >= 60 && $0 < 70 ? box : nil } == [], "gone in ten seconds: nothing")
         ok(heard(30) { $0 >= 60 ? ($0 < 100 ? page : box) : nil } == [72], "the page and then its password box are one sign-in")
         ok(heard(30) { ($0 >= 60 && $0 < 100) || $0 >= 200 ? box : nil } == [72, 212], "a second one later is news again")

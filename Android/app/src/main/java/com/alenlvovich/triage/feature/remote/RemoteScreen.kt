@@ -24,6 +24,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -588,7 +589,9 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit, staying: () -> Boolea
                 is LinkEvent.DesktopEnded -> RemoteFrames.ended = true
                 is LinkEvent.Other -> if (e.t == "prompt") {
                     val active = e.body["active"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content == "true" } == true
-                    RemoteFrames.prompt = if (active) (e.body["text"] as? kotlinx.serialization.json.JsonPrimitive)?.content else null
+                    val said = if (active) (e.body["text"] as? kotlinx.serialization.json.JsonPrimitive)?.content else null
+                    if (said != RemoteFrames.prompt) RemoteFrames.promptRead = false
+                    RemoteFrames.prompt = said
                     fun str(k: String) = (e.body[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
                     RemoteFrames.promptHelper = str("helper") == "true"
                     RemoteFrames.promptWhat = str("what")
@@ -1116,19 +1119,27 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit, staying: () -> Boolea
                 .background(Color(0xCC2C2C2E), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
                 color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
-        RemoteFrames.prompt?.let { p ->
+        RemoteFrames.prompt?.takeIf { !RemoteFrames.promptRead }?.let { p ->
+            var slid by remember(p) { mutableStateOf(0f) }
             val what = "Windows is asking for approval or a sign-in"
             Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 120.dp)
+                .graphicsLayer { translationX = slid; alpha = 1f - (kotlin.math.abs(slid) / 900f).coerceAtMost(0.6f) }
+                .pointerInput(p) {
+                    detectHorizontalDragGestures(onDragEnd = { if (kotlin.math.abs(slid) > 60.dp.toPx()) RemoteFrames.promptRead = true else slid = 0f }, onDragCancel = { slid = 0f }) { c, d -> c.consume(); slid += d }
+                }
                 .background(Color(0xE62C2C2E), RoundedCornerShape(14.dp)).padding(12.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                 Text(if (RemoteFrames.sealedLive) "🔓" else "🛡", fontSize = 15.sp)
-                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f, fill = false), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     Text(when {
                         RemoteFrames.promptControl && RemoteFrames.sealedLive -> "$what. You can answer it from here. This picture comes straight from Windows' approval screen."
                         RemoteFrames.promptControl -> "$what. Waiting for the PC's own picture of it…"
                         RemoteFrames.promptHelper -> "$what. Answer it at the PC for now. To answer prompts from this phone next time, set it up once: on the PC, open Triage → Settings → Windows prompts → Set up, then on this phone open the screen menu → Answer Windows prompts and scan the code."
                         else -> p
                     }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Box(Modifier.size(44.dp).offset(x = 12.dp, y = (-12).dp).clickable(onClickLabel = "Dismiss") { RemoteFrames.promptRead = true }.semantics { contentDescription = "Dismiss" }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Close, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
                 }
             }
         }
