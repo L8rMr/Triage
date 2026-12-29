@@ -16,7 +16,7 @@ struct StatsView: View {
 
     var body: some View {
         ToolPage(tool: .stats, finding: tally.headline(p)) {
-            ThemeSegments(selection: Binding(get: { span }, set: { span = $0; back = 0 }), options: [("day", "Day"), ("week", "Week"), ("month", "Month"), ("year", "Year"), ("all", "All")])
+            ThemeSegments(selection: Binding(get: { span }, set: { span = $0; back = 0 }), options: [("day", "Day"), ("week", "Week"), ("month", "Month"), ("year", "Year"), ("all", "All")]).frame(minWidth: 330)
         } content: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {

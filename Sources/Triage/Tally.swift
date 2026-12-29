@@ -190,7 +190,7 @@ final class Tally: ObservableObject {
     }
     static func bars(_ span: String) -> Int { span == "day" ? 14 : span == "year" ? 5 : 12 }
 
-    static func say(_ s: Stat, _ v: Double) -> String { switch s.kind { case "bytes": return Fmt.bytes(Int64(v)); case "time": return time(v); case "bpm": return v < 1 ? "None yet" : "\(Int(v.rounded())) bpm"; default: return Int(v).formatted() } }
+    static func say(_ s: Stat, _ v: Double) -> String { switch s.kind { case "bytes": return v < 1 ? "0 bytes" : Fmt.bytes(Int64(v)); case "time": return time(v); case "bpm": return v < 1 ? "None yet" : "\(Int(v.rounded())) bpm"; default: return Int(v).formatted() } }
     static func time(_ s: Double) -> String {
         if s < 1 { return "0 min" }; if s < 60 { return "\(Int(s.rounded())) sec" }; let m = Int((s / 60).rounded()); if m < 60 { return "\(m) min" }
         return m % 60 == 0 || m >= 6000 ? "\((m / 60).formatted()) hr" : "\(m / 60) hr \(m % 60) min"
