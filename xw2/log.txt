@@ -1,24 +1,24 @@
-  27 ok   the page asks which piler.exe
-  28 ok   a box to type in 
-  34 ok   pick it 
-  36 ok   says: started xraytarget 
-  36 ok   says: temporary files 
-  36 ok   says: Nobody signed it 
-  36 BAD  says: --token ghp_ ack (Alt+Left)
-  36 ok   says: How it got here 
-  36 BAD  says: Everything about ack (Alt+Left)
-  36 ok   says: End It 
-  36 ok   the token is hidden 
-  36 ok   no empty description 
-  42 ok   its parent 
-  42 ok   opens  software does one of these.
-  46 ok   back 
-  46 ok   to the first one ed7dbe72fabcf1ad5d994b
-  51 BAD  End It 
-  51 BAD  asks first e
-  52 BAD  yes 
-  52 BAD  it ended 
-  61 ok   typing apps opens Apps rManager
-  65 ok   an app 
-  70 ok   its process opens here 8, started 3 minutes ago
-6 BAD
+  28 ok   the page asks which 
+  29 ok   a box to type in 
+  35 ok   pick it 
+  37 ok   says: started xraytarget 
+  37 ok   says: temporary files 
+  37 ok   says: Nobody signed it 
+  37 ok   says: --token 
+  37 ok   says: How it got here 
+  37 ok   says: End It 
+  37 ok   the token is hidden 
+  37 ok   no empty description 
+  43 ok   its parent 
+  43 ok   opens  software does one of these.
+  47 ok   back 
+  48 ok   to the first one fcbfb3dd6d600a63c7a267
+  55 ok   End It 
+  56 ok   asks first it's talking to
+  59 ok   yes 
+  59 ok   it ended 
+  69 BAD  typing apps opens Apps Quit
+  73 ok   an app 
+  File "D:\a\Triage\Triage\.github\try\e2e.py", line 33, in <module>
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\uiautomation\uiautomation.py", line 6799, in Name
+_ctypes.COMError: (-2147220991, 'An event was unable to invoke any of the subscribers', (None, None, None, 0, None))
