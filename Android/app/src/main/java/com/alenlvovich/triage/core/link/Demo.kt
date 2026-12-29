@@ -52,6 +52,7 @@ object Demo {
         fun arg(k: String) = (a[k] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: ""
         val r = when (op) {
             "toolReport" -> json["toolReport:" + arg("id")]
+            "toolStats" -> json["toolStats:" + arg("span")]
             "list" -> json["list:" + arg("path")] ?: json["list"]
             "soundSet" -> json["toolSound"]
             "clean" -> {

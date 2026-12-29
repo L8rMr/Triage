@@ -205,6 +205,35 @@ final class Tally: ObservableObject {
         return v("apps.time") >= 60 ? "\(Self.time(v("apps.time"))) of screen time \(when)." : "Nothing to count \(when) yet."
     }
 
+    /// "Quit" says enough under Apps, and not above a chart.
+    static func title(_ s: Stat) -> String { ["apps.quit": "Apps quit", "apps.forced": "Apps force quit", "apps.gone": "Apps uninstalled", "files.copied": "Files copied", "files.moved": "Files moved", "files.renamed": "Files renamed", "files.made": "Files converted", "phone.time": "Time a phone was connected"][s.id] ?? s.name }
+    /// How far back there's anything.
+    func furthest(_ span: String, _ now: Date) -> Int {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        let days = f.date(from: first).map { max(0, Int(now.timeIntervalSince($0) / 86400)) } ?? 0
+        var b = ["day": days + 1, "week": days / 7 + 2, "month": days / 28 + 2, "year": days / 365 + 2][span] ?? 0
+        while b > 0, Self.period(span, b, now).to < first { b -= 1 }
+        return b
+    }
+    /// The bars on the chart around one period, oldest first. It turns a whole page at a time, so they don't slide about.
+    static func page(_ span: String, _ back: Int) -> [Int] { let n = bars(span), end = back - back % n; return (0..<n).map { end + n - 1 - $0 } }
+
+    // MARK: For the phone
+
+    /// Everything one page shows, ready to draw. The PC sends the same.
+    func wire(_ span: String, _ back: Int, _ now: Date) -> [String: Any] {
+        let span = ["day", "week", "month", "year", "all"].contains(span) ? span : "week", all = span == "all", most = furthest(span, now), back = min(max(back, 0), most)
+        let p = Self.period(span, back, now), was = Self.period(span, back + 1, now), at = all ? [] : Self.page(span, back), bars = at.map { Self.period(span, $0, now) }
+        var d: [String: Any] = ["span": span, "back": back, "name": p.name, "headline": headline(p), "began": began, "more": !all && back < most, "labels": bars.map(\.short), "names": bars.map(\.name), "at": at]
+        d["groups"] = Self.groups.map { g -> [String: Any] in
+            ["title": g, "rows": Self.all.filter { $0.group == g }.map { s -> [String: Any] in
+                let v = sum(s, p), before = all ? 0 : sum(s, was), l = bars.map { sum(s, $0) }
+                return ["id": s.id, "name": s.name, "title": Self.title(s), "value": Self.say(s, v), "some": v > 0, "was": before > 0 ? "\(was.name): \(Self.say(s, before))" : "", "bars": l, "says": l.map { Self.say(s, $0) }, "most": Self.say(s, l.max() ?? 0)]
+            }]
+        }
+        return d
+    }
+
     // MARK: Pictures
 
     /// Made up, for the website's pictures.

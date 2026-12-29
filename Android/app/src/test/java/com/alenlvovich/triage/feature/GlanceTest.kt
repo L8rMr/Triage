@@ -347,6 +347,10 @@ class GlanceTest {
         assertTrue(Demo.vitals()!!.memTotal > 0); assertTrue("space" in Demo.ops)
         val g = WireJson.decodeFromJsonElement(Glance.serializer(), Demo.answer("glance", args()))
         assertTrue(abs(System.currentTimeMillis() / 1000.0 - g.heart.last().t) < 2 * 86_400)      // its times are moved to now
+        for ((span, n) in listOf("day" to 14, "week" to 12, "month" to 12, "year" to 5, "all" to 0)) {
+            val s = WireJson.decodeFromJsonElement(com.alenlvovich.triage.feature.tools.Stats.serializer(), Demo.answer("toolStats", args("span" to span, "back" to 0)))
+            assertEquals(span, s.span); assertEquals(n, s.at.size); assertEquals(n, s.labels.size); assertEquals(32, s.groups.sumOf { it.rows.size }); assertTrue(s.groups.all { g -> g.rows.all { it.bars.size == n && it.says.size == n && it.name.isNotEmpty() } })
+        }
         assertTrue(runCatching { Demo.answer("trash", args("paths" to listOf("x"))) }.isFailure)
     }
 

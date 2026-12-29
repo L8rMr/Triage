@@ -58,6 +58,7 @@ extension ToolID {
         case .guardian: return "lock"
         case .sweep: return "search"
         case .stats: return "speedup"
+        case .xray: return "preview"
         case .uninstaller: return "uninstall"
         default: return rawValue
         }
@@ -76,7 +77,7 @@ struct ToolGroup: Identifiable {
             ToolGroup(title: "Make room", items: [t(.clean, "Clear what's safe"), t(.diskmap, "See what's biggest"), t(.duplicates, "The same file twice"),
                                                   t(.forgotten, "Big, and long unopened"), t(.uninstaller, "Remove an app and its bits"), t(.browsers, "Caches and cookies")]),
             ToolGroup(title: "Speed up", items: [Item(id: "apps", title: "Apps", text: "What's running, and Quit", icon: "apps", symbol: "square.grid.2x2.fill", route: .apps, tool: nil),
-                                                 t(.startup, "What opens by itself"), t(.network, "Who's using the internet"), t(.ports, "What's listening")]),
+                                                 t(.startup, "What opens by itself"), t(.network, "Who's using the internet"), t(.ports, "What's listening"), t(.xray, "See all the way through one")]),
             ToolGroup(title: "Files and PDFs", items: [t(.tidy, "Sort them into folders"), t(.pdf, "Sign, fill, and rearrange"), t(.converter, "Change a file's type"),
                                                        t(.rename, "Many names at once"), t(.autopilot, "Files that sort themselves"), t(.clipboard, "Things you copied")]),
             ToolGroup(title: "This computer", items: [Item(id: "hardware", title: "Hardware", text: "What's inside", icon: "hardware", symbol: "cpu", route: .hardware, tool: nil),

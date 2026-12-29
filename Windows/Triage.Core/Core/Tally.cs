@@ -176,6 +176,41 @@ public sealed class Tally
         return V("apps.time") >= 60 ? $"{Time_(V("apps.time"))} of screen time {when}." : $"Nothing to count {when} yet.";
     }
 
+    /// "Quit" says enough under Apps, and not above a chart.
+    public static string Title(Stat s) => s.Id switch { "apps.quit" => "Apps quit", "apps.forced" => "Apps force quit", "apps.gone" => "Apps uninstalled", "files.copied" => "Files copied", "files.moved" => "Files moved", "files.renamed" => "Files renamed", "files.made" => "Files converted", "phone.time" => "Time a phone was connected", _ => s.Name };
+    /// How far back there's anything.
+    public int Furthest(string span, DateTime now)
+    {
+        var first = First; var days = DateTime.TryParseExact(first, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? Math.Max(0, (int)(now - f).TotalDays) : 0;
+        var b = span switch { "day" => days + 1, "week" => days / 7 + 2, "month" => days / 28 + 2, "year" => days / 365 + 2, _ => 0 };
+        while (b > 0 && string.CompareOrdinal(Period(span, b, now).To, first) < 0) b--;
+        return b;
+    }
+    /// The bars on the chart around one period, oldest first. It turns a whole page at a time, so they don't slide about.
+    public static int[] Page(string span, int back) { var n = Bars(span); var end = back - back % n; return Enumerable.Range(0, n).Select(i => end + n - 1 - i).ToArray(); }
+
+    // MARK: For the phone
+
+    /// Everything one page shows, ready to draw. The Mac sends the same.
+    public D Wire(string span, int back, DateTime now)
+    {
+        if (span is not ("day" or "week" or "month" or "year" or "all")) span = "week";
+        var all = span == "all"; var most = Furthest(span, now); back = Math.Clamp(back, 0, most);
+        var p = Period(span, back, now); var was = Period(span, back + 1, now); var at = all ? Array.Empty<int>() : Page(span, back); var bars = at.Select(b => Period(span, b, now)).ToArray();
+        return new()
+        {
+            ["span"] = span, ["back"] = back, ["name"] = p.Name, ["headline"] = Headline(p), ["began"] = Began, ["more"] = !all && back < most, ["labels"] = bars.Select(b => b.Short).ToArray(), ["names"] = bars.Select(b => b.Name).ToArray(), ["at"] = at,
+            ["groups"] = Groups.Select(g => new D
+            {
+                ["title"] = g, ["rows"] = All.Where(s => s.Group == g).Select(s =>
+                {
+                    double v = Sum(s, p), before = all ? 0 : Sum(s, was); var l = bars.Select(b => Sum(s, b)).ToArray();
+                    return new D { ["id"] = s.Id, ["name"] = s.Name, ["title"] = Title(s), ["value"] = Say(s, v), ["some"] = v > 0, ["was"] = before > 0 ? $"{was.Name}: {Say(s, before)}" : "", ["bars"] = l, ["says"] = l.Select(x => Say(s, x)).ToArray(), ["most"] = Say(s, l.DefaultIfEmpty(0).Max()) };
+                }).ToList(),
+            }).ToList(),
+        };
+    }
+
     // MARK: Pictures
 
     /// Made up, for the website's pictures.

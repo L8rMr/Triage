@@ -275,6 +275,7 @@ enum ToolIDs {
         "Servers and Ports": "ports",
         "Camera and Mic": "privacy",
         "Crash History": "crashes",
+        "Your Stats": "stats",
         "Alerts": "alerts",
         "Keep Awake": "awake",
         "Display Off": "displayoff",

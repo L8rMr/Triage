@@ -170,13 +170,13 @@ struct AppRow: View {
                     ForEach(app.processes.prefix(12)) { p in
                         HStack(spacing: 16) {
                             Text(p.name).lineLimit(1).truncationMode(.middle)
-                            Text(p.pid > 0 ? "\(p.pid)" : "").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink3)
+                            Text(p.pid > 0 ? String(p.pid) : "").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink3)
                             Spacer()
                             Text(Fmt.pct(p.cpu)).frame(width: 100, alignment: .trailing)
                             Text(Fmt.gb(p.memory, 1)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .trailing)
                             Color.clear.frame(width: narrow ? 64 : 260, height: 1)
                         }
-                        .font(.ui(size: 12)).monospacedDigit()
+                        .font(.ui(size: 12)).monospacedDigit().xrays(p.pid)
                     }
                     if app.processes.count > 12 {
                         Text("And \(app.processes.count - 12) more").font(.ui(size: 12)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)

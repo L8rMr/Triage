@@ -705,7 +705,7 @@ struct ReportView: View {
             if let r = report {
                 if let said { Text(said).font(.ui(size: 13)).foregroundStyle(Theme.ink2) }
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) { ForEach(r.sections) { section($0) } }.padding(.bottom, 20)
+                    VStack(alignment: .leading, spacing: 18) { ForEach(r.sections) { section($0) } }.padding(.bottom, 20)
                 }
             } else {
                 HStack(spacing: 10) { Busy(); Text("Checking…").foregroundStyle(Theme.ink2) }.font(.ui(size: 13))

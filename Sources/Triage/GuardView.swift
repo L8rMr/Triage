@@ -30,7 +30,7 @@ struct GuardView: View {
             if run == nil { ThemeSegments(selection: $tab, options: [("now", "Now"), ("rules", "Rules"), ("record", "Record")]) }
         } content: {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 18) {
                     if let said { Text(said).font(.ui(size: 13)).foregroundStyle(Theme.ink2) }
                     if let run { one(run) } else if tab == "rules" { rules } else if tab == "record" { record } else { now }
                 }

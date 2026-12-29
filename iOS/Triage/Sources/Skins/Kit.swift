@@ -183,7 +183,7 @@ enum IconNames {
         "network": "arrow.up.arrow.down", "history": "chart.xyaxis.line", "game": "gamecontroller", "pdf": "signature", "convert": "arrow.triangle.2.circlepath",
         "rename": "character.cursor.ibeam", "clips": "doc.on.clipboard", "tidy": "tray.and.arrow.down", "autopilot": "wand.and.stars", "sound": "slider.horizontal.3",
         "wifi": "wifi", "sensors": "thermometer.medium", "drives": "stethoscope", "ports": "server.rack", "privacy": "video", "crashes": "exclamationmark.triangle",
-        "awake": "cup.and.saucer", "displayoff": "display", "sleep": "moon", "processor": "cpu", "memory": "memorychip", "storage": "internaldrive",
+        "stats": "gauge.with.dots.needle.67percent", "awake": "cup.and.saucer", "displayoff": "display", "sleep": "moon", "processor": "cpu", "memory": "memorychip", "storage": "internaldrive",
         "battery": "battery.75percent", "speedup": "gauge.with.dots.needle.67percent", "volume": "speaker.wave.2", "undo": "arrow.uturn.backward", "back": "chevron.left",
         "forward": "chevron.right", "chevron": "chevron.right", "up": "arrow.up", "down": "chevron.down", "more": "ellipsis", "add": "plus", "close": "xmark", "check": "checkmark",
         "filter": "line.3.horizontal.decrease", "list": "list.bullet", "grid": "square.grid.2x2", "panes": "rectangle.split.2x1", "preview": "eye",

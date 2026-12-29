@@ -162,6 +162,7 @@ enum Demo {
     // MARK: Answers
 
     static func respond(_ op: String, _ a: [String: Any]) throws -> [String: Any] {
+        if op == "toolStats", let r = file["toolStats:\(a["span"] as? String ?? "week")"] as? [String: Any] { return r }
         if op == "toolReport", let r = file["toolReport:\(a["id"] as? String ?? "")"] as? [String: Any] { return r }
         if !["vitals", "info", "apps", "list", "glance", "aiAsks"].contains(op), let r = file[op] as? [String: Any] { return r }
         switch op {
@@ -273,6 +274,7 @@ enum Demo {
         case "locked": ScrollView { ProLocked(feature: "Remote screen").padding(20) }.themeBackdrop()
         case "t-sensors": ReportScreen.sensors
         case "t-privacy": ReportScreen(id: "privacy", title: "Camera and Mic", help: "")
+        case "t-stats": StatsScreen()
         case "t-crashes": ReportScreen(id: "crashes", title: "Crash History", help: "")
         case "t-browsers": ReportScreen(id: "browsers", title: "Browser Cleanup", help: "")
         case "space": SpaceScreen()

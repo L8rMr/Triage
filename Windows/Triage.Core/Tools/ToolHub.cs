@@ -14,7 +14,7 @@ namespace Triage.Remote
     public static partial class RemoteApi
     {
         public static readonly string[] ToolReadOps = { "toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
-                                                        "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState", "toolReport", "toolGame" };
+                                                        "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState", "toolReport", "toolGame", "toolStats" };
         public static readonly string[] ToolWriteOps = { "uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
                                                          "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct" };
 
@@ -52,6 +52,7 @@ namespace Triage.Remote
                 "batchRename" => await Task.Run(() => hub.Rename(a, s, true)),
                 "jobState" => hub.JobState(a),
                 "toolReport" => await Task.Run(() => Reports.Build(a.Str("id") ?? "").Wire()),
+                "toolStats" => Tally.Shared is { } t ? await Task.Run(() => { Hooks.Stats?.Invoke(); return t.Wire(a.Str("span") ?? "week", a.Int("back") ?? 0, DateTime.Now); }) : throw new RemoteError("Nothing to count yet"),
                 "reportAct" => await Task.Run(() =>
                 {
                     var said = Reports.Act(a.Str("id") ?? "", a.Str("act") ?? "");
