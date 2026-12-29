@@ -1068,6 +1068,7 @@ failures += Triage.ConnectorTests.Run();
         failures += Triage.GuardTests.Run();
         failures += Triage.SweepTests.Run();
         failures += TallyTests.Run();
+        failures += XRayTests.Run();
 
 // 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
 {

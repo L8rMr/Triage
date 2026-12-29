@@ -548,7 +548,7 @@ public sealed class PortsModel
 /// The TCP table (GetExtendedTcpTable), IPv4 and IPv6.
 public static class Tcp
 {
-    public sealed record Conn(IPEndPoint Local, IPAddress Remote, int State, int Pid);
+    public sealed record Conn(IPEndPoint Local, IPAddress Remote, int State, int Pid, int RemotePort = 0);
 
     // read from several threads at once (the Network and Ports pages, and phones asking for the same)
     static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (string name, string? path, DateTime at)> names = new();
@@ -597,7 +597,7 @@ public static class Tcp
                         var lp = PortOf(Marshal.ReadInt32(row + 8));
                         var ra = new IPAddress((uint)Marshal.ReadInt32(row + 12));
                         var pid = Marshal.ReadInt32(row + 20);
-                        r.Add(new Conn(new IPEndPoint(la, lp), ra, state, pid));
+                        r.Add(new Conn(new IPEndPoint(la, lp), ra, state, pid, PortOf(Marshal.ReadInt32(row + 16))));
                         row += 24;
                     }
                     else
@@ -607,7 +607,7 @@ public static class Tcp
                         var rb = new byte[16]; Marshal.Copy(row + 24, rb, 0, 16);
                         var state = Marshal.ReadInt32(row + 48);
                         var pid = Marshal.ReadInt32(row + 52);
-                        r.Add(new Conn(new IPEndPoint(new IPAddress(lb), lp), new IPAddress(rb), state, pid));
+                        r.Add(new Conn(new IPEndPoint(new IPAddress(lb), lp), new IPAddress(rb), state, pid, PortOf(Marshal.ReadInt32(row + 44))));
                         row += 56;
                     }
                 }
