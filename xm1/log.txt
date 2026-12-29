@@ -1,0 +1,40 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (566.21s)
+ok    claude started node 12 minutes ago.
+ok    one whose parent has finished
+ok    one the Mac started
+ok    how long ago
+ok    a name borrowed from macOS
+ok    where programs don't live
+ok    changed since it was signed
+ok    unsigned: says nothing by itself
+ok    but does with administrator
+ok    or when it starts by itself
+ok    local: says nothing by itself
+ok    but does with administrator
+ok    or when it starts by itself
+ok    fetched and run
+ok    and not an ordinary one
+ok    something odd inside it, and a port open to everyone
+ok    a number used again isn't the parent
+ok    as text
+      60 ms; /bin/bash | Apple, and the signature is intact | /bin/sh -c "exec 7<held.txt; T=ghp_••••; sleep 40; echo" | /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-0070A4B3 | runner | from Triage < bash < bash < Runner.Worker < Runner.Listener < hosted-compute-agent < bash < launchd | kids ["sleep"] | 1 loaded | files ["held.txt"]
+ok    a part of macOS
+ok    the command, with the key in it hidden
+ok    the folder it works in: /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-0070A4B3
+ok    started by this check
+ok    and it started sleep
+ok    who, what's inside, its fingerprint, and when
+ok    a file it has open
+ok    Triage started bash just now.
+ok    not signed
+      this one: Signed only by the computer that built it, so there's no name on it
+ok    changed since it was signed: broken
+ok    a port only for this Mac: ["49179 false"]
+ok    launchd, which macOS keeps mostly to itself
+ok    one that isn't there
+ok    starts by itself, unless it's turned off
+all good
