@@ -1,0 +1,2 @@
+D:\a\Triage\Triage\Windows\Triage.App\Pages\RewindPage.cs(57,344): error CS0119: 'RewindPage.Look(PastWindow)' is a method, which is not valid in the given context
+D:\a\Triage\Triage\Windows\Triage.App\Pages\RewindPage.cs(57,356): error CS0119: 'RewindPage.Look(PastWindow)' is a method, which is not valid in the given context
