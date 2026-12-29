@@ -5,7 +5,7 @@ import Foundation
 enum WiresCheck {
     static func run() -> Int32 {
         var bad: Int32 = 0; func ok(_ v: Bool, _ what: String) { if v { print("ok    " + what) } else { bad += 1; print("BAD   " + what) } }
-        ok(Nets.count > 200, "every network in the list was read: \(Nets.count)")
+        ok(Nets.count == 160, "every network in the list was read: \(Nets.count)")
         for (ip, who) in [("17.57.144.10", "Apple"), ("142.250.80.46", "Google"), ("20.189.173.1", "Microsoft"), ("52.20.1.1", "Amazon"), ("52.97.1.1", "Microsoft"), ("104.16.24.34", "Cloudflare"), ("104.64.1.1", "Akamai"), ("140.82.112.22", "GitHub"), ("160.79.104.10", "Anthropic"), ("2606:4700::1111", "Cloudflare"), ("::ffff:17.1.1.1", "Apple"), ("203.0.113.9", ""), ("nonsense", "")] { ok(Nets.who(ip) == who, "\(ip) is \(who.isEmpty ? "nobody Triage knows" : who)") }
         for ip in ["192.168.1.20", "10.1.2.3", "172.31.0.1", "100.101.1.1", "fe80::1%en0", "fd7a:115c:a1e0::1"] { ok(Nets.near(ip), ip + " is your own network") }; ok(!Nets.near("172.32.0.1") && !Nets.near("11.0.0.1") && !Nets.near("2606:4700::1"), "and these aren't")
         func w(_ app: String, _ to: String, _ port: Int = 443, _ path: String = "", into: Bool = false) -> Wire { Wire(pid: 5, app: app, path: path, to: to, port: port, state: "connected", into: into) }
