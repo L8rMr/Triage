@@ -1,4 +1,10 @@
 ** TEST BUILD SUCCEEDED **
-xcodebuild: error: missing value for key 'id' of option 'Destination'
-    -only-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to include, and excluding other tests
-    -skip-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to exclude, but including other tests
+dt=com.apple.CoreSimulator.SimDeviceType.iPad-Pro--11-inch- rt=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+B8D878B0-6C2D-4612-BC10-8D646A9B53AA
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-29 02:41:00.663859+0000 Triage[20893:60622] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-29 02:41:02.003379+0000 Triage[20893:60622] fopen failed for data file: errno = 2 (No such file or directory)
+	 Executed 38 tests, with 2 tests skipped and 0 failures (0 unexpected) in 14.911 (14.925) seconds
+	 Executed 38 tests, with 2 tests skipped and 0 failures (0 unexpected) in 14.911 (14.925) seconds
+	 Executed 38 tests, with 2 tests skipped and 0 failures (0 unexpected) in 14.911 (14.926) seconds
+** TEST EXECUTE SUCCEEDED **
