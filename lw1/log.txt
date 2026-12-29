@@ -1,0 +1,26 @@
+  25 ok   the page s Start Experience Host
+  31 ok   a new one turns up by itself 1 place
+  31 ok   named 172.66.147.243
+  31 ok   and is worth a look 
+  31 ok   a box to type in 
+  34 BAD  found by name lm
+  34 ok   and only that 
+  34 BAD  X-Ray 
+  37 BAD  opens on that process pps are connected to 14 places.
+  49 ok   by place 
+  49 BAD  grouped nd a file, or say what you want done
+  58 ok   hold still 
+  63 ok   held 
+  70 ok   carry on 
+  76 ok   ask for names 
+  85 BAD  says how many  Windows already looked up, and whose network it is from a list inside Triage, so nothing goes out unless you press Find More Names. Windows doesn't say who UDP goes to, so some video calls, games, and browser pages aren't here.
+line cpu % of one core with the page open: 3.3
+5 BAD
+     11 in 2 ms; WindowsAzureGuestAgent 168.63.129.16:32526 connected | WindowsAzureGuestAgent 168.63.129.16:80 connected | Microsoft Windows Azure Monitoring Agent 168.63.129.16:32526 connected | Host Process for Windows Services 104.208.203.88:443 connected | provjobd.exe3213008542 140.82.112.23:443 connected | Triage.Smoke 140.82.114.3:443 connected
+     1 names in 4 ms; 10.1.1.26 runnervm8z2it.3xf2v0qyevaejebyat4snrlpie.cx.internal.cloudapp.net
+BAD  connections: and Windows knew the name already: 
+     8.8.8.8 is dns.google
+connections: 1 bad
+ok   x-ray: one that isn't there
+x-ray: all good
+SMOKE FAILED (1)
