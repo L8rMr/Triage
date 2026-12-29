@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       our_mac: { description: "On our own Mac, while its builder is running (GitHub's are often all taken)", type: boolean, default: false }
+      pictures: { description: "With our_mac: a page to picture in every theme (for example rewind). They stay on that Mac", type: string, default: "" }
 
 # The Mac/iPhone jobs share a small pool of xcode-27 runners. Every push to a PR
 # used to start a fresh set while the old set still waited, so jobs sat in the
@@ -143,6 +144,14 @@ jobs:
           ls build/export/Triage.app/Contents/Frameworks
           /usr/libexec/PlistBuddy -c "Print :TriageRelease" build/export/Triage.app/Contents/Info.plist
           git diff --exit-code Resources/Info.plist   # the stamp is put back
+      - name: Pictures of one page, kept on our own Mac (made-up readings)
+        if: ${{ inputs.our_mac && inputs.pictures != '' }}
+        timeout-minutes: 20
+        env: { PAGE: "${{ inputs.pictures }}" }
+        run: |
+          P="$HOME/../pictures"; mkdir -p "$P/all"
+          TRIAGE_SHOTS_AI=1 TRIAGE_SHOTS_THEMES="vitalos classic win95 xp aqua mac1bit apple gnome phosphor flip rig rpg daybook braun slumber win11" perl -e 'alarm 1000; exec @ARGV' .build/release/Triage --shots "$P/all"
+          for f in "$P/all"/*"$PAGE"*.png; do sips -Z 1300 -s format jpeg -s formatOptions 75 "$f" --out "$P/$(basename "${f%.png}").jpg"; done
       - name: Pictures of every theme (made-up readings)
         if: ${{ !inputs.our_mac }}
         timeout-minutes: 30
