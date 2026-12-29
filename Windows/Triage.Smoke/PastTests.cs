@@ -12,6 +12,8 @@ static class PastTests
         Check(fold.Count == 3 && fold[0].Detail == "3 times." && fold[1].Detail == "" && fold[2].Detail == "", "the same thing over and over is one line: " + string.Join(" | ", fold.Select(f => f.Title + " " + f.Detail)));
         Check(PastSay.Headline(new()) == "Nothing much happened." && PastSay.Headline(new() { B(1, "run", "cmd ran") }) == "Nothing much happened.", "nothing");
         var head = PastSay.Headline(new() { B(1, "app", "Chrome opened"), B(2, "power", "The PC woke up"), B(3, "change", "Windows installed an update"), B(4, "power", "The PC went to sleep") }); Check(head == "The PC woke up, Windows installed an update, then the PC went to sleep.", head);
+        head = PastSay.Headline(new() { B(1, "power", "The PC went to sleep"), B(2, "power", "The PC woke up"), B(3, "change", "Windows installed an update"), B(100, "power", "The PC was told to restart"), B(110, "power", "The PC shut down"), B(200, "power", "The PC started up"), B(900, "power", "The PC went to sleep") }); Check(head == "The PC woke up, Windows installed an update, then the PC restarted.", "down and up again is a restart: " + head);
+        head = PastSay.Headline(new() { B(1, "power", "The PC shut down"), B(30000, "power", "The PC started up") }); Check(head == "The PC shut down, then the PC started up.", "but not hours later: " + head);
         Check(PastSay.Headline(new() { B(2, "crash", "Chrome crashed") }) == "Chrome crashed.", "one thing"); Check(PastSay.Lasted(40) == "a minute" && PastSay.Lasted(1500) == "25 minutes" && PastSay.Lasted(3 * 3600) == "3 hours" && PastSay.Lasted(3 * 86400) == "3 days", "how long");
 
         var now = new DateTime(2026, 12, 29, 9, 30, 0); double U(DateTime d) => new DateTimeOffset(d).ToUnixTimeSeconds();

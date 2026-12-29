@@ -13,7 +13,7 @@ namespace Triage.Past;
 public sealed record Beat(double T, string Kind, string Title, string Detail = "")
 {
     /// How much it says about a moment: the most telling one makes the headline.
-    public int Weight => Kind switch { "alarm" => 9, "in" => 8, "crash" => 7, "power" => 6, "change" => 5, "agent" => 4, "away" => 3, "phone" => 3, "busy" => 2, "file" => 2, "net" => 1, "app" => 1, _ => 0 };
+    public int Weight => Kind switch { "alarm" => 9, "in" => 8, "crash" => 7, "change" => 6, "power" => Title.EndsWith("woke up") || Title.EndsWith("went to sleep") ? 3 : 5, "agent" => 4, "away" => 3, "phone" => 3, "busy" => 2, "file" => 2, "net" => 1, "app" => 1, _ => 0 };
 }
 public sealed record PastWindow(string Id, string Name, double From, double To);
 
@@ -42,9 +42,21 @@ public static class PastSay
     /// The two or three things that say the most, in the order they happened.
     public static string Headline(List<Beat> beats, string nothing = "Nothing much happened.")
     {
-        var top = beats.Where(b => b.Weight > 0).GroupBy(b => (b.Kind, b.Title)).Select(g => g.First()).OrderByDescending(b => b.Weight).ThenByDescending(b => b.T).Take(3).OrderBy(b => b.T).Select(b => b.Title).ToList();
+        var top = Restarts(beats).Where(b => b.Weight > 0).GroupBy(b => (b.Kind, b.Title)).Select(g => g.First()).OrderByDescending(b => b.Weight).ThenByDescending(b => b.T).Take(3).OrderBy(b => b.T).Select(b => b.Title).ToList();
         if (top.Count == 0) return nothing; string Low(string s) => s.StartsWith("The PC") || s.StartsWith("The Mac") || s.StartsWith("You ") || s.StartsWith("Your ") || s.StartsWith("Somebody") || s.StartsWith("An app ") || s.StartsWith("A new ") ? char.ToLowerInvariant(s[0]) + s[1..] : s;
         return top.Count == 1 ? top[0] + "." : top.Count == 2 ? $"{top[0]}, then {Low(top[1])}." : $"{top[0]}, {Low(top[1])}, then {Low(top[2])}.";
+    }
+
+    /// Down and up again within a quarter of an hour is a restart, and that's what people call it.
+    static List<Beat> Restarts(List<Beat> beats)
+    {
+        var o = new List<Beat>();
+        foreach (var b in beats.OrderBy(b => b.T))
+        {
+            bool Down(Beat x) => x.Kind == "power" && b.T - x.T < 900 && (x.Title.EndsWith("shut down") || x.Title.EndsWith("told to restart"));
+            if (b.Kind == "power" && b.Title.EndsWith("started up") && o.Any(Down)) { o.RemoveAll(Down); o.Add(b with { Title = b.Title.Replace("started up", "restarted") }); } else o.Add(b);
+        }
+        return o;
     }
 
     /// The stretches people ask about: while you were away, last night, right before it went down.

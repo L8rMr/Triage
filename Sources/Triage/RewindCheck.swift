@@ -10,6 +10,10 @@ enum RewindCheck {
         ok(fold.count == 3 && fold[0].detail == "3 times." && fold[1].detail.isEmpty && fold[2].detail.isEmpty, "the same thing over and over is one line")
         ok(PastSay.headline([]) == "Nothing much happened." && PastSay.headline([b(2, "crash", "Chrome crashed")]) == "Chrome crashed.", "nothing, and one thing")
         let head = PastSay.headline([b(1, "app", "Chrome opened"), b(2, "power", "The Mac woke up"), b(3, "change", "macOS 27.3 was installed"), b(4, "power", "The Mac went to sleep")]); ok(head == "The Mac woke up, macOS 27.3 was installed, then the Mac went to sleep.", head)
+        ok(PastSay.headline([b(1, "crash", "nsattributedstringagent crashed"), b(2, "change", "Slack was installed")]) == "nsattributedstringagent crashed, then Slack was installed." && b(1, "crash", "nsattributedstringagent crashed").weight == 1 && b(1, "crash", "iTerm crashed").weight == 7 && b(1, "crash", "Google Chrome crashed").weight == 7, "a background helper that crashed is a small thing")
+        ok(PastSay.asks([b(1, "crash", "syspolicyd crashed")], Date(timeIntervalSince1970: 1_800_000_000)).allSatisfy { $0.id != "crash" }, "and isn't the last crash")
+        let night = PastSay.headline(RewindDemo.beats.filter { $0.t < Calendar.current.startOfDay(for: Clock.now).timeIntervalSince1970 + 6 * 3600 }); ok(night == "Your phone got an alert, macOS 27.3 was installed, then the Mac restarted.", "down and up again is a restart: \(night)")
+        ok(PastSay.headline([b(1, "power", "The Mac shut down"), b(30_000, "power", "The Mac started up")]) == "The Mac shut down, then the Mac started up.", "but not hours later")
         ok(PastSay.lasted(40) == "a minute" && PastSay.lasted(1500) == "25 minutes" && PastSay.lasted(3 * 3600) == "3 hours" && PastSay.lasted(3 * 86400) == "3 days", "how long")
 
         let cal = Calendar.current, now = cal.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: 9, minute: 30))!, n = now.timeIntervalSince1970
@@ -47,6 +51,7 @@ enum RewindCheck {
 
         // this Mac's own
         let began = Date(), to = Date().timeIntervalSince1970, real = PastReader.read(to - 14 * 86_400, to, health: []); print("      \(real.count) in \(Int(Date().timeIntervalSince(began) * 1000)) ms: \(Dictionary(grouping: real, by: \.kind).map { "\($0.key) \($0.value.count)" }.sorted().joined(separator: ", "))")
+        let twice = Date(); _ = PastReader.read(to - 86_400, to, health: []); let ms = Int(Date().timeIntervalSince(twice) * 1000); ok(ms < 2500, "looking at another time is quick: \(ms) ms"); for c in real where c.kind == "crash" { print("      \(c.title): \(c.weight)") }
         ok(real.contains { $0.kind == "power" && $0.title == "The Mac started up" } || MacFacts.uptime > 13 * 86_400, "it started up at some point"); ok(zip(real, real.dropFirst()).allSatisfy { $0.t <= $1.t }, "in order"); print("      " + PastSay.headline(real))
         for l in Shell.run("/usr/bin/pmset", ["-g", "log"], timeout: 30).split(whereSeparator: \.isNewline).filter({ $0.contains(" Sleep ") || $0.contains(" Wake ") || $0.contains(" Start ") }).suffix(4) { print("      \(l.prefix(150))") }
         print(bad == 0 ? "all good" : "\(bad) bad"); return bad

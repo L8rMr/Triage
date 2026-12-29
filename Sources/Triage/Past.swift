@@ -9,7 +9,9 @@ import Foundation
 struct Beat: Codable, Equatable {
     var t: Double, kind: String, title: String, detail = ""
     /// How much it says about a moment: the most telling one makes the headline.
-    var weight: Int { ["alarm": 9, "in": 8, "crash": 7, "power": 6, "change": 5, "agent": 4, "away": 3, "phone": 3, "busy": 2, "file": 2, "net": 1, "app": 1][kind] ?? 0 }
+    /// A background helper that crashed ("nsattributedstringagent") is a small thing: macOS starts it again and nobody notices.
+    var helper: Bool { kind == "crash" && title.split(separator: " ").first.map { $0.count > 3 && $0 == $0.lowercased() } == true }
+    var weight: Int { helper ? 1 : ["alarm": 9, "in": 8, "crash": 7, "change": 6, "power": title.hasSuffix("woke up") || title.hasSuffix("went to sleep") ? 3 : 5, "agent": 4, "away": 3, "phone": 3, "busy": 2, "file": 2, "net": 1, "app": 1][kind] ?? 0 }
 }
 struct PastWindow: Equatable { var id: String, name: String, from: Double, to: Double }
 
@@ -33,10 +35,20 @@ enum PastSay {
 
     /// The two or three things that say the most, in the order they happened.
     static func headline(_ beats: [Beat], _ nothing: String = "Nothing much happened.") -> String {
-        var had = Set<String>(); let first = beats.filter { $0.weight > 0 && had.insert($0.kind + $0.title).inserted }
+        var had = Set<String>(); let first = restarts(beats).filter { $0.weight > 0 && had.insert($0.kind + $0.title).inserted }
         let top = first.sorted { ($0.weight, $0.t) > ($1.weight, $1.t) }.prefix(3).sorted { $0.t < $1.t }.map(\.title)
         func low(_ s: String) -> String { ["The Mac", "You ", "Your ", "Somebody", "An app ", "A new "].contains { s.hasPrefix($0) } ? s.prefix(1).lowercased() + s.dropFirst() : s }
         switch top.count { case 0: return nothing; case 1: return top[0] + "."; case 2: return "\(top[0]), then \(low(top[1]))."; default: return "\(top[0]), \(low(top[1])), then \(low(top[2]))." }
+    }
+
+    /// Down and up again within a quarter of an hour is a restart, and that's what people call it.
+    private static func restarts(_ beats: [Beat]) -> [Beat] {
+        var o: [Beat] = []
+        for b in beats.sorted(by: { $0.t < $1.t }) {
+            func down(_ x: Beat) -> Bool { x.kind == "power" && b.t - x.t < 900 && x.title.hasSuffix("shut down") }
+            if b.kind == "power", b.title.hasSuffix("started up"), o.contains(where: down) { o.removeAll(where: down); o.append(Beat(t: b.t, kind: b.kind, title: b.title.replacingOccurrences(of: "started up", with: "restarted"), detail: b.detail)) } else { o.append(b) }
+        }
+        return o
     }
 
     /// The stretches people ask about: while you were away, last night, right before it went down.
@@ -46,7 +58,7 @@ enum PastSay {
         var day = cal.startOfDay(for: now); if now < cal.date(bySettingHour: 6, minute: 0, second: 0, of: day)! { day = cal.date(byAdding: .day, value: -1, to: day)! }
         let six = cal.date(bySettingHour: 6, minute: 0, second: 0, of: day)!, ten = cal.date(bySettingHour: 22, minute: 0, second: 0, of: cal.date(byAdding: .day, value: -1, to: day)!)!
         o.append(PastWindow(id: "night", name: "Last night", from: ten.timeIntervalSince1970, to: six.timeIntervalSince1970))
-        if let d = beats.filter({ $0.kind == "crash" && $0.t <= t }).max(by: { $0.t < $1.t }) { o.append(PastWindow(id: "crash", name: d.title.hasPrefix("The Mac") ? "Before it went down" : "Before the last crash", from: d.t - 1200, to: d.t + 60)) }
+        if let d = beats.filter({ $0.kind == "crash" && !$0.helper && $0.t <= t }).max(by: { $0.t < $1.t }) { o.append(PastWindow(id: "crash", name: d.title.hasPrefix("The Mac") ? "Before it went down" : "Before the last crash", from: d.t - 1200, to: d.t + 60)) }
         o.append(PastWindow(id: "hour", name: "The last hour", from: t - 3600, to: t)); return o
     }
     static func text(_ beats: [Beat]) -> String {
@@ -105,9 +117,17 @@ enum PastReader {
         for f in (try? fm.contentsOfDirectory(at: Places.home.appendingPathComponent("Downloads"), includingPropertiesForKeys: [.addedToDirectoryDateKey, .creationDateKey], options: .skipsHiddenFiles)) ?? [] {
             let v = try? f.resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey]); if let d = v?.addedToDirectoryDate ?? v?.creationDate { o.append(Beat(t: d.timeIntervalSince1970, kind: "file", title: "\(f.lastPathComponent) arrived in Downloads")) }
         }
-        o += power(Shell.run("/usr/bin/pmset", ["-g", "log"], timeout: 30), from, to)
-        o += signIns(Shell.run("/usr/bin/last", ["-200"], timeout: 10), Date())
+        o += system()
         var had = Set<String>(); return o.filter { $0.t >= from && $0.t <= to }.sorted { $0.t < $1.t }.filter { had.insert("\(Int($0.t.rounded()))\($0.kind)\($0.title)").inserted }
+    }
+    /// macOS takes several seconds to print its power log, all of it each time, so it's kept for a few minutes while somebody looks around.
+    private static let lock = NSLock()
+    private static var kept: (at: Date, beats: [Beat])?
+    private static func system() -> [Beat] {
+        lock.withLock {
+            if let k = kept, Date().timeIntervalSince(k.at) < 300 { return k.beats }
+            let b = power(Shell.run("/usr/bin/pmset", ["-g", "log"], timeout: 30)) + signIns(Shell.run("/usr/bin/last", ["-200"], timeout: 10), Date()); kept = (Date(), b); return b
+        }
     }
     private static func clip(_ s: String) -> String { s.count > 160 ? s.prefix(160) + "…" : s }
 
