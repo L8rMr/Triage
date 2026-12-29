@@ -1,0 +1,66 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:471:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (539.39s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+all good
+  13 ok   the page opens 
+  16 ok   nothing until you press, and the folder an agent worked in is listed eart, 118 beats per minute, busy, 118 bpm
+Alerts
+Search
+⌘K
+Secrets Sweep
+See what's been left lying around.
+Look Now
+Finds passwords and keys left lying around in projects, command history, Downloads, and what AI agents wrote down.
+Where It Looks
+~/Projects/shop
+An agent worked here.
+Your command history, Downloads, and shell settings
+What Claude Code and Codex wrote down
+For the last 90 days.
+Another folder
+Nothing it finds leaves this Mac, and it never tries one to see if it works.
+Add Folder…
+  16 ok   Look Now 
+  18 ok   found two that got out Triage
+Hide the sidebar (⌥⌘S)
+sjc20-cw714-33d8adef-65aa-4406-9838-51d368e334a1-628EFDB5F1E5, on for 11 minutes
+sjc20-cw714-33d8adef-65aa-4406-9838-51d368e334a1-628EFDB5F1E5, on for 11 minutes
+Home
+Files
+Show the folders
+Free Up Space
+Apps
+Hardware
+Tools
+Show the tools
+Pinned
+Secrets Sweep
+Settings
+Help
+Back (⌘[)
+Forward (⌘])
+Heart, 131 beats per minute, busy, 131 bpm
+Alerts
+Search
+⌘K
+Secrets Sweep
+2 keys may have leaked.
+Look Again
+Finds passwords and keys left lying around in projects, command history, Downloads, and what AI agents wrote down.
+These May Have Leaked
+In Git, in a web address, or in a folder that's copied online.
+Stripe key sk_live_••••xdK4, Saved in Git with shop, so everyone
+  18 ok   all four 
+  18 ok   never shown in full 
+  18 ok   open one 
+  20 ok   Clear It 
+  22 ok   nothing gone until you say so 
+  22 ok   and yes 
+  24 ok   only that line gone 'ls\ncd shop\n'
+  24 ok   it says so 
+  24 ok   what it kept has no secrets in it 
+0 BAD
