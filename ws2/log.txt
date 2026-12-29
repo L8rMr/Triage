@@ -1,0 +1,137 @@
+server: Waiting for your iPhone on port 52384 (port 52384)
+license: LicenseInfo { Plan = family, Computers = 10, People = 5, Issued = 1/10/2026 12:00:00 AM, UpdatesUntil = 1/10/2027 12:00:00 AM, Id = af7482ecf4887620, Founder = , Lifetime = False, Gift = False, Beta = False, Expires = False, PlanName = Triage Family, UpdatesLine = Included until January 10, 2027. After that Triage keeps working as it is., Seats = 5 people, up to 10 computers, every phone }
+build date: 2026-12-29
+lifetime: LicenseInfo { Plan = lifetime, Computers = 3, People = 1, Issued = 12/6/2026 12:00:00 AM, UpdatesUntil = 12/31/9999 11:59:59 PM, Id = c9714a01d759002a, Founder = 42, Lifetime = True, Gift = False, Beta = False, Expires = False, PlanName = Founder's Lifetime 路 updates forever, UpdatesLine = Updates forever, including future major versions., Seats = You, on up to 3 computers (any mix of Mac and PC), plus all your phones } founder 42
+beta: LicenseInfo { Plan = beta, Computers = 3, People = 1, Issued = 12/7/2026 12:00:00 AM, UpdatesUntil = 3/31/2027 12:00:00 AM, Id = 32755137d13cdca8, Founder = , Lifetime = False, Gift = False, Beta = True, Expires = True, PlanName = Triage Beta, UpdatesLine = Full version until March 31, 2027, then Triage keeps going on the free plan. Thank you for testing., Seats = You, on up to 3 computers (any mix of Mac and PC), plus all your phones }
+hello: runnervm8z2it platform=windows paired=false
+paired: ready=ready  ops=72
+qr pairing: fingerprint matches, ready
+relay deliver: pushed 0, kept for 1
+kept alert handed over: Kept for you
+hello as "license.key": error Bad hello
+legacy pairing: ready 路 old entry removed True
+before Allow: "Click Allow on the PC first" 路 counted 0
+pro in hello: true 路 trialDays 14 路 license op True
+license from phone, foreign key: That key doesn't check out. Copy it again from your receipt email, dashes and all.
+free PC, screenStart: Part of Triage Pro: Remote screen. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+free PC, mkdir: Part of Triage Pro: Remote files. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+free PC, toolPorts: Part of Triage Pro: Tools. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.
+away: {"ready":false,"reachable":false,"screen":true,"control":true,"firewall":true}
+       (This phone only lets computers look.)
+       (This phone only lets computers look.)
+ai alert: pipe said {"ok":true,"via":"link","note":"Sent to your iPhone"} 路 phone got "Smoke needs you" from runnervm8z2it
+Sent to your iPhone
+ai alert from hook JSON: exit 0, title "Claude Code needs you"
+wrong code: Wrong code three times. Start pairing again.
+second pairing: Another device is pairing with this PC. Try again in a minute.
+fifth wrong code: Too many wrong codes. Pairing is paused on this PC.
+after five: Too many wrong codes. Pairing is paused on this PC for 10 more minutes.
+after turning it back on: Wrong code
+ok   nothing hides under Windows: services Microsoft Windows Azure Monitoring Agent, SQL Server VSS Writer - 64 Bit, Windows Subsystem for Linux, WaSecAgentProv
+     all: Windows 125, .NET Host 5, Triage.Smoke 1, Microsoft Windows Azure Monitoring Agent 2, Runner.Listener 3, Windows Explorer 1, Console Window and PTY Host (Open Source) 2, provjobd 1, hosted-compute-agent 2, Git for Windows 6, ServiceFabricLocalClusterManager 1, Windows Subsystem for Linux 1, WaSecAgentProv 2, SQL Server VSS Writer - 64 Bit 1
+sampler direct: 14 apps
+apps sampled: 14 (top: Triage.Smoke, Console Window and PTY Host (Open Source), Windows, .NET Host, Microsoft Windows Azure Monitoring Agent)
+h264: first output after frame 0
+h264: 40 frames, first V key=1 sets=2 176655B
+displays: Display 1 1024x768
+scroll: under pointer (512, 384) scrolls = False
+appfit: 1 open windows (Windows Terminal Host), 0 icons
+/work/api/old.ts [delete]  | run bash -lc 'git push' [online] True
+  "model": "opus",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mine.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
+Your rule: Delete a lot, or for good
+update: system file signature trusted=False publisher=False
+SMOKE PASSED
+warning: in the working copy of 'src/pay.ts', LF will be replaced by CRLF the next time Git touches it
+  21 ok   nothing until you press, and the folder an agent worked in is listed Back (Alt+Left)
+Forward (Alt+Right)
+Find a file, or say what you want done
+Find a file, or say what you want done
+Ctrl+K
+Heart, 65 beats per minute, calm
+Look Now
+Look Now
+Secrets Sweep
+See what's been left lying around.
+Where it looks
+~\Projects\shop
+An agent worked here.
+Your command history, Downloads, and shell settings
+What Claude Code and Codex wrote down
+For the last 90 days.
+Add Folder?
+Add Folder?
+Another folder
+Nothing it finds leaves this PC, and it never tries one to see if it works.
+  21 ok   Look Now 
+  22 ok   found two that got out Triage
+runnervm8z2it. This PC, and your phones
+runnervm8z2it
+Settings
+Settings
+Home
+Home
+Files
+Files
+Free Up Space
+Free Up Space
+Apps
+Apps
+Hardware
+Hardware
+Tools
+Tools
+Tidy Downloads
+Tidy Downloads
+Clipboard
+Clipboard
+PDF Editor
+PDF Editor
+Minimize
+?
+Maximize
+?
+Close
+?
+Help (F1)
+Alerts
+Show the sidebar (Ctrl+B)
+Back (Alt+Left)
+Forward (Alt+Right)
+Find a file, or say what you want done
+Find a file, or say what you want done
+Ctrl+K
+Heart, 67 beats per minute, calm
+Look Again
+Look Again
+Secrets Sweep
+2 keys may have leaked.
+These may have leaked
+In Git, in a web address, or in a folder that's copied online.
+Stripe key sk_live_????xdK4
+2 places
+Stripe key sk_live_????xdK4
+Saved in Git with shop
+  22 ok   all four 
+  22 ok   never shown in full 
+[('ButtonControl', 'OpenAI key sk-proj-晻晻tYE9'), ('TextControl', 'OpenAI key sk-proj-晻晻tYE9')]
+  26 ok   Clear It 
+  27 ok   nothing gone until you say so 
+  28 ok   and yes 
+  30 ok   only that line gone 'ls\ncd shop\n'
+  30 ok   it says so 
+  30 ok   what it kept has no secrets in it 
+0 BAD
