@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using Triage.XRay;
 
 namespace Triage.Wires;
@@ -137,7 +136,7 @@ public static class WireReader
     {
         lock (gate)
         {
-            if (OperatingSystem.IsWindows() && DateTime.UtcNow - named > TimeSpan.FromSeconds(10)) { named = DateTime.UtcNow; try { foreach (var (ip, name) in Cache()) names[ip] = name; } catch (Exception e) when (e is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or UnauthorizedAccessException) { } if (names.Count > 20000) names.Clear(); }
+            if (OperatingSystem.IsWindows() && DateTime.UtcNow - named > TimeSpan.FromSeconds(10)) { named = DateTime.UtcNow; try { foreach (var (ip, name) in Cache()) names[ip] = name; } catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or AggregateException) { } if (names.Count > 20000) names.Clear(); }
             return new Dictionary<string, string>(names);
         }
     }
@@ -151,15 +150,23 @@ public static class WireReader
         }));
     }
 
-    /// Windows' list of names it looked up lately (what Get-DnsClientCache shows). Asking for them one by one leaves most of them out.
+    /// Windows' own list of names it looked up lately. ipconfig prints all of it; asking for them one by one, or through WMI, leaves most out.
     static List<(string ip, string name)> Cache()
     {
-        var o = new List<(string, string)>(); if (!OperatingSystem.IsWindows() || Type.GetTypeFromProgID("WbemScripting.SWbemLocator") is not { } t) return o;
-        dynamic wmi = Activator.CreateInstance(t)!; dynamic at = wmi.ConnectServer(".", @"root\StandardCimv2");
-        foreach (dynamic r in at.ExecQuery("SELECT * FROM MSFT_DNSClientCache", "WQL", 48))
+        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), "/displaydns") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true });
+        if (p == null) return new(); var read = p.StandardOutput.ReadToEndAsync(); if (!read.Wait(5000)) { try { p.Kill(); } catch (InvalidOperationException) { } return new(); }
+        return Cached(read.Result);
+    }
+    /// Each name is a line with a line of dashes under it, then its records, "words . . . : value". Only the addresses are read, so the words
+    /// can be in any language.
+    public static List<(string ip, string name)> Cached(string text)
+    {
+        var o = new List<(string, string)>(); string name = "", last = "";
+        foreach (var raw in text.Split('\n'))
         {
-            int type = Convert.ToInt32(r.Type); string? name = r.Entry as string, ip = r.Data as string;
-            if (type is 1 or 28 && !string.IsNullOrEmpty(name) && ip != null && IPAddress.TryParse(ip, out var a)) o.Add((a.ToString(), name!));
+            var l = raw.Trim(); if (l.Length > 5 && l.All(c => c == '-')) { name = last; continue; } last = l;
+            var i = l.IndexOf(" : ", StringComparison.Ordinal); if (i < 0 || !name.Contains('.')) continue; var v = l[(i + 3)..].Trim();
+            if ((v.Count(c => c == '.') == 3 || v.Contains(':')) && IPAddress.TryParse(v, out var a)) o.Add((a.ToString(), name));
         }
         return o;
     }
