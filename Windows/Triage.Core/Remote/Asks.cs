@@ -278,7 +278,7 @@ public sealed class Asks
     public TimeSpan Longest = TimeSpan.FromMinutes(55);
     public TimeSpan Beat = TimeSpan.FromMilliseconds(400);
 
-    sealed class Waiting { public required Ask Ask; public readonly TaskCompletionSource<JsonObject?> Done = new(TaskCreationOptions.RunContinuationsAsynchronously); public volatile bool Told; }
+    sealed class Waiting { public required Ask Ask; public readonly double At = Time.Now; public readonly TaskCompletionSource<JsonObject?> Done = new(TaskCreationOptions.RunContinuationsAsynchronously); public volatile bool Told; }
     readonly Dictionary<string, Waiting> open = new();
 
     public List<Ask> Pending { get { lock (open) return open.Values.Where(w => w.Told).Select(w => w.Ask).ToList(); } }
@@ -363,6 +363,7 @@ public sealed class Asks
         Waiting? w;
         lock (open) open.TryGetValue(id, out w);
         if (w == null || !w.Done.TrySetResult(answer)) throw new RemoteError("That was already answered, or the agent moved on. Nothing was changed.");
+        Tally.Answered(answer.Str("answer") ?? "", Time.Now - w.At);
         return w.Ask;
     }
 

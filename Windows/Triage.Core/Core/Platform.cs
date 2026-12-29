@@ -208,15 +208,21 @@ public static partial class Platform
     }
 
     /// To the Recycle Bin (undoable), never a hard delete.
-    public static void Recycle(string path)
+    public static void Recycle(string path) => Tally.Deleted(Bin(path));
+    /// Undoing something Triage made (a copy, a zip): the same, but it isn't you deleting anything.
+    public static void Unmake(string path) => Bin(path);
+
+    static long Bin(string path)
     {
+        long size;
+        try { size = File.Exists(path) ? new FileInfo(path).Length : FS.Size(path, 200_000); } catch { size = 0; }
         if (!Win)
         {
             var bin = Path.Combine(Store.Dir, "RecycleBin");
             Directory.CreateDirectory(bin);
             var dest = Path.Combine(bin, Path.GetFileName(path) + "-" + Guid.NewGuid().ToString("N")[..6]);
             if (Directory.Exists(path)) Directory.Move(path, dest); else File.Move(path, dest);
-            return;
+            return size;
         }
         // The Shell's quiet delete destroys outright what the Recycle Bin can't take (a USB stick, a network share,
         // something bigger than the bin), with no warning. Triage never hard-deletes, so it says no instead.
@@ -226,8 +232,6 @@ public static partial class Platform
         try { if (root.Length > 0 && !root.StartsWith(@"\\")) drive = new DriveInfo(root); } catch { }
         if (drive == null || drive.DriveType != DriveType.Fixed)
             throw new IOException("That drive has no Recycle Bin (a USB, network, or removable drive), so Triage left it alone. Delete it on the PC if you mean to.");
-        long size;
-        try { size = File.Exists(full) ? new FileInfo(full).Length : FS.Size(full, 200_000); } catch { size = 0; }
         // Windows' default Recycle Bin holds about 5% of the drive: anything bigger would be destroyed, not recycled
         if (drive.TotalSize > 0 && size > drive.TotalSize / 20)
             throw new IOException($"It's too big for the Recycle Bin ({size / 1_073_741_824.0:0.#} GB), so Windows would delete it for good. Triage left it alone: delete it on the PC if you mean to.");
@@ -239,11 +243,14 @@ public static partial class Platform
         };
         var r = SHFileOperation(ref op);
         if (r != 0 || op.fAnyOperationsAborted) throw new IOException($"Couldn't move it to the Recycle Bin (error {r})");
+        return size;
     }
 
     public static void EmptyRecycleBin()
     {
-        if (Win) SHEmptyRecycleBin(IntPtr.Zero, null, 0x1 | 0x2 | 0x4);
+        if (!Win) return;
+        var before = RecycleBinSize(); SHEmptyRecycleBin(IntPtr.Zero, null, 0x1 | 0x2 | 0x4);
+        Tally.Count("space.emptied", Math.Max(0, before - RecycleBinSize()));
     }
 
     public static long RecycleBinSize()

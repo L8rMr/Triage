@@ -203,6 +203,7 @@ public sealed class Monitor
     public void Quit(AppUsage app, bool force = false)
     {
         if (!app.CanQuit) return;
+        Tally.Count(force ? "apps.forced" : "apps.quit");
         // the VM can't be ended like an app: ask WSL to shut it down (Docker Desktop restarts it when it next needs it)
         if (app.Id == VmId)
         {

@@ -63,6 +63,7 @@ public sealed class Connector
         }
         if (t.Cat == "always") return Check(c, a.Str("id") ?? "");
         if (t.Cat == "contents" ? c.Folders.Count == 0 : c.Level(t.Cat) == "off") return Off(c, t.Cat);
+        Tally.Count("ai.used");
         return Use(c, t, a, left);
     }
 

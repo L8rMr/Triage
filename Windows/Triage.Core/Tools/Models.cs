@@ -353,6 +353,7 @@ public sealed class UninstallModel
                 gone = !StillInstalled(a.Id);
                 if (!gone) System.Threading.Thread.Sleep(10_000);
             }
+            if (gone) Tally.Count("apps.gone");
             if (gone) foreach (var l in a.Leftovers) try { Platform.Recycle(l); } catch { }
             Apps = Apps.Where(x => x != a).ToList();
             Changed?.Invoke();
@@ -766,6 +767,7 @@ public static class Tidier
             }
             catch { }
         }
+        Tally.Count("files.tidied", moved.Count);
         return moved;
     }
 }
@@ -881,6 +883,7 @@ public sealed class RuleStore
             }
             catch { }
         }
+        Tally.Count("files.moved", moved.Count);
         r.LastCount = moved.Count + binned;
         r.LastRun = Time.Now;
         Save();
@@ -945,6 +948,7 @@ public static class BatchRename
             }
             catch { skipped.Add(Path.GetFileName(p.Path)); }
         }
+        Tally.Count("files.renamed", renamed);
         return (renamed, skipped);
     }
 }

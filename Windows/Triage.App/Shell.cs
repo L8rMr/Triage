@@ -44,6 +44,7 @@ public static class Tools
         new("wifi", "Wi-Fi", "wifi", "How strong it is here", "This computer"),
         new("sound", "Sound Mixer", "sound", "Volume for each app", "This computer"),
         new("overlay", "Game Overlay", "game", "Frames a second, in games", "This computer"),
+        new("stats", "Your Stats", "speedup", "What Triage has done for you", "This computer"),
         new("sweep", "Secrets Sweep", "search", "Passwords left lying around", "This computer"),
         new("guard", "Agent Guard", "lock", "What AI agents may do", "This computer"),
         new("alerts", "Alerts", "alerts", "What to tell you about", "This computer"),

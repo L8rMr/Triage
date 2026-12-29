@@ -124,6 +124,7 @@ public sealed class Watch
     void Tell(string kind, string title, string message, double t)
     {
         try { Local?.Invoke(title, message); } catch { }
+        if (kind != "test") Tally.Count("alerts");
         var send = ToPhones && Phones();
         lock (gate)
         {

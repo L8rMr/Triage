@@ -186,6 +186,7 @@ public sealed class TriageApplication : Application
         Shots.Plan(ShotsDir);
         Skin.Renew();                 // the theme, before the first window
         InstallHooks();
+        if (ShotsDir == null) Stats.Start();      // before anything that's counted
         Monitor.Shared.Start();
         AppTime.Shared.Start();
         ClipboardStore.Shared.Start();
@@ -319,7 +320,7 @@ public sealed class TriageApplication : Application
 
     public void Quit()
     {
-        tray?.Dispose();
+        tray?.Dispose(); Tally.Shared?.Save();
         Shutdown();
         Environment.Exit(0);
     }
@@ -656,6 +657,7 @@ public static class Shots
             if (ai) Add("ai", () => { w.ShowQuestion(null); Stage(w, 1200, 2000); w.Go("settings:ai"); });
             if (ai) foreach (var t in new[] { "now", "rules", "record", "one" }) Add("guard-" + t, () => { Stage(w, 1200, t is "rules" or "now" ? 1300 : 800); w.Go("tool:guard"); (w.Page as GuardPage)?.Show(t); });
             if (ai) Add("sweep", () => { Stage(w, 1200, 1100); w.Go("tool:sweep"); (w.Page as SweepPage)?.ShowFirst(); });
+            if (ai) foreach (var t in new[] { "day", "week", "year" }) Add("stats-" + t, () => { Stage(w, 1200, 1500); w.Go("tool:stats"); (w.Page as StatsPage)?.Show(t); });
             if (ai) Add("guard-card", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.GuardAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.ConnectorAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector-question", () => w.ShowQuestion(AskDialog.Build(Demo.ConnectorQuestion, Ui.Field("", ""))));
