@@ -85,7 +85,7 @@ public static class XRayer
         if (s.Path.Length > 0)
         {
             s.By = Made(s.Path);
-            try { var v = FileVersionInfo.GetVersionInfo(s.Path); s.About = v.FileDescription ?? ""; s.Version = v.FileVersion ?? ""; } catch { }
+            try { var v = FileVersionInfo.GetVersionInfo(s.Path); s.About = (v.FileDescription ?? "").Trim(); s.Version = v.FileVersion is { } n && n.Trim(' ', '0', '.').Length > 0 ? n.Trim() : ""; } catch { }
             try { if (new FileInfo(s.Path).Length < 500_000_000) { using var f = new FileStream(s.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); s.Hash = Convert.ToHexString(SHA256.HashData(f)).ToLowerInvariant(); } } catch { }
         }
         // the family

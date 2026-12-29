@@ -24,7 +24,7 @@ struct XRayView: View {
         ToolPage(tool: .xray, finding: title) {
             if pid == 0 { TextField("Name or number", text: $find).textFieldStyle(.roundedBorder).frame(width: 200) } else {
                 HStack(spacing: 8) {
-                    if !back.isEmpty { Button("Back") { look(back.removeLast()) } }
+                    if !back.isEmpty { Button("Previous") { look(back.removeLast()) } }
                     Button("Choose Another") { choose() }
                     if !busy { Button("Look Again") { look(pid) } }
                 }
@@ -49,7 +49,7 @@ struct XRayView: View {
         Work.quick.async { let s = XRayer.read(to); DispatchQueue.main.async { if pid == to { scan = s; busy = false } } }
     }
     private func to(_ p: Int32) { if !Shots.active { back.append(pid); look(p) } }
-    private func choose() { pid = 0; scan = nil; back = []; said = nil; list() }
+    private func choose() { pid = 0; find = ""; scan = nil; back = []; said = nil; list() }
     private func list() { Work.quick.async { let l = XRayer.everyone().values.filter { $0.pid > 0 }.map { (pid: $0.pid, name: XRayer.name($0)) }.sorted { ($0.name.lowercased(), $0.pid) < ($1.name.lowercased(), $1.pid) }; DispatchQueue.main.async { all = l } } }
     private func end(_ s: Scan) {
         // the number could belong to another one by now
@@ -84,7 +84,8 @@ struct XRayView: View {
     private var pick: some View {
         let q = find.trimmingCharacters(in: .whitespaces), hit = all.filter { q.isEmpty || $0.name.localizedCaseInsensitiveContains(q) || "\($0.pid)" == q }
         return VStack(alignment: .leading, spacing: 8) {
-            VStack(spacing: 0) { ForEach(Array(hit.prefix(200).enumerated()), id: \.element.pid) { i, p in Button { look(p.pid) } label: { row(p.name, nil, first: i == 0) { Text("\(p.pid)").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }.contentShape(Rectangle()) }.buttonStyle(.plain) } }.glass(12, .group)
+            if !hit.isEmpty { VStack(spacing: 0) { ForEach(Array(hit.prefix(200).enumerated()), id: \.element.pid) { i, p in Button { look(p.pid) } label: { row(p.name, nil, first: i == 0) { Text(String(p.pid)).font(.ui(size: 12)).foregroundStyle(Theme.ink2) }.contentShape(Rectangle()) }.buttonStyle(.plain) } }.glass(12, .group) }
+            if hit.isEmpty, !all.isEmpty { foot("Nothing running is called that.") }
             if hit.count > 200 { foot("And \((hit.count - 200).formatted()) more. Type part of a name to find one.") }
         }
     }
@@ -133,7 +134,7 @@ struct XRayButton: View {
 }
 extension View {
     /// A process in a list: a press sees through it.
-    @ViewBuilder func xrays(_ pid: Int32) -> some View { if pid > 0 { contentShape(Rectangle()).onTapGesture { XRayView.open(pid) }.help("See all the way through it").accessibilityAddTraits(.isButton) } else { self } }
+    @ViewBuilder func xrays(_ pid: Int32) -> some View { if pid > 0 { Button { XRayView.open(pid) } label: { contentShape(Rectangle()) }.buttonStyle(.plain).help("See all the way through it") } else { self } }
 }
 
 /// The made-up story in the pictures.

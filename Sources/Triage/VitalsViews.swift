@@ -170,7 +170,7 @@ struct AppRow: View {
                     ForEach(app.processes.prefix(12)) { p in
                         HStack(spacing: 16) {
                             Text(p.name).lineLimit(1).truncationMode(.middle)
-                            Text(p.pid > 0 ? "\(p.pid)" : "").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink3)
+                            Text(p.pid > 0 ? String(p.pid) : "").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink3)
                             Spacer()
                             Text(Fmt.pct(p.cpu)).frame(width: 100, alignment: .trailing)
                             Text(Fmt.gb(p.memory, 1)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .trailing)

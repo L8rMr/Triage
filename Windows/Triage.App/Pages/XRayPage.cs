@@ -28,12 +28,12 @@ public sealed class XRayPage : PageBase
     }
     void Everyone() => Task.Run(() => XRayer.Everyone().Where(p => p.Key > 4).Select(p => (p.Key, p.Value.name, p.Value.parent)).OrderBy(p => p.name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Key).ToList()).ContinueWith(t => { if (t.IsCompletedSuccessfully) { all = t.Result; list?.Refresh(); } }, TaskScheduler.FromCurrentSynchronizationContext());
     void To(int p) { if (Demo.On) return; back.Push(pid); Look(p); }
-    void Choose() { pid = 0; scan = null; gone = false; back.Clear(); Everyone(); Render(); }
+    void Choose() { pid = 0; find = ""; scan = null; gone = false; back.Clear(); Everyone(); Render(); }
 
     protected override UIElement Build()
     {
         if (pid == 0) return Pick();
-        var buttons = Ui.H(8); if (back.Count > 0) buttons.Children.Add(Ui.Btn("Back", () => Look(back.Pop())));
+        var buttons = Ui.H(8); if (back.Count > 0) buttons.Children.Add(Ui.Btn("Previous", () => Look(back.Pop())));
         buttons.Children.Add(Ui.Btn("Choose Another", Choose)); if (!busy) buttons.Children.Add(Ui.Btn("Look Again", () => { if (!Demo.On) Look(pid); }));
         if (busy) return ToolPages.Page("xray", "Looking through it.", null, buttons, new UIElement?[] { Ui.Waiting("Reading what Windows knows") });
         if (scan is not { } s) return ToolPages.Page("xray", gone ? "It has finished." : "Nothing here.", null, buttons, new UIElement?[] { Ui.Note("That process isn't running any more.") });
@@ -46,7 +46,8 @@ public sealed class XRayPage : PageBase
         list = new Live(() =>
         {
             var q = find.Trim(); var hit = all.Where(p => q.Length == 0 || p.name.Contains(q, StringComparison.OrdinalIgnoreCase) || p.pid.ToString() == q).ToList(); var v = new StackPanel();
-            v.Children.Add(Ui.Rows(hit.Take(200).Select(p => (UIElement?)Ui.Item(null, p.name, null, Ui.T($"{p.pid}", 13, color: Triage.App.Look.Secondary), () => Look(p.pid)))));
+            if (hit.Count > 0) v.Children.Add(Ui.Rows(hit.Take(200).Select(p => (UIElement?)Ui.Item(null, p.name, null, Ui.T($"{p.pid}", 13, color: Triage.App.Look.Secondary), () => Look(p.pid)))));
+            if (hit.Count == 0 && all.Count > 0) v.Children.Add(Ui.Note("Nothing running is called that."));
             if (hit.Count > 200) v.Children.Add(Ui.Note($"And {hit.Count - 200:N0} more. Type part of a name to find one.")); return v;
         });
         return ToolPages.Page("xray", "Pick a process to see all the way through it.", null, field, new UIElement?[] { list });
