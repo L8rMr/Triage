@@ -37,10 +37,11 @@ echo "▸ Archiving with Xcode…"
 (cd Mac && "$XG" generate --quiet) || die "XcodeGen failed"
 ARCHIVE="build/$NAME.xcarchive"
 rm -rf "$ARCHIVE"
-# Signed "to run locally" here; the Developer ID signature is applied below.
+# Unsigned here: the Developer ID signature is applied below, to every part. (Signing "to run locally" first worked in
+# Xcode 27.3, but 27.2 asks for a provisioning profile because of iCloud.)
 xcodebuild archive -project Mac/TriageMac.xcodeproj -scheme Triage -configuration Release \
   -derivedDataPath build/dd -archivePath "$ARCHIVE" \
-  DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
+  DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_ALLOWED=NO \
   ENABLE_HARDENED_RUNTIME=YES CURRENT_PROJECT_VERSION="$BUILD" MARKETING_VERSION="$VERSION" -quiet \
   || die "The Xcode archive failed"
 
