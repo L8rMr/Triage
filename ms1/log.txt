@@ -1,0 +1,9 @@
+    [0;36m|[0;0m                                                                                                             `- [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+    [0;36m|[0;0m                                     `- [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:471:109: [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+Build complete! (543.82 sec)
+== sweep-check
+all good
+== guard-check
+all good
