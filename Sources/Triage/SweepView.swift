@@ -24,7 +24,7 @@ struct SweepView: View {
             if store.busy { Button("Stop") { store.halted() } } else { Button(store.last.at == 0 ? "Look Now" : "Look Again") { store.look() } }
         } content: {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 18) {
                     if let said { Text(said).font(.ui(size: 13)).foregroundStyle(Theme.ink2) }
                     if store.busy { HStack(spacing: 10) { Busy(); Text(store.place.isEmpty ? "Starting" : "Looking in \(GuardPaths.tilde(store.place))").foregroundStyle(Theme.ink2).lineLimit(1) }.font(.ui(size: 13)) }
                     else { finds; places; leftOnes }

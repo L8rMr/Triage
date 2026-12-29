@@ -31,6 +31,7 @@ struct XRayView: View {
             }
         } content: {
             ScrollView {
+                // not a lazy one: with a few tall sections of different heights, SwiftUI lays that out forever once it scrolls
                 VStack(alignment: .leading, spacing: 18) {
                     if let said { Text(said).font(.ui(size: 13)).foregroundStyle(Theme.ink2) }
                     if pid == 0 { pick } else if busy { HStack(spacing: 10) { Busy(); Text("Reading what macOS knows").foregroundStyle(Theme.ink2) }.font(.ui(size: 13)) } else if let s = scan { page(s) } else { foot("That process isn't running any more.") }
