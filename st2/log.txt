@@ -2,7 +2,35 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (596.99s)
+Build complete! (553.66s)
 
 /Users/runner/Applications/Triage.app: replacing existing signature
 all good
+  23 ok   two copies counted {'phone.time': 100, 'clips': 2}
+  23 ok   the visit the log still had 
+  23 ok   and the notification from before 
+  24 ok   the page opens 
+  29 ok   and says what it counted ur phone, 1
+Requests you approved, 0
+Requests you denied, 0
+Questions you answered, 0
+How long you took to answer, 0 min
+Stopped by Agent Guard, 0
+Times an AI used Triage, 0
+Phone
+Time connected, 2 min
+Remote Desktop sessions, 0
+Time in Remote Desktop, 0 min
+Files sent from your phone, 0
+Files opened on your phone, 0
+This Mac
+Average heart rate, 54 bpm
+Time Triage was running, 1 min
+Alerts, 0
+Crashes, 0
+Counting since December 29, 2026. Heart rate, screen time, and crashes go back a little further. Only numbers are kept, never names or what's in anything, and they stay on this Mac.
+Start Over…
+  30 ok   pick one for the chart 
+  32 BAD  the chart shows it 
+  35 ok   what other parts keep {'heart.n': 1, 'phone.time': 100, 'clips': 2, 'up.time': 60, 'heart.sum': 54}
+1 BAD
