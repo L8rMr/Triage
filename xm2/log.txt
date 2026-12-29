@@ -1,0 +1,70 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (667.69s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+      63 ms; /bin/bash | Apple, and the signature is intact | /bin/sh -c "exec 7<held.txt; T=ghp_••••; sleep 40; echo" | /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-12D49D8B | runner | from Triage < bash < bash < Runner.Worker < Runner.Listener < hosted-compute-agent < bash < launchd | kids ["sleep"] | 1 loaded | files ["held.txt"]
+      this one: Signed only by the computer that built it, so there's no name on it
+all good
+Spotlight
+5%
+134 MB
+Quit Spotlight
+SoftwareUpdateNotificationManager
+0%
+99 MB
+Quit SoftwareUpdateNotificationManager
+News
+0%
+96 MB
+Quit News
+Control Center
+1%
+92 MB
+Quit Control Center
+Dock
+0%
+91 MB
+Quit Dock
+Simulator
+0%
+75 MB
+Quit Simulator
+Finder
+0%
+71 MB
+Quit Finder
+Safari
+0%
+71 MB
+Quit Safari
+Home
+0%
+64 MB
+Quit Home
+Weather
+0%
+63 MB
+Quit Weather
+AccessibilityUIServer
+0%
+63 MB
+Quit AccessibilityUIServer
+WindowManager
+0%
+62 MB
+Quit WindowManager
+Python
+0%
+61 MB
+Quit Python
+WiFiAgent
+0%
+59 MB
+Quit WiFiAgent
+App
+Processor
+Memory, sorted biggest first
+11 BAD
