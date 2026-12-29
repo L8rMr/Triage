@@ -2,37 +2,36 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (563.53s)
+Build complete! (595.48s)
 
 /Users/runner/Applications/Triage.app: replacing existing signature
-      50 ms; /bin/bash | Apple, and the signature is intact | /bin/sh -c "exec 7<held.txt; T=ghp_••••; sleep 40; echo" | /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-AE4F5C4D | runner | from Triage < bash < bash < Runner.Worker < Runner.Listener < hosted-compute-agent < bash < launchd | kids ["sleep"] | 1 loaded | files ["held.txt"]
+      55 ms; /bin/bash | Apple, and the signature is intact | /bin/sh -c "exec 7<held.txt; T=ghp_••••; sleep 40; echo" | /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/triage-xray-707E5F67 | runner | from Triage < bash < bash < Runner.Worker < Runner.Listener < hosted-compute-agent < bash < launchd | kids ["sleep"] | 1 loaded | files ["held.txt"]
       this one: Signed only by the computer that built it, so there's no name on it
 all good
-  18 ok   the page opens 
-  22 ok   and asks which  546
+  17 ok   the page opens 
+  21 ok   and asks which 572
   22 ok   type a name 
-  24 ok   pick it 
-  27 ok   says: bash started xraytarget 
-  27 ok   says: temporary files 
-  27 ok   says: Signed only by the computer 
-  27 ok   says: --token 
-  27 BAD  says: held.txt -455b-8be0-82f358bee849-AEAE5EB976A0, on for 11 minutes
-  27 ok   says: launchd 
-  27 ok   says: Everything about 
-  27 BAD  says: End It -455b-8be0-82f358bee849-AEAE5EB976A0, on for 11 minutes
-  27 ok   the token is hidden 
-  27 ok   its parent 
-  31 BAD  opens s X-Ray
-  31 ok   a part of macOS has no End 
-  31 ok   back 
-  34 ok   to the first one 
-  46 BAD  End It 
-  48 BAD  asks first nner.Listener, Process 1029, started 10 minutes ago
-  61 BAD  yes 
-  64 BAD  it ended nner.Listener, Process 1029, started 10 minutes ago
-  66 BAD  Apps 
-  71 ok   an app opens up 
-row: True
-  73 ok   its processes can be pressed 
-  78 BAD  and open here .
-9 BAD
+  23 ok   pick it 
+  48 ok   says: bash started xraytarget 
+  48 ok   says: temporary files 
+  48 ok   says: Signed only by the computer 
+  48 ok   says: --token 
+  48 ok   says: held.txt 
+  48 ok   says: launchd 
+  48 ok   says: Everything about 
+  48 ok   says: End It 
+  48 ok   the token is hidden 
+  61 BAD  its parent 
+  75 BAD  opens 
+  75 ok   a part of macOS has no End 
+  87 BAD  back 
+  92 BAD  to the first one 
+ 111 BAD  End It 
+ 116 BAD  asks first 
+ 128 BAD  yes 
+ 134 BAD  it ended 
+ 147 BAD  Apps 
+ 155 BAD  an app opens up 
+row: False
+ 160 BAD  its processes can be pressed 
+11 BAD
