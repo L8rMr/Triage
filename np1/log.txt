@@ -1,0 +1,82 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (550.38s)
+== n x
+,interface,state,bytes_in,bytes_out,
+launchd.1,,,0,0,
+tcp4 *:22<->*:*,,Listen,,,
+tcp6 *.22<->*.*,,Listen,,,
+syslogd.121,,,0,51667,
+udp4 *:60410<->*:*,lo0,,0,51667,
+mobileassetd.172,,,28844,15966,
+tcp4 192.168.64.2:60944<->17.23.18.34:443,en0,Established,10013,5397,
+tcp4 192.168.64.2:60943<->17.23.18.34:443,en0,Established,9108,5247,
+tcp4 192.168.64.2:60942<->17.23.18.34:443,en0,Established,9723,5322,
+airportd.174,,,0,0,
+udp6 *.*<->*.*,,,,,
+udp4 *:*<->*:*,,,,,
+mDNSResponder.179,,,59958,57186,
+udp6 *.5353<->*.*,en0,,29534,29534,
+udp4 *:5353<->*:*,en0,,30424,27652,
+netbiosd.384,,,3474,2382,
+udp4 *:137<->*:*,,,3474,2382,
+udp4 *:138<->*:*,,,0,0,
+identityservice.388,,,0,0,
+udp4 *:*<->*:*,,,,,
+udp4 *:*<->*:*,,,,,
+udp4 *:*<->*:*,,,,,
+replicatord.448,,,0,0,
+udp6 *.59268<->*.*,,,0,0,
+wifip2pd.454,,,0,0,
+udp4 *:*<->*:*,,,,,
+hosted-compute-.1012,,,3578,3155,
+tcp4 192.168.64.2:49175<->140.82.113.23:443,en0,Established,3578,3155,
+Runner.Listener.1022,,,15239,49101,
+tcp4 192.168.64.2:49171<->20.85.130.105:443,en0,Established,7093,21462,
+tcp4 192.168.64.2:49153<->20.85.130.105:443,en0,Established,8146,27639,
+Runner.Worker.1034,,,10944,18918,
+tcp4 192.168.64.2:49160<->20.85.130.105:443,en0,Established,5503,5079,
+tcp4 192.168.64.2:49156<->140.82.114.21:443,en0,Established,5441,13839,
+curl.15953,,,1168969,519,
+tcp4 192.168.64.2:49176<->162.159.140.220:443,en0,Established,1168969,519,
+Python.15954,,,0,1,
+tcp4 *:8099<->*:*,,Listen,,,
+udp4 192.168.64.2:56166<->1.1.1.1:443,en0,,0,1,
+
+real	0m0.046s
+user	0m0.020s
+sys	0m0.025s
+== t external
+,state,bytes_in,bytes_out,
+mobileassetd.172,,28844,15966,
+tcp4 192.168.64.2:60942<->17.23.18.34:443,Established,9723,5322,
+tcp4 192.168.64.2:60943<->17.23.18.34:443,Established,9108,5247,
+tcp4 192.168.64.2:60944<->17.23.18.34:443,Established,10013,5397,
+mDNSResponder.179,,59958,57186,
+udp4 *:5353<->*:*,,30424,27652,
+udp6 *.5353<->*.*,,29534,29534,
+netbiosd.384,,3474,2382,
+udp4 *:137<->*:*,,3474,2382,
+hosted-compute-.1012,,3578,3155,
+tcp4 192.168.64.2:49175<->140.82.113.23:443,Established,3578,3155,
+Runner.Listener.1022,,15239,49101,
+tcp4 192.168.64.2:49171<->20.85.130.105:443,Established,7093,21462,
+tcp4 192.168.64.2:49153<->20.85.130.105:443,Established,8146,27639,
+Runner.Worker.1034,,10944,18918,
+tcp4 192.168.64.2:49160<->20.85.130.105:443,Established,5503,5079,
+tcp4 192.168.64.2:49156<->140.82.114.21:443,Established,5441,13839,
+curl.15953,,1168969,519,
+tcp4 192.168.64.2:49176<->162.159.140.220:443,Established,1168969,519,
+Python.15954,,0,1,
+udp4 192.168.64.2:56166<->1.1.1.1:443,,0,1,
+== two
+80
+
+real	0m2.142s
+user	0m0.638s
+sys	0m2.751s
+== wc
+time,,interface,state,bytes_in,bytes_out,rx_dupe,rx_ooo,re-tx,rtt_avg,rcvsize,tx_win,tc_class,tc_mgt,cc_algo,P,C,R,W,arch,
+10:38:08.056038,launchd.1,,,0,0,0,0,0,,,,,,,,,,,,
