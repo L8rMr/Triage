@@ -20,20 +20,20 @@ public sealed class RewindPage : PageBase
         day = Clock.Date; hour = Math.Max(0, Math.Floor(Clock.TimeOfDay.TotalHours * 4) / 4 - 0.5);
         if (Demo.On) { asks = PastSay.Asks(RewindDemo.Beats, Clock); beats = RewindDemo.Beats; now = asks.First(a => a.Id == "night"); Render(); return; }
         Task.Run(() => { var t = Time.Now; return PastSay.Asks(PastLog.Shared.Since(t - PastLog.Keep).Concat(Crashes.Read(14).Select(c => new Beat(U(c.When), "crash", c.Bad ? "The PC went down" : c.App))).ToList(), Clock); })
-            .ContinueWith(t => { asks = t.IsCompletedSuccessfully ? t.Result : PastSay.Asks(new(), Clock); Look(asks[0]); }, TaskScheduler.FromCurrentSynchronizationContext());
+            .ContinueWith(t => { asks = t.IsCompletedSuccessfully ? t.Result : PastSay.Asks(new(), Clock); See(asks[0]); }, TaskScheduler.FromCurrentSynchronizationContext());
     }
-    void Look(PastWindow w)
+    void See(PastWindow w)
     {
         now = w; if (Demo.On) { Render(); return; } busy = true; var mine = ++turn; Render();
         Task.Run(() => { var l = PastReader.Read(w.From, w.To, out var s); return (l, s); }).ContinueWith(t => { if (mine != turn) return; busy = false; (beats, shut) = t.IsCompletedSuccessfully ? t.Result : (new(), new()); Render(); }, TaskScheduler.FromCurrentSynchronizationContext());
     }
-    void Pick() { picking = true; var at = day.AddHours(hour); Look(new("pick", $"Around {at:t}", U(at.AddMinutes(-30)), U(at.AddMinutes(30)))); }
+    void Pick() { picking = true; var at = day.AddHours(hour); See(new("pick", $"Around {at:t}", U(at.AddMinutes(-30)), U(at.AddMinutes(30)))); }
 
     protected override UIElement Build()
     {
         if (asks == null || now is not { } w) return ToolPages.Page("rewind", "Looking at what happened.", null, null, new UIElement?[] { Ui.Waiting("Reading Windows' own logs") });
         var opts = asks.Select(a => (a.Id, a.Name)).ToList(); opts.Add(("pick", "Pick a time"));
-        var body = new List<UIElement?> { new Adapt(narrow => Ui.Segments(opts, picking ? "pick" : w.Id, id => { if (id == "pick") Pick(); else { picking = false; Look(asks.First(a => a.Id == id)); } }).Also(x => x.HorizontalAlignment = HorizontalAlignment.Left)) };
+        var body = new List<UIElement?> { new Adapt(narrow => Ui.Segments(opts, picking ? "pick" : w.Id, id => { if (id == "pick") Pick(); else { picking = false; See(asks.First(a => a.Id == id)); } }).Also(x => x.HorizontalAlignment = HorizontalAlignment.Left)) };
         if (picking)
         {
             var when = Ui.T(Words(day.AddHours(hour)), 14, FontWeights.SemiBold); when.VerticalAlignment = VerticalAlignment.Center; when.MinWidth = 190;

@@ -43,7 +43,7 @@ public static class PastSay
     public static string Headline(List<Beat> beats, string nothing = "Nothing much happened.")
     {
         var top = beats.Where(b => b.Weight > 0).GroupBy(b => (b.Kind, b.Title)).Select(g => g.First()).OrderByDescending(b => b.Weight).ThenByDescending(b => b.T).Take(3).OrderBy(b => b.T).Select(b => b.Title).ToList();
-        if (top.Count == 0) return nothing; string Low(string s) => s.StartsWith("The PC") || s.StartsWith("The Mac") || s.StartsWith("You ") || s.StartsWith("Somebody") ? char.ToLowerInvariant(s[0]) + s[1..] : s;
+        if (top.Count == 0) return nothing; string Low(string s) => s.StartsWith("The PC") || s.StartsWith("The Mac") || s.StartsWith("You ") || s.StartsWith("Your ") || s.StartsWith("Somebody") || s.StartsWith("An app ") || s.StartsWith("A new ") ? char.ToLowerInvariant(s[0]) + s[1..] : s;
         return top.Count == 1 ? top[0] + "." : top.Count == 2 ? $"{top[0]}, then {Low(top[1])}." : $"{top[0]}, {Low(top[1])}, then {Low(top[2])}.";
     }
 
