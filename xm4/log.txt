@@ -1,0 +1,21 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:477:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (600.53s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+  32 ok   scrolls: Secrets Sweep 
+  47 ok   scrolls: Agent Guard 
+  61 ok   scrolls: Temperatures and Fans 
+  76 ok   scrolls: Camera and Mic 
+  90 ok   scrolls: Crash History 
+ 105 ok   scrolls: Browser Cleanup 
+ 120 ok   scrolls: Startup Items 
+ 134 ok   scrolls: Servers and Ports 
+ 149 ok   scrolls: Your Stats 
+ 164 ok   scrolls: Drive Health 
+ 179 ok   scrolls: Health History 
+ 193 ok   scrolls: Clipboard 
+ 213 ok   scrolls: Process X-Ray 
+0 BAD
