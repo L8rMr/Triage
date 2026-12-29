@@ -56,6 +56,7 @@ extension ToolID {
         case .diskhealth: return "drives"
         case .duplicates: return "dupes"
         case .guardian: return "lock"
+        case .sweep: return "search"
         case .uninstaller: return "uninstall"
         default: return rawValue
         }
@@ -79,7 +80,7 @@ struct ToolGroup: Identifiable {
                                                        t(.rename, "Many names at once"), t(.autopilot, "Files that sort themselves"), t(.clipboard, "Things you copied")]),
             ToolGroup(title: "This computer", items: [Item(id: "hardware", title: "Hardware", text: "What's inside", icon: "hardware", symbol: "cpu", route: .hardware, tool: nil),
                                                       t(.diskhealth, "Is the disk all right?"), t(.sensors, "How hot, how fast"), t(.history, "Days and weeks"),
-                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app"), t(.guardian, "What AI agents may do")]),
+                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app"), t(.sweep, "Passwords left lying around"), t(.guardian, "What AI agents may do")]),
         ]
     }()
 }
