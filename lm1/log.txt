@@ -1,14 +1,28 @@
-    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `- error: missing argument for parameter #8 in call
-    |                                                                                                                                                                                                                                                                                                                                                                                            `- error: missing argument for parameter #8 in call
-    |                                                                                                                                                                                                                                                                                                                `- error: missing argument for parameter #8 in call
-    |                                                                                                                                                                                                                  `- error: missing argument for parameter #8 in call
-    |                                                                                                                 `- error: missing argument for parameter #8 in call
     |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/WiresView.swift:116:113: error: missing argument for parameter #8 in call
-/Users/runner/work/Triage/Triage/Sources/Triage/WiresView.swift:116:210: error: missing argument for parameter #8 in call
-/Users/runner/work/Triage/Triage/Sources/Triage/WiresView.swift:116:304: error: missing argument for parameter #8 in call
-/Users/runner/work/Triage/Triage/Sources/Triage/WiresView.swift:116:380: error: missing argument for parameter #8 in call
-/Users/runner/work/Triage/Triage/Sources/Triage/WiresView.swift:116:458: error: missing argument for parameter #8 in call
+Build complete! (490.97s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+BAD   every network in the list was read: 160
+      6 in 24 ms: Runner.Listener 20.85.130.105:443 connected | Runner.Listener 20.85.130.105:443 connected | Runner.Worker 20.85.130.105:443 connected | Runner.Worker 140.82.113.21:443 connected | nbagent 23.199.20.245:443 connected | nc 140.82.112.3:443 connected
+      8.8.8.8 is dns.google
+1 bad
+  17 ok   the page opens 
+  22 ok   and lists ond look.
+  28 ok   a new one turns up by itself 104.20.23.154l, like checking certificates.
+  28 ok   and is worth a look 
+  28 ok   type an address 
+  32 BAD  found ealth History
+  32 ok   and only that 
+  32 ok   X-Ray 
+  36 ok   opens on that process ookUI.cpython-315-darwin.so. Signed only by the computer that built it, so there's no name on it.
+  36 ok   back 
+  44 ok   hold still 
+  47 ok   held 
+  50 ok   find names 
+  66 ok   says how many Triage
+  76 ok   scrolls 
+line cpu % of one core with the page open: 3.2
+1 BAD
