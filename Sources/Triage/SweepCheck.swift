@@ -76,6 +76,9 @@ enum SweepCheck {
         let hist = den + "/.zsh_history"; let n = sw.clear(hist, sw.print(oa)); all = sw.finds; ok(n == 1 && (try? String(contentsOfFile: hist, encoding: .utf8)) == "ls\ncd shop\n" && sw.clear(shop + "/.env", sw.print(oa)) == nil && f(oa)?.places.count == 1, "taken out of the history, and only from a history")
         ok(SecretSweep(den, key: SymmetricKey(size: .bits256)).print(oa) != sw.print(oa), "a print means nothing on another Mac")
         let store = SweepStore(den + "/kept.json", den, key: { key }); store.folder(shop, true); ok(store.folders(store.last.folders) == [shop], "the folders it looks in")
+        store.look(); let until = Date().addingTimeInterval(60); while store.busy && Date() < until { RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.05)) }
+        let first = store.shown.count; store.leave(sw.print(st)); let onDisk = (try? String(contentsOfFile: den + "/kept.json", encoding: .utf8)) ?? "", again = SweepStore(den + "/kept.json", den, key: { key })
+        ok(!store.busy && first >= 3 && store.last.files > 3 && store.shown.count == first - 1 && !onDisk.isEmpty && !onDisk.contains(st.dropFirst(8).prefix(20)) && again.shown.count == first - 1, "start to finish: \(first) found, one left, and remembered without the secrets")
         print(bad == 0 ? "all good" : "\(bad) bad"); return bad
     }
 }

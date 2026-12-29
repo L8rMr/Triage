@@ -95,7 +95,7 @@ static class SweepDemo
         {
             new("a", "Stripe key", "sk_live_••••9fQ2", true, new() { At(P + @"\src\pay.ts", 14, "git"), At(@"C:\Users\Alex\.claude\projects\website\1.jsonl", 0, "agent", "Claude Code in website") }),
             new("b", "GitHub token", "ghp_••••4f2a", true, new() { At(P + @"\.git\config", 9, "remote") }), new("c", "OpenAI key", "sk-proj-••••Zk81", true, new() { At(@"C:\Users\Alex\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt", 231, "history", ""), At(P + @"\.env", 3, "disk") }),
-            new("d", "Key or token", "••••c07e", false, new() { At(@"C:\Users\Alex\Downloads\config.json", 6, "download", "") }), new("e", "Password in a web address", "••••••••", true, new() { At(P + @"\.env", 1, "disk") }),
+            new("d", "Google API key", "AIza••••c07e", true, new() { At(@"C:\Users\Alex\Downloads\config.json", 6, "download", "") }), new("e", "Password", "••••••••", false, new() { At(P + @"\.env", 1, "disk") }),
         }; return s;
     }
 }

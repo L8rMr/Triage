@@ -40,6 +40,8 @@ public static class SweepTests
             Check(all[0].Level == (git ? "high" : "mid") && !System.Text.Json.JsonSerializer.Serialize(all).Contains(oa[12..40]), "the worst first, and never the secret itself");
             var hist = Path.Combine(den, ".zsh_history"); Check(sw.Clear(hist, sw.Print(oa)) == 1 && File.ReadAllText(hist) == "ls\ncd shop\n" && sw.Clear(Path.Combine(shop, ".env"), sw.Print(oa)) == null && F(oa)!.Places.Count == 1, "taken out of the history, and only from a history");
             Check(new SecretSweep(den, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).Print(oa) != sw.Print(oa), "a print means nothing on another PC");
+            var kept = Path.Combine(den, "kept.json"); var store = new SweepStore(kept, den, key); store.Folder(shop, true); store.Look().Wait(60000); var first = store.Shown.Count; store.Leave(sw.Print(st));
+            Check(!store.Busy && first >= 3 && store.Last.Files > 3 && store.Shown.Count == first - 1 && !File.ReadAllText(kept).Contains(st[8..28]) && new SweepStore(kept, den, key).Shown.Count == first - 1, $"start to finish: {first} found, one left, and remembered without the secrets");
         }
         finally { try { foreach (var f in Directory.EnumerateFiles(den, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(den, true); } catch { } }
         return bad;
