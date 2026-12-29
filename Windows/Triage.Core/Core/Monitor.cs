@@ -137,6 +137,7 @@ public sealed class Monitor
             var a = wantApps ? sampler.Sample() : null;
             Apply(s, a);
             if (a != null) Volatile.Write(ref appsAt, Time.Now);
+            if (a != null && Past.PastLog.On) Past.PastLog.Shared.Take(a.Where(x => x.CanQuit).Select(x => (x.Id, x.Name)).ToList(), Remote.AiAlerts.IdleSeconds(), Time.Now);
         }
         catch { }
         try { Watch.Shared.Read(this); } catch { }
