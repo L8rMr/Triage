@@ -97,9 +97,13 @@ byte[]? secret = null;
 
 async Task<Phone> Connect()
 {
-    var ws = new ClientWebSocket();
-    await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
-    return new Phone(ws);
+    // turned off and on again, it takes the PC a moment to listen: a phone tries again too
+    for (var n = 0; ; n++)
+    {
+        var ws = new ClientWebSocket();
+        try { await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None); return new Phone(ws); }
+        catch (WebSocketException) when (n < 20) { ws.Dispose(); await Task.Delay(250); }
+    }
 }
 
 // 1. pair with the code shown "on the PC"
