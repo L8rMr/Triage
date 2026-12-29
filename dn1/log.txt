@@ -1,0 +1,54 @@
+
+
+Address            : 2793666820
+AddressFamily      : InterNetwork
+ScopeId            : 
+IsIPv6Multicast    : False
+IsIPv6LinkLocal    : False
+IsIPv6SiteLocal    : False
+IsIPv6Teredo       : False
+IsIPv4MappedToIPv6 : False
+IPAddressToString  : 4.249.131.166
+
+
+Entry                                                    Name                                                     Type Data                                     
+-----                                                    ----                                                     ---- ----                                     
+southcentralus-0.in.applicationinsights.azure.com        southcentralus-0.in.applicationinsights.azure.com           5 southcentralus-0.in.ai.monitor.azure.com 
+southcentralus-0.in.applicationinsights.azure.com        southcentralus-0.in.ai.monitor.azure.com                    5 southcentralus-0.in.ai.privatelink.mon...
+southcentralus-0.in.applicationinsights.azure.com        southcentralus-0.in.ai.privatelink.monitor.azure.com        5 gig-ai-prod-southcentralus-0.trafficma...
+southcentralus-0.in.applicationinsights.azure.com        gig-ai-prod-southcentralus-0.trafficmanager.net             1 20.236.150.7                             
+oneocsp.microsoft.com                                    oneocsp.microsoft.com                                       5 oneocsp-microsoft-com.a-0003.a-msedge.net
+oneocsp.microsoft.com                                    oneocsp-microsoft-com.a-0003.a-msedge.net                   5 a-0003.a-msedge.net                      
+oneocsp.microsoft.com                                    a-0003.a-msedge.net                                         1 204.79.197.203                           
+run-actions-2-azure-eastus.actions.githubusercontent.com run-actions-2-azure-eastus.actions.githubusercontent.com    5 glb-c0e95bd587389a.github.com            
+run-actions-2-azure-eastus.actions.githubusercontent.com glb-c0e95bd587389a.github.com                               1 20.85.130.105                            
+example.com                                              example.com                                                 1 172.66.147.243                           
+example.com                                              example.com                                                 1 104.20.23.154                            
+runnervm8z2it                                            runnervm8z2it                                               5 runnervm8z2it.gpul2q2ne1je3mz5a1ebwezp...
+
+
+
+
+
+
+
+Status    : Running
+StartType : Automatic
+
+
+
+
+
+ServiceDll             : C:\Windows\System32\dnsrslvr.dll
+ServiceDllUnloadOnStop : 1
+extension              : C:\Windows\System32\dnsext.dll
+PSPath                 : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Dnsca
+                         che\Parameters
+PSParentPath           : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Dnsca
+                         che
+PSChildName            : Parameters
+PSDrive                : HKLM
+PSProvider             : Microsoft.PowerShell.Core\Registry
+
+
+
