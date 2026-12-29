@@ -30,7 +30,8 @@ jobs:
 
   testflight:
     needs: checks
-    runs-on: xcode-27   # GitHub image with the Xcode 27 toolchain (needed for full-screen iPhone Duo)
+    # this release is built on our own Mac: GitHub had none free for hours (back to xcode-27 after it)
+    runs-on: [self-hosted, xcode-27]   # Xcode 27.1 or later (needed for full-screen iPhone Duo)
     timeout-minutes: 45
     env:
       DEVELOPMENT_TEAM: 5ZC643A2XK

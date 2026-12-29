@@ -50,7 +50,10 @@ jobs:
 
   mac:
     name: Mac app compiles
-    runs-on: xcode-27
+    # this release is built on our own Mac: GitHub had none free for hours (back to xcode-27 after it)
+    runs-on: [self-hosted, xcode-27]
+    # what the checks print names the programs running on that Mac, and these logs are public: it stays on the Mac
+    defaults: { run: { shell: "quiet {0}" } }
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
@@ -100,6 +103,7 @@ jobs:
       - name: The apps add up to the whole Mac
         run: .build/release/Triage --apps-check
       - name: Pictures of every theme (made-up readings)
+        if: runner.environment == 'github-hosted'
         timeout-minutes: 30
         run: |
           sudo mkdir -p /Users/alex && sudo chown "$(whoami)" /Users/alex || true
@@ -107,6 +111,7 @@ jobs:
           .build/release/Triage --shots "$PWD/shots-mac"
           ls shots-mac | head -n 80
       - name: Upload the pictures
+        if: runner.environment == 'github-hosted'
         uses: actions/upload-artifact@v4
         with:
           name: Triage-Mac-screenshots
@@ -131,7 +136,7 @@ jobs:
 
   mac-xcode:
     name: Mac release build compiles (Xcode, Sparkle)
-    runs-on: xcode-27
+    runs-on: [self-hosted, xcode-27]
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
@@ -148,7 +153,7 @@ jobs:
 
   iphone:
     name: iPhone app compiles
-    runs-on: xcode-27
+    runs-on: [self-hosted, xcode-27]
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
@@ -166,7 +171,9 @@ jobs:
         working-directory: iOS
         # signed for the simulator (above): without its iCloud entitlement the app quits as it opens
         run: |
-          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in l if d["name"].startswith("iPhone")))')
+          # a simulator of its own, gone again after
+          read -r kind os <<<"$(xcrun simctl list -j | python3 -c 'import json,sys; j=json.load(sys.stdin); r=[x for x in j["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]; print(next(d["identifier"] for d in r["supportedDeviceTypes"] if d["productFamily"]=="iPhone"), r["identifier"])')"
+          id=$(xcrun simctl create "Triage check" "$kind" "$os"); trap 'xcrun simctl shutdown "$id"; xcrun simctl delete "$id"' EXIT
           # Photos is asked for once by a person; here it's said yes to, so the test can use the simulator's own library
           xcrun simctl boot "$id" || true; xcrun simctl bootstatus "$id" -b | tail -1
           xcrun simctl install "$id" /tmp/dd/Build/Products/*-iphonesimulator/Triage.app; xcrun simctl privacy "$id" grant photos com.alenlvovich.triage.ios
