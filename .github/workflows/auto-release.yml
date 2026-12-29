@@ -48,7 +48,7 @@ jobs:
           release "windows-v$v" windows.yml
           release "v$v" mac-release.yml
       - name: Retry the Mac build if GitHub never gives it a machine
-        # xcode-27 machines run short: GitHub sometimes cancels the Mac job with "not acquired by Runner … after
+        # (When the release is built on our own Mac there's nothing to retry.) xcode-27 machines run short: GitHub sometimes cancels the Mac job with "not acquired by Runner … after
         # multiple attempts". Start it again (up to 4 times) instead of leaving the Mac on the old version.
         env:
           GH_TOKEN: ${{ github.token }}

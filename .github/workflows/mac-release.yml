@@ -27,7 +27,8 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: xcode-27
+    # this release is built on our own Mac: GitHub had none free for hours (back to xcode-27 after it)
+    runs-on: [self-hosted, xcode-27]
     timeout-minutes: 60
     env:
       SPARKLE_VERSION: "2.10.1"
