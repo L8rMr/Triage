@@ -429,7 +429,7 @@ public static class Crashes
             "e0434352" => "It hit an error it didn't handle: a bug in the app.",
             "c0000135" or "c0000142" => "A piece it needs is missing. Reinstalling the app usually fixes it.",
             "c0000006" => "It couldn't read its own files. Check the drive in Drive Health.",
-            _ => $"It stopped unexpectedly{where}. Code {code}.",
+            _ => c.Length == 0 ? $"It stopped unexpectedly{where}." : $"It stopped unexpectedly{where}. Code {code}.",
         };
     }
 
