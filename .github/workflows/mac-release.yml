@@ -18,6 +18,8 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      our_mac: { description: "On our own Mac, while its builder is running (GitHub's are often all taken)", type: boolean, default: false }
 
 permissions:
   contents: write
@@ -27,8 +29,7 @@ concurrency:
 
 jobs:
   mac:
-    # this release is built on our own Mac: GitHub had none free for hours (back to xcode-27 after it)
-    runs-on: [self-hosted, xcode-27]
+    runs-on: ${{ inputs.our_mac && fromJSON('["self-hosted","xcode-27"]') || 'xcode-27' }}
     timeout-minutes: 90
     outputs:
       version: ${{ steps.built.outputs.version }}

@@ -5,6 +5,8 @@ on:
     branches: [main, integrate/all]   # integrate/all = the beta testers' build until it merges to main
     paths: ["iOS/**", ".github/workflows/testflight.yml"]
   workflow_dispatch:
+    inputs:
+      our_mac: { description: "On our own Mac, while its builder is running (GitHub's are often all taken)", type: boolean, default: false }
 
 concurrency:
   group: testflight
@@ -30,8 +32,8 @@ jobs:
 
   testflight:
     needs: checks
-    # this release is built on our own Mac: GitHub had none free for hours (back to xcode-27 after it)
-    runs-on: [self-hosted, xcode-27]   # Xcode 27.1 or later (needed for full-screen iPhone Duo)
+    # Xcode 27.1 or later (needed for full-screen iPhone Duo)
+    runs-on: ${{ inputs.our_mac && fromJSON('["self-hosted","xcode-27"]') || 'xcode-27' }}
     timeout-minutes: 45
     env:
       DEVELOPMENT_TEAM: 5ZC643A2XK
@@ -67,18 +69,24 @@ jobs:
       - name: Archive
         working-directory: iOS
         env:
+          OURS: ${{ inputs.our_mac }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           TRIAGE_CRASH_DSN: ${{ vars.TRIAGE_CRASH_DSN_IPHONE }}   # opt-in crash reports; unset = not in the build
         run: |
           BUILD=$(TZ=America/New_York date +%Y%m%d%H%M%S)   # same scheme as Upload to TestFlight.command, so they never collide
+          # GitHub's Macs sign "to run locally" only: the real signing happens at export, with Apple's cloud-managed distribution
+          # certificate, so CI never makes (and never runs out of) certificates. Ours has its own, and its Xcode 27.2 insists.
+          sign=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER=)
+          [ "$OURS" != true ] || sign=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          set -o pipefail
           xcodebuild archive \
             -project TriageRemote.xcodeproj -scheme Triage \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Triage.xcarchive" \
             DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER= \
+            "${sign[@]}" \
             CURRENT_PROJECT_VERSION="$BUILD" TRIAGE_CRASH_DSN="$TRIAGE_CRASH_DSN" | tail -n 40
-          # Signed "to run locally" only: the real signing happens at export, with Apple's cloud-managed
-          # distribution certificate, so CI never makes (and never runs out of) certificates.
           codesign -d --entitlements - "$RUNNER_TEMP/Triage.xcarchive/Products/Applications/Triage.app" 2>&1 | tail -n 20
 
       # Turns crash addresses into function names and line numbers. Skipped until Sentry is set up (Tools/CRASH_REPORTS.md).

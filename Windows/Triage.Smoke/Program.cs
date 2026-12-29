@@ -1210,6 +1210,7 @@ failures += Triage.ConnectorTests.Run();
 }
 
 // Process X-Ray last: it leaves Windows checking files for a few seconds, and the overlay's test wants a quiet PC
+failures += WireTests.Run();
 failures += XRayTests.Run();
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;
