@@ -452,6 +452,13 @@ extension TriageTests {
         XCTAssertEqual(g.delegate?.gestureRecognizerShouldBegin?(g), false, "nothing to go back to on the first page")
     }
 
+    func testYourStatsFromTheSampleMac() throws {
+        for (span, n) in [("day", 14), ("week", 12), ("month", 12), ("year", 5), ("all", 0)] {
+            let s: StatsR = try XCTUnwrap(decode(try Demo.respond("toolStats", ["span": span, "back": 0])))
+            XCTAssertEqual(s.span, span); XCTAssertEqual(s.at.count, n); XCTAssertEqual(s.labels.count, n); XCTAssertEqual(s.groups.flatMap(\.rows).count, 32)
+            XCTAssertTrue(s.groups.flatMap(\.rows).allSatisfy { $0.bars.count == n && $0.says.count == n && !$0.name.isEmpty })
+        }
+    }
     func testAQuestionsTitleReadsAsASentence() {
         func t(_ about: String?) -> String { AskWords.title(PhoneAsk(id: "ask-p-1", from: "Claude Code", kind: "permission", title: "Claude Code wants to run", text: "a\nb", about: about)) }
         XCTAssertEqual(t("Put the new website online"), "Claude Code wants to put the new website online"); XCTAssertEqual(t("API keys get renewed"), "Claude Code wants to API keys get renewed")

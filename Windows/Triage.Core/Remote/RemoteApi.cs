@@ -13,6 +13,8 @@ public static class Hooks
     public static Func<byte[], int, int, int, byte[]?>? EncodePng;
     /// Show an "undo" toast on the PC: message, undo action
     public static Action<string, Action?>? Toast;
+    /// Brings Your Stats up to date.
+    public static Action? Stats;
 }
 
 /// What the phone can ask for. Same op names, arguments and replies as the Mac.

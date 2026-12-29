@@ -44,6 +44,30 @@ D["toolReport:privacy"]=dict(headline="Nothing is using the camera or mic",tone=
 D["toolReport:crashes"]=dict(headline="2 crashes this week",tone="warn",sections=[dict(title="This week",rows=[dict(id="a",title="Slack",sub="Tuesday 2:12 PM · ran out of memory",value="2×",tone="warn"),dict(id="b",title="Preview",sub="Monday 9:40 AM · a damaged file")])])
 D["toolReport:browsers"]=dict(headline="3.2 GB of cache",tone="ok",sections=[dict(title="Google Chrome",note="Bookmarks, passwords, and history are never touched.",rows=[dict(id="cc",title="Cache",value="2.7 GB",act=dict(id="x1",label="Clear cache",ask="Clear Chrome's cache?")),dict(id="ck",title="Cookies",sub="You'll be signed out of websites",value="1,204",act=dict(id="x2",label="Clear cookies",ask="Clear Chrome's cookies?",danger=True)),dict(id="ex",title="Coupon Helper",sub="Can read every site you visit",tone="warn")])])
 D["aiAsks"]=dict(asks=[dict(id="ask-p-1",**{"from":"Claude Code"},kind="permission",title="Claude Code wants to run",text="git push origin main\nnpm run deploy",about="Put the new website online",folder="~/Projects/website")])
-D["_ops"]=["vitals","info","apps","list","search","glance","space","favorites","quitApp","thumb","clean","aiAsks","aiAnswer","aiAlerts","keepAwake","renameDevice","alertSeen","displays","clips","setClipboard","toolReport","reportAct","toolDiskMap","toolScan","toolApps","toolStartup","toolNetwork","toolPorts","toolHistory","toolDrives","toolWifi","toolSound","soundSet","undoList","undoRun","toolTidy","toolRules","convertTargets","convert","renamePreview","batchRename","trash","sleepMac","sleepDisplay","emptyTrash","phoneFiles","license"]
+# Your Stats: the list comes from the Mac's own (Sources/Triage/Tally.swift), so a new count shows up here too
+def stats():
+    import random, re, datetime, os
+    src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../Sources/Triage/Tally.swift")).read(); R=random.Random(4); today=datetime.date.fromtimestamp(now)
+    rows=[(m[0],m[1],m[2],m[3] or "count") for m in re.findall(r'Stat\(id: "([^"]+)", group: "([^"]+)", name: "([^"]+)"(?:, kind: "(\w+)")?',src)]; titles=dict(re.findall(r'"([a-z.]+)": "([A-Z][^"]+)"',src[src.index("static func title"):src.index("static func title")+700]))
+    size=lambda v: f"{v/1e9:.2f} GB" if v>=1e9 else f"{v/1e6:.0f} MB" if v>=1e6 else "0 bytes"
+    def dur(v): m=round(v/60); return f"{v:.0f} sec" if 0<v<60 else f"{m} min" if m<60 else f"{m//60} hr {m%60} min" if m%60 else f"{m//60:,} hr"
+    say=lambda k,v: size(v) if k=="bytes" else dur(v) if k=="time" else f"{v:.0f} bpm" if k=="bpm" else f"{v:,.0f}"
+    day={"space.deleted":1.4e9,"space.files":16,"space.copies":2.2,"space.biggest":1.2e9,"space.emptied":7e8,"apps.quit":3.4,"apps.forced":.3,"apps.gone":.06,"apps.time":16800,"files.copied":15,"files.moved":9,"files.renamed":4,"files.tidied":5,"files.made":1.5,"pdf.saved":.9,"clips":22,"ai.sent":8,"ai.yes":5,"ai.no":.8,"ai.other":1.3,"ai.secs":34,"guard.stopped":.8,"ai.used":6,"phone.time":2000,"desk.n":1.4,"desk.time":900,"phone.in":1.6,"phone.out":3,"heart.sum":72,"up.time":31000,"alerts":.5,"crashes":.1}
+    flat={"ai.secs","heart.sum","space.biggest"}; names={"day":("Today","Yesterday"),"week":("This week","Last week"),"month":("This month","Last month"),"year":("This year","Last year"),"all":("All time","")}
+    for span,(n,many) in {"day":(14,1),"week":(12,7),"month":(12,30),"year":(5,365),"all":(0,390)}.items():
+        def when(b):
+            if span=="day": d=today-datetime.timedelta(days=b); return str(d.day), d.strftime("%b ")+str(d.day)
+            if span=="week": d=today-datetime.timedelta(days=(today.weekday()+1)%7+7*b); return f"{d.month}/{d.day}", "The week of "+d.strftime("%b ")+str(d.day)
+            if span=="month": k=today.year*12+today.month-1-b; d=datetime.date(k//12,k%12+1,1); return d.strftime("%b"), d.strftime("%B %Y")
+            return str(today.year-b), str(today.year-b)
+        at=list(range(n-1,-1,-1)); G=[]
+        for i,g,name,kind in rows:
+            each=lambda: day.get(i,1)*(R.uniform(.8,1.15) if i in flat else many*R.uniform(.35,1.5)); v=[each() for _ in at] or [each()]; v=[x if kind in("bytes","time","bpm") else float(round(x)) for x in v]
+            if span=="year": v=[0.0,0.0,0.0,v[3]*.2 if i not in flat else v[3],v[4]]
+            if not G or G[-1]["title"]!=g: G.append(dict(title=g,rows=[]))
+            was=v[-2] if len(v)>1 else 0; G[-1]["rows"].append(dict(id=i,name=name,title=titles.get(i,name),value=say(kind,v[-1]),some=v[-1]>0,was=f"{names[span][1]}: {say(kind,was)}" if was>0 else "",bars=[round(x,1) for x in v] if at else [],says=[say(kind,x) for x in v] if at else [],most=say(kind,max(v))))
+        D["toolStats:"+span]=dict(span=span,back=0,name=names[span][0],headline=f"{G[0]['rows'][0]['value']} deleted {'so far' if span=='all' else names[span][0].lower()}.",began=str(today-datetime.timedelta(days=390)),more=False,labels=[when(b)[0] for b in at],names=[names[span][b] if b<2 else when(b)[1] for b in at],at=at,groups=G)
+stats()
+D["_ops"]=["vitals","info","apps","list","search","glance","space","favorites","quitApp","thumb","clean","aiAsks","aiAnswer","aiAlerts","keepAwake","renameDevice","alertSeen","displays","clips","setClipboard","toolReport","toolStats","reportAct","toolDiskMap","toolScan","toolApps","toolStartup","toolNetwork","toolPorts","toolHistory","toolDrives","toolWifi","toolSound","soundSet","undoList","undoRun","toolTidy","toolRules","convertTargets","convert","renamePreview","batchRename","trash","sleepMac","sleepDisplay","emptyTrash","phoneFiles","license"]
 D["_now"]=now
 for p in sys.argv[1:] or ["iOS/Triage/sample.json","Android/app/src/main/assets/sample.json"]: json.dump(D,open(p,"w"),separators=(",",":"),sort_keys=True)

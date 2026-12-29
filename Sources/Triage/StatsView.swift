@@ -32,25 +32,14 @@ struct StatsView: View {
         .question($asking) { _ in Question(title: "Start counting from zero?", text: "Everything counted so far goes. You can't undo this.", answers: [.init(label: "Start Over", danger: true) { if !Shots.active { tally.startOver(); back = 0 } }]) }
     }
     private var began: String { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f.date(from: tally.began).map { $0.formatted(date: .long, time: .omitted) } ?? tally.began }
-    /// How far back there's anything.
-    private var first: Int {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
-        let days = f.date(from: tally.first).map { max(0, Int(now.timeIntervalSince($0) / 86400)) } ?? 0
-        var b = ["day": days + 1, "week": days / 7 + 2, "month": days / 28 + 2, "year": days / 365 + 2][span] ?? 0
-        while b > 0, Tally.period(span, b - 1, now).to >= tally.first, Tally.period(span, b, now).to < tally.first { b -= 1 }
-        while b > 0, Tally.period(span, b, now).to < tally.first { b -= 1 }
-        return b
-    }
-
     private var chart: some View {
-        // it turns a whole page at a time, so its bars don't slide about
-        let s = Tally.named(picked), n = Tally.bars(span), end = back - back % n, l = (0..<n).map { i in (back: end + n - 1 - i, span: Tally.period(span, end + n - 1 - i, now)) }.map { (back: $0.back, label: $0.span.short, name: $0.span.name, v: tally.sum(s, $0.span)) }, most = l.map(\.v).max() ?? 0
+        let s = Tally.named(picked), first = tally.furthest(span, now), l = Tally.page(span, back).map { (back: $0, span: Tally.period(span, $0, now)) }.map { (back: $0.back, label: $0.span.short, name: $0.span.name, v: tally.sum(s, $0.span)) }, most = l.map(\.v).max() ?? 0
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(p.name).font(.ui(size: 15, weight: .semibold)); Spacer(minLength: 8)
                 if back < first { Button("Earlier") { back += 1 } }; if back > 0 { Button("Later") { back -= 1 } }
             }
-            Heading("\(Self.name(s)) by \(span)", note: most > 0 ? "The most was \(Tally.say(s, most))." : "Nothing yet. Pick anything below to see it here.")
+            Heading("\(Tally.title(s)) by \(span)", note: most > 0 ? "The most was \(Tally.say(s, most))." : "Nothing yet. Pick anything below to see it here.")
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(l, id: \.back) { b in
                     Button { back = b.back } label: {
@@ -65,9 +54,6 @@ struct StatsView: View {
             }
         }
     }
-    /// "Quit" says enough under Apps, and not above a chart.
-    private static func name(_ s: Stat) -> String { ["apps.quit": "Apps quit", "apps.forced": "Apps force quit", "apps.gone": "Apps uninstalled", "files.copied": "Files copied", "files.moved": "Files moved", "files.renamed": "Files renamed", "files.made": "Files converted", "phone.time": "Time a phone was connected"][s.id] ?? s.name }
-
     private func group(_ g: String) -> some View {
         let l = Tally.all.filter { $0.group == g }
         return VStack(alignment: .leading, spacing: 8) { Heading(g); VStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.element.id) { i, s in line(s, i == 0) } }.glass(12, .group) }

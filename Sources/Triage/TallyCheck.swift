@@ -52,6 +52,9 @@ enum TallyCheck {
         let w = Tally(nil, now: now); ok(w.headline(p("day", 0)) == "Nothing to count today yet.", w.headline(p("day", 0))); w.add("apps.quit", 1, at: now); ok(w.headline(p("day", 0)) == "1 app quit today.", w.headline(p("day", 0))); w.add("space.deleted", 3e9, at: ago(17))
         ok(w.headline(p("week", 2)).hasSuffix("deleted from Dec 13 to 19.") && w.headline(p("day", 17)).hasSuffix("deleted on Dec 13.") && w.headline(p("month", 0)).hasSuffix("deleted this month.") && w.headline(p("all", 0)).hasSuffix("deleted so far."), w.headline(p("week", 2)))
         let m = Tally.sample(now); ok(Tally.all.allSatisfy { m.sum($0, p("year", 0)) > 0 }, "the made-up one has something for everything")
+        let wi = m.wire("week", 1, now), gs = wi["groups"] as? [[String: Any]] ?? [], row = (gs.first?["rows"] as? [[String: Any]])?.first ?? [:], bars = row["bars"] as? [Double] ?? []
+        ok(gs.count == 6 && gs.reduce(0) { $0 + (($1["rows"] as? [Any])?.count ?? 0) } == 32 && wi["name"] as? String == "Last week" && bars.count == 12 && bars[10] == m.sum(s("space.deleted"), Tally.period("week", 1, now)) && (wi["at"] as? [Int])?[10] == 1 && wi["more"] as? Bool == true && JSONSerialization.isValidJSONObject(wi), "what a phone is sent")
+        ok(m.wire("all", 5, now)["more"] as? Bool == false && (m.wire("nonsense", -4, now)["back"] as? Int) == 0 && m.wire("week", 99999, now)["back"] as? Int == m.furthest("week", now) && Tally.page("day", 15).last == 14 && Tally.period("week", m.furthest("week", now), now).to >= m.first && Tally.period("week", m.furthest("week", now) + 1, now).to < m.first, "never past the first day, whatever it asks for")
         print(bad == 0 ? "all good" : "\(bad) bad"); return bad
     }
 }

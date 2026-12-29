@@ -43,6 +43,7 @@ struct ToolDef: Identifiable, Hashable {
         "ports": "Local servers",
         "privacy": "What's watching",
         "crashes": "What went wrong",
+        "stats": "What Triage did",
         "alerts": "What to tell you",
         "awake": "",
         "displayoff": "It keeps running",
@@ -75,6 +76,7 @@ struct ToolDef: Identifiable, Hashable {
         "ports": "Local servers and Docker",
         "privacy": "Which app is watching or listening",
         "crashes": "What crashed, when, and why",
+        "stats": "What Triage has done, by day, week, month, and year",
         "alerts": "Get told when it's hot, full, or has a question",
         "awake": "Keep it on so you can reach it",
         "displayoff": "Turn the screen off, and leave it running",
@@ -108,6 +110,7 @@ struct ToolDef: Identifiable, Hashable {
         .init(id: "ports", title: "Servers and Ports", symbol: "server.rack", group: "This computer", also: "docker localhost developer"),
         .init(id: "privacy", title: "Camera and Mic", symbol: "video", group: "This computer", also: "privacy spying recording"),
         .init(id: "crashes", title: "Crash History", symbol: "exclamationmark.triangle", group: "This computer", also: "froze error quit"),
+        .init(id: "stats", title: "Your Stats", symbol: "gauge.with.dots.needle.67percent", group: "This computer", also: "deleted gb count history total usage"),
         .init(id: "alerts", title: "Alerts", symbol: "bell", group: "This computer", also: "notifications warn tell me hot ai questions"),
         .init(id: "awake", title: "Keep Awake", symbol: "cup.and.saucer", group: "This computer", also: "don't sleep stay on reachable"),
         .init(id: "displayoff", title: "Display Off", symbol: "display", group: "This computer", also: "screen turn off"),
@@ -148,6 +151,7 @@ struct ToolDef: Identifiable, Hashable {
         case "drives": DrivesScreen()
         case "ports": PortsScreen()
         case "privacy": ReportScreen(id: "privacy", title: title, help: "Which app on the \(W.mac) has the camera or mic on right now, and when others used them.")
+        case "stats": StatsScreen()
         case "crashes": ReportScreen(id: "crashes", title: title, help: "Apps that crashed or froze, and times the whole \(W.mac) went down, with the reason in plain words.")
         default: AlertsScreen()
         }

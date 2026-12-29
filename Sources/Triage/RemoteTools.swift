@@ -11,7 +11,7 @@ import CoreAudio
 extension RemoteAPI {
     static let toolReadOps = ["toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
                               "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState",
-                              "toolReport"]
+                              "toolReport", "toolStats"]
     static let toolWriteOps: Set<String> = ["uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
                                             "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct"]
 
@@ -50,6 +50,10 @@ extension RemoteAPI {
         case "toolReport":
             guard let id = a["id"] as? String, ReportHub.ids.contains(id) else { done(.failure(RemoteError(message: "This Mac doesn't have that tool yet. Update Triage on it."))); break }
             ReportHub.shared.load(id) { done(.success($0.wire)) }
+        case "toolStats":
+            guard let t = Tally.shared else { done(.failure(RemoteError(message: "Nothing to count yet"))); break }
+            let span = a["span"] as? String ?? "week", back = a["back"] as? Int ?? 0
+            Tally.bringIn(); DispatchQueue.global(qos: .userInitiated).async { done(.success(t.wire(span, back, Date()))) }
         case "reportAct":
             guard let id = a["id"] as? String, let act = a["act"] as? String else { done(.failure(RemoteError(message: "Nothing to do"))); break }
             ReportHub.shared.act(id, act) { r in

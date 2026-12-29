@@ -18,7 +18,7 @@ static class Stats
     {
         var t = new Tally(Store.PathOf("stats.json"));
         if (t.Fresh) try { t.Remember((Store.Load<List<RemoteEvent>>("remote-log.json") ?? new()).OrderBy(e => e.T).Select(e => (e.Device, e.Action, e.T))); } catch { }
-        Tally.Shared = t;
+        Tally.Shared = t; Hooks.Stats = Fill;
         timer = new System.Threading.Timer(_ => Fill(), null, 60_000, 600_000);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => t.Save();
     }
@@ -56,22 +56,18 @@ public sealed class StatsPage : PageBase
         var s = Tally.All.First(x => x.Id == picked);
         if (span != "all")
         {
-            var first = Enumerable.Range(0, 2000).First(b => b == 1999 || string.CompareOrdinal(Tally.Period(span, b, Now).From, t.First) <= 0);
+            var first = t.Furthest(span, Now);
             void To(int b) { back = Math.Clamp(b, 0, Math.Max(first, 0)); RenderKeepingScroll(); }
-            var n = Tally.Bars(span); var end = back - back % n;       // the chart turns a whole page at a time, so its bars don't slide about
-            var bars = Enumerable.Range(0, n).Select(i => Tally.Period(span, end + n - 1 - i, Now)).Select(x => (x.Short, t.Sum(s, x))).ToList();
+            var bars = Tally.Page(span, back).Select(b => Tally.Period(span, b, Now)).Select(x => (x.Short, t.Sum(s, x))).ToList();
             var step = Ui.H(6); if (back < first) step.Children.Add(Ui.Btn("Earlier", () => To(back + 1))); if (back > 0) step.Children.Add(Ui.Btn("Later", () => To(back - 1)));
             yield return Ui.Row(Ui.T(p.Name, 15, FontWeights.SemiBold), step);
-            yield return Ui.Section($"{Name(s)} by {span}", bars.Any(b => b.Item2 > 0) ? $"The most was {Tally.Say(s, bars.Max(b => b.Item2))}." : "Nothing yet. Pick anything below to see it here.", Ui.Bars(bars, "cpu", 130));
+            yield return Ui.Section($"{Tally.Title(s)} by {span}", bars.Any(b => b.Item2 > 0) ? $"The most was {Tally.Say(s, bars.Max(b => b.Item2))}." : "Nothing yet. Pick anything below to see it here.", Ui.Bars(bars, "cpu", 130));
         }
         yield return Ui.Grid(330, 28, Tally.Groups.Select(g => Ui.Section(g, null, Ui.Rows(Tally.All.Where(x => x.Group == g).Select(x => Line(t, x, p))))));
         var began = DateTime.TryParseExact(t.Began, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("MMMM d, yyyy") : t.Began;
         yield return Ui.Note($"Counting since {began}. Heart rate, screen time, and crashes go back a little further. Only numbers are kept, never names or what's in anything, and they stay on this PC.");
         yield return Ui.Btn("Start Over…", () => { if (!Demo.On && Ui.Confirm("Start counting from zero?", "Everything counted so far goes. You can't undo this.", "Start Over", "Your Stats", danger: true)) { t.StartOver(); back = 0; Render(); } }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Left);
     }
-    /// "Quit" says enough under Apps, and not above a chart.
-    static string Name(Stat s) => s.Id switch { "apps.quit" => "Apps quit", "apps.forced" => "Apps force quit", "apps.gone" => "Apps uninstalled", "files.copied" => "Files copied", "files.moved" => "Files moved", "files.renamed" => "Files renamed", "files.made" => "Files converted", "phone.time" => "Time a phone was connected", _ => s.Name };
-
     UIElement? Line(Tally t, Stat s, Span_ p)
     {
         var v = t.Sum(s, p); string? hint = null;

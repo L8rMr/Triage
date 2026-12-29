@@ -52,6 +52,9 @@ static class TallyTests
         Check(Tally.Time_(0) == "0 min" && Tally.Time_(42) == "42 sec" && Tally.Time_(3599) == "1 hr" && Tally.Time_(5400) == "1 hr 30 min" && Tally.Time_(500 * 3600) == "500 hr", "times in words");
         var h = new Tally(null, now); Check(h.Headline(P("day", 0)) == "Nothing to count today yet.", h.Headline(P("day", 0))); h.Add("apps.quit", 1, now); Check(h.Headline(P("day", 0)) == "1 app quit today.", h.Headline(P("day", 0))); h.Add("space.deleted", 3e9, now.AddDays(-17)); Check(h.Headline(P("week", 2)).EndsWith("deleted from Dec 13 to 19.") && h.Headline(P("day", 17)).EndsWith("deleted on Dec 13.") && h.Headline(P("month", 0)).EndsWith("deleted this month.") && h.Headline(P("all", 0)).EndsWith("deleted so far."), h.Headline(P("week", 2)));
         var s = Tally.Sample(now); Check(Tally.All.All(x => s.Sum(x, P("year", 0)) > 0), "the made-up one has something for everything");
+        var wi = s.Wire("week", 1, now); var gs = (List<D>)wi["groups"]!; var rows = gs.SelectMany(g => (List<D>)g["rows"]!).ToList(); var bars = (double[])rows[0]["bars"]!;
+        Check(gs.Count == 6 && rows.Count == 32 && (string)wi["name"]! == "Last week" && bars.Length == 12 && bars[10] == s.Sum(S("space.deleted"), Tally.Period("week", 1, now)) && ((int[])wi["at"]!)[10] == 1 && (bool)wi["more"]! && System.Text.Json.JsonSerializer.Serialize(wi).Length < 40000, "what a phone is sent");
+        Check(!(bool)s.Wire("all", 5, now)["more"]! && (int)s.Wire("nonsense", -4, now)["back"]! == 0 && (int)s.Wire("week", 99999, now)["back"]! == s.Furthest("week", now) && Tally.Page("day", 15).Last() == 14 && string.CompareOrdinal(Tally.Period("week", s.Furthest("week", now), now).To, s.First) >= 0 && string.CompareOrdinal(Tally.Period("week", s.Furthest("week", now) + 1, now).To, s.First) < 0, "never past the first day, whatever it asks for");
         Console.WriteLine(bad == 0 ? "stats: all good" : $"stats: {bad} bad"); return bad;
     }
 }

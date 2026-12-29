@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Storage
@@ -133,6 +134,7 @@ val allTools: List<ToolEntry> = listOf(
     ToolEntry("sensors", "Temperatures and Fans", Icons.Outlined.Thermostat, "This computer", "hot heat gpu graphics sensors", "How hot it is, and how fast the fans spin", "How hot it is"),
     ToolEntry("history", "Health History", Icons.Outlined.Timeline, "This computer", "past days report", "How it's been doing over the last days", "The last few days"),
     ToolEntry("crashes", "Crash History", Icons.Outlined.BugReport, "This computer", "froze error quit", "What crashed, when, and why", "What went wrong"),
+    ToolEntry("stats", "Your Stats", Icons.Outlined.Speed, "This computer", "deleted gb count history total usage", "What Triage has done, by day, week, month, and year", "What Triage did"),
     ToolEntry("privacy", "Camera and Mic", Icons.Outlined.Videocam, "This computer", "privacy spying recording", "Which app is watching or listening", "What's watching"),
     ToolEntry("wifi", "Wi-Fi", Icons.Outlined.Wifi, "This computer", "network internet signal", "Which network, and how strong", "Which network"),
     ToolEntry("sound", "Volume", Icons.AutoMirrored.Outlined.VolumeUp, "This computer", "sound mixer mute speaker louder quieter", "Turn it up, down, or off, app by app", "Louder or quieter"),
@@ -298,6 +300,7 @@ fun ToolHost(nav: NavHostController, a: Bundle?) {
         "drives" -> DrivesScreen()
         "sensors" -> ReportScreen("sensors", "Temperatures and Fans", "How hot the ${w.mac} is, how fast its fans spin, and how hard the graphics chip is working and for which app. Updated every 2 seconds.")
         "alerts" -> ReportScreen("alerts", "All alerts", "Pick what the ${w.mac} should tell you about: a busy processor, full memory, heat, space, battery, or the internet going down. Every paired phone hears about it. With Triage closed, this phone looks about every 15 minutes.")
+        "stats" -> StatsScreen()
         "crashes" -> ReportScreen("crashes", "Crash History", "Apps that crashed or froze, and times the whole ${w.mac} went down, with the reason in plain words.")
         "game" -> ReportScreen("game", "Game Stats", "FPS, temperatures, and more from the ${w.mac} while you play, updated every second. Prop the phone beside your keyboard. Show or hide the overlay on the ${w.mac} from here too.")
         "privacy" -> ReportScreen("privacy", "Camera and Mic", "Which app on the ${w.mac} has the camera or mic on right now, and when others used them.")
