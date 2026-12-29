@@ -802,8 +802,15 @@ final class RemoteServer: ObservableObject {
 
     // MARK: Activity log + storage
 
+    /// What the log on disk still remembers, for Your Stats' first day.
+    static func keptLog() -> [(device: String, action: String, at: Double)] {
+        guard let d = try? Data(contentsOf: Shell.supportDir.appendingPathComponent("remote-log.json")), let v = try? JSONDecoder().decode([RemoteEvent].self, from: d) else { return [] }
+        return v.map { ($0.device, $0.action, $0.t.timeIntervalSince1970) }
+    }
+
     func record(_ device: String, _ action: String) {
         let e = RemoteEvent(t: Date(), device: device, action: action)
+        Tally.shared?.log(device, action, e.t.timeIntervalSince1970)
         let apply = {
             // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing
             // real phone actions out of the 300 kept
@@ -1592,6 +1599,7 @@ enum RemoteAPI {
                     failed.append(["path": p, "error": error.localizedDescription])
                 }
             }
+            Tally.trashed(moves); if !(a["groups"] as? [[String]] ?? []).isEmpty { Tally.count("space.copies", moves.count) }
             DispatchQueue.main.async {
                 for p in trashed { RemoteServer.shared.record(s.deviceName, "Moved to Trash: \(p.replacingOccurrences(of: NSHomeDirectory(), with: "~"))") }
                 done(.success(undoable(["trashed": trashed, "failed": failed], "Moved \(trashed.count) item\(trashed.count == 1 ? "" : "s") to the Trash", moves)))
@@ -1607,7 +1615,7 @@ enum RemoteAPI {
             done(.failure(RemoteError(message: "\(app.name) can't be quit from the phone"))); return
         }
         let force = (a["force"] as? Bool) ?? false
-        if force, !app.isSimulator { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
+        if force, !app.isSimulator { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) }; Tally.count("apps.forced") } else { SystemMonitor.shared.quit(app) }
         RemoteServer.shared.record(s.deviceName, (force ? "Force quit " : "Quit ") + app.name)
         done(.success(["quit": app.name]))
     }

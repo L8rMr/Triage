@@ -245,7 +245,7 @@ final class Asks {
     var longest: TimeInterval = 55 * 60
 
     private final class Waiting {
-        let ask: Ask
+        let ask: Ask, at = Date()
         let ready = DispatchSemaphore(value: 0)
         var answer: [String: Any]?
         var told = false, done = false
@@ -324,6 +324,7 @@ final class Asks {
             w.done = true
             w.answer = a
             w.ready.signal()
+            Tally.answered(a["answer"] as? String ?? "", Date().timeIntervalSince(w.at))
             return w.ask
         }
     }

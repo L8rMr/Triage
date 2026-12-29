@@ -357,6 +357,12 @@ final class AIAlerts: ObservableObject {
 
     /// On main. Over the link to every phone that's open right now; otherwise through iCloud.
     func send(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
+        deliver(a) { r in
+            if r["ok"] as? Bool == true, r["via"] as? String != "held", !a.title.hasPrefix("Test from Triage") { Tally.count("ai.sent") }
+            done(r)
+        }
+    }
+    private func deliver(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
         // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
         if AIPrefs.quietNow(), !a.title.hasPrefix("Test from Triage") {
             hold(a)

@@ -84,8 +84,12 @@ enum TrashKeeper {
     static func removeForGood(_ urls: [URL]) -> Int {
         let fm = FileManager.default
         guard let trash = fm.urls(for: .trashDirectory, in: .userDomainMask).first?.standardizedFileURL.path else { return urls.count }
+        let before = Tally.shared == nil ? 0 : urls.reduce(Int64(0)) { $0 + FS.size(of: $1) }; var left: Int64 = 0
+        defer { Tally.count("space.emptied", Double(before - left)) }
         return urls.filter { u in
-            u.standardizedFileURL.path.hasPrefix(trash + "/") && (try? fm.removeItem(at: u)) != nil ? false : fm.fileExists(atPath: u.path)
+            if u.standardizedFileURL.path.hasPrefix(trash + "/"), (try? fm.removeItem(at: u)) != nil { return false }
+            guard fm.fileExists(atPath: u.path) else { return false }
+            if before > 0 { left += FS.size(of: u) }; return true
         }.count
     }
 
@@ -112,6 +116,7 @@ enum TrashKeeper {
             let size = FS.size(of: URL(fileURLWithPath: p))
             if (try? fm.removeItem(atPath: p)) != nil { gone += size }
         }
+        Tally.count("space.emptied", Double(gone))
         return gone
     }
 }

@@ -219,7 +219,7 @@ final class AppModel: ObservableObject {
                 if !r.errors.isEmpty { msg += " · \(r.errors.count) failed" }
                 let done = r.done
                 UndoCenter.shared.show(msg) {
-                    if move { FileOps.moveBack(done) } else { _ = FileOps.trash(done.map(\.to)) }
+                    if move { FileOps.moveBack(done) } else { _ = FileOps.trash(done.map(\.to), counted: false); Tally.count("files.copied", -done.count) }
                     self.reloadAll()
                 }
             }

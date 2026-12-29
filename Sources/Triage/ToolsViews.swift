@@ -555,6 +555,7 @@ enum Tidier {
             let dest = FileOps.unique(dir.appendingPathComponent(item.url.lastPathComponent))
             if (try? fm.moveItem(at: item.url, to: dest)) != nil { moved.append(Moved(from: item.url, to: dest)) }
         }
+        Tally.count("files.tidied", moved.count)
         return moved
     }
 }

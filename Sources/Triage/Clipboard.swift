@@ -90,11 +90,11 @@ final class ClipboardStore: ObservableObject {
         if ClipboardPolicy.isPrivate(pb) { return }
         let source = NSWorkspace.shared.frontmostApplication?.localizedName
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
-            insert(Clip(kind: "file", files: urls.map(\.path), source: source))
+            insert(Clip(kind: "file", files: urls.map(\.path), source: source)); Tally.count("clips")
         } else if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            remember(text: s, source: source)
+            remember(text: s, source: source); Tally.count("clips")
         } else if let img = NSImage(pasteboard: pb) {
-            if let name = storeImage(img) { insert(Clip(kind: "image", image: name, source: source)) }
+            if let name = storeImage(img) { insert(Clip(kind: "image", image: name, source: source)); Tally.count("clips") }
         }
     }
 

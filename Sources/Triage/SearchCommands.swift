@@ -43,7 +43,7 @@ enum SearchCommands {
             .init(id: "restart", title: "Remind me to restart tonight", subtitle: "Clears swap at 10 pm", symbol: "arrow.clockwise.circle.fill", keywords: ["restart", "reboot", "swap", "remind"]) { QuickFix.remindRestartTonight() },
             .init(id: "idle", title: "Quit idle apps", subtitle: "Apps with no windows open give their memory back", symbol: "moon.zzz.fill", keywords: ["quit", "idle", "free", "memory", "ram"]) {
                 let idle = QuickFix.idleApps(SystemMonitor.shared.apps)
-                idle.forEach { $0.0.terminate() }
+                idle.forEach { $0.0.terminate() }; Tally.count("apps.quit", idle.count)
                 say(idle.isEmpty ? "No idle apps right now" : "Quit \(idle.count) idle app\(idle.count == 1 ? "" : "s")")
             },
             .init(id: "hidden", title: "Show or hide hidden files", subtitle: "Files that start with a dot", symbol: "eye.fill", keywords: ["hidden", "dot", "files", "show"]) {
@@ -84,7 +84,7 @@ enum SearchCommands {
                 guard let n = app.localizedName, n.lowercased().contains(name), app.bundleIdentifier != "com.alenlvovich.triage" else { continue }
                 let force = verb == "force" || verb == "kill"
                 out.append(.init(id: "quit-\(app.processIdentifier)", title: "\(force ? "Force quit" : "Quit") \(n)", subtitle: "Running now", symbol: "xmark.circle.fill", keywords: []) {
-                    if force { app.forceTerminate() } else { app.terminate() }
+                    if force { app.forceTerminate() } else { app.terminate() }; Tally.count(force ? "apps.forced" : "apps.quit")
                     say("\(force ? "Force quit" : "Quit") \(n)")
                 })
             }

@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKey.shared.action = { GlobalSearch.shared.toggle() }
         HotKey.shared.register()
         ThemeStore.shared.wear()
+        Tally.start()                 // before anything it counts (Tools › Your Stats)
         RuleStore.shared.start()
         ClipboardStore.shared.start()
         PrivacyWatch.shared.start()   // who has the camera or mic on (Tools › Camera and Mic)

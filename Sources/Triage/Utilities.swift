@@ -7,7 +7,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
     case clean, tidy, clipboard, pdf, converter, rename, autopilot
     case diskmap, diskhealth, duplicates, forgotten, uninstaller
     case startup, network, ports, history, wifi, sound
-    case guardian = "guard", sweep
+    case guardian = "guard", sweep, stats
     case sensors, privacy, crashes, browsers, alerts      // each one is a report: Reports.swift
 
     var id: String { rawValue }
@@ -39,6 +39,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .alerts: return "Alerts"
         case .guardian: return "Agent Guard"
         case .sweep: return "Secrets Sweep"
+        case .stats: return "Your Stats"
         }
     }
 
@@ -69,6 +70,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .alerts: return "bell"
         case .guardian: return "lock.shield"
         case .sweep: return "magnifyingglass"
+        case .stats: return "gauge.with.dots.needle.33percent"
         }
     }
 
@@ -96,6 +98,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .privacy: return "Which app has your camera or mic on right now, and which ones had it before."
         case .crashes: return "What crashed or froze, when, and why, in plain words."
         case .alerts: return "Pick what to watch, like heat or a busy processor, and hear about it here and on every phone."
+        case .stats: return "What Triage has done for you, by day, week, month, and year."
         case .sweep: return "Finds passwords and keys left lying around in projects, command history, Downloads, and what AI agents wrote down."
         case .guardian: return "Rules for the AI agents on this Mac, a record of what they did, and a warning when something changes their settings."
         case .browsers: return "Clear cache and cookies browser by browser, and see which extensions can read every site."
@@ -132,6 +135,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .sound: SoundView()
         case .guardian: GuardView()
         case .sweep: SweepView()
+        case .stats: StatsView()
         case .sensors, .privacy, .crashes, .browsers, .alerts: ReportView(tool: self)
         }
     }

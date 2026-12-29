@@ -233,6 +233,7 @@ enum Shots {
                 d.set("AI", forKey: "settings.section"); await page("ai", .settings, CGSize(width: 1200, height: 2000)); d.set("Appearance", forKey: "settings.section")
                 for t in ["now", "rules", "record", "one"] { GuardView.showing = t; await page("guard-\(t)", .tool(.guardian), CGSize(width: 1200, height: ["now", "rules"].contains(t) ? 1300 : 800)); await page("blank", .hardware, settle: 1) }
                 await page("sweep", .tool(.sweep), CGSize(width: 1200, height: 1100))
+                for t in ["day", "week", "year"] { StatsView.showing = t; await page("tools", .utilities); await page("stats-" + t, .tool(.stats), CGSize(width: 1200, height: 1500)) }
                 try? FileManager.default.removeItem(at: out.appendingPathComponent("\(asked)-blank.png")); await page("tools", .utilities); await sheet("guard-card", AskSheet(ask: GuardDemo.ask) {})
                 await sheet("connector", AskSheet(ask: Sample.connectorAsk) {}); await sheet("connector-question", AskSheet(ask: Sample.connectorQuestion) {})
                 continue

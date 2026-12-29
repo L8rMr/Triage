@@ -594,7 +594,7 @@ struct MenuPanel: View {
                 idle.isEmpty ? "memory (RAM) in use" : "frees \(Fmt.bytes(idleBytes)) RAM",
                 help: idle.isEmpty ? "Every open app is in use." : "Quits apps with no windows open: " + idle.compactMap { $0.0.localizedName }.joined(separator: ", "),
                 enabled: !idle.isEmpty) {
-                idle.forEach { $0.0.terminate() }
+                idle.forEach { $0.0.terminate() }; Tally.count("apps.quit", idle.count)
                 UndoCenter.shared.show("Quit \(idle.count) idle app\(idle.count == 1 ? "" : "s") · \(Fmt.bytes(idleBytes)) of memory back")
             }
             fix("Restart tonight", swap > 0 ? "resets \(Fmt.mem(swap)) swap" : "a fresh start",

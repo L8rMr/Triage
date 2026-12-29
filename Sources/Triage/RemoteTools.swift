@@ -545,6 +545,7 @@ final class ToolHub {
                 do { try FileManager.default.moveItem(at: u, to: to); renamed += 1; moves.append(Moved(from: u, to: to)) }
                 catch { skipped.append(u.lastPathComponent) }
             }
+            Tally.count("files.renamed", renamed)
             DispatchQueue.main.async {
                 RemoteServer.shared.record(s.deviceName, "Batch renamed \(renamed) file\(renamed == 1 ? "" : "s")")
                 done(.success(RemoteAPI.undoable(["renamed": renamed, "skipped": skipped], "Renamed \(renamed) file\(renamed == 1 ? "" : "s")", moves)))
