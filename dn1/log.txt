@@ -1,36 +1,13 @@
-table 1
-southcentralus-0.in.applicationinsights.azure.com type 1 len 0 flags 0
-oneocsp.microsoft.com type 1 len 0 flags 0
-launch.actions.githubusercontent.com type 1 len 0 flags 0
-hosted-compute-watchdog-prod-iad-01.githubapp.com type 1 len 0 flags 0
-wpad type 255 len 0 flags 0
-www.microsoft.com type 1 len 0 flags 0
-ocsp.digicert.com type 1 len 0 flags 0
-x1.c.lencr.org type 1 len 0 flags 0
-example.com type 1 len 0 flags 0
-runnervm8z2it type 5 len 0 flags 0
-s.symcd.com type 1 len 0 flags 0
-codeload.github.com type 1 len 0 flags 0
-run-actions-3-azure-eastus.actions.githubusercontent.com type 1 len 0 flags 0
-entries 39
-options 10: ok 1 | 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 
-options 8010: ok 10 | 9701 9701 9701 9701 9701 9701 9701 9701 9701 9501 9701 9701 
-options 50: ok 0 | 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 
-options 1010: ok 1 | 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 
-options 30: ok 1 | 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 9701 
-options 110: ok 0 | 87 87 87 87 87 87 87 87 87 87 87 87 87 87 87 87 87 87 87 87 
-options 8: ok 34 | 9501 9501 
-options 0: ok 34 | 9501 9501 
-example.com A cache 0
-cim 103 in 333.5698
+flags 48: COMException Exception occurred. (0x80020009 (DISP_E_EXCEPTION))
+System.__ComObject southcentralus-0.in.applicationinsights.azure.com | 5 System.Int32 | southcentralus-0.in.ai.monitor.azure.com
+flags 16: COMException Unspecified error 
+flags 0: COMException Unspecified error 
+0 names, 14 ms, trouble COMException: Exception occurred. (0x80020009 (DISP_E_EXCEPTION))
+37
 
-Entry                                             Name                                                 Type Data                                                
------                                             ----                                                 ---- ----                                                
-southcentralus-0.in.applicationinsights.azure.com southcentralus-0.in.applicationinsights.azure.com       5 southcentralus-0.in.ai.monitor.azure.com            
-southcentralus-0.in.applicationinsights.azure.com southcentralus-0.in.ai.monitor.azure.com                5 southcentralus-0.in.ai.privatelink.monitor.azure.com
-southcentralus-0.in.applicationinsights.azure.com southcentralus-0.in.ai.privatelink.monitor.azure.com    5 gig-ai-prod-southcentralus-0.trafficmanager.net     
-southcentralus-0.in.applicationinsights.azure.com gig-ai-prod-southcentralus-0.trafficmanager.net         1 20.236.150.2                                        
-oneocsp.microsoft.com                             oneocsp.microsoft.com                                   5 oneocsp-microsoft-com.a-0003.a-msedge.net           
-
+Entry      Type Data        
+-----      ---- ----        
+github.com    1 140.82.113.3
+github.com    1 140.82.113.3
 
 
