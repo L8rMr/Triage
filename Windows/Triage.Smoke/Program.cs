@@ -1211,7 +1211,6 @@ failures += Triage.ConnectorTests.Run();
 
 // Process X-Ray last: it leaves Windows checking files for a few seconds, and the overlay's test wants a quiet PC
 failures += XRayTests.Run();
-if (OperatingSystem.IsWindows() && Triage.FrameWatch.Allowed()) { foreach (var wait in new[] { 0, 20 }) { Thread.Sleep(wait * 1000); Triage.FrameWatch.Shared.Start(); var fr = FrameTest.Run(60, 4.0); Thread.Sleep(1500); Console.WriteLine($"TEMP overlay {wait}s after: drew {fr / 4.0:0}, read {Triage.FrameWatch.Shared.Read(Environment.ProcessId)?.Fps:0.0}"); } }
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;
 
