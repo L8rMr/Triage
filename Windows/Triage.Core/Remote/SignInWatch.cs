@@ -23,6 +23,8 @@ public sealed class SignInRule
     public const double Stays = 12;
     /// A box that was already there when you left is probably one you opened yourself, so it gets longer.
     public const double Yours = 120;
+    /// Windows' own prompt covers the screen, so anyone there would have touched something by now.
+    public const double Prompts = 15;
 
     /// The one to tell the phone about now, once each.
     public SignIn? Tick(double now, double idle, double away, SignIn? at)
@@ -34,7 +36,7 @@ public sealed class SignInRule
         var k = at.Kind == "admin" ? "admin" : at.App;
         if (k != key) { key = k; since = now; before = first; told = false; }
         seen = now;
-        if (told || now - since < Stays || idle < (before && at.Kind != "admin" ? Math.Max(away, Yours) : Math.Max(away, Still))) return null;
+        if (told || now - since < Stays || idle < (at.Kind == "admin" ? Prompts : before ? Math.Max(away, Yours) : Math.Max(away, Still))) return null;
         told = true;
         return at;
     }
@@ -77,19 +79,26 @@ public sealed class SignInWatch
         timer = new Timer(async _ => await Look(), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(4));
     }
 
+    /// Somebody was using this PC from a phone; and the alert that's on the phone now, which comes off once there's nothing to answer.
+    double remoteAt; string? sent;
+    /// Seconds since anybody used this PC, here or from a phone: whoever has its screen on their phone sees the box already.
+    double? IdleNow() { if (RemoteServer.Shared.ScreenWatched) remoteAt = Time.Now; return AiAlerts.IdleSeconds() is double i ? Math.Min(i, Time.Now - remoteAt) : null; }
+
     async Task Look()
     {
         if (!On || !License.IsUnlocked || Interlocked.Exchange(ref busy, 1) == 1) return;
         try
         {
-            if (AiAlerts.IdleSeconds() is not double idle || RemoteServer.Shared.DevicesSnapshot().Count == 0) return;
+            if (IdleNow() is not double idle || RemoteServer.Shared.DevicesSnapshot().Count == 0) return;
             var slow = Time.Now < restUntil;
             var began = Stopwatch.StartNew();
             var at = idle < SignInRule.Still ? null : Waiting(!slow);
             if (began.Elapsed.TotalSeconds > 1.5) restUntil = Time.Now + 60;      // a huge page: look at it less
+            if (at == null && sent is { } gone) { sent = null; RemoteServer.Shared.PushAlertGone(gone); }
             if (rule.Tick(Time.Now, idle, AiPrefs.AwaySeconds, at) is not { } s) return;
             var (title, message) = SignInRule.Words(s, "PC");
-            if (!await AiAlerts.Shared.Waiting(title, message)) rule.Failed(Time.Now);
+            var (ok, id) = await AiAlerts.Shared.Waiting(title, message, () => IdleNow() >= SignInRule.Still && Waiting(!slow) != null);
+            if (ok) sent = id; else rule.Failed(Time.Now);
         }
         catch { }
         finally { busy = 0; }

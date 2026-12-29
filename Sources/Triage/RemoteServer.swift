@@ -613,6 +613,7 @@ final class RemoteServer: ObservableObject {
     private var pointerTimer: Timer?
     private var promptTicks = 0
     private var lastPrompt: String?
+    private var seenPrompt: String?
     private var lastPointer = CGPoint(x: -1, y: -1)
     private let scrollContext = ScrollContext()
 
@@ -627,7 +628,8 @@ final class RemoteServer: ObservableObject {
             // a password, Touch ID, or passkey sheet: macOS ignores clicks sent by apps there, so the phone says so
             self.promptTicks += 1
             if self.promptTicks % 15 == 0 {
-                let now = PromptWatch.current()
+                // seen twice before the phone hears: one that's closing as you answer it isn't news
+                let at = PromptWatch.current(), now = at == nil || at == self.seenPrompt ? at : self.lastPrompt; self.seenPrompt = at
                 if now != self.lastPrompt {
                     self.lastPrompt = now
                     let body: [String: Any] = now.map { ["active": true, "kind": "auth", "control": false,
@@ -1817,11 +1819,15 @@ enum PromptWatch {
         "LocalAuthenticationRemoteService": "macOS", "AuthenticationServicesHelper": "A website",
     ]
 
-    /// Who's asking ("macOS", "A website"), or nil when no such sheet is on screen.
+    /// Who's asking ("macOS", "A website"), or nil when no such sheet is on screen. The lock screen's own box doesn't count:
+    /// the phone can type in that one.
     static func current() -> String? {
+        guard (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool != true else { return nil }
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
         for w in list {
-            if let owner = w[kCGWindowOwnerName as String] as? String, let who = owners[owner] { return who }
+            // these programs keep small windows of their own around after the sheet has gone
+            if let owner = w[kCGWindowOwnerName as String] as? String, let who = owners[owner], let b = w[kCGWindowBounds as String] as? [String: Double],
+               (b["Width"] ?? 0) > 150, (b["Height"] ?? 0) > 80, (w[kCGWindowAlpha as String] as? Double ?? 1) > 0.05 { return who }
         }
         return nil
     }

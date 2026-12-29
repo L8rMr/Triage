@@ -588,6 +588,8 @@ public sealed class RemoteServer
         return Watcher ?? "Another phone";
     }
 
+    /// A phone has this PC's screen open.
+    public bool ScreenWatched => watchingSession != null;
     public bool IsWatching(Session s) => watchingSession == s.Id;
 
     public void StartWatching(Session s)
