@@ -11,7 +11,9 @@ struct Beat: Codable, Equatable {
     /// How much it says about a moment: the most telling one makes the headline.
     /// A background helper that crashed ("nsattributedstringagent") is a small thing: macOS starts it again and nobody notices.
     var helper: Bool { kind == "crash" && title.split(separator: " ").first.map { $0.count > 3 && $0 == $0.lowercased() } == true }
-    var weight: Int { helper ? 1 : ["alarm": 9, "in": 8, "crash": 7, "change": 6, "power": title.hasSuffix("woke up") || title.hasSuffix("went to sleep") ? 3 : 5, "agent": 4, "away": 3, "phone": 3, "busy": 2, "file": 2, "net": 1, "app": 1][kind] ?? 0 }
+    /// So is what macOS quietly keeps up to date by itself: its lists of known malware.
+    var quiet: Bool { kind == "change" && (["XProtect", "Gatekeeper", "MRT", "Core Suggestions", "RosettaUpdate"].contains { title.hasPrefix($0) } || title.contains("ConfigData")) }
+    var weight: Int { helper || quiet ? 1 : ["alarm": 9, "in": 8, "crash": 7, "change": 6, "power": title.hasSuffix("woke up") || title.hasSuffix("went to sleep") ? 3 : 5, "agent": 4, "away": 3, "phone": 3, "busy": 2, "file": 2, "net": 1, "app": 1][kind] ?? 0 }
 }
 struct PastWindow: Equatable { var id: String, name: String, from: Double, to: Double }
 
