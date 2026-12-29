@@ -333,12 +333,16 @@ final class AIAlerts: ObservableObject {
     }
 
     /// From SignInWatch. An agent that has just said it needs you has said it already.
-    func waiting(_ title: String, _ msg: String, _ done: @escaping (Bool) -> Void) {
+    /// still: is it waiting now? Asked (on main) before each step, so a box you've just answered isn't news a minute later.
+    func waiting(_ title: String, _ msg: String, still: @escaping () -> Bool, _ done: @escaping (Bool, String?) -> Void) {
         q.async {
-            if self.recent.contains(where: { Date().timeIntervalSince($0.0) < 60 }) { done(true); return }
-            if self.flooded(msg) != nil { done(false); return }
+            if self.recent.contains(where: { Date().timeIntervalSince($0.0) < 60 }) { done(true, nil); return }
+            if self.flooded(msg) != nil { done(false, nil); return }
             DispatchQueue.main.async {
-                self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: Self.clip(msg, 240), from: nil)) { done($0["ok"] as? Bool == true) }
+                // nobody needs to hear about a password box when quiet hours end
+                if AIPrefs.quietNow() || !still() { done(true, nil); return }
+                let id = "alert-" + UUID().uuidString
+                self.send(AIAlert(id: id, title: title, message: Self.clip(msg, 240), from: nil), still: still) { r in done(r["ok"] as? Bool == true, r["via"] as? String == "gone" ? nil : id) }
             }
         }
     }
@@ -356,13 +360,13 @@ final class AIAlerts: ObservableObject {
     // MARK: Delivery
 
     /// On main. Over the link to every phone that's open right now; otherwise through iCloud.
-    func send(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
-        deliver(a) { r in
-            if r["ok"] as? Bool == true, r["via"] as? String != "held", !a.title.hasPrefix("Test from Triage") { Tally.count("ai.sent") }
+    func send(_ a: AIAlert, still: (() -> Bool)? = nil, done: @escaping ([String: Any]) -> Void) {
+        deliver(a, still) { r in
+            if r["ok"] as? Bool == true, !["held", "gone"].contains(r["via"] as? String), !a.title.hasPrefix("Test from Triage") { Tally.count("ai.sent") }
             done(r)
         }
     }
-    private func deliver(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
+    private func deliver(_ a: AIAlert, _ still: (() -> Bool)?, done: @escaping ([String: Any]) -> Void) {
         // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
         if AIPrefs.quietNow(), !a.title.hasPrefix("Test from Triage") {
             hold(a)
@@ -380,6 +384,8 @@ final class AIAlerts: ObservableObject {
                     self.noted("Sent to your iPhone: \(a.message)")
                     RemoteServer.shared.record("AI alert", a.message)
                     done(["ok": true, "via": "link", "note": "Sent to your iPhone"])
+                } else if still?() == false {
+                    RemoteServer.shared.pushAlertGone(a.id); done(["ok": true, "via": "gone"])
                 } else {
                     self.viaCloud(a, done: done)
                 }

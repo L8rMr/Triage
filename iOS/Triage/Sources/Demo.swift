@@ -282,6 +282,7 @@ enum Demo {
         case "alert": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "alert-1", computer: name) }
         case "alertlost": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "alert-2", computer: "Lich") }
         case "remoteup": RemoteScreen(exit: {})
+        case "remoteprompt": RemoteScreen(exit: {}).task { @MainActor in try? await Task.sleep(for: .seconds(2)); RemoteFrames.shared.prompt = "macOS is asking for your password, Touch ID, or a passkey. macOS only takes the real keyboard and mouse there, so answer it at the Mac." }
         case "remote", "remotebare":
             // the remote screen is pictured the way it's used: the phone on its side, the Mac's screen filling it
             RemoteScreen(exit: {}).onAppear {
