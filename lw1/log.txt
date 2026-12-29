@@ -1,27 +1,25 @@
-  25 ok   the page  Start Experience Host
-  31 ok   a new one turns up by itself ndows Azure Monitoring Agent
-  31 ok   named 172.66.147.243
+  25 ok   the page connections to 1 place
+  31 ok   a new one turns up by itself itoring Agent
+  31 ok   named 104.20.23.154
   31 ok   and is worth a look 
   32 ok   a box to type in 
-  35 BAD  found by name lm
+  35 ok   found by name nnected now
   35 ok   and only that 
-  35 BAD  X-Ray 
-  38 BAD  opens on that process pps are connected to 17 places.
-  51 ok   by place 
-  52 BAD  grouped ience Host
-  61 ok   hold still 
-  67 ok   held 
-  73 ok   carry on 
-  77 BAD  ask for names 
-  86 ok   asked 
-  86 ok   names 
-line cpu % of one core with the page open: 2.7
-5 BAD
-     15 in 1 ms; WindowsAzureGuestAgent 168.63.129.16:32526 connected | WindowsAzureGuestAgent 168.63.129.16:80 connected | Microsoft Windows Azure Monitoring Agent 168.63.129.16:32526 connected | Windows Start Experience Host 52.110.19.129:443 connected | Windows Start Experience Host 52.110.19.136:443 connected | Host Process for Windows Services 104.208.203.89:443 connected
-     0 names in 33 ms; 
-BAD  connections: and Windows knew the name already: 
+  37 ok   X-Ray 
+  41 ok   opens on that process ne, started just now
+  54 ok   by place 
+  54 ok   grouped .com
+  64 ok   hold still 
+  69 ok   held 
+  76 ok   carry on 
+  79 BAD  ask for names 
+  89 ok   asked 
+  89 ok   names 
+line cpu % of one core with the page open: 3
+1 BAD
+     11 in 1 ms; WindowsAzureGuestAgent 168.63.129.16:32526 connected | WindowsAzureGuestAgent 168.63.129.16:80 connected | Microsoft Windows Azure Monitoring Agent 168.63.129.16:32526 connected | Host Process for Windows Services 104.208.203.88:443 connected | Host Process for Windows Services 104.208.203.89:443 connected | Runner.Listener 20.85.130.105:443 connected
+     60 names in 25 ms; 109.61.38.38 download.windowsupdate.com | 10.1.0.108 runnervm8z2it.uyyrc3kzvpkubmc3kdojal43hg.bx.internal.cloudapp.net | 20.236.150.10 southcentralus-0.in.applicationinsights.azure.com | 57.150.27.1 productionresultssa3.blob.core.windows.net | 57.150.87.97 productionresultssa3.blob.core.windows.net | 57.150.86.161 productionresultssa3.blob.core.windows.net
      8.8.8.8 is dns.google
-connections: 1 bad
 ok   x-ray: one that isn't there
 x-ray: all good
-SMOKE FAILED (1)
+SMOKE PASSED
