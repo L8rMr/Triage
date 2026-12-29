@@ -1,0 +1,4 @@
+** TEST BUILD SUCCEEDED **
+xcodebuild: error: unreadable input ' runtime: iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5' at end of value for option 'Destination'
+    -only-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to include, and excluding other tests
+    -skip-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to exclude, but including other tests
