@@ -586,6 +586,7 @@ public static class Browsers
                     try { if (e is DirectoryInfo di) di.Delete(!di.Attributes.HasFlag(FileAttributes.ReparsePoint)); else e.Delete(); freed += n; } catch { stuck++; }
                 }
             if (freed == 0 && stuck > 0) throw new RemoteError($"Windows says {b.Name}'s files are still in use. Close it, then try again.");
+            if (freed > 0) Tally.Deleted(freed);
             return $"Freed {Fmt.Bytes(freed)}";
         }
         // the profile has to be one this browser really has: the phone can't point at another folder

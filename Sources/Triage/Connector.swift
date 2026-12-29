@@ -51,6 +51,7 @@ final class Connector {
         if t.cat == "always" { return check(c, a["id"] as? String ?? "", left) }
         if t.cat == "contents" { if c.folders.isEmpty { return off(c, t.cat) } }
         else if c.level(t.cat) == .off { return off(c, t.cat) }
+        Tally.count("ai.used")
         return use(c, t, a, left)
     }
 

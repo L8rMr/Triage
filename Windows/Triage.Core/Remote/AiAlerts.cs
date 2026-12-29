@@ -293,6 +293,12 @@ public sealed class AiAlerts
     /// Over the link to every phone that's open right now; otherwise through iCloud.
     public async Task<JsonObject> Send(string title, string message, Ask? ask = null)
     {
+        var r = await Deliver(title, message, ask);
+        if (r["ok"]?.GetValue<bool>() == true && r["via"]?.ToString() != "held" && !title.StartsWith("Test from Triage")) Tally.Count("ai.sent");
+        return r;
+    }
+    async Task<JsonObject> Deliver(string title, string message, Ask? ask)
+    {
         // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
         if (AiPrefs.QuietNow() && !title.StartsWith("Test from Triage"))
         {

@@ -85,6 +85,8 @@ public static class ToolPages
         "sound" => new SoundPage(s),
         "overlay" => new OverlayPage(s),
         "guard" => new GuardPage(s),
+        "sweep" => new SweepPage(s),
+        "stats" => new StatsPage(s),
         "sensors" or "privacy" or "crashes" or "browsers" or "alerts" => new ReportPage(s, id),
         _ => new ToolsHub(s),
     };
@@ -227,7 +229,7 @@ public sealed class ConverterPage : PageBase
             {
                 busy = false; status = $"Made {ToolPages.Plural(made.Count, "file")}{(failed > 0 ? $", {failed} failed" : "")}.";
                 files.Clear(); Render();
-                Shell.Toast(status, () => made.ForEach(Platform.Recycle));
+                Shell.Toast(status, () => { made.ForEach(Platform.Unmake); Tally.Count("files.made", -made.Count); });
                 if (made.Count > 0) Platform.Reveal(made[0]);
             });
         });
@@ -452,7 +454,7 @@ public sealed class DuplicatesPage : PageBase
         {
             var paths = extra.Select(f => f.Path).ToList(); var bytes = extra.Sum(f => (double)f.Size);
             if (!Ui.Confirm($"Move {ToolPages.Plural(paths.Count, "copy")} to the Recycle Bin?", $"One of each stays. They take {Fmt.Gb(bytes)}, which comes back when the Recycle Bin is emptied, and you can undo it.", $"Move {ToolPages.Plural(paths.Count, "Copy").Replace("Copys", "Copies")}", "Duplicate Finder")) return;
-            foreach (var p in paths) Platform.Recycle(p);
+            foreach (var p in paths) Platform.Recycle(p); Tally.Count("space.copies", paths.Count);
             Shell.Toast($"{ToolPages.Plural(paths.Count, "copy")} {(paths.Count == 1 ? "is" : "are")} in the Recycle Bin.", () => RecycleBin.PutBack(paths));
             model.Scan();
         }

@@ -131,7 +131,7 @@ final class Watch {
     // MARK: Telling
 
     private func tell(_ kind: String, _ title: String, _ message: String, _ t: Double) {
-        local(title, message)
+        local(title, message); if kind != "test" { Tally.count("alerts") }
         recent.insert(.init(t: t, title: title, text: message), at: 0)
         recent = Array(recent.prefix(20))
         save("alerts-recent.json", recent)

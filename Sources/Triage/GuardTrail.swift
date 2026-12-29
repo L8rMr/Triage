@@ -20,7 +20,7 @@ enum GuardTrail {
     private static func time(_ v: Any?) -> Double { let t = s(v); return t.isEmpty ? 0 : (fine.date(from: t) ?? plain.date(from: t))?.timeIntervalSince1970 ?? 0 }
 
     /// Line by line, without holding a big file in memory. `each` says whether to go on.
-    private static func lines(_ file: String, _ each: (Data) -> Bool) {
+    static func lines(_ file: String, _ each: (Data) -> Bool) {
         guard let f = fopen(file, "r") else { return }
         defer { fclose(f) }
         var b: UnsafeMutablePointer<CChar>?, n = 0

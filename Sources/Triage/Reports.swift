@@ -613,6 +613,7 @@ enum Browsers {
             var freed: Int64 = 0, stuck = 0
             for d in caches(b) { for k in kids(d) { let n = size(k); do { try fm.removeItem(at: k); freed += n } catch { stuck += 1 } } }
             if freed == 0, stuck > 0 { throw ReportError(errorDescription: "macOS wouldn't let Triage clear it. Turn on Full Disk Access for Triage in System Settings.") }
+            Tally.gone(Double(freed))
             return "Freed \(Fmt.bytes(freed))"
         }
         // the profile has to be one this browser really has: the phone can't point at another folder

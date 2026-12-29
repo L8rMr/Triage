@@ -9,6 +9,7 @@ enum SafeTrash {
     static func trash(_ urls: [URL], label: String, then: @escaping () -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let moved = FileOps.trash(urls)
+            if label == "duplicates" { Tally.count("space.copies", moved.count) }
             DispatchQueue.main.async {
                 then()
                 let bytes = moved.reduce(Int64(0)) { $0 + FS.size(of: $1.to) }
@@ -735,6 +736,7 @@ final class UninstallModel: ObservableObject {
         NSWorkspace.shared.recycle(all) { trashed, _ in
             DispatchQueue.main.async {
                 let moved = trashed.map { Moved(from: $0.key, to: $0.value) }
+                if !moved.isEmpty { Tally.count("apps.gone"); Tally.trashed(moved) }
                 self.apps.removeAll { $0.url == a.url }
                 UndoCenter.shared.show("Removed \(a.name) and \(a.leftovers.count) leftover item\(a.leftovers.count == 1 ? "" : "s")") {
                     FileOps.moveBack(moved); self.load()

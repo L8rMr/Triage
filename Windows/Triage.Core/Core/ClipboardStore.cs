@@ -84,6 +84,7 @@ public sealed class ClipboardStore
         var text = Platform.ClipboardText();
         if (string.IsNullOrEmpty(text) || text.Length > 200_000) return;
         Add(text, Foreground());
+        Tally.Count("clips");
     }
 
     public void Add(string text, string? source)

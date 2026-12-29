@@ -425,10 +425,11 @@ public static partial class RemoteApi
             paths.Remove(last);
             failed.Add(new D { ["path"] = last, ["error"] = "It's the last copy, so it stays" });
         }
+        var copies = a["groups"] is JsonArray { Count: > 0 };
         foreach (var p in paths)
         {
             if (!Trashable(p)) { failed.Add(new D { ["path"] = p, ["error"] = "Protected location" }); continue; }
-            try { Platform.Recycle(p); trashed.Add(p); }
+            try { Platform.Recycle(p); trashed.Add(p); if (copies) Tally.Count("space.copies"); }
             catch (Exception e) { failed.Add(new D { ["path"] = p, ["error"] = e.Message }); }
         }
         foreach (var p in trashed) RemoteServer.Shared.Record(s.DeviceName, "Moved to the Recycle Bin: " + Platform.Tilde(p));

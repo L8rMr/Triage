@@ -25,6 +25,10 @@ if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 if CommandLine.arguments.contains("--connector-check") { exit(ConnectorCheck.run()) }
 // `--guard-check`: what AI agents may do, what they did, and what changed (CI), then quit.
 if CommandLine.arguments.contains("--guard-check") { exit(GuardCheck.run()) }
+// `--sweep-check`: telling a real key from an example (CI), then quit.
+if CommandLine.arguments.contains("--sweep-check") { exit(SweepCheck.run()) }
+// `--tally-check`: Your Stats: days that add up, and Undo taking its number back (CI), then quit.
+if CommandLine.arguments.contains("--tally-check") { exit(TallyCheck.run()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
 // `--scroll-check`: what's under the pointer, without ever asking Accessibility about our own windows (CI), then quit.

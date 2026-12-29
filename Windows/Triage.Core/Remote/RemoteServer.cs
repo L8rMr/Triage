@@ -807,6 +807,7 @@ public sealed class RemoteServer
 
     public void Record(string device, string action)
     {
+        Tally.Shared?.Log(device, action, Time.Now);
         lock (gate)
         {
             // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing

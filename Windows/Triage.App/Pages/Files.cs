@@ -865,12 +865,13 @@ public sealed class FilesPage : PageBase
                 else if (move) File.Move(f, dest); else File.Copy(f, dest);
                 done.Add((f, dest));
             }
+            Tally.Count(move ? "files.moved" : "files.copied", done.Count);
             return done;
         }, done =>
         {
             foreach (var x in panes) x.Load();
             Shell.Toast(done.Count == 1 ? $"“{System.IO.Path.GetFileName(done[0].to)}” {(move ? "moved" : "was copied")} to {Folders.Name(dir)}." : $"{ToolPages.Plural(done.Count, "thing")} {(move ? "moved" : "were copied")} to {Folders.Name(dir)}.",
-                move ? () => FileOps.MoveBack(done) : () => { foreach (var (_, to) in done) Platform.Recycle(to); });
+                move ? () => FileOps.MoveBack(done) : () => { foreach (var (_, to) in done) Platform.Unmake(to); Tally.Count("files.copied", -done.Count); });
         });
     }
 
@@ -886,8 +887,9 @@ public sealed class FilesPage : PageBase
                 if (Directory.Exists(f)) FS.CopyDir(f, dest); else File.Copy(f, dest);
                 made.Add(dest);
             }
+            Tally.Count("files.copied", made.Count);
             return made;
-        }, made => { A.Load(); Shell.Toast($"Made {ToolPages.Plural(made.Count, "copy")}.", () => made.ForEach(Platform.Recycle)); });
+        }, made => { A.Load(); Shell.Toast($"Made {ToolPages.Plural(made.Count, "copy")}.", () => { made.ForEach(Platform.Unmake); Tally.Count("files.copied", -made.Count); }); });
     }
 
     public void Trash(List<string> paths)
@@ -910,6 +912,7 @@ public sealed class FilesPage : PageBase
         {
             if (Directory.Exists(path)) Directory.Move(path, dest); else File.Move(path, dest);
             A.Load();
+            if (System.IO.Path.GetFileName(path) != "New folder") Tally.Count("files.renamed");
             Shell.Toast($"Renamed to “{name}”.", () => { if (Directory.Exists(dest)) Directory.Move(dest, path); else File.Move(dest, path); A.Load(); });
         }
         catch (Exception e) { Shell.Toast(e.Message); }
@@ -938,7 +941,7 @@ public sealed class FilesPage : PageBase
                 else z.CreateEntryFromFile(p, System.IO.Path.GetFileName(p));
             }
             return dest;
-        }, dest => { A.Load(); Shell.Toast($"Made “{System.IO.Path.GetFileName(dest)}”.", () => Platform.Recycle(dest)); });
+        }, dest => { A.Load(); Shell.Toast($"Made “{System.IO.Path.GetFileName(dest)}”.", () => Platform.Unmake(dest)); });
     }
 
     void Unzip(string zip)
@@ -948,7 +951,7 @@ public sealed class FilesPage : PageBase
             var dest = RemoteApi.UniquePath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(zip)!, System.IO.Path.GetFileNameWithoutExtension(zip)));
             ZipFile.ExtractToDirectory(zip, dest);
             return dest;
-        }, dest => { A.Load(); Shell.Toast($"Everything inside is in “{System.IO.Path.GetFileName(dest)}”.", () => Platform.Recycle(dest)); });
+        }, dest => { A.Load(); Shell.Toast($"Everything inside is in “{System.IO.Path.GetFileName(dest)}”.", () => Platform.Unmake(dest)); });
     }
 
     public void ToggleSplit()
@@ -1072,7 +1075,7 @@ public static class RecycleBin
     /// Undo: on a thread of its own, because Windows reads the whole bin to find them, and a full one takes seconds. Files sees them come back.
     public static void PutBack(List<string> originals)
     {
-        var t = new System.Threading.Thread(() => Restore(originals)) { IsBackground = true };
+        var t = new System.Threading.Thread(() => { Restore(originals); var back = originals.Where(p => File.Exists(p) || Directory.Exists(p)).ToList(); Tally.PutBack(back.Sum(p => { try { return (double)(File.Exists(p) ? new FileInfo(p).Length : FS.Size(p)); } catch { return 0; } }), back.Count); }) { IsBackground = true };
         t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start();
     }
 

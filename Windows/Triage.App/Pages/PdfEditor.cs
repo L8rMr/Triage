@@ -650,7 +650,7 @@ public sealed class PdfEditorPage : PageBase
             foreach (var idx in marks.OfType<BoxMark>().Where(b => b.Kind == "redact").Select(b => b.Page).Distinct())
                 flat[idx] = await Flatten(idx);
             var list = pages.ToList(); var ms = marks.ToList();
-            await Task.Run(() => Write(dest, list, ms, flat));
+            await Task.Run(() => Write(dest, list, ms, flat)); Tally.Count("pdf.saved");
             
             {
                 var keep = Store.Load<List<string>>("pdf-recent.json") ?? new();

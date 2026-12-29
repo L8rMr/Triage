@@ -56,6 +56,8 @@ extension ToolID {
         case .diskhealth: return "drives"
         case .duplicates: return "dupes"
         case .guardian: return "lock"
+        case .sweep: return "search"
+        case .stats: return "speedup"
         case .uninstaller: return "uninstall"
         default: return rawValue
         }
@@ -79,7 +81,7 @@ struct ToolGroup: Identifiable {
                                                        t(.rename, "Many names at once"), t(.autopilot, "Files that sort themselves"), t(.clipboard, "Things you copied")]),
             ToolGroup(title: "This computer", items: [Item(id: "hardware", title: "Hardware", text: "What's inside", icon: "hardware", symbol: "cpu", route: .hardware, tool: nil),
                                                       t(.diskhealth, "Is the disk all right?"), t(.sensors, "How hot, how fast"), t(.history, "Days and weeks"),
-                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app"), t(.guardian, "What AI agents may do")]),
+                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app"), t(.stats, "What Triage has done for you"), t(.sweep, "Passwords left lying around"), t(.guardian, "What AI agents may do")]),
         ]
     }()
 }
@@ -471,7 +473,7 @@ struct SpeedUpPanel: View {
             Hairline()
             HStack(spacing: 8) {
                 Button(idle.isEmpty ? "No Idle Apps" : "Quit \(idle.count) Idle") {
-                    idle.forEach { $0.0.terminate() }
+                    idle.forEach { $0.0.terminate() }; Tally.count("apps.quit", idle.count)
                     UndoCenter.shared.show("Quit \(idle.count) idle app\(idle.count == 1 ? "" : "s"). \(Fmt.gb(bytes, 1)) of memory back"); done()
                 }
                 .disabled(idle.isEmpty).help(idle.isEmpty ? "Every open app has a window open." : "Apps with no windows open: " + idle.compactMap { $0.0.localizedName }.joined(separator: ", "))

@@ -262,12 +262,14 @@ enum FileOps {
                 errs.append(error.localizedDescription)
             }
         }
+        Tally.count(move ? "files.moved" : "files.copied", done.count)
         return (done, errs)
     }
 
     /// Moves items to the Trash and remembers where they went, so Undo can bring them back.
-    static func trash(_ urls: [URL]) -> [Moved] {
-        urls.compactMap { u in
+    /// counted: false for taking back something Triage made (Undo of a copy), which isn't you deleting anything.
+    static func trash(_ urls: [URL], counted: Bool = true) -> [Moved] {
+        let moved: [Moved] = urls.compactMap { u in
             var out: NSURL?
             do {
                 try fm.trashItem(at: u, resultingItemURL: &out)
@@ -275,6 +277,8 @@ enum FileOps {
             } catch {}
             return nil
         }
+        if counted { Tally.trashed(moved) }
+        return moved
     }
 
     static func moveBack(_ moved: [Moved]) {
@@ -282,6 +286,7 @@ enum FileOps {
             try? fm.createDirectory(at: m.from.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? fm.moveItem(at: m.to, to: unique(m.from))
         }
+        Tally.putBack(moved)
     }
 
     static func openTerminal(at dir: URL) {
@@ -290,6 +295,10 @@ enum FileOps {
     }
 
     static func emptyTrash() {
+        // the size first: once Finder has started, it's going
+        if Tally.shared != nil { let t = Places.home.appendingPathComponent(".Trash"); DispatchQueue.global(qos: .userInitiated).async { let n = FS.size(of: t); askFinder(); Tally.count("space.emptied", Double(n)) } } else { askFinder() }
+    }
+    private static func askFinder() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         p.arguments = ["-e", "tell application \"Finder\" to empty trash"]
