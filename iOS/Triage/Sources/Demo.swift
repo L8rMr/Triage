@@ -273,6 +273,7 @@ enum Demo {
         case "beat": FirstBeat(name: "MacBook Pro") {}
         case "locked": ScrollView { ProLocked(feature: "Remote screen").padding(20) }.themeBackdrop()
         case "t-sensors": ReportScreen.sensors
+        case "t-exposure": ReportScreen(id: "exposure", title: "Exposure Map", help: "")
         case "t-privacy": ReportScreen(id: "privacy", title: "Camera and Mic", help: "")
         case "t-stats": StatsScreen()
         case "t-crashes": ReportScreen(id: "crashes", title: "Crash History", help: "")

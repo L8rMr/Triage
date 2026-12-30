@@ -88,8 +88,10 @@ public sealed class ExposurePage : PageBase
         var g = new Grid(); foreach (var w in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(1, GridUnitType.Star) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
         void Put(UIElement e, int c) { Grid.SetColumn(e, c); g.Children.Add(e); }
         var world = x.In(Zone.World).Where(d => !d.Ours).Select(d => d.Name).Concat(x.Tunnels.Where(t => !t.Ours).Select(t => t.Name)).Distinct().ToList(); var phones = x.In(Zone.World).Any(d => d.Ours) || x.Tunnels.Any(t => t.Ours);
-        Put(Place("The internet", world, world.Count > 0 ? Look.Warn : Look.Text, phones ? "Your phones, with Triage" : ""), 0); Put(Between("Router", x.Router.Answered ? x.Router.Holes.Any(h => h.On && x.Me.All.Contains(h.To)) ? "open" : "closed" : "didn't say", x.Router.Answered, x.Router.Holes.Any(h => h.On && x.Me.All.Contains(h.To))), 1);
-        Put(Place("Your network", x.In(Zone.Home).Where(d => !d.Ours).Select(d => d.Name).Distinct().ToList(), Look.Text), 2); Put(Between("Firewall", x.Wall == "off" ? "off" : "on", x.Wall != "off", x.Wall == "off"), 3);
+        Put(Place("The internet", world, world.Count > 0 ? Look.Warn : Look.Text, phones ? "Your phones, with Triage" : ""), 0); var holes = x.Router.Holes.Where(h => h.On && x.Me.All.Contains(h.To)).ToList();
+        // a port Triage opened for your phones is no reason to worry
+        Put(Between("Router", x.Router.Answered ? holes.Count > 0 ? "open" : "closed" : "didn't say", x.Router.Answered, holes.Count > 0, holes.Any(h => !x.In(Zone.World).Any(d => d.Ours && d.Outside == h.Outside && d.Ear.Udp == h.Udp))), 1);
+        Put(Place("Your network", x.In(Zone.Home).Where(d => !d.Ours).Select(d => d.Name).Distinct().ToList(), Look.Text), 2); Put(Between("Firewall", x.Wall == "off" ? "off" : "on", x.Wall != "off", x.Wall == "off", x.Wall == "off"), 3);
         Put(Place("Only this PC", x.In(Zone.Here).Select(d => d.Name).Distinct().ToList(), Look.Secondary), 4);
         return Ui.Card(g, 18).Also(c => c.Margin = new Thickness(0, 0, 0, 4));
     }
@@ -101,9 +103,9 @@ public sealed class ExposurePage : PageBase
         System.Windows.Automation.AutomationProperties.SetName(v, $"{title}: {(names.Count == 0 ? "nothing" : string.Join(", ", names))}{(also.Length > 0 ? ". " + also : "")}"); return v;
     }
     /// A wall. A gap in it when it lets something through.
-    static UIElement Between(string name, string state, bool sure, bool gap)
+    static UIElement Between(string name, string state, bool sure, bool gap, bool warn)
     {
-        var ink = gap ? Look.Warn : sure ? Look.Good : Look.Secondary; var v = new DockPanel { Width = 84, MinHeight = 118, Margin = new Thickness(4, 0, 14, 0) }; var words = new StackPanel(); DockPanel.SetDock(words, Dock.Bottom);
+        var ink = warn ? Look.Warn : sure ? Look.Good : Look.Secondary; var v = new DockPanel { Width = 84, MinHeight = 118, Margin = new Thickness(4, 0, 14, 0) }; var words = new StackPanel(); DockPanel.SetDock(words, Dock.Bottom);
         words.Children.Add(Ui.T(name, 12, FontWeights.SemiBold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)); words.Children.Add(Ui.T(state, 11, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)); v.Children.Add(words);
         var line = new Grid { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) }; line.RowDefinitions.Add(new()); line.RowDefinitions.Add(new RowDefinition { Height = new GridLength(gap ? 22 : 0) }); line.RowDefinitions.Add(new());
         foreach (var r in new[] { 0, 2 }) { var bar = new Rectangle { Width = 4, Fill = ink, Opacity = sure ? 1 : 0.45 }; Grid.SetRow(bar, r); line.Children.Add(bar); } v.Children.Add(line); return v;

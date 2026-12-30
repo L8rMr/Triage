@@ -13,6 +13,7 @@ struct ExposureView: View {
     @State private var said: String?
     @State private var question: Asking?
 
+    static let phones = Tunnel(name: "Triage", what: "Lets the phones you paired in from anywhere, encrypted from end to end.", pid: getpid(), ours: true)
     private var sure: Bool { x?.wall == "on" || x?.wall == "shut" }
 
     var body: some View {
@@ -47,7 +48,7 @@ struct ExposureView: View {
     private func read() async {
         let r = router, phones = RemoteServer.shared.mode != .off && Introducer.shared.connected
         let got = await off { () -> (Exposed, [String], [String]) in
-            var x = ExposeReader.read(r); if phones { x.tunnels.insert(Tunnel(name: "Triage", what: "Lets the phones you paired in from anywhere, encrypted from end to end.", pid: getpid(), ours: true), at: 0) }
+            var x = ExposeReader.read(r); if phones { x.tunnels.insert(Self.phones, at: 0) }
             let blocked = Set(ExposeReader.wall().listed.filter { !$0.allow }.map(\.path)); return (x, ExposeSay.notes(x) { XRayer.made($0.ear.path) }, ExposeReader.shut.filter(blocked.contains))
         }
         guard !Task.isCancelled, r == router else { return }; if x != got.0 { x = got.0 }; if notes != got.1 { notes = got.1 }; if shut != got.2 { shut = got.2 }
@@ -140,13 +141,15 @@ struct ExposureMap: View {
     static func names(_ l: [Door]) -> [String] { var o: [String] = []; for d in l where !d.ours && !o.contains(d.name) { o.append(d.name) }; return o }
     private var world: [String] { let l = Self.names(x.at(.world)); return l + x.tunnels.filter { !$0.ours && !l.contains($0.name) }.map(\.name) }
     private var phones: Bool { x.at(.world).contains { $0.ours } || x.tunnels.contains { $0.ours } }
-    private var opens: Bool { x.router.holes.contains { h in h.on && x.me.all.contains(h.to) } }
+    private var holes: [Hole] { x.router.holes.filter { h in h.on && x.me.all.contains(h.to) } }
+    /// A port Triage opened for your phones is no reason to worry.
+    private var foreign: Bool { let ours = x.at(.world).filter(\.ours); return holes.contains { h in !ours.contains { $0.outside == h.outside && $0.ear.udp == h.udp } } }
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             place("The internet", world, world.isEmpty ? Theme.ink : Theme.warn, phones ? "Your phones, with Triage" : "")
-            wall("Router", x.router.answered ? opens ? "open" : "closed" : "didn't say", sure: x.router.answered, gap: opens)
+            wall("Router", x.router.answered ? holes.isEmpty ? "closed" : "open" : "didn't say", sure: x.router.answered, gap: !holes.isEmpty, warn: foreign)
             place("Your network", Self.names(x.at(.home)), Theme.ink)
-            wall("Firewall", x.wall.isEmpty ? "didn't say" : x.wall == "off" ? "off" : "on", sure: !x.wall.isEmpty, gap: x.wall == "off")
+            wall("Firewall", x.wall.isEmpty ? "didn't say" : x.wall == "off" ? "off" : "on", sure: !x.wall.isEmpty, gap: x.wall == "off", warn: x.wall == "off")
             place("Only this Mac", Self.names(x.at(.here)), Theme.ink2)
         }
         .fixedSize(horizontal: false, vertical: true).padding(16).glass(12, .group)
@@ -161,8 +164,8 @@ struct ExposureMap: View {
         .accessibilityElement(children: .ignore).accessibilityLabel("\(title): \(names.isEmpty ? "nothing" : names.joined(separator: ", "))\(also.isEmpty ? "" : ". " + also)")
     }
     /// A gap in it when it lets something through.
-    private func wall(_ name: String, _ state: String, sure: Bool, gap: Bool) -> some View {
-        let ink = gap ? Theme.warn : sure ? Theme.good : Theme.ink2
+    private func wall(_ name: String, _ state: String, sure: Bool, gap: Bool, warn: Bool) -> some View {
+        let ink = warn ? Theme.warn : sure ? Theme.good : Theme.ink2
         return VStack(spacing: 6) {
             VStack(spacing: gap ? 22 : 0) { Rectangle().fill(ink); Rectangle().fill(ink) }.frame(width: 4).frame(maxHeight: .infinity).opacity(sure ? 1 : 0.45)
             VStack(spacing: 1) { Text(name).font(.ui(size: 12, weight: .semibold)); Text(state).font(.ui(size: 11)).foregroundStyle(Theme.ink2) }
@@ -184,6 +187,34 @@ enum ExposureDemo {
         ]
         return x
     }()
+}
+
+/// The same map for the phones and the AI apps, as a report. Blocking a program needs a password typed at the Mac, so from a phone only the router's ports can be closed.
+enum ExposureReport {
+    private static let lock = NSLock()
+    private static var router: (at: Date, says: RouterSays) = (.distantPast, RouterSays())
+    static func make() -> Report {
+        if lock.withLock({ Date().timeIntervalSince(router.at) > 30 }) { let now = RouterDoors.ask(); lock.withLock { router = (Date(), now) } }
+        var x = ExposeReader.read(lock.withLock { router.says }); if DispatchQueue.main.sync(execute: { RemoteServer.shared.mode != .off && Introducer.shared.connected }) { x.tunnels.insert(ExposureView.phones, at: 0) }
+        return report(x, ExposeSay.notes(x) { XRayer.made($0.ear.path) })
+    }
+    static func report(_ x: Exposed, _ notes: [String]) -> Report {
+        func close(_ h: Hole) -> Report.Act { .init(id: "close:\(h.udp ? "udp" : "tcp"):\(h.outside)", label: "Close", ask: "Close port \(h.outside) at your router? Whoever uses it from outside, like a game or a server, loses it.", danger: true) }
+        let mine = x.router.holes.filter { h in h.on && x.me.all.contains(h.to) }, world = x.at(.world), home = x.at(.home), here = x.at(.here), strangers = world.contains { !$0.ours } || x.tunnels.contains { !$0.ours }; func hole(_ d: Door) -> Hole? { mine.first { $0.outside == d.outside && $0.udp == d.ear.udp } }
+        var out = world.enumerated().map { i, d in Report.Row(id: "w\(i)", title: d.name, sub: ExposeSay.about(d), tone: d.ours ? .plain : .warn, act: d.ours ? nil : hole(d).map(close)) } + x.tunnels.enumerated().map { i, t in Report.Row(id: "t\(i)", title: t.name, sub: t.what, tone: t.ours ? .plain : .warn) }
+        out += mine.filter { h in !world.contains { $0.outside == h.outside && $0.ear.udp == h.udp } }.enumerated().map { i, h in Report.Row(id: "r\(i)", title: h.about.isEmpty ? "Port \(h.outside)" : h.about, sub: "Your router sends port \(h.outside)\(h.udp ? " (UDP)" : "") here, and nothing gets it now.", act: close(h)) }
+        if out.isEmpty { out = [.init(id: "none", title: "Nothing", sub: x.router.answered ? "Neither your router nor a program lets anybody in." : "No program lets anybody in, and your router didn't say.")] }
+        var s: [Report.Section] = []; if !notes.isEmpty { s.append(.init(title: "Worth a look", note: "Facts, not a verdict. Plenty of these are on purpose.", rows: notes.prefix(10).enumerated().map { i, n in .init(id: "n\(i)", title: n, tone: .warn) })) }
+        s.append(.init(title: "From the internet", rows: out)); s.append(.init(title: "From your network", note: "Anything on the same Wi-Fi or cable: phones, TVs, guests.", rows: home.isEmpty ? [.init(id: "alone", title: "Nothing", sub: "No program answers other devices.")] : home.enumerated().map { i, d in .init(id: "h\(i)", title: d.name, sub: ExposeSay.about(d)) }))
+        let names = ExposureMap.names(here); if !names.isEmpty { s.append(.init(title: "Only the computer itself", rows: [.init(id: "here", title: "\(names.count) program\(names.count == 1 ? "" : "s")", sub: names.prefix(6).joined(separator: ", ") + (names.count > 6 ? ", and more" : ""))])) }
+        s.append(.init(title: "What's in between", note: "To block a program, use Exposure Map on the computer.", rows: [.init(id: "router", title: "Router", sub: ExposeSay.router(x)), .init(id: "wall", title: "Firewall", value: ["on": "On", "off": "Off", "shut": "Lets nobody in"][x.wall] ?? "", tone: x.wall == "off" ? .warn : .plain)]))
+        return Report(headline: ExposeSay.headline(x), tone: strangers ? .warn : .ok, sections: s)
+    }
+    /// "close:tcp:25565", and only if the router really sends that port here.
+    static func act(_ id: String) throws -> String {
+        let p = id.split(separator: ":").map(String.init), now = RouterDoors.ask(), me = ExposeReader.addresses(); guard p.count == 3, p[0] == "close", let port = Int(p[2]), let h = now.holes.first(where: { $0.outside == port && $0.udp == (p[1] == "udp") && me.all.contains($0.to) }) else { throw ReportError(errorDescription: "That port isn't open any more") }
+        guard RouterDoors.close(h) else { throw ReportError(errorDescription: "The router didn't close it. You can do it in the router's own app.") }; lock.withLock { router.at = .distantPast }; return "Port \(port) is closed"
+    }
 }
 
 /// Runs a command as root once macOS has asked for the password (the standard dialog). Main thread. Nil when it worked, else what to say.

@@ -111,7 +111,7 @@ public static class ExposeReader
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or InvalidCastException) { }
         return o;
     }
-    static Mine Addresses()
+    public static Mine Addresses()
     {
         var all = new List<string>(); var fake = new List<string>();
         foreach (var n in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))

@@ -152,7 +152,7 @@ enum ConnectorTools {
    "name": "report",
    "cat": "look",
    "title": "One of Triage's reports",
-   "description": "sensors: temperatures, fans, and graphics. camera_mic: what's using the camera and microphone. crashes: apps that crashed or froze lately. browsers: each browser's size and extensions. startup: what starts by itself.",
+   "description": "sensors: temperatures, fans, and graphics. camera_mic: what's using the camera and microphone. crashes: apps that crashed or froze lately. browsers: each browser's size and extensions. startup: what starts by itself. exposure: what others on the network or the internet can reach on this computer, the ports the router sends to it, and the firewall.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -164,7 +164,8 @@ enum ConnectorTools {
        "camera_mic",
        "crashes",
        "browsers",
-       "startup"
+       "startup",
+       "exposure"
       ]
      }
     },
