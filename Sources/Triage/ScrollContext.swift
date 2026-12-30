@@ -112,6 +112,8 @@ final class ScrollContext {
     @MainActor static func selfCheck() -> Int32 {
         var bad: Int32 = 0
         func ok(_ c: Bool, _ w: String) { print("\(c ? "ok  " : "FAIL") \(w)"); if !c { bad += 1 } }
+        // the lock screen is above every window, so on a locked Mac (our own, when nobody's at it) there's nothing to point at
+        if (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true { print("skipped: this Mac is locked"); return 0 }
         let app = NSApplication.shared; app.setActivationPolicy(.accessory)
         let w = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 600, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
         w.level = .screenSaver
