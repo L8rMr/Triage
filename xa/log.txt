@@ -1,8 +1,100 @@
     |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-   |                                                                                                                                                                                                                                                                                                                        `- error: cannot convert value of type 'MacWall' to expected argument type 'String'
-   |                                                                                                                                                                                                                                                        `- error: cannot convert value of type 'MacWall' to expected argument type 'String'
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:45:248: error: cannot convert value of type 'MacWall' to expected argument type 'String'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:45:312: error: cannot convert value of type 'MacWall' to expected argument type 'String'
+Build complete! (488.89s)
+.github/try/mac.sh: line 1: timeout: command not found
+ok    only this computer, and its virtual machines
+ok    your network
+ok    the firewall turns them away
+ok    the router sends it here
+ok    but not when it's to another computer
+ok    but not when it's another port
+ok    but not when it's UDP
+ok    but not when it's switched off
+ok    or when the firewall or the program itself says no
+ok    right on the internet
+ok    only on a VPN
+ok    UDP counts when the router sends it here
+ok    the furthest first
+ok    ways around the router: ["Cloudflare Tunnel", "Cloudflare Tunnel", "ngrok", "ssh, the other way around", "TeamViewer"]
+ok    and one that doesn't say which port
+ok    which container
+ok    nothing at all
+ok    one at home
+ok    one outside
+ok    only Triage
+ok    the router didn't answer, so it's only how it looks
+ok    about one: redis-server, port 6379.
+ok    one program, one line: Ports 1801 and 2103.
+ok    nothing to say about ordinary ones
+ok    open to everybody
+ok    ones without a password or encryption
+ok    something you're building
+ok    on several ports, said once
+ok    a program that's odd in itself
+ok    a door with nobody behind it: It sends 1 port to this Mac, and 1 to other things at home. Ports you forwarded by hand may only show in its own app.
+ok    the walls themselves
+ok    an address of its own
+ok    guests
+ok    as a report: ["java", "Triage", "Media"]
+ok    and with nothing open
+ok    a made-up button does nothing: 
+ok    a made-up button does nothing: close
+ok    a made-up button does nothing: close:tcp:x
+ok    a made-up button does nothing: open:tcp:80
+ok    a made-up button does nothing: close:tcp:65000
+ok    what it prints: MacWall(state: 1, builtIn: true, signed: false, listed: [(path: "/usr/libexec/sshd-keygen-wrapper", allow: true), (path: "/Applications/Old Game.app", allow: false), (path: "/opt/x/y", allow: true)])
+ok    by app
+ok    by who signed it
+ok    signed ones get through when that's on
+ok    off
+ok    everybody turned away
+ok    or nothing it understands
+ok    a path the shell can't misread
+ok    who's waiting: [Triage.Ear(pid: 1, app: "launchd", path: "", port: 22, on: ["0.0.0.0", "::"], udp: false), Triage.Ear(pid: 88, app: "postgres", path: "", port: 5432, on: ["::1", "127.0.0.1"], udp: false), Triage.Ear(pid: 90, app: "Google Chrome H", path: "", port: 5353, on: ["0.0.0.0"], udp: true)]
+ok    without UDP, or an error
+ok    shared folders
+ok    a router's line
+ok    only ever something on your own network
+      3 in 40 ms; the firewall is off; fe80::455:af63:4701:cb38 192.168.64.11 fe80::2239:1ebf:58eb:3935 fe80::ceef:649a:e667:8425 fe80::496c:3cf6:2391:4561 fe80::ce81:b1c:bd2c:69e | 
+      network	SSH	launchd (1)	tcp 22	0.0.0.0 ::	The firewall is off.
+      network	nc	nc (14360)	tcp 48123	0.0.0.0	The firewall is off.
+      here	nc	nc (14361)	tcp 48124	127.0.0.1	It only answers programs on this computer.
+      internet	Parsec	Lets people see and control this computer, through its own servers.
+      - Parsec is running, so somebody with its code or password can control this Mac from anywhere. If you didn't put it there, take it off.
+      - The firewall is off, so whatever waits for a call gets it.
+      1 thing on this Mac can be reached from the internet, and 2 more from your network.
+ok    the firewall says how it is
+ok    one that waits for everybody
+ok    one that keeps to itself
+ok    this Mac's addresses
+      router: false in 3042 ms
+ok    no router here, and it doesn't take forever
+all good
+all good
+all good
+== firewall on
+      5 in 34 ms; the firewall is on; fe80::455:af63:4701:cb38 192.168.64.11 fe80::2239:1ebf:58eb:3935 fe80::ceef:649a:e667:8425 fe80::496c:3cf6:2391:4561 fe80::ce81:b1c:bd2c:69e | 
+      network	SSH	launchd (1)	tcp 22	0.0.0.0 ::	The firewall lets it in.
+      network	nc	nc (15603)	tcp 48123	0.0.0.0	It's part of macOS, so the firewall lets it in.
+      network	nc	nc (14682)	tcp 48200	0.0.0.0	It's part of macOS, so the firewall lets it in.
+      here	nc	nc (15604)	tcp 48124	127.0.0.1	It only answers programs on this computer.
+      here	node	node (14685)	tcp 48201	::	The firewall asks you before it lets anybody in.
+      internet	Parsec	Lets people see and control this computer, through its own servers.
+      - Parsec is running, so somebody with its code or password can control this Mac from anywhere. If you didn't put it there, take it off.
+      1 thing on this Mac can be reached from the internet, and 2 more from your network.
+ok    the firewall says how it is
+ok    one that waits for everybody
+ok    one that keeps to itself
+ok    this Mac's addresses
+      router: false in 3010 ms
+ok    no router here, and it doesn't take forever
+all good
+== blocked, the way Triage does it
+      here	node	node (14685)	tcp 48201	::	The firewall blocks it.
+      network	node	node (14685)	tcp 48201	::	The firewall lets it in.
+      - node answers everybody on your network (port 48201). If that's only for you, start it on 127.0.0.1 instead.
+             (Allow incoming connections)
+10 : /System/Applications/Calculator.app 
+             (Block incoming connections)
