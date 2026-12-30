@@ -110,12 +110,14 @@ final class LinuxSkin: Skin {
 
     // MARK: The pulse
 
+    /// A pen crosses the page and each beat jumps as it's drawn, as in the Mac and PC apps' Linux. It used to be a strip sliding by with every
+    /// beat already on it, and that never looked like it was beating.
     func pulse(_ size: PulseSize) -> PulseLook {
         var p = PulseLook()
-        p.flow = true; p.width = 2; p.color = Gnome.orange; p.fill = Gnome.orange.opacity(0.26); p.dot = 0
-        p.speed = size == .home ? 120 : size == .heart ? 150 : 95
-        p.ends = size == .small ? 30 : 0
-        p.base = 0.77; p.top = size == .small ? 0.13 : 0.08
+        p.width = 2; p.color = Gnome.orange; p.old = 0.35; p.base = 0.77; p.dot = 1.6
+        p.speed = size == .home ? 112 : size == .heart ? 125 : 70
+        p.gap = size == .small ? 12 : 24; p.ends = size == .small ? 8 : 0
+        p.top = size == .small ? 0.13 : 0.08
         return p
     }
     func beatBar() -> AnyView? { AnyView(NowBeating()) }

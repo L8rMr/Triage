@@ -145,9 +145,12 @@ struct PageFrame: ViewModifier {
     @State private var alerts = false
     @State private var heart = false
     @State private var pushed = false
+    @State private var across: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
+            .environment(\.pageWidth, across)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { across = $0 }
             .buttonStyle(SkinButton(kind: .text))
             .safeAreaInset(edge: .top, spacing: 0) { bar }
             .safeAreaInset(edge: .bottom, spacing: 0) {

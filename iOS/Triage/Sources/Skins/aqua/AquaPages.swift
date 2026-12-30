@@ -194,7 +194,7 @@ struct AquaHeart: View {
 struct AquaTools: View {
     let m: ToolsModel
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.horizontalSizeClass) private var hsc
+    @Environment(\.pageWidth) private var across
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -211,7 +211,7 @@ struct AquaTools: View {
                         }
                         .frame(maxWidth: 560).padding(.horizontal, -2)
                     }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: hsc == .regular && type < .accessibility1 ? 2 : 1), spacing: 16) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: type < .accessibility1 ? across.columns(of: 270, 1, 2) : 1), spacing: 16) {
                         ForEach(m.groups) { g in VStack(alignment: .leading, spacing: 7) { GroupLabel(g.name); list(g.items, false) } }
                     }
                     .padding(.top, 14)

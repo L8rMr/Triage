@@ -145,7 +145,7 @@ struct LinuxHeart: View {
 struct LinuxTools: View {
     let m: ToolsModel
     @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.horizontalSizeClass) private var hsc
+    @Environment(\.pageWidth) private var across
     var body: some View {
         let t = Skins.tokens
         VStack(alignment: .leading, spacing: 0) {
@@ -160,7 +160,7 @@ struct LinuxTools: View {
                     }
                     .frame(maxWidth: 560).padding(.top, 4)
                 }
-                if hsc == .regular {
+                if across.columns(of: 270, 1, 2) == 2 {
                     HStack(alignment: .top, spacing: 18) { ForEach(0..<2, id: \.self) { side in VStack(spacing: 0) { ForEach(m.groups.indices.filter { $0 % 2 == side }, id: \.self) { i in group(m.groups[i]) } } } }
                 } else { ForEach(m.groups) { g in group(g) } }
                 if let n = m.note { Text(n).type(.footnote).foregroundStyle(t.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 14) }

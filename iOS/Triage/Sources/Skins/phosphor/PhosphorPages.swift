@@ -235,9 +235,10 @@ struct PhosTools: View {
     let m: ToolsModel
     @AppStorage("phosphor.tools") private var at = 0
     @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.horizontalSizeClass) private var hsc
+    @Environment(\.wideShell) private var wide
+    @Environment(\.pageWidth) private var across
     var body: some View {
-        let group = at >= 0 && at < m.groups.count ? m.groups[at] : m.groups.first, wide = hsc == .regular, usual = size <= .large
+        let group = at >= 0 && at < m.groups.count ? m.groups[at] : m.groups.first, usual = size <= .large
         VStack(alignment: .leading, spacing: 0) {
             // the field sits on the title's own line, where the title is the usual size
             SearchBox("Find a tool", text: m.query).padding(.leading, usual ? 126 : 12).padding(.trailing, 8).padding(.top, usual ? -60 : 0)
@@ -246,7 +247,7 @@ struct PhosTools: View {
                 Rows(items: found, whole: true).padding(.top, 10)
             } else {
                 pinned(usual)
-                if wide { both } else if let group {
+                if wide { all(across.columns(of: 270, 1, 2)) } else if let group {
                     HStack { heading(group.name); Spacer(minLength: 0); Text(group.items.count == 1 ? "1 tool" : "\(group.items.count) tools") }.foregroundStyle(Phos.half).padding(.horizontal, 15).padding(.top, 12)
                     PhosRule(strong: true).padding(.horizontal, 8).padding(.top, 1)
                     Rows(items: group.items)
@@ -284,12 +285,12 @@ struct PhosTools: View {
             .padding(.horizontal, 8)
         }
     }
-    /// All four at once, where there's room.
-    private var both: some View {
+    /// All four at once beside a sidebar: in two columns where there's room.
+    private func all(_ columns: Int) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            ForEach(0..<2, id: \.self) { side in
+            ForEach(0..<columns, id: \.self) { side in
                 VStack(spacing: 14) {
-                    ForEach(m.groups.indices.filter { $0 % 2 == side }, id: \.self) { i in
+                    ForEach(m.groups.indices.filter { $0 % columns == side }, id: \.self) { i in
                         PhosGroup(title: AnyView(Text(m.groups[i].name)), content: AnyView(Rows(items: m.groups[i].items)))
                     }
                 }
