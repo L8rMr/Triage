@@ -159,7 +159,7 @@ enum ExposeSay {
     static func named(_ d: Door, _ container: String, system: Bool, ours: Bool, shares: String = "") -> Door {
         var d = d; if ours { d.name = "Triage"; d.ours = true; d.hint = "It only talks to the phones you paired."; return d }
         if !container.isEmpty { d.name = container; d.hint = d.from == .here ? "" : "To keep it in, publish it as 127.0.0.1:\(d.ear.port) in Docker."; return d }
-        let what = system ? service(d.ear.port) : ""; d.system = system; d.name = !what.isEmpty ? what : stores[d.ear.port].flatMap { dev(d) ? nil : $0 } ?? (d.ear.pid == 1 ? "macOS" : d.ear.app); d.hint = d.ear.port == 445 && d.from != .here ? shares : ""; return d
+        let what = system ? service(d.ear.port) : ""; d.system = system; d.name = !what.isEmpty ? what : system && d.ear.app == "rapportd" ? "Handoff and nearby devices" : stores[d.ear.port].flatMap { dev(d) ? nil : $0 } ?? (d.ear.pid == 1 ? "macOS" : d.ear.app); d.hint = d.ear.port == 445 && d.from != .here ? shares : ""; return d
     }
 }
 
@@ -249,10 +249,12 @@ enum ExposeReader {
         var d = Judge.doors(e, { w.ask($0, XRayer.made, held) }, router, x.me); var said = ""
         if d.contains(where: { $0.ear.port == 445 && $0.from != .here }) { let s = shares(Shell.run("/usr/sbin/sharing", ["-l"], timeout: 6), guestsIn: Shell.run("/usr/bin/defaults", ["read", "/Library/Preferences/SystemConfiguration/com.apple.smb.server", "AllowGuestAccess"], timeout: 4).trimmingCharacters(in: .whitespacesAndNewlines) == "1"); said = s.say; x.guests = s.guests }
         d = d.map { ExposeSay.named($0, $0.ear.path.localizedCaseInsensitiveContains("docker") || $0.ear.path.contains("OrbStack") ? Judge.container($0.ear.port, docker.map { ($0.name, $0.ports) }) : "", system: $0.ear.pid == 1 || ["/System/", "/usr/libexec/", "/usr/sbin/"].contains(where: $0.ear.path.hasPrefix), ours: $0.ear.pid == me, shares: said) }; x.doors = ExposeSay.fold(d)
-        x.tunnels = Judge.tunnels(XRayer.everyone().values.sorted { $0.pid < $1.pid }.map { let f = XRayer.name($0); return ($0.pid, f, Judge.needsLine(f) ? Shell.run("/bin/ps", ["-o", "args=", "-p", "\($0.pid)"], timeout: 3) : "") }, docker.map { ($0.name, $0.image) })
+        x.tunnels = Judge.tunnels(XRayer.everyone().values.filter { !macOS(XRayer.path($0.pid)) }.sorted { $0.pid < $1.pid }.map { let f = XRayer.name($0); return ($0.pid, f, Judge.needsLine(f) ? Shell.run("/bin/ps", ["-o", "args=", "-p", "\($0.pid)"], timeout: 3) : "") }, docker.map { ($0.name, $0.image) })
         return x
     }
 
+    /// macOS' own helpers. One of them is called parsecd, for Siri's suggestions, and has nothing to do with the remote control app.
+    static func macOS(_ path: String) -> Bool { path.hasPrefix("/System/") || path.hasPrefix("/usr/libexec/") }
     /// What the firewall knows a program by: its app, or the file itself.
     static func target(_ path: String) -> String { path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" } ?? path }
     /// For the shell, which macOS runs once somebody types their password.
