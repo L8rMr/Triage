@@ -1,0 +1,43 @@
+== exposure
+exposure: all good
+ok   exposure: ports Windows hands out
+ok   exposure: what netsh is asked
+     26 in 31 ms; the firewall is on; on Network (public); fe80::be59:dad3:edf8:3c82 10.1.0.162 fe80::8bb0:4c26:64ab:996f 172.27.16.1 | fe80::8bb0:4c26:64ab:996f 172.27.16.1
+     network	SSH	sshd (3876)	tcp 22	0.0.0.0 ::	A firewall rule lets others in.
+     network	Web server	System (4)	tcp 80	0.0.0.0 ::	A firewall rule lets others in.
+     network	Windows' own services (RPC)	Host Process for Windows Services (1116)	tcp 135	0.0.0.0 ::	A firewall rule lets others in.
+     network	Message Queuing Service	Message Queuing Service (3972)	tcp 1801	0.0.0.0 ::	A firewall rule lets others in.
+     network	Message Queuing Service	Message Queuing Service (3972)	tcp 2103	0.0.0.0 ::	A firewall rule lets others in.
+     network	Message Queuing Service	Message Queuing Service (3972)	tcp 2105	0.0.0.0 ::	A firewall rule lets others in.
+     network	Message Queuing Service	Message Queuing Service (3972)	tcp 2107	0.0.0.0 ::	A firewall rule lets others in.
+     network	Hyper-V	Virtual Machine Management Service (2044)	tcp 2179	0.0.0.0 ::	A firewall rule lets others in.
+     network	Remote Desktop	Host Process for Windows Services (1332)	tcp 3389	0.0.0.0 ::	A firewall rule lets others in.
+     network	Remote management (WinRM)	System (4)	tcp 5985	0.0.0.0 ::	A firewall rule lets your network in.
+     network	Remote management (WinRM)	System (4)	tcp 5986	0.0.0.0 ::	A firewall rule lets others in.
+     network	Message Queuing Service	Message Queuing Service (3972)	tcp 49671	0.0.0.0 ::	A firewall rule lets others in.
+     here	dockerd	dockerd (3952)	tcp 53	172.27.16.1	It only answers virtual machines on this computer.
+     here	File sharing	System (4)	tcp 139	10.1.0.162 172.27.16.1	Windows' firewall turns everybody else away.
+     here	File sharing	System (4)	tcp 445	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	System	System (4)	tcp 47001	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Local Security Authority Process	Local Security Authority Process (1008)	tcp 49664	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	wininit	wininit (868)	tcp 49665	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Host Process for Windows Services	Host Process for Windows Services (2480)	tcp 49666	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Host Process for Windows Services	Host Process for Windows Services (2708)	tcp 49667	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Host Process for Windows Services	Host Process for Windows Services (2644)	tcp 49668	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Spooler SubSystem App	Spooler SubSystem App (3396)	tcp 49670	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	services	services (980)	tcp 49683	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Triage	Triage.Smoke (7776)	tcp 52384	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Triage	Triage.Smoke (7776)	tcp 61517	0.0.0.0	Windows' firewall turns everybody else away.
+     here	Triage	Triage.Smoke (7776)	tcp 61518	127.0.0.1	It only answers programs on this computer.
+     Nothing on this PC can be reached from the internet. 12 things can be reached from your network.
+ok   exposure: the firewall keeps this test in: Door { Ear = Ear { Pid = 7776, App = Triage.Smoke, Path = D:\a\Triage\Triage\Windows\Triage.Smoke\bin\Release\net8.0\Triage.Smoke.exe, Port = 61517, On = System.Collections.Generic.List`1[System.String], Udp = False, Services =  }, From = Here, Why = Windows' firewall turns everybody else away., Outside = 0, Name = Triage, Hint = It only talks to the phones you paired., Ours = True, System = False, Key = 7776 61517 False }
+ok   exposure: and this one keeps to itself
+ok   exposure: Remote Desktop answers here, by rule
+ok   exposure: Windows' own have names people can read
+ok   exposure: a rule lets it out to the network
+ok   exposure: Triage blocks it
+ok   exposure: and lets it be again
+ok   exposure: UDP ports too
+     router: False in 3010 ms
+ok   exposure: no router here, and it doesn't take forever
+exposure: all good
