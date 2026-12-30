@@ -1,80 +1,8 @@
-    |        `- error: invalid redeclaration of 'Verdict'
-   |                                                                                                                                                                                                                                                                                                                                                                                 `- error: cannot infer contextual base in reference to member 'home'
-   |                                                                                                                                                                                                                                     `- error: cannot infer contextual base in reference to member 'here'
-   |                                                                                                                                                                                                                     `- error: cannot infer contextual base in reference to member 'here'
-   |                                                                                                                                                                              `- error: cannot infer contextual base in reference to member 'here'
-   |                                                                                                                                                                          `- error: cannot infer key path type from context; consider explicitly specifying a root type
-   |                                                                                                                                                      `- error: cannot infer contextual base in reference to member 'home'
-   |                                                                                                                                             `- error: 'Verdict' is ambiguous for type lookup in this context
-   |                                                                                                                        `- error: cannot infer contextual base in reference to member 'home'
-   |                                                                                                        `- error: cannot infer contextual base in reference to member 'here'
-   |                                                                                        `- error: cannot infer contextual base in reference to member 'home'
-   |                                                         `- error: cannot infer contextual base in reference to member 'here'
-   |                                                `- error: cannot infer contextual base in reference to member 'home'
-   |                                 `- error: 'Verdict' is ambiguous for type lookup in this context
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+   |                                                                                                                                                                                                                                                                                                                        `- error: cannot convert value of type 'MacWall' to expected argument type 'String'
+   |                                                                                                                                                                                                                                                        `- error: cannot convert value of type 'MacWall' to expected argument type 'String'
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/AppModel.swift:231:22: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/AppModel.swift:241:58: error: reference to member 'caution' cannot be resolved without a contextual type
-/Users/runner/work/Triage/Triage/Sources/Triage/BrowserView.swift:330:27: error: referencing subscript 'subscript(dynamicMember:)' requires wrapper 'ObservedObject<SafetyCache>.Wrapper'
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:102:36: error: type 'String' has no member 'keep'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:102:51: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:109:36: error: type 'String' has no member 'caution'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:109:54: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:115:36: error: type 'String' has no member 'safe'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:115:51: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:118:36: error: type 'String' has no member 'safe'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:118:51: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:121:36: error: type 'String' has no member 'safe'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:121:51: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:131:55: error: type 'String' has no member 'caution'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:131:73: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:133:40: error: type 'String' has no member 'keep'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:133:55: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:135:36: error: type 'String' has no member 'likelySafe'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:135:57: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:138:36: error: type 'String' has no member 'caution'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:138:54: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:153:40: error: type 'String' has no member 'safe'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:153:55: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:165:40: error: type 'String' has no member 'safe'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:165:55: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:206:31: error: cannot convert value of type 'Safety' to expected argument type 'String'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:206:47: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:213:49: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:217:33: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:240:20: error: referencing subscript 'subscript(dynamicMember:)' requires wrapper 'ObservedObject<SafetyCache>.Wrapper'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:240:26: error: cannot call value of non-function type 'Binding<Subject>'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:255:18: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:274:33: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:39:8: error: invalid redeclaration of 'Verdict'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:82:39: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:91:36: error: type 'String' has no member 'system'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:91:53: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:96:36: error: type 'String' has no member 'system'
-/Users/runner/work/Triage/Triage/Sources/Triage/DeleteAdvisor.swift:96:53: error: extra argument 'reasons' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/Exposure.swift:180:78: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/Exposure.swift:250:66: error: cannot infer contextual base in reference to member 'here'
-/Users/runner/work/Triage/Triage/Sources/Triage/Exposure.swift:40:55: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:10:33: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:12:104: error: cannot infer contextual base in reference to member 'here'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:12:57: error: cannot infer contextual base in reference to member 'here'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:13:150: error: cannot infer contextual base in reference to member 'home'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:13:213: error: cannot infer contextual base in reference to member 'here'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:13:48: error: cannot infer contextual base in reference to member 'home'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:13:88: error: cannot infer contextual base in reference to member 'home'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:15:369: error: cannot infer contextual base in reference to member 'home'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:16:120: error: cannot infer contextual base in reference to member 'home'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:16:174: error: cannot infer contextual base in reference to member 'here'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:16:229: error: cannot infer contextual base in reference to member 'here'
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:19:170: error: cannot infer key path type from context; consider explicitly specifying a root type
-/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:43:141: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/Skins/daybook/DaybookPages.swift:629:33: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/Skins/slumber/SlPages.swift:688:33: error: 'Verdict' is ambiguous for type lookup in this context
-/Users/runner/work/Triage/Triage/Sources/Triage/TriageApp.swift:412:21: error: generic parameter 'C' could not be inferred
-/Users/runner/work/Triage/Triage/Sources/Triage/TriageApp.swift:412:48: error: cannot convert value of type '[AppModel.TrashCheck]' to expected argument type 'Binding<C>'
-/Users/runner/work/Triage/Triage/Sources/Triage/TriageApp.swift:412:48: error: instance method 'sorted(using:)' requires the types 'AppModel.TrashCheck' and '((_, _) -> Bool).Compared' be equivalent
-/Users/runner/work/Triage/Triage/Sources/Triage/TriageApp.swift:412:48: error: type '(_, _) -> Bool' cannot conform to 'SortComparator' [#ProtocolTypeNonConformance]
-/Users/runner/work/Triage/Triage/Sources/Triage/TriageApp.swift:412:55: error: cannot infer type of closure parameter '$0' without a type annotation
-/Users/runner/work/Triage/Triage/Sources/Triage/TriageApp.swift:412:55: error: cannot infer type of closure parameter '$1' without a type annotation
-/Users/runner/work/Triage/Triage/Sources/Triage/TriageApp.swift:414:45: error: cannot convert value of type 'Binding<Subject>' to expected argument type 'URL'
+/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:45:248: error: cannot convert value of type 'MacWall' to expected argument type 'String'
+/Users/runner/work/Triage/Triage/Sources/Triage/ExposureCheck.swift:45:312: error: cannot convert value of type 'MacWall' to expected argument type 'String'
