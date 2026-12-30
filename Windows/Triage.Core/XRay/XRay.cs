@@ -249,20 +249,25 @@ public static class XRayer
     [DllImport("advapi32.dll", EntryPoint = "OpenSCManagerW", CharSet = CharSet.Unicode)] static extern IntPtr OpenSCManager(string? machine, string? db, uint access);
     [DllImport("advapi32.dll", EntryPoint = "EnumServicesStatusExW", CharSet = CharSet.Unicode)] static extern bool EnumServicesStatusEx(IntPtr scm, int level, uint type, uint state, IntPtr buf, int size, out int need, out int count, ref int resume, string? group);
     [DllImport("advapi32.dll")] static extern bool CloseServiceHandle(IntPtr h);
-    static List<string> ServicesOf(int pid)
+    static List<string> ServicesOf(int pid) => Running().Where(s => s.pid == pid && s.shown.Length > 0).Select(s => s.shown).OrderBy(x => x).ToList();
+    /// The services running inside each process, by the short names Windows uses for them.
+    public static Dictionary<int, List<string>> Services() => OperatingSystem.IsWindows() ? Running().GroupBy(s => s.pid).ToDictionary(g => g.Key, g => g.Select(s => s.name).ToList()) : new();
+    public static string PathFor(int pid) { if (!OperatingSystem.IsWindows()) return ""; var h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return ""; try { return PathOf(h); } finally { CloseHandle(h); } }
+    public static string CommandFor(int pid) { if (!OperatingSystem.IsWindows()) return ""; var h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return ""; try { return CommandOf(h); } finally { CloseHandle(h); } }
+    static List<(int pid, string name, string shown)> Running()
     {
-        var o = new List<string>(); var scm = OpenSCManager(null, null, 4); if (scm == IntPtr.Zero) return o; var b = Marshal.AllocHGlobal(256_000);
+        var o = new List<(int, string, string)>(); var scm = OpenSCManager(null, null, 4); if (scm == IntPtr.Zero) return o; var b = Marshal.AllocHGlobal(256_000);
         try
         {
             var resume = 0; bool more;
             do
             {
                 var ok = EnumServicesStatusEx(scm, 0, 0x30, 1, b, 256_000, out _, out var n, ref resume, null); more = !ok && resume != 0 && n > 0; var step = IntPtr.Size * 2 + 40;       // two names, then nine numbers, to a multiple of 8
-                for (var i = 0; i < n; i++) { var at = b + i * step; if (Marshal.ReadInt32(at, IntPtr.Size * 2 + 28) == pid) o.Add(Marshal.PtrToStringUni(Marshal.ReadIntPtr(at, IntPtr.Size)) ?? ""); }
+                for (var i = 0; i < n; i++) { var at = b + i * step; o.Add((Marshal.ReadInt32(at, IntPtr.Size * 2 + 28), Marshal.PtrToStringUni(Marshal.ReadIntPtr(at)) ?? "", Marshal.PtrToStringUni(Marshal.ReadIntPtr(at, IntPtr.Size)) ?? "")); }
             } while (more);
         }
         finally { Marshal.FreeHGlobal(b); CloseServiceHandle(scm); }
-        return o.Where(x => x.Length > 0).OrderBy(x => x).ToList();
+        return o;
     }
     static List<string> Startup(string path)
     {

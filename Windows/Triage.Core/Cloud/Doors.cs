@@ -152,6 +152,21 @@ static class Upnp
         return res.IsSuccessStatusCode ? text : null;
     }
 
+    /// Every port the router sends in from the internet, and what it's called there. Null: no router answered.
+    public static async Task<(string address, List<Triage.Exposure.Hole> holes)?> List()
+    {
+        // whatever answered before may be a router on another network
+        if (control != null && await Soap("GetExternalIPAddress", "") == null) control = null;
+        if (!await Discover() || !Triage.Wires.Nets.Near(new Uri(control!).Host)) return null;
+        var o = new List<Triage.Exposure.Hole>(); static string V(string x, string tag) => WebUtility.HtmlDecode(Regex.Match(x, $@"<{tag}>([^<]*)<").Groups[1].Value.Trim());
+        for (var i = 0; i < 200; i++)
+        {
+            var x = await Soap("GetGenericPortMappingEntry", $"<NewPortMappingIndex>{i}</NewPortMappingIndex>"); if (x == null) break;
+            if (int.TryParse(V(x, "NewExternalPort"), out var ext) && int.TryParse(V(x, "NewInternalPort"), out var to)) o.Add(new(ext, to, V(x, "NewInternalClient"), V(x, "NewProtocol").Equals("UDP", StringComparison.OrdinalIgnoreCase), V(x, "NewPortMappingDescription"), V(x, "NewEnabled") != "0"));
+        }
+        var a = await Soap("GetExternalIPAddress", ""); return (a == null ? "" : V(a, "NewExternalIPAddress"), o.Distinct().ToList());
+    }
+
     public static async Task Unmap(int port, string proto)
     {
         if (!await Discover()) return;

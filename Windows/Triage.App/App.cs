@@ -659,6 +659,7 @@ public static class Shots
             if (ai) Add("sweep", () => { Stage(w, 1200, 1100); w.Go("tool:sweep"); (w.Page as SweepPage)?.ShowFirst(); });
             if (ai) Add("rewind", () => { Stage(w, 1200, 1300); w.Go("tool:rewind"); });
             if (ai) Add("live", () => { Stage(w, 1200, 1500); w.Go("tool:live"); });
+            if (ai) Add("exposure", () => { Stage(w, 1200, 1500); w.Go("tool:exposure"); });
             if (ai) Add("xray", () => { Stage(w, 1200, 1700); w.Go("tool:xray"); });
             if (ai) foreach (var t in new[] { "day", "week", "year" }) Add("stats-" + t, () => { Stage(w, 1200, 1500); w.Go("tool:stats"); (w.Page as StatsPage)?.Show(t); });
             if (ai) Add("guard-card", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.GuardAsk, Ui.Field("", "Optional"))); });

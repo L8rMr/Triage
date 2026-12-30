@@ -47,7 +47,7 @@ public sealed class WiresPage : PageBase
     }
 
     /// A whole sentence, on as many lines as it needs.
-    static UIElement Warning(string text)
+    internal static UIElement Warning(string text)
     {
         var d = new DockPanel { Margin = new Thickness(0, 7 * Look.Density, 0, 7 * Look.Density) }; var i = Ui.Icon("warning", 16, Look.Warn); i.Margin = new Thickness(0, 1, 12, 0); i.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(i, Dock.Left); d.Children.Add(i);
         d.Children.Add(Ui.T(text, 13).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.None; })); return d;
