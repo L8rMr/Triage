@@ -219,7 +219,7 @@ struct FlipTools: View {
         }
     }
     private func grid(_ l: [ToolsModel.Item]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2, alignment: .top), count: type >= .accessibility1 ? 2 : type >= .xLarge ? 3 : across.columns(of: 90, 4, 7)), spacing: 6) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2, alignment: .top), count: type >= .accessibility1 ? 2 : type >= .xLarge ? 3 : across.columns(of: 100, 4, 7)), spacing: 6) {
             ForEach(l) { t in ToolOpen(t, plain: true) { Worn { $0.toolTile(ToolTile(title: t.title, brief: t.id == "awake" ? t.brief : "", icon: t.icon, on: t.on)) } } }
         }
         .padding(.horizontal, 18)

@@ -268,7 +268,6 @@ struct MacTools: View {
         let across = width / MacDot.u, columns = Int(min(max(across / 64, 2), 8))
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: dots(11)) {
-                Text("Tools").type(.largeTitle).fixedSize().accessibilityAddTraits(.isHeader)
                 SearchBox("", text: m.query).accessibilityLabel("Find a tool")
             }
             .padding(.horizontal, dots(10)).padding(.top, -dots(1)).padding(.bottom, dots(3))
