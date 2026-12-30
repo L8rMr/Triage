@@ -1,0 +1,5 @@
+SkinTest > kitIcons FAILED
+    java.lang.AssertionError at SkinTest.kt:123
+189 tests completed, 1 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 7m 22s
