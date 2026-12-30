@@ -11,7 +11,7 @@ import CoreAudio
 extension RemoteAPI {
     static let toolReadOps = ["toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
                               "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState",
-                              "toolReport", "toolStats"]
+                              "toolReport", "toolStats", "toolExposure"]
     static let toolWriteOps: Set<String> = ["uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
                                             "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct"]
 

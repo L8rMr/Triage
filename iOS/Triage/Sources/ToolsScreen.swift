@@ -11,6 +11,8 @@ struct ToolDef: Identifiable, Hashable {
     var also: String = ""
     /// Under its name, in a few words.
     var brief: String { ToolDef.brief[id] ?? "" }
+    /// Its picture in the kit: nearly always its own name.
+    var kit: String { id == "exposure" ? "lock" : id }
     /// What it's for, in one line.
     var what: String { ToolDef.what[id] ?? "" }
 
@@ -43,6 +45,7 @@ struct ToolDef: Identifiable, Hashable {
         "ports": "Local servers",
         "privacy": "What's watching",
         "crashes": "What went wrong",
+        "exposure": "What others reach",
         "stats": "What Triage did",
         "alerts": "What to tell you",
         "awake": "",
@@ -76,6 +79,7 @@ struct ToolDef: Identifiable, Hashable {
         "ports": "Local servers and Docker",
         "privacy": "Which app is watching or listening",
         "crashes": "What crashed, when, and why",
+        "exposure": "What others can reach on it, and what lets them in",
         "stats": "What Triage has done, by day, week, month, and year",
         "alerts": "Get told when it's hot, full, or has a question",
         "awake": "Keep it on so you can reach it",
@@ -110,6 +114,7 @@ struct ToolDef: Identifiable, Hashable {
         .init(id: "ports", title: "Servers and Ports", symbol: "server.rack", group: "This computer", also: "docker localhost developer"),
         .init(id: "privacy", title: "Camera and Mic", symbol: "video", group: "This computer", also: "privacy spying recording"),
         .init(id: "crashes", title: "Crash History", symbol: "exclamationmark.triangle", group: "This computer", also: "froze error quit"),
+        .init(id: "exposure", title: "Exposure Map", symbol: "lock.shield", group: "This computer", also: "ports router firewall network security hackers open"),
         .init(id: "stats", title: "Your Stats", symbol: "gauge.with.dots.needle.67percent", group: "This computer", also: "deleted gb count history total usage"),
         .init(id: "alerts", title: "Alerts", symbol: "bell", group: "This computer", also: "notifications warn tell me hot ai questions"),
         .init(id: "awake", title: "Keep Awake", symbol: "cup.and.saucer", group: "This computer", also: "don't sleep stay on reachable"),
@@ -152,6 +157,7 @@ struct ToolDef: Identifiable, Hashable {
         case "ports": PortsScreen()
         case "privacy": ReportScreen(id: "privacy", title: title, help: "Which app on the \(W.mac) has the camera or mic on right now, and when others used them.")
         case "stats": StatsScreen()
+        case "exposure": ReportScreen(id: "exposure", title: title, help: "What other devices, and the whole internet, can reach on the \(W.mac), and what lets them in. You can close a port your router opened from here. Blocking a program is done on the \(W.mac).")
         case "crashes": ReportScreen(id: "crashes", title: title, help: "Apps that crashed or froze, and times the whole \(W.mac) went down, with the reason in plain words.")
         default: AlertsScreen()
         }
@@ -171,7 +177,7 @@ struct ToolsScreen: View {
 
     /// What this computer has, and you haven't hidden.
     private var tools: [ToolDef] {
-        ToolDef.all.filter { t in custom.shown("tool.\(t.id)") && (t.id != "game" || link.isPC && link.ops.contains("toolGame")) }
+        ToolDef.all.filter { t in custom.shown("tool.\(t.id)") && (t.id != "game" || link.isPC && link.ops.contains("toolGame")) && (t.id != "exposure" || link.ops.contains("toolExposure")) }
     }
 
     var body: some View {
@@ -202,7 +208,7 @@ struct ToolsScreen: View {
     }
     private func item(_ t: ToolDef) -> ToolsModel.Item {
         let has = custom.pinned.contains(t.id), now = ["emptytrash", "sleep", "displayoff", "awake"].contains(t.id)
-        return .init(id: t.id, title: name(t), brief: t.id == "awake" ? on(t) ? "On" : "Off" : t.brief, what: t.what, icon: t.id, on: on(t), enabled: !now || link.canEdit, pinned: has,
+        return .init(id: t.id, title: name(t), brief: t.id == "awake" ? on(t) ? "On" : "Off" : t.brief, what: t.what, icon: t.kit, on: on(t), enabled: !now || link.canEdit, pinned: has,
                      go: { go(t) }, pin: { custom.setPinned(t.id, !has) })
     }
 
@@ -308,7 +314,7 @@ private struct PinSheet: View {
                 Section {
                     ForEach(tools) { t in
                         let on = custom.pinned.contains(t.id)
-                        TickRow(on) { custom.setPinned(t.id, !on) } label: { HStack(spacing: 12) { Icon(t.id).foregroundStyle(Color.phosphor); Text(name(t)) } }
+                        TickRow(on) { custom.setPinned(t.id, !on) } label: { HStack(spacing: 12) { Icon(t.kit).foregroundStyle(Color.phosphor); Text(name(t)) } }
                     }
                 } footer: { Text("Up to four. Picking a fifth takes the oldest one off.") }
             }

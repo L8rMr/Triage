@@ -35,6 +35,8 @@ if CommandLine.arguments.contains("--xray-check") { exit(XRayCheck.run()) }
 if CommandLine.arguments.contains("--rewind-check") { exit(RewindCheck.run()) }
 // `--wires-check`: Live Connections, on real connections (CI), then quit.
 if CommandLine.arguments.contains("--wires-check") { exit(WiresCheck.run()) }
+// `--exposure-check`: Exposure Map, on programs really waiting (CI), then quit.
+if CommandLine.arguments.contains("--exposure-check") { exit(ExposureCheck.run()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
 // `--scroll-check`: what's under the pointer, without ever asking Accessibility about our own windows (CI), then quit.

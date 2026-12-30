@@ -87,6 +87,12 @@ public sealed class PortMap
     int renewCount;
 }
 
+static class Hearing
+{
+    /// The next packet, or an exception when none comes in time. It takes the wait back too: one left behind fails later, when nobody's there to catch it.
+    public static async Task<UdpReceiveResult> Hear(this UdpClient udp, TimeSpan wait) { using var end = new CancellationTokenSource(wait); return await udp.ReceiveAsync(end.Token); }
+}
+
 static class Upnp
 {
     static string? control, serviceType;
@@ -117,7 +123,7 @@ static class Upnp
         while (DateTime.UtcNow < deadline)
         {
             UdpReceiveResult r;
-            try { r = await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(1)); } catch { continue; }
+            try { r = await udp.Hear(TimeSpan.FromSeconds(1)); } catch { continue; }
             var text = Encoding.ASCII.GetString(r.Buffer);
             var loc = Regex.Match(text, @"(?im)^location:\s*(\S+)").Groups[1].Value;
             if (loc.Length == 0) continue;
@@ -150,6 +156,21 @@ static class Upnp
         var res = await http.SendAsync(req);
         var text = await res.Content.ReadAsStringAsync();
         return res.IsSuccessStatusCode ? text : null;
+    }
+
+    /// Every port the router sends in from the internet, and what it's called there. Null: no router answered.
+    public static async Task<(string address, List<Triage.Exposure.Hole> holes)?> List()
+    {
+        // whatever answered before may be a router on another network
+        if (control != null && await Soap("GetExternalIPAddress", "") == null) control = null;
+        if (!await Discover() || !Triage.Wires.Nets.Near(new Uri(control!).Host)) return null;
+        var o = new List<Triage.Exposure.Hole>(); static string V(string x, string tag) => WebUtility.HtmlDecode(Regex.Match(x, $@"<{tag}>([^<]*)<").Groups[1].Value.Trim());
+        for (var i = 0; i < 200; i++)
+        {
+            var x = await Soap("GetGenericPortMappingEntry", $"<NewPortMappingIndex>{i}</NewPortMappingIndex>"); if (x == null) break;
+            if (int.TryParse(V(x, "NewExternalPort"), out var ext) && int.TryParse(V(x, "NewInternalPort"), out var to)) o.Add(new(ext, to, V(x, "NewInternalClient"), V(x, "NewProtocol").Equals("UDP", StringComparison.OrdinalIgnoreCase), V(x, "NewPortMappingDescription"), V(x, "NewEnabled") != "0"));
+        }
+        var a = await Soap("GetExternalIPAddress", ""); return (a == null ? "" : V(a, "NewExternalIPAddress"), o.Distinct().ToList());
     }
 
     public static async Task Unmap(int port, string proto)
@@ -213,7 +234,7 @@ static class NatPmp
         var req = new byte[12];
         req[1] = (byte)(tcp ? 2 : 1);
         req[4] = (byte)(port >> 8); req[5] = (byte)port;                                  // lifetime 0 = delete
-        try { await udp.SendAsync(req, 12); await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
+        try { await udp.SendAsync(req, 12); await udp.Hear(TimeSpan.FromSeconds(1)); } catch { }
     }
 
     public static async Task<(string, int)?> Map(int port, bool tcp)
@@ -225,7 +246,7 @@ static class NatPmp
         try
         {
             await udp.SendAsync(new byte[] { 0, 0 }, 2);                                    // external address
-            var a = await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            var a = await udp.Hear(TimeSpan.FromSeconds(2));
             if (a.Buffer.Length < 12 || a.Buffer[3] != 0) return null;
             var ip = new IPAddress(a.Buffer[8..12]).ToString();
             var req = new byte[12];
@@ -233,7 +254,7 @@ static class NatPmp
             req[4] = (byte)(port >> 8); req[5] = (byte)port; req[6] = (byte)(port >> 8); req[7] = (byte)port;
             req[8] = 0; req[9] = 0; req[10] = 0x1C; req[11] = 0x20;                         // 7200 s
             await udp.SendAsync(req, 12);
-            var m = await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            var m = await udp.Hear(TimeSpan.FromSeconds(2));
             if (m.Buffer.Length < 16 || m.Buffer[3] != 0) return null;
             var ext = (m.Buffer[10] << 8) | m.Buffer[11];
             return (ip, ext);
@@ -273,7 +294,7 @@ public static class Stun
                 req[1] = 1; req[4] = 0x21; req[5] = 0x12; req[6] = 0xA4; req[7] = 0x42;
                 RandomNumberGenerator.Fill(req.AsSpan(8, 12));
                 await udp.SendAsync(req, 20, new IPEndPoint(addr, p));
-                var r = await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(1.5));
+                var r = await udp.Hear(TimeSpan.FromSeconds(1.5));
                 if (Parse(r.Buffer) is var (host, port)) return (host, port);
             }
             catch { }

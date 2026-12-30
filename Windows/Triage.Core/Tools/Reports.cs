@@ -48,7 +48,7 @@ public sealed class Report
 
 public static class Reports
 {
-    public static readonly string[] Ids = { "sensors", "privacy", "crashes", "browsers", "game", "alerts" };
+    public static readonly string[] Ids = { "sensors", "privacy", "crashes", "browsers", "game", "alerts", "exposure" };
     static readonly Dictionary<string, object> gates = Ids.ToDictionary(i => i, _ => new object());
     /// For the pictures in the build: made-up rows, nothing from the machine it runs on.
     public static Func<string, Report?>? Sample;
@@ -58,7 +58,7 @@ public static class Reports
         if (!gates.TryGetValue(id, out var gate)) throw new RemoteError("This PC doesn't have that tool yet. Update Triage on it.");
         if (Sample?.Invoke(id) is { } s) return s;
         lock (gate)      // the page and a phone can ask at once
-            return id switch { "sensors" => Sensors.Report(), "privacy" => CameraMic.Report(), "crashes" => Crashes.Report(), "game" => GameStats.Shared.Report(), "alerts" => Watch.Shared.Report(), _ => Browsers.Report() };
+            return id switch { "sensors" => Sensors.Report(), "privacy" => CameraMic.Report(), "crashes" => Crashes.Report(), "game" => GameStats.Shared.Report(), "alerts" => Watch.Shared.Report(), "exposure" => Triage.Exposure.ExposureReport.Make(), _ => Browsers.Report() };
     }
 
     /// Runs a row's button. The id is matched against what's really there: it never names a path to touch.
@@ -66,6 +66,7 @@ public static class Reports
     {
         if (tool == "game") return GameStats.Act(id);
         if (tool == "alerts") return Watch.Shared.Act(id);
+        if (tool == "exposure") return Triage.Exposure.ExposureReport.Act(id);
         if (tool != "browsers") throw new RemoteError("That isn't something Triage can do");
         lock (gates["browsers"]) return Browsers.Act(id);
     }

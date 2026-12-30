@@ -123,15 +123,6 @@ final class LidAwake: ObservableObject {
 
     /// Runs a command as root after macOS asks for your password (the standard dialog).
     private func admin(_ cmd: String, prompt: String) -> Bool {
-        let esc = cmd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let src = "do shell script \"\(esc)\" with prompt \"\(prompt)\" with administrator privileges"
-        var err: NSDictionary?
-        _ = NSAppleScript(source: src)?.executeAndReturnError(&err)
-        if let err {
-            let code = err[NSAppleScript.errorNumber] as? Int
-            note = code == -128 ? "Cancelled: nothing changed" : "macOS said no: \(err[NSAppleScript.errorMessage] as? String ?? "unknown error")"
-            return false
-        }
-        return true
+        guard let no = Admin.run(cmd, prompt: prompt) else { return true }; note = no; return false
     }
 }

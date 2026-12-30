@@ -90,6 +90,7 @@ public static class ToolPages
         "rewind" => new RewindPage(s),
         "live" => new WiresPage(s),
         "xray" => new XRayPage(s),
+        "exposure" => new ExposurePage(s),
         "sensors" or "privacy" or "crashes" or "browsers" or "alerts" => new ReportPage(s, id),
         _ => new ToolsHub(s),
     };

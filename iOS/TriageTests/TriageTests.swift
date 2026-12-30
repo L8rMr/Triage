@@ -383,7 +383,7 @@ extension TriageTests {
         }
         for (n, s) in IconNames.symbol { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
         for (s, n) in IconNames.kit { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
-        for t in ToolDef.all where t.id != "alerts" { XCTAssertNotNil(names[t.id], "\(t.title)'s icon") }
+        for t in ToolDef.all where t.id != "alerts" { XCTAssertNotNil(names[t.kit], "\(t.title)'s icon") }
         for p in Pane.allCases { XCTAssertNotNil(names[p.icon]) }
     }
 

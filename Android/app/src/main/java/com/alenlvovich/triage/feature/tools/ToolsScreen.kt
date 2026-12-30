@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.IndeterminateCheckBox
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MonitorHeart
@@ -105,7 +106,7 @@ fun NavHostController.openTool(id: String, path: String? = null) =
  */
 data class ToolEntry(val id: String, val title: String, val icon: ImageVector, val group: String, val also: String = "", val what: String = "", val brief: String = "") {
     /** Its picture in the kit: the id, except that this phone's mixer is called Volume. */
-    val kit get() = if (id == "sound") "volume" else id
+    val kit get() = when (id) { "sound" -> "volume"; "exposure" -> "lock"; else -> id }
 }
 
 val toolGroups = listOf("Make room", "Speed up", "Files and PDFs", "This computer")
@@ -134,6 +135,7 @@ val allTools: List<ToolEntry> = listOf(
     ToolEntry("sensors", "Temperatures and Fans", Icons.Outlined.Thermostat, "This computer", "hot heat gpu graphics sensors", "How hot it is, and how fast the fans spin", "How hot it is"),
     ToolEntry("history", "Health History", Icons.Outlined.Timeline, "This computer", "past days report", "How it's been doing over the last days", "The last few days"),
     ToolEntry("crashes", "Crash History", Icons.Outlined.BugReport, "This computer", "froze error quit", "What crashed, when, and why", "What went wrong"),
+    ToolEntry("exposure", "Exposure Map", Icons.Outlined.Lock, "This computer", "ports router firewall network security hackers open", "What others can reach on it, and what lets them in", "What others reach"),
     ToolEntry("stats", "Your Stats", Icons.Outlined.Speed, "This computer", "deleted gb count history total usage", "What Triage has done, by day, week, month, and year", "What Triage did"),
     ToolEntry("privacy", "Camera and Mic", Icons.Outlined.Videocam, "This computer", "privacy spying recording", "Which app is watching or listening", "What's watching"),
     ToolEntry("wifi", "Wi-Fi", Icons.Outlined.Wifi, "This computer", "network internet signal", "Which network, and how strong", "Which network"),
@@ -238,7 +240,7 @@ fun ToolsScreen(nav: NavHostController) {
             else -> nav.openTool(t.id)
         }
     }
-    val tools = allTools.filter { "tool.${it.id}" !in hidden && (it.id != "game" || "toolGame" in ops) }
+    val tools = allTools.filter { "tool.${it.id}" !in hidden && (it.id != "game" || "toolGame" in ops) && (it.id != "exposure" || "toolExposure" in ops) }
     val state = ToolsState(query, { query = it }, if (query.isBlank()) null else ToolFind.find(query, tools), pinned.mapNotNull { id -> tools.firstOrNull { it.id == id } }, { pinning = true },
         toolGroups.map { g -> g to tools.filter { it.group == g } }.filter { it.second.isNotEmpty() },
         if (edit) null else "This phone can only look. To change things from here, turn on Full control in Triage › ${w.phonePage} on the ${w.mac}.",
@@ -301,6 +303,7 @@ fun ToolHost(nav: NavHostController, a: Bundle?) {
         "sensors" -> ReportScreen("sensors", "Temperatures and Fans", "How hot the ${w.mac} is, how fast its fans spin, and how hard the graphics chip is working and for which app. Updated every 2 seconds.")
         "alerts" -> ReportScreen("alerts", "All alerts", "Pick what the ${w.mac} should tell you about: a busy processor, full memory, heat, space, battery, or the internet going down. Every paired phone hears about it. With Triage closed, this phone looks about every 15 minutes.")
         "stats" -> StatsScreen()
+        "exposure" -> ReportScreen("exposure", "Exposure Map", "What other devices, and the whole internet, can reach on the ${w.mac}, and what lets them in. You can close a port your router opened from here. Blocking a program is done on the ${w.mac}.")
         "crashes" -> ReportScreen("crashes", "Crash History", "Apps that crashed or froze, and times the whole ${w.mac} went down, with the reason in plain words.")
         "game" -> ReportScreen("game", "Game Stats", "FPS, temperatures, and more from the ${w.mac} while you play, updated every second. Prop the phone beside your keyboard. Show or hide the overlay on the ${w.mac} from here too.")
         "privacy" -> ReportScreen("privacy", "Camera and Mic", "Which app on the ${w.mac} has the camera or mic on right now, and when others used them.")

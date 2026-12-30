@@ -33,7 +33,7 @@ import UIKit
         case "volume", "remote": return pan("hardware")
         case "sleep", "ai": return pan("ai")
         case "help": return pan("pinned")
-        default: return ToolDef.all.first { $0.id == icon }.map { pan(group: $0.group) } ?? pan("makeRoom")
+        default: return ToolDef.all.first { $0.kit == icon }.map { pan(group: $0.group) } ?? pan("makeRoom")
         }
     }
     static func pan(group: String) -> Color {

@@ -7,7 +7,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
     case clean, tidy, clipboard, pdf, converter, rename, autopilot
     case diskmap, diskhealth, duplicates, forgotten, uninstaller
     case startup, network, ports, history, wifi, sound
-    case guardian = "guard", sweep, stats, xray, live, rewind
+    case guardian = "guard", sweep, stats, xray, live, rewind, exposure
     case sensors, privacy, crashes, browsers, alerts      // each one is a report: Reports.swift
 
     var id: String { rawValue }
@@ -43,6 +43,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .xray: return "Process X-Ray"
         case .live: return "Live Connections"
         case .rewind: return "Rewind"
+        case .exposure: return "Exposure Map"
         }
     }
 
@@ -77,6 +78,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .xray: return "eye"
         case .live: return "point.3.connected.trianglepath.dotted"
         case .rewind: return "clock.arrow.circlepath"
+        case .exposure: return "dot.radiowaves.left.and.right"
         }
     }
 
@@ -105,6 +107,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .crashes: return "What crashed or froze, when, and why, in plain words."
         case .alerts: return "Pick what to watch, like heat or a busy processor, and hear about it here and on every phone."
         case .live: return "Who every app is connected to, as it happens, and what's worth a second look."
+        case .exposure: return "What on this Mac other devices and the internet can reach, what lets them in, and how to close it."
         case .rewind: return "What happened on this Mac, and when: while you were away, last night, or right before a crash."
         case .xray: return "Everything about one running process: what started it, who made it, and what it's doing."
         case .stats: return "What Triage has done for you, by day, week, month, and year."
@@ -148,6 +151,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .xray: XRayView()
         case .live: WiresView()
         case .rewind: RewindView()
+        case .exposure: ExposureView()
         case .sensors, .privacy, .crashes, .browsers, .alerts: ReportView(tool: self)
         }
     }
