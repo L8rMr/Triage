@@ -1,225 +1,143 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (481.11s)
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+== nettop
+,state,
+launchd.1,,
+tcp4 *:22<->*:*,Listen,
+tcp6 *.22<->*.*,Listen,
+--
+tcp4 192.168.64.7:49174<->140.82.112.24:443,Established,
+provjobd2623744.1009,,
+tcp4 192.168.64.7:49173<->140.82.113.24:443,Established,
+Runner.Listener.1016,,
+--
+nbagent.10786,,
+tcp4 192.168.64.7:59624<->17.253.5.154:443,Established,
+Python.13776,,
+tcp6 *.8123<->*.*,Listen,
+Python.13777,,
+tcp4 127.0.0.1:8124<->*:*,Listen,
+Python.13778,,
+tcp6 *.8125<->*.*,Listen,
+== as me
+[--getglobalstate]
+Firewall is disabled. (State = 0)
+[--getblockall]
+Firewall has block all state set to disabled.
+[--getstealthmode]
+Firewall stealth mode is off
+[--getallowsigned]
+Automatically allow built-in signed software ENABLED.
+Automatically allow downloaded signed software ENABLED.
+[--listapps]
+Total number of apps = 8 
+1 : /usr/local/libexec/remotepairingdeviced 
+             (Allow incoming connections)
+2 : /usr/libexec/remoted 
+             (Allow incoming connections)
+3 : /usr/bin/python3 
+             (Allow incoming connections)
+4 : /usr/bin/ruby 
+             (Allow incoming connections)
+5 : /usr/sbin/cupsd 
+             (Allow incoming connections)
+6 : /usr/libexec/sharingd 
+             (Allow incoming connections)
+7 : /usr/libexec/sshd-keygen-wrapper 
+             (Allow incoming connections)
+8 : /usr/sbin/smbd 
+             (Allow incoming connections)
+== on
+[--setglobalstate on]
+[--add /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/bin/python3.15]
+[--blockapp /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/bin/python3.15]
+[--setstealthmode on]
+[--getglobalstate]
+Firewall is enabled. (State = 1)
+[--getblockall]
+Firewall has block all state set to disabled.
+[--getstealthmode]
+Firewall stealth mode is on
+[--getallowsigned]
+Automatically allow built-in signed software ENABLED.
+Automatically allow downloaded signed software ENABLED.
+[--listapps]
+Total number of apps = 9 
+1 : /usr/local/libexec/remotepairingdeviced 
+             (Allow incoming connections)
+2 : /usr/libexec/remoted 
+             (Allow incoming connections)
+3 : /usr/bin/python3 
+             (Allow incoming connections)
+4 : /usr/bin/ruby 
+             (Allow incoming connections)
+5 : /usr/sbin/cupsd 
+             (Allow incoming connections)
+6 : /usr/libexec/sharingd 
+             (Allow incoming connections)
+7 : /usr/libexec/sshd-keygen-wrapper 
+             (Allow incoming connections)
+8 : /usr/sbin/smbd 
+             (Allow incoming connections)
+9 : /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/bin/python3.15 
+             (Block incoming connections)
+Incoming connection to /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/bin/python3.15 is blocked.
+Incoming connection to /usr/sbin/sshd is permitted.
+13776 /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python
+13777 /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python
+13778 /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python
+ip 192.168.64.7
+curl 0
+[block all]
+Firewall is blocking all non-essential incoming connections. (State = 2)
+Firewall is blocking all non-essential incoming connections.
+Incoming connection to /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/bin/python3.15 is permitted.
+Incoming connection to /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/bin/python3.15 is permitted.
+== sharing
+ls: /Library/Preferences/com.apple.alf.plist: No such file or directory
+2026-12-30 18:01:59.688 defaults[14083:42026] 
+Domain /Library/Preferences/com.apple.alf does not exist
+		"com.veertu.anka.addons.ssh" => enabled
+		"com.openssh.sshd" => enabled
 
+			List of Share Points
+name:		Anka’s Public Folder
+path:		/Users/runner/Public
+	smb:	{
+    		name:	Anka’s Public Folder
+    		shared:	1
+    		guest access:	1
+    		read-only:	0
+    		sealed:	0
+	}
 
-EnableFirewall : 1
-
-EnableFirewall : 1
-
-EnableFirewall : 1
-
-
-
-
-
-Name                     : Network
-InterfaceAlias           : Ethernet 3
-InterfaceIndex           : 14
-NetworkCategory          : Public
-DomainAuthenticationKind : None
-IPv4Connectivity         : Internet
-IPv6Connectivity         : NoTraffic
-
-
-
-rules 341
-CoreNet-IPv6-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=41|App=System|Name=@FirewallAPI.dll,-25351|Desc=@FirewallAPI.dll,-25357|EmbedCtxt=@FirewallAPI.dll,-25000|
-DeliveryOptimization-UDP-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=7680|App=%SystemRoot%\system32\svchost.exe|Svc=dosvc|Name=@%systemroot%\system32\dosvc.dll,-103|Desc=@%systemroot%\system32\dosvc.dll,-104|EmbedCtxt=@%systemroot%\system32\dosvc.dll,-100|Edge=TRUE|
-CoreNet-ICMP6-RA-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=134:*|RA6=fe80::/64|App=System|Name=@FirewallAPI.dll,-25012|Desc=@FirewallAPI.dll,-25018|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP4-DUFRAG-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=1|ICMP4=3:4|App=System|Name=@FirewallAPI.dll,-25251|Desc=@FirewallAPI.dll,-25257|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-DHCP-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=68|RPort=67|App=%SystemRoot%\system32\svchost.exe|Svc=dhcp|Name=@FirewallAPI.dll,-25301|Desc=@FirewallAPI.dll,-25303|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-DHCPV6-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=546|RPort=547|App=%SystemRoot%\system32\svchost.exe|Svc=dhcp|Name=@FirewallAPI.dll,-25304|Desc=@FirewallAPI.dll,-25306|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP6-NDS-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=135:*|App=System|Name=@FirewallAPI.dll,-25019|Desc=@FirewallAPI.dll,-25025|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-WINRM-HTTP-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|Profile=Private|LPort=5985|App=System|Name=@FirewallAPI.dll,-30253|Desc=@FirewallAPI.dll,-30256|EmbedCtxt=@FirewallAPI.dll,-30267|
-DeliveryOptimization-TCP-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=7680|App=%SystemRoot%\system32\svchost.exe|Svc=dosvc|Name=@%systemroot%\system32\dosvc.dll,-102|Desc=@%systemroot%\system32\dosvc.dll,-104|EmbedCtxt=@%systemroot%\system32\dosvc.dll,-100|Edge=TRUE|
-CoreNet-ICMP6-RS-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=133:*|App=System|Name=@FirewallAPI.dll,-25009|Desc=@FirewallAPI.dll,-25011|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP6-NDA-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=136:*|App=System|Name=@FirewallAPI.dll,-25026|Desc=@FirewallAPI.dll,-25032|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-CoreNet-ICMP6-PP-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=4:*|App=System|Name=@FirewallAPI.dll,-25116|Desc=@FirewallAPI.dll,-25118|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-CoreNet-Teredo-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=Teredo|App=%SystemRoot%\system32\svchost.exe|Svc=iphlpsvc|Name=@FirewallAPI.dll,-25326|Desc=@FirewallAPI.dll,-25332|EmbedCtxt=@FirewallAPI.dll,-25000|
-RemoteDesktop-Shadow-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|Profile=Private|Profile=Public|App=%SystemRoot%\system32\RdpSa.exe|Name=@FirewallAPI.dll,-28778|Desc=@FirewallAPI.dll,-28779|EmbedCtxt=@FirewallAPI.dll,-28752|Edge=TRUE|Defer=App|
-MDNS-In-UDP-Private-Active = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Private|LPort=5353|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@%SystemRoot%\system32\firewallapi.dll,-37303|Desc=@%SystemRoot%\system32\firewallapi.dll,-37304|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-37302|
-CoreNet-ICMP6-PTB-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=2:*|App=System|Name=@FirewallAPI.dll,-25001|Desc=@FirewallAPI.dll,-25007|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-CoreNet-IPHTTPS-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort2_10=IPTLSIn|LPort2_10=IPHTTPSIn|App=System|Name=@FirewallAPI.dll,-25426|Desc=@FirewallAPI.dll,-25428|EmbedCtxt=@FirewallAPI.dll,-25000|
-AllJoyn-Router-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|Profile=Private|LPort=9955|App=%SystemRoot%\system32\svchost.exe|Svc=AJRouter|Name=@FirewallAPI.dll,-37003|Desc=@FirewallAPI.dll,-37004|EmbedCtxt=@FirewallAPI.dll,-37002|
-AllJoyn-Router-In-UDP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Domain|Profile=Private|App=%SystemRoot%\system32\svchost.exe|Svc=AJRouter|Name=@FirewallAPI.dll,-37007|Desc=@FirewallAPI.dll,-37008|EmbedCtxt=@FirewallAPI.dll,-37002|
-CoreNet-ICMP6-LD-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=132:*|RA6=LocalSubnet|App=System|Name=@FirewallAPI.dll,-25082|Desc=@FirewallAPI.dll,-25088|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP6-DU-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=1:*|App=System|Name=@FirewallAPI.dll,-25110|Desc=@FirewallAPI.dll,-25112|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-WINRM-HTTP-In-TCP-PUBLIC = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Public|LPort=5985|RA4=LocalSubnet|RA6=LocalSubnet|App=System|Name=@FirewallAPI.dll,-30253|Desc=@FirewallAPI.dll,-30256|EmbedCtxt=@FirewallAPI.dll,-30267|
-RemoteDesktop-UserMode-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|Profile=Private|Profile=Public|LPort=3389|App=%SystemRoot%\system32\svchost.exe|Svc=termservice|Name=@FirewallAPI.dll,-28775|Desc=@FirewallAPI.dll,-28756|EmbedCtxt=@FirewallAPI.dll,-28752|
-RemoteDesktop-UserMode-In-UDP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Domain|Profile=Private|Profile=Public|LPort=3389|App=%SystemRoot%\system32\svchost.exe|Svc=termservice|Name=@FirewallAPI.dll,-28776|Desc=@FirewallAPI.dll,-28777|EmbedCtxt=@FirewallAPI.dll,-28752|
-CoreNet-IGMP-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=2|App=System|Name=@FirewallAPI.dll,-25376|Desc=@FirewallAPI.dll,-25382|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP6-LR2-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=143:*|RA6=LocalSubnet|App=System|Name=@FirewallAPI.dll,-25075|Desc=@FirewallAPI.dll,-25081|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP6-LQ-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=130:*|RA6=LocalSubnet|App=System|Name=@FirewallAPI.dll,-25061|Desc=@FirewallAPI.dll,-25067|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP6-LR-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=131:*|RA6=LocalSubnet|App=System|Name=@FirewallAPI.dll,-25068|Desc=@FirewallAPI.dll,-25074|EmbedCtxt=@FirewallAPI.dll,-25000|
-CoreNet-ICMP6-TE-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=3:*|App=System|Name=@FirewallAPI.dll,-25113|Desc=@FirewallAPI.dll,-25115|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-MDNS-In-UDP-Domain-Active = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Domain|LPort=5353|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@%SystemRoot%\system32\firewallapi.dll,-37303|Desc=@%SystemRoot%\system32\firewallapi.dll,-37304|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-37302|
-MDNS-In-UDP-Public-Active = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Public|LPort=5353|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@%SystemRoot%\system32\firewallapi.dll,-37303|Desc=@%SystemRoot%\system32\firewallapi.dll,-37304|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-37302|
-OpenSSH-Server-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=22|App=%SystemRoot%\system32\OpenSSH\sshd.exe|Name=OpenSSH SSH Server (sshd)|Desc=Inbound rule for OpenSSH SSH Server (sshd)|EmbedCtxt=OpenSSH Server|
-PlayTo-In-UDP-LocalSubnetScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Private|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\mdeserver.exe|Name=@FirewallAPI.dll,-36004|Desc=@FirewallAPI.dll,-36005|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-In-UDP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Domain|App=%SystemRoot%\system32\mdeserver.exe|Name=@FirewallAPI.dll,-36004|Desc=@FirewallAPI.dll,-36005|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-In-RTSP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|LPort=23554|LPort=23555|LPort=23556|App=%SystemRoot%\system32\mdeserver.exe|Name=@FirewallAPI.dll,-36008|Desc=@FirewallAPI.dll,-36009|EmbedCtxt=@FirewallAPI.dll,-36001|
-NVS-FrameServer-In-UDP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort2_10=5000-5020|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=FrameServer|Name=@FirewallAPI.dll,-54006|Desc=@FirewallAPI.dll,-54007|EmbedCtxt=@FirewallAPI.dll,-54001|
-PlayTo-QWave-In-UDP-PlayToScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Private|Profile=Public|LPort=2177|RA42=Ply2Renders|RA62=Ply2Renders|App=%SystemRoot%\system32\svchost.exe|Svc=Qwave|Name=@FirewallAPI.dll,-36010|Desc=@FirewallAPI.dll,-36011|EmbedCtxt=@FirewallAPI.dll,-36001|
-WirelessDisplay-Infra-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=7250|App=%systemroot%\system32\CastSrv.exe|Name=@wifidisplay.dll,-10206|Desc=@wifidisplay.dll,-10207|EmbedCtxt=@wifidisplay.dll,-100|
-DIAL-Protocol-Server-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|LPort=10247|App=System|Name=@FirewallAPI.dll,-37102|Desc=@FirewallAPI.dll,-37103|EmbedCtxt=@FirewallAPI.dll,-37101|
-NVS-FrameServer-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=554|LPort2_10=8554-8558|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=FrameServer|Name=@FirewallAPI.dll,-54002|Desc=@FirewallAPI.dll,-54003|EmbedCtxt=@FirewallAPI.dll,-54001|
-PlayTo-HTTPSTR-In-TCP-LocalSubnetScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|LPort=10246|RA4=LocalSubnet|RA6=LocalSubnet|App=System|Name=@FirewallAPI.dll,-36002|Desc=@FirewallAPI.dll,-36003|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-QWave-In-TCP-PlayToScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|Profile=Public|LPort=2177|RA42=Ply2Renders|RA62=Ply2Renders|App=%SystemRoot%\system32\svchost.exe|Svc=Qwave|Name=@FirewallAPI.dll,-36014|Desc=@FirewallAPI.dll,-36015|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-SSDP-Discovery-PlayToScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Public|LPort2_20=Ply2Disc|App=%SystemRoot%\system32\svchost.exe|Svc=ssdpsrv|Name=@FirewallAPI.dll,-36104|Desc=@FirewallAPI.dll,-36105|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-UPnP-Events-PlayToScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Public|LPort=2869|RA42=Ply2Renders|RA62=Ply2Renders|App=System|Name=@FirewallAPI.dll,-36106|Desc=@FirewallAPI.dll,-36107|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-In-RTSP-LocalSubnetScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|LPort=23554|LPort=23555|LPort=23556|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\mdeserver.exe|Name=@FirewallAPI.dll,-36008|Desc=@FirewallAPI.dll,-36009|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-In-UDP-PlayToScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Public|RA42=Ply2Renders|RA62=Ply2Renders|App=%SystemRoot%\system32\mdeserver.exe|Name=@FirewallAPI.dll,-36004|Desc=@FirewallAPI.dll,-36005|EmbedCtxt=@FirewallAPI.dll,-36001|
-WirelessDisplay-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=%systemroot%\system32\WUDFHost.exe|Name=@wifidisplay.dll,-10200|Desc=@wifidisplay.dll,-10201|LUAuth=O:LSD:(A;;CC;;;S-1-5-84-0-0-0-0-0)|EmbedCtxt=@wifidisplay.dll,-100|TTK2_22=WFDDisplay|
-PlayTo-HTTPSTR-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|LPort=10246|App=System|Name=@FirewallAPI.dll,-36002|Desc=@FirewallAPI.dll,-36003|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-HTTPSTR-In-TCP-PlayToScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Public|LPort=10246|RA42=Ply2Renders|RA62=Ply2Renders|App=System|Name=@FirewallAPI.dll,-36002|Desc=@FirewallAPI.dll,-36003|EmbedCtxt=@FirewallAPI.dll,-36001|
-PlayTo-In-RTSP-PlayToScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Public|LPort=23554|LPort=23555|LPort=23556|RA42=Ply2Renders|RA62=Ply2Renders|App=%SystemRoot%\system32\mdeserver.exe|Name=@FirewallAPI.dll,-36008|Desc=@FirewallAPI.dll,-36009|EmbedCtxt=@FirewallAPI.dll,-36001|
-DIAL-Protocol-Server-HTTPSTR-In-TCP-LocalSubnetScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|LPort=10247|RA4=LocalSubnet|RA6=LocalSubnet|App=System|Name=@FirewallAPI.dll,-37102|Desc=@FirewallAPI.dll,-37103|EmbedCtxt=@FirewallAPI.dll,-37101|
-WiFiDirect-KM-Driver-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=System|Name=@wlansvc.dll,-37378|Desc=@wlansvc.dll,-37890|EmbedCtxt=@wlansvc.dll,-36865|TTK2_27=WFDKmDriver|
-WiFiDirect-KM-Driver-In-UDP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|App=System|Name=@wlansvc.dll,-37380|Desc=@wlansvc.dll,-37892|EmbedCtxt=@wlansvc.dll,-36865|TTK2_27=WFDKmDriver|
-Microsoft-Windows-WLANSvc-ASP-CP-In = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=7235|RPort=7235|RA4=LocalSubnet|RA6=LocalSubnet|App=%systemroot%\system32\svchost.exe|Svc=WlanSvc|Name=@wlansvc.dll,-37376|Desc=@wlansvc.dll,-37888|EmbedCtxt=@wlansvc.dll,-36864|
-{20BC8B11-8E71-454F-AF2E-D67B961FC409} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Public|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\WindowsBackupClient.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-{F2D20667-A116-4FE0-A578-98CACE5AE4DA} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\WindowsBackupClient.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-{5B3DA92E-912A-4CE4-87BC-ACEB7FBADC25} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Public|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\WindowsBackupClient.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-{695E61FB-2891-4AB2-85E5-2586346E54F4} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Private|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\WindowsBackupClient.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-{62E16E32-9602-4FE9-8A03-000D715A68DD} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Public|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.OOBE_cw5n1h2txyewy\OobeHostApp.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-{2346FA5C-B579-45BA-9459-4266660ED726} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.OOBE_cw5n1h2txyewy\OobeHostApp.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-{EAFFD142-33B1-4460-9C18-E661810A3F5A} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Public|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.OOBE_cw5n1h2txyewy\OobeHostApp.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-{261BB152-1713-4DB9-B9BE-1078C3E7BCD7} = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Profile=Private|LPort=7000|App=C:\Windows\SystemApps\MicrosoftWindows.Client.OOBE_cw5n1h2txyewy\OobeHostApp.exe|Name=ms-resource:ProductPkgDisplayName|Desc=ms-resource:ProductPkgDisplayName|EmbedCtxt={78E1CD88-49E3-476E-B926-580E596AD309}|
-Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{Microsoft.AAD.BrokerPlugin_1000.19580.1000.2_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.AAD.BrokerPlugin/resources/PackageDisplayName}|Desc=@{Microsoft.AAD.BrokerPlugin_1000.19580.1000.2_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.AAD.BrokerPlugin/resources/PackageDisplayName}|PFN=Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{Microsoft.AAD.BrokerPlugin_1000.19580.1000.2_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.AAD.BrokerPlugin/resources/PackageDisplayName}|Platform=2:6:2|Platform2=GTEQ|
-Microsoft.Win32WebViewHost_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Profile=Public|Name=@{Microsoft.Win32WebViewHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy?ms-resource://Windows.Win32WebViewHost/resources/DisplayName}|Desc=@{Microsoft.Win32WebViewHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy?ms-resource://Windows.Win32WebViewHost/resources/Description}|PFN=Microsoft.Win32WebViewHost_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{Microsoft.Win32WebViewHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy?ms-resource://Windows.Win32WebViewHost/resources/DisplayName}|Platform=2:6:2|Platform2=GTEQ|Edge=TRUE|
-Microsoft.Windows.CloudExperienceHost_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{Microsoft.Windows.CloudExperienceHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.CloudExperienceHost/resources/appDescription}|Desc=@{Microsoft.Windows.CloudExperienceHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.CloudExperienceHost/resources/appDescription}|PFN=Microsoft.Windows.CloudExperienceHost_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{Microsoft.Windows.CloudExperienceHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.CloudExperienceHost/resources/appDescription}|Platform=2:6:2|Platform2=GTEQ|
-Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{Microsoft.Windows.ShellExperienceHost_10.0.26100.7462_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.ShellExperienceHost/resources/PkgDisplayName}|Desc=@{Microsoft.Windows.ShellExperienceHost_10.0.26100.7462_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.ShellExperienceHost/resources/PkgDisplayName}|PFN=Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{Microsoft.Windows.ShellExperienceHost_10.0.26100.7462_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.ShellExperienceHost/resources/PkgDisplayName}|Platform=2:6:2|Platform2=GTEQ|
-Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{Microsoft.Windows.StartMenuExperienceHost_10.0.26100.4768_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.StartMenuExperienceHost/StartMenuExperienceHost/PkgDisplayName}|Desc=@{Microsoft.Windows.StartMenuExperienceHost_10.0.26100.4768_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.StartMenuExperienceHost/StartMenuExperienceHost/PkgDisplayName}|PFN=Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{Microsoft.Windows.StartMenuExperienceHost_10.0.26100.4768_neutral_neutral_cw5n1h2txyewy?ms-resource://Microsoft.Windows.StartMenuExperienceHost/StartMenuExperienceHost/PkgDisplayName}|Platform=2:6:2|Platform2=GTEQ|
-MicrosoftWindows.Client.CBS_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Profile=Public|Name=@{MicrosoftWindows.Client.CBS_1000.26100.275.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.CBS/resources/ProductPkgDisplayName}|Desc=@{MicrosoftWindows.Client.CBS_1000.26100.275.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.CBS/resources/ProductPkgDisplayName}|PFN=MicrosoftWindows.Client.CBS_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{MicrosoftWindows.Client.CBS_1000.26100.275.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.CBS/resources/ProductPkgDisplayName}|Platform=2:6:2|Platform2=GTEQ|Edge=TRUE|
-MicrosoftWindows.Client.Core_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{MicrosoftWindows.Client.Core_1000.26100.81.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.Core/Resources/ProductPkgDisplayName}|Desc=@{MicrosoftWindows.Client.Core_1000.26100.81.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.Core/Resources/ProductPkgDisplayName}|PFN=MicrosoftWindows.Client.Core_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{MicrosoftWindows.Client.Core_1000.26100.81.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.Core/Resources/ProductPkgDisplayName}|Platform=2:6:2|Platform2=GTEQ|
-MicrosoftWindows.Client.OOBE_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Profile=Public|Name=@{MicrosoftWindows.Client.OOBE_1000.26100.28.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.OOBE/resources/ProductPkgDisplayName}|Desc=@{MicrosoftWindows.Client.OOBE_1000.26100.28.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.OOBE/resources/ProductPkgDisplayName}|PFN=MicrosoftWindows.Client.OOBE_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{MicrosoftWindows.Client.OOBE_1000.26100.28.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.OOBE/resources/ProductPkgDisplayName}|Platform=2:6:2|Platform2=GTEQ|Edge=TRUE|
-MicrosoftWindows.Client.Photon_cw5n1h2txyewy-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{MicrosoftWindows.Client.Photon_1000.26100.10.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.Photon/Resources/ProductPkgDisplayName}|Desc=@{MicrosoftWindows.Client.Photon_1000.26100.10.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.Photon/Resources/ProductPkgDisplayName}|PFN=MicrosoftWindows.Client.Photon_cw5n1h2txyewy|LUOwn=S-1-5-18|EmbedCtxt=@{MicrosoftWindows.Client.Photon_1000.26100.10.0_x64__cw5n1h2txyewy?ms-resource://MicrosoftWindows.Client.Photon/Resources/ProductPkgDisplayName}|Platform=2:6:2|Platform2=GTEQ|
-Microsoft.DesktopAppInstaller_8wekyb3d8bbwe-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{Microsoft.DesktopAppInstaller_1.26.510.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.DesktopAppInstaller/Resources/appDisplayName}|Desc=@{Microsoft.DesktopAppInstaller_1.26.510.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.DesktopAppInstaller/Resources/appDisplayName}|PFN=Microsoft.DesktopAppInstaller_8wekyb3d8bbwe|LUOwn=S-1-5-21-1326781838-1725453237-3268527573-500|EmbedCtxt=@{Microsoft.DesktopAppInstaller_1.26.510.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.DesktopAppInstaller/Resources/appDisplayName}|Platform=2:6:2|Platform2=GTEQ|
-Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{Microsoft.WindowsFeedbackHub_1.2512.16303.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.WindowsFeedbackHub/Resources/AppStoreName}|Desc=@{Microsoft.WindowsFeedbackHub_1.2512.16303.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.WindowsFeedbackHub/Resources/AppStoreName}|PFN=Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe|LUOwn=S-1-5-21-1326781838-1725453237-3268527573-500|EmbedCtxt=@{Microsoft.WindowsFeedbackHub_1.2512.16303.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.WindowsFeedbackHub/Resources/AppStoreName}|Platform=2:6:2|Platform2=GTEQ|
-Microsoft.SecHealthUI_8wekyb3d8bbwe-In-Allow-ServerCapability = v2.33|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Name=@{Microsoft.SecHealthUI_1000.26100.34029.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.SecHealthUI/resources/PackageDisplayName}|Desc=@{Microsoft.SecHealthUI_1000.26100.34029.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.SecHealthUI/resources/ProductDescription}|PFN=Microsoft.SecHealthUI_8wekyb3d8bbwe|LUOwn=S-1-5-21-1326781838-1725453237-3268527573-500|EmbedCtxt=@{Microsoft.SecHealthUI_1000.26100.34029.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.SecHealthUI/resources/PackageDisplayName}|Platform=2:6:2|Platform2=GTEQ|
-IIS-WebServerRole-QUIC-In-UDP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=443|App=System|Name=@%SystemRoot%\system32\firewallapi.dll,-38528|Desc=@%SystemRoot%\system32\firewallapi.dll,-38533|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-38529|
-WCF-NetTcpActivator-In-TCP-64bit = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=808|App=%systemroot%\Microsoft.NET\Framework64\v4.0.30319\SMSvcHost.exe|Svc=NetTcpActivator|Name=@%systemroot%\system32\FirewallAPI.dll,-54003|Desc=@%systemroot%\system32\FirewallAPI.dll,-54004|EmbedCtxt=@%systemroot%\system32\FirewallAPI.dll,-54005|
-MSMQ-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=%systemroot%\system32\mqsvc.exe|Name=@%systemroot%\system32\firewallapi.dll,-11189|Desc=@%systemroot%\system32\firewallapi.dll,-11189|EmbedCtxt=@%systemroot%\system32\firewallapi.dll,-11199|
-VIRTCL-WMI-RPCSS-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=135|App=%SystemRoot%\system32\svchost.exe|Svc=rpcss|Name=@FirewallAPI.dll,-60202|Desc=@FirewallAPI.dll,-60203|EmbedCtxt=@FirewallAPI.dll,-60201|
-VIRTCL-WMI-WINMGMT-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=%SystemRoot%\system32\svchost.exe|Svc=winmgmt|Name=@FirewallAPI.dll,-60204|Desc=@FirewallAPI.dll,-60205|EmbedCtxt=@FirewallAPI.dll,-60201|
-VIRTCL-WMI-ASYNC-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=%SystemRoot%\system32\wbem\unsecapp.exe|Name=@FirewallAPI.dll,-60208|Desc=@FirewallAPI.dll,-60209|EmbedCtxt=@FirewallAPI.dll,-60201|
-VIRT-WMI-WINMGMT-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=%SystemRoot%\system32\svchost.exe|Svc=winmgmt|Name=@%systemroot%\system32\vmms.exe,-213|Desc=@%systemroot%\system32\vmms.exe,-214|EmbedCtxt=@%systemroot%\system32\vmms.exe,-210|
-VIRT-WMI-ASYNC-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|App=%systemroot%\system32\wbem\unsecapp.exe|Name=@%systemroot%\system32\vmms.exe,-217|Desc=@%systemroot%\system32\vmms.exe,-218|EmbedCtxt=@%systemroot%\system32\vmms.exe,-210|
-VIRT-REMOTEDESKTOP-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=2179|App=%systemroot%\system32\vmms.exe|Svc=vmms|Name=@%systemroot%\system32\vmms.exe,-229|Desc=@%systemroot%\system32\vmms.exe,-230|EmbedCtxt=@%systemroot%\system32\vmms.exe,-210|
-IIS-WebServerRole-HTTPS-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=443|App=System|Name=@%SystemRoot%\system32\firewallapi.dll,-38522|Desc=@%SystemRoot%\system32\firewallapi.dll,-38532|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-38523|
-VIRT-MIGL-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=6600|App=%systemroot%\system32\vmms.exe|Svc=vmms|Name=@%systemroot%\system32\vmms.exe,-227|Desc=@%systemroot%\system32\vmms.exe,-228|EmbedCtxt=@%systemroot%\system32\vmms.exe,-210|
-MSMQ-In-UDP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|App=%systemroot%\system32\mqsvc.exe|Name=@%systemroot%\system32\firewallapi.dll,-11191|Desc=@%systemroot%\system32\firewallapi.dll,-11191|EmbedCtxt=@%systemroot%\system32\firewallapi.dll,-11199|
-IIS-WebServerRole-HTTP-In-TCP = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=80|App=System|Name=@%SystemRoot%\system32\firewallapi.dll,-38520|Desc=@%SystemRoot%\system32\firewallapi.dll,-38530|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-38521|
-VIRT-WMI-RPCSS-In-TCP-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=135|App=%SystemRoot%\system32\svchost.exe|Svc=rpcss|Name=@%systemroot%\system32\vmms.exe,-211|Desc=@%systemroot%\system32\vmms.exe,-212|EmbedCtxt=@%systemroot%\system32\vmms.exe,-210|
-VIRT-VMMS-RPC-EPMAP-In-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=RPC-EPMap|App=System|Name=@%systemroot%\system32\vmms.exe,-219|Desc=@%systemroot%\system32\vmms.exe,-220|EmbedCtxt=@%systemroot%\system32\vmms.exe,-210|
-VIRT-VMMS-RPC-In-NoScope = v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=RPC|App=System|Name=@%systemroot%\system32\vmms.exe,-223|Desc=@%systemroot%\system32\vmms.exe,-224|EmbedCtxt=@%systemroot%\system32\vmms.exe,-210|
-edge
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=6|RPort=2869|App=System|Name=@FirewallAPI.dll,-32765|Desc=@FirewallAPI.dll,-32768|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=17|RPort=1701|App=System|Name=@FirewallAPI.dll,-33757|Desc=@FirewallAPI.dll,-33760|EmbedCtxt=@FirewallAPI.dll,-33752|
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=17|RPort=138|App=System|Name=@FirewallAPI.dll,-32781|Desc=@FirewallAPI.dll,-32784|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=17|RPort=137|App=System|Name=@FirewallAPI.dll,-32773|Desc=@FirewallAPI.dll,-32776|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=FALSE|Dir=In|Protocol=17|LPort=5355|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@FirewallAPI.dll,-32801|Desc=@FirewallAPI.dll,-32804|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=FALSE|Dir=In|Protocol=17|Profile=Private|Profile=Public|LPort=162|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\snmptrap.exe|Svc=SNMPTRAP|Name=@firewallapi.dll,-50327|Desc=@firewallapi.dll,-50328|EmbedCtxt=@firewallapi.dll,-50323|
-v2.33|Action=Allow|Active=TRUE|Dir=Out|Protocol=17|Profile=Domain|RPort=5353|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@%SystemRoot%\system32\firewallapi.dll,-37305|Desc=@%SystemRoot%\system32\firewallapi.dll,-37306|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-37302|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=7680|App=%SystemRoot%\system32\svchost.exe|Svc=dosvc|Name=@%systemroot%\system32\dosvc.dll,-103|Desc=@%systemroot%\system32\dosvc.dll,-104|EmbedCtxt=@%systemroot%\system32\dosvc.dll,-100|Edge=TRUE|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=68|RPort=67|App=%SystemRoot%\system32\svchost.exe|Svc=dhcp|Name=@FirewallAPI.dll,-25301|Desc=@FirewallAPI.dll,-25303|EmbedCtxt=@FirewallAPI.dll,-25000|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=17|LPort=546|RPort=547|App=%SystemRoot%\system32\svchost.exe|Svc=dhcp|Name=@FirewallAPI.dll,-25304|Desc=@FirewallAPI.dll,-25306|EmbedCtxt=@FirewallAPI.dll,-25000|
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=6|RPort=2869|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=upnphost|Name=@FirewallAPI.dll,-32821|Desc=@FirewallAPI.dll,-32822|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=135:*|App=System|Name=@FirewallAPI.dll,-25019|Desc=@FirewallAPI.dll,-25025|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-v2.33|Action=Allow|Active=TRUE|Dir=Out|Protocol=17|Profile=Public|RPort=5353|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@%SystemRoot%\system32\firewallapi.dll,-37305|Desc=@%SystemRoot%\system32\firewallapi.dll,-37306|EmbedCtxt=@%SystemRoot%\system32\firewallapi.dll,-37302|
-v2.33|Action=Allow|Active=FALSE|Dir=In|Protocol=6|Profile=Private|Profile=Public|RA4=LocalSubnet|RA6=LocalSubnet|App=%systemroot%\system32\plasrv.exe|Name=@FirewallAPI.dll,-34753|Desc=@FirewallAPI.dll,-34754|EmbedCtxt=@FirewallAPI.dll,-34752|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=7680|App=%SystemRoot%\system32\svchost.exe|Svc=dosvc|Name=@%systemroot%\system32\dosvc.dll,-102|Desc=@%systemroot%\system32\dosvc.dll,-104|EmbedCtxt=@%systemroot%\system32\dosvc.dll,-100|Edge=TRUE|
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=6|RPort=5358|App=System|Name=@FirewallAPI.dll,-32815|Desc=@FirewallAPI.dll,-32816|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=17|RPort=5355|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@FirewallAPI.dll,-32805|Desc=@FirewallAPI.dll,-32808|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=136:*|App=System|Name=@FirewallAPI.dll,-25026|Desc=@FirewallAPI.dll,-25032|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-v2.33|Action=Allow|Active=FALSE|Dir=In|Protocol=17|LPort=1900|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=Ssdpsrv|Name=@FirewallAPI.dll,-32753|Desc=@FirewallAPI.dll,-32756|EmbedCtxt=@FirewallAPI.dll,-32752|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=58|ICMP6=4:*|App=System|Name=@FirewallAPI.dll,-25116|Desc=@FirewallAPI.dll,-25118|EmbedCtxt=@FirewallAPI.dll,-25000|Edge=TRUE|
-v2.33|Action=Allow|Active=TRUE|Dir=Out|Protocol=17|RPort=53|App=%SystemRoot%\system32\svchost.exe|Svc=dnscache|Name=@FirewallAPI.dll,-25405|Desc=@FirewallAPI.dll,-25406|EmbedCtxt=@FirewallAPI.dll,-25000|
-v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|Profile=Private|Profile=Public|App=%SystemRoot%\system32\RdpSa.exe|Name=@FirewallAPI.dll,-28778|Desc=@FirewallAPI.dll,-28779|EmbedCtxt=@FirewallAPI.dll,-28752|Edge=TRUE|Defer=App|
-v2.33|Action=Allow|Active=FALSE|Dir=In|Protocol=6|Profile=Private|Profile=Public|LPort=135|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\svchost.exe|Svc=rpcss|Name=@FirewallAPI.dll,-36502|Desc=@FirewallAPI.dll,-36503|EmbedCtxt=@FirewallAPI.dll,-36501|
-v2.33|Action=Allow|Active=FALSE|Dir=In|Protocol=6|Profile=Private|Profile=Public|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\RmtTpmVscMgrSvr.exe|Name=@FirewallAPI.dll,-36504|Desc=@FirewallAPI.dll,-36505|EmbedCtxt=@FirewallAPI.dll,-36501|
-v2.33|Action=Allow|Active=FALSE|Dir=Out|Protocol=6|Profile=Private|Profile=Public|RA4=LocalSubnet|RA6=LocalSubnet|App=%SystemRoot%\system32\RmtTpmVscMgrSvr.exe|Name=@FirewallAPI.dll,-36506|Desc=@FirewallAPI.dll,-36507|EmbedCtxt=@FirewallAPI.dll,-36501|
-keys
-Dir:341 Name:341 Active:341 :341 Action:341 v2.33:338 Desc:336 EmbedCtxt:334 Protocol:305 App:304 Profile:237 LPort:151 Svc:104 RA6:71 RA4:56 RPort:48 Platform:35 LUOwn:35 PFN:35 Platform2:35 ICMP6:31 Edge:12 RA62:9 ICMP4:9 RA42:9 LPort2_10:8 TTK2_27:4 TTK2_22:3 RPort2_10:3 LUAuth:3 v2.27:3 IF:1 Defer:1 LPort2_20:1 LA6:1 LOM:1
-policy
-False
-
-LocalAddress  LocalPort OwningProcess
-------------  --------- -------------
-::                49683           956
-::                49671          3996
-::                49670          3352
-::                49668          2520
-::                49667          2560
-::                49666          2688
-::                49665           860
-::                49664           984
-::                47001             4
-::                 5986             4
-::                 5985             4
-::                 3389          1308
-::                 2179          1976
-::                 2107          3996
-::                 2105          3996
-::                 2103          3996
-::                 1801          3996
-::                  445             4
-::                  135          1084
-::                   80             4
-::                   22          3832
-0.0.0.0           49683           956
-0.0.0.0           49671          3996
-0.0.0.0           49670          3352
-0.0.0.0           49668          2520
-0.0.0.0           49667          2560
-0.0.0.0           49666          2688
-0.0.0.0           49665           860
-0.0.0.0           49664           984
-0.0.0.0            3389          1308
-0.0.0.0            2179          1976
-0.0.0.0            2107          3996
-0.0.0.0            2105          3996
-0.0.0.0            2103          3996
-0.0.0.0            1801          3996
-192.168.160.1       139             4
-10.1.0.113          139             4
-0.0.0.0             135          1084
-192.168.160.1        53          3812
-0.0.0.0              22          3832
-
-
-Ok.
-
-{521444EC-3C92-403A-B0B9-C543ADBD5ACF} = v2.33|Action=Block|Active=TRUE|Dir=In|App=C:\Windows\System32\curl.exe|Name=Triage: keep it in (test)|
-
-Deleted 1 rule(s).
-Ok.
-
-nsg
-
-Image Name                     PID Services                                    
-========================= ======== ============================================
-svchost.exe                    740 BrokerInfrastructure, DcomLaunch, PlugPlay, 
-                                   Power, SystemEventsBroker                   
-svchost.exe                   1084 RpcEptMapper, RpcSs                         
-svchost.exe                   1136 LSM                                         
-svchost.exe                   1308 TermService                                 
-svchost.exe                   1284 HvHost                                      
-svchost.exe                   1468 NcbService                                  
-svchost.exe                   1516 TimeBrokerSvc                               
-svchost.exe                   1524 lmhosts                                     
-svchost.exe                   1588 nsi                                         
-svchost.exe                   1616 vmickvpexchange                             
-svchost.exe                   1628 vmicheartbeat                               
-svchost.exe                   1636 vmicshutdown                                
-svchost.exe                   1696 vmictimesync                                
-svchost.exe                   1760 netprofm                                    
-svchost.exe                   1932 Winmgmt                                     
-svchost.exe                   1132 Dnscache                                    
-
-Name   Path       Description  
-----   ----       -----------  
-ADMIN$ C:\Windows Remote Admin 
-C$     C:\        Default share
-D$     D:\        Default share
-IPC$              Remote IPC   
-
-
+lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384
+	inet 127.0.0.1 netmask 0xff000000
+	inet6 ::1 prefixlen 128 
+	inet6 fe80::1%lo0 prefixlen 64 scopeid 0x1 
+gif0: flags=8010<POINTOPOINT,MULTICAST> mtu 1280
+stf0: flags=0<> mtu 1280
+anpi0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+en1: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+	inet6 fe80::813:a6fc:d6ce:4c84%en0 prefixlen 64 secured scopeid 0x7 
+	inet 192.168.64.7 netmask 0xffffff00 broadcast 192.168.64.255
+utun0: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1380
+	inet6 fe80::a55b:5396:ae12:9a67%utun0 prefixlen 64 scopeid 0x8 
+utun1: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1500
+	inet6 fe80::ac0b:8265:cef3:518%utun1 prefixlen 64 scopeid 0x9 
+utun2: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 2000
+	inet6 fe80::8a79:1505:26b1:6a58%utun2 prefixlen 64 scopeid 0xa 
+utun3: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1000
+	inet6 fe80::ce81:b1c:bd2c:69e%utun3 prefixlen 64 scopeid 0xb 
+COMMAND   PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Python  13776 runner    4u  IPv6 0xa3b99776cdd9856d      0t0  TCP *:8123 (LISTEN)
+Python  13777 runner    3u  IPv4 0x4c3864c908e72462      0t0  TCP 127.0.0.1:8124 (LISTEN)
+Python  13778 runner    3u  IPv6 0x98600241b56ec3c5      0t0  TCP *:8125 (LISTEN)
+13926
