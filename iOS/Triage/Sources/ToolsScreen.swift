@@ -11,6 +11,8 @@ struct ToolDef: Identifiable, Hashable {
     var also: String = ""
     /// Under its name, in a few words.
     var brief: String { ToolDef.brief[id] ?? "" }
+    /// Its picture in the kit: nearly always its own name.
+    var kit: String { id == "exposure" ? "lock" : id }
     /// What it's for, in one line.
     var what: String { ToolDef.what[id] ?? "" }
 
@@ -206,7 +208,7 @@ struct ToolsScreen: View {
     }
     private func item(_ t: ToolDef) -> ToolsModel.Item {
         let has = custom.pinned.contains(t.id), now = ["emptytrash", "sleep", "displayoff", "awake"].contains(t.id)
-        return .init(id: t.id, title: name(t), brief: t.id == "awake" ? on(t) ? "On" : "Off" : t.brief, what: t.what, icon: t.id, on: on(t), enabled: !now || link.canEdit, pinned: has,
+        return .init(id: t.id, title: name(t), brief: t.id == "awake" ? on(t) ? "On" : "Off" : t.brief, what: t.what, icon: t.kit, on: on(t), enabled: !now || link.canEdit, pinned: has,
                      go: { go(t) }, pin: { custom.setPinned(t.id, !has) })
     }
 
@@ -312,7 +314,7 @@ private struct PinSheet: View {
                 Section {
                     ForEach(tools) { t in
                         let on = custom.pinned.contains(t.id)
-                        TickRow(on) { custom.setPinned(t.id, !on) } label: { HStack(spacing: 12) { Icon(t.id).foregroundStyle(Color.phosphor); Text(name(t)) } }
+                        TickRow(on) { custom.setPinned(t.id, !on) } label: { HStack(spacing: 12) { Icon(t.kit).foregroundStyle(Color.phosphor); Text(name(t)) } }
                     }
                 } footer: { Text("Up to four. Picking a fifth takes the oldest one off.") }
             }
