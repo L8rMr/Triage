@@ -343,6 +343,7 @@ private struct StackRootKey: EnvironmentKey { static let defaultValue = false }
 private struct TabRootKey: EnvironmentKey { static let defaultValue = false }
 private struct UnderKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 private struct WideKey: EnvironmentKey { static let defaultValue = false }
+private struct PageWidthKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 private struct PageTitleKey: EnvironmentKey { static let defaultValue: String? = nil }
 extension EnvironmentValues {
     var worn: (any Skin)? { get { self[SkinKey.self] } set { self[SkinKey.self] = newValue } }
@@ -354,8 +355,16 @@ extension EnvironmentValues {
     var under: CGFloat { get { self[UnderKey.self] } set { self[UnderKey.self] = newValue } }
     /// The sidebar is up, so the computer's name doesn't need to be at the top.
     var wideShell: Bool { get { self[WideKey.self] } set { self[WideKey.self] = newValue } }
+    /// How wide the page itself is, beside a sidebar or not. Count columns by this, never by the size class: the open Duo is "regular", and with
+    /// its sidebar up a page has no more room than a phone's. 0 until it's measured.
+    var pageWidth: CGFloat { get { self[PageWidthKey.self] } set { self[PageWidthKey.self] = newValue } }
     /// The page a backdrop is behind, by its title. nil: it isn't behind a page of its own (a small sheet, the connect screen).
     var pageTitle: String? { get { self[PageTitleKey.self] } set { self[PageTitleKey.self] = newValue } }
+}
+
+extension CGFloat {
+    /// As many columns as fit with each at least `each` wide.
+    func columns(of each: CGFloat, _ least: Int, _ most: Int) -> Int { Swift.min(most, Swift.max(least, Int(self / each))) }
 }
 
 /// `Worn { s in s.meter(m) }`: the look being worn, redrawn when it or its colors change.

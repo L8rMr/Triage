@@ -122,7 +122,7 @@ private struct AppleTime: View {
 struct AppleTools: View {
     let m: ToolsModel
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.horizontalSizeClass) private var hsc
+    @Environment(\.pageWidth) private var across
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -133,7 +133,7 @@ struct AppleTools: View {
             } else {
                 HStack { GroupLabel("Pinned"); Button("Edit", action: m.editPins).buttonStyle(.word).padding(.trailing, 16) }.padding(.top, 6)
                 pins
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .top), count: hsc == .regular && type < .accessibility1 ? 2 : 1), spacing: 22) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .top), count: type < .accessibility1 ? across.columns(of: 270, 1, 2) : 1), spacing: 22) {
                     ForEach(m.groups) { g in VStack(alignment: .leading, spacing: 8) { GroupLabel(g.name); list(g.items, whole: false) } }
                 }
                 .padding(.top, 20)

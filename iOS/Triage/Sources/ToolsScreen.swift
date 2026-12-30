@@ -245,7 +245,7 @@ struct ToolsLayout: View {
     let m: ToolsModel
     let note: String?
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var hsc
+    @Environment(\.pageWidth) private var across
     private var pad: CGFloat { Skins.tokens.pad }
 
     var body: some View {
@@ -269,7 +269,7 @@ struct ToolsLayout: View {
                 }
                 ForEach(m.groups) { g in
                     GroupLabel(g.name).padding(.horizontal, pad).padding(.top, 26).padding(.bottom, 10)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: typeSize >= .xxLarge ? 1 : hsc == .regular ? 3 : 2), spacing: 2) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: typeSize >= .xxLarge ? 1 : across.columns(of: 185, 2, 3)), spacing: 2) {
                         ForEach(g.items) { t in ToolOpen(t, plain: true) { Worn { $0.toolTile(ToolTile(title: t.title, brief: t.brief, icon: t.icon, on: t.on)) } } }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 8).modifier(Carded()).padding(.horizontal, pad)

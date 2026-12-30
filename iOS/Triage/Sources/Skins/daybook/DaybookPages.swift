@@ -97,7 +97,7 @@ struct DaybookHeart: View {
 
 struct DaybookTools: View {
     let m: ToolsModel
-    @Environment(\.horizontalSizeClass) private var wide
+    @Environment(\.pageWidth) private var across
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SearchBox("Find a tool", text: m.query)
@@ -113,7 +113,7 @@ struct DaybookTools: View {
         }
         .padding(.horizontal, 20)
     }
-    private func rows(_ l: [ToolsModel.Item]) -> some View { PairedRows(data: l, columns: wide == .regular ? 3 : 2, gap: 14, fill: false) { t in tile(t, t.id == "awake" ? t.brief : "") } }
+    private func rows(_ l: [ToolsModel.Item]) -> some View { PairedRows(data: l, columns: across.columns(of: 185, 2, 3), gap: 14, fill: false) { t in tile(t, t.id == "awake" ? t.brief : "") } }
     private func tile(_ t: ToolsModel.Item, _ line: String) -> some View {
         ToolOpen(t, plain: true) { Worn { $0.toolTile(ToolTile(title: t.title, brief: line, icon: t.icon, on: t.on)) } }
     }

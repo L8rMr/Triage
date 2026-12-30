@@ -84,13 +84,13 @@ class GnomeSkin : ClassicSkin("gnome") {
     @Composable override fun code(style: TextStyle) = style.copy(fontFamily = kit?.font("mono"))
 
     override fun pulseInk(p: Palette, level: Level) = Adwaita(p.dark).orange
-    /** The way this platform's system monitor draws: the line slides left, and the newest is at the end. */
+    /** A pen crosses the page and each beat jumps as it's drawn, as in the Mac and PC apps' Linux. It used to be a strip sliding by with every beat already on it, and that never looked like it was beating. */
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook {
-        val look = PulseLook(color, width = 2f, flow = true, dot = 0f, ends = 0f, fill = color.copy(alpha = 0.26f), fillEnd = color.copy(alpha = 0.03f), base = 0.71f, top = 0.08f)
+        val look = PulseLook(color, width = 2f, old = 0.35f, gap = 24f, dot = 1.6f, ends = 0f, base = 0.77f, top = 0.08f)
         return when (place) {
-            PulsePlace.Page -> look.copy(speed = 120f, fillEnd = color.copy(alpha = 0f))
-            PulsePlace.Monitor -> look.copy(speed = 150f)
-            PulsePlace.Small -> look.copy(speed = 95f, ends = 36f, top = 0.14f)
+            PulsePlace.Page -> look.copy(speed = 112f)
+            PulsePlace.Monitor -> look.copy(speed = 125f)
+            PulsePlace.Small -> look.copy(speed = 70f, gap = 12f, ends = 8f, top = 0.13f)
         }
     }
 

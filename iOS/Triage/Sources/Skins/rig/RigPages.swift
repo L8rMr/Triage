@@ -117,7 +117,7 @@ struct RigHeart: View {
 
 struct RigTools: View {
     let m: ToolsModel
-    @Environment(\.horizontalSizeClass) private var wide
+    @Environment(\.pageWidth) private var across
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             SearchBox("Find a tool", text: m.query)
@@ -130,7 +130,7 @@ struct RigTools: View {
                 else { FourAcross(data: m.pinned, gap: 8) { t in ToolOpen(t, plain: true) { Worn { $0.round(RoundLook(title: t.title, icon: t.icon, on: t.on, pinned: true)) } } } }
                 ForEach(m.groups) { g in
                     GroupLabel(g.name).padding(.top, 12)
-                    RigDeck { PairedRows(data: g.items, columns: wide == .regular ? 3 : 2, gap: 2, line: 2) { t in tile(t, t.brief) } }
+                    RigDeck { PairedRows(data: g.items, columns: across.columns(of: 185, 2, 3), gap: 2, line: 2) { t in tile(t, t.brief) } }
                 }
                 if let n = m.note { Text(n).type(.footnote).foregroundStyle(Color.quiet).padding(.horizontal, 4).padding(.top, 6) }
             }
