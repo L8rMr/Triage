@@ -125,6 +125,7 @@ jobs:
         run: |
           [ -z "${OUR_HOME:-}" ] || export HOME="$OUR_HOME" CFFIXED_USER_HOME="$OUR_HOME"
           # a simulator of its own, gone again after
+          xcrun simctl list devices -j | python3 -c 'import json,sys; [print(d["udid"]) for l in json.load(sys.stdin)["devices"].values() for d in l if d["name"]=="Triage check"]' | while read -r old; do xcrun simctl delete "$old"; done   # one a cancelled run left behind
           read -r kind os <<<"$(xcrun simctl list -j | python3 -c 'import json,sys; j=json.load(sys.stdin); r=[x for x in j["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]; print(next(d["identifier"] for d in r["supportedDeviceTypes"] if d["productFamily"]=="iPhone"), r["identifier"])')"
           id=$(xcrun simctl create "Triage check" "$kind" "$os"); trap 'xcrun simctl shutdown "$id"; xcrun simctl delete "$id"' EXIT
           # Photos is asked for once by a person; here it's said yes to, so the test can use the simulator's own library
