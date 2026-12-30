@@ -1,30 +1,31 @@
 == exposure
+FAIL overlay: counts a real window's frames: drew 60 a second, read  (1% low ), 449 events
 exposure: all good
 ok   exposure: ports Windows hands out
 ok   exposure: what netsh is asked
-     20 in 33 ms; the firewall is on; on Network (public); fe80::d76a:b319:11b6:91d3 10.1.0.13 fe80::a970:fc1e:c09b:f5f0 172.18.96.1 | fe80::a970:fc1e:c09b:f5f0 172.18.96.1
-     network	SSH	sshd (3932)	tcp 22	0.0.0.0 ::	A firewall rule lets others in.
+     20 in 18 ms; the firewall is on; on Network (public); fe80::f6a9:7e39:14e5:d52e 10.1.0.42 fe80::6310:47ab:60ff:7eaf 172.28.112.1 | fe80::6310:47ab:60ff:7eaf 172.28.112.1
+     network	SSH	sshd (3820)	tcp 22	0.0.0.0 ::	A firewall rule lets others in.
      network	Web server	System (4)	tcp 80	0.0.0.0 ::	A firewall rule lets others in.
-     network	Windows' own services (RPC)	Host Process for Windows Services (1088)	tcp 135	0.0.0.0 ::	A firewall rule lets others in.
-     network	Message Queuing Service	Message Queuing Service (3884)	tcp 1801 2103 2105 2107 49671	0.0.0.0 ::	A firewall rule lets others in.
-     network	Hyper-V	Virtual Machine Management Service (2016)	tcp 2179	0.0.0.0 ::	A firewall rule lets others in.
+     network	Windows' own services (RPC)	Host Process for Windows Services (1068)	tcp 135	0.0.0.0 ::	A firewall rule lets others in.
+     network	Message Queuing Service	Message Queuing Service (4008)	tcp 1801 2103 2105 2107 49671	0.0.0.0 ::	A firewall rule lets others in.
+     network	Hyper-V	Virtual Machine Management Service (1964)	tcp 2179	0.0.0.0 ::	A firewall rule lets others in.
      network	Remote Desktop	Host Process for Windows Services (1292)	tcp 3389	0.0.0.0 ::	A firewall rule lets others in.
      network	Remote management (WinRM)	System (4)	tcp 5985	0.0.0.0 ::	A firewall rule lets your network in.
      network	Remote management (WinRM)	System (4)	tcp 5986	0.0.0.0 ::	A firewall rule lets others in.
-     here	dockerd	dockerd (3704)	tcp 53	172.18.96.1	It only answers virtual machines on this computer.
-     here	File sharing	System (4)	tcp 139 445	10.1.0.13 172.18.96.1	Windows' firewall turns everybody else away.
+     here	dockerd	dockerd (3828)	tcp 53	172.28.112.1	It only answers virtual machines on this computer.
+     here	File sharing	System (4)	tcp 139 445	10.1.0.42 172.28.112.1	Windows' firewall turns everybody else away.
      here	Windows	System (4)	tcp 47001	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Local Security Authority Process	Local Security Authority Process (988)	tcp 49664	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	wininit	wininit (840)	tcp 49665	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Windows (SessionEnv)	Host Process for Windows Services (2472)	tcp 49666	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Windows (Schedule)	Host Process for Windows Services (2608)	tcp 49667	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Windows (EventLog)	Host Process for Windows Services (2640)	tcp 49668	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Spooler SubSystem App	Spooler SubSystem App (3344)	tcp 49670	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	services	services (960)	tcp 49683	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Triage	Triage.Smoke (1736)	tcp 52384 60401	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Triage	Triage.Smoke (1736)	tcp 60402	127.0.0.1	It only answers programs on this computer.
+     here	Local Security Authority Process	Local Security Authority Process (972)	tcp 49664	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	wininit	wininit (848)	tcp 49665	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Windows (SessionEnv)	Host Process for Windows Services (2812)	tcp 49666	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Windows (Schedule)	Host Process for Windows Services (2544)	tcp 49667	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Windows (EventLog)	Host Process for Windows Services (2528)	tcp 49668	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Spooler SubSystem App	Spooler SubSystem App (3332)	tcp 49669	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	services	services (944)	tcp 49683	0.0.0.0 ::	Windows' firewall turns everybody else away.
+     here	Triage	Triage.Smoke (9012)	tcp 50380 52384	0.0.0.0	Windows' firewall turns everybody else away.
+     here	Triage	Triage.Smoke (9012)	tcp 50381	127.0.0.1	It only answers programs on this computer.
      Nothing on this PC can be reached from the internet. 7 things can be reached from your network.
-ok   exposure: the firewall keeps this test in: Door { Ear = Ear { Pid = 1736, App = Triage.Smoke, Path = D:\a\Triage\Triage\Windows\Triage.Smoke\bin\Release\net8.0\Triage.Smoke.exe, Port = 52384, On = System.Collections.Generic.List`1[System.String], Udp = False, Services =  }, From = Here, Why = Windows' firewall turns everybody else away., Outside = 0, Name = Triage, Hint = It only talks to the phones you paired., Ours = True, System = False, More = System.Collections.Generic.List`1[System.Int32] }
+ok   exposure: the firewall keeps this test in: Door { Ear = Ear { Pid = 9012, App = Triage.Smoke, Path = D:\a\Triage\Triage\Windows\Triage.Smoke\bin\Release\net8.0\Triage.Smoke.exe, Port = 50380, On = System.Collections.Generic.List`1[System.String], Udp = False, Services =  }, From = Here, Why = Windows' firewall turns everybody else away., Outside = 0, Name = Triage, Hint = It only talks to the phones you paired., Ours = True, System = False, More = System.Collections.Generic.List`1[System.Int32] }
 ok   exposure: and this one keeps to itself
 ok   exposure: Remote Desktop answers here, by rule
 ok   exposure: Windows' own have names people can read
@@ -32,6 +33,6 @@ ok   exposure: a rule lets it out to the network
 ok   exposure: Triage blocks it
 ok   exposure: and lets it be again
 ok   exposure: UDP ports too
-     router: False in 3032 ms
+     router: False in 3021 ms
 ok   exposure: no router here, and it doesn't take forever
 exposure: all good
