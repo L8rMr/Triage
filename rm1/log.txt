@@ -1,0 +1,28 @@
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (615.32s)
+
+/Users/runner/Applications/Triage.app: replacing existing signature
+      1 in 142 ms: power 1
+      The Mac started up.
+      2026-12-30 00:39:40 +0000 Start               	powerd process is started                                                  	          
+all good
+  63 ok   an app opening and closing was written down 
+  63 ok   only you can read it 
+  63 ok   the page opens 
+  78 ok   the page Triage
+  78 ok   the last hour 
+  93 ok   everything 
+  96 ok   has the small things 
+  96 ok   filter 
+ 100 ok   just those 
+ 105 ok   pick a time 
+ 120 ok   today 
+ 120 ok   the day before 
+ 134 ok   yesterday 
+ 149 ok   copy 
+ 150 ok   as text 2026-12-30 00:39:00	The Mac started up
+line 1.6 /Users/runner/Applications/Triage.app/Contents/MacOS/Triage
+0 BAD
