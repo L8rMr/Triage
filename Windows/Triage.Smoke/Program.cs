@@ -1216,6 +1216,7 @@ failures += Triage.ConnectorTests.Run();
 failures += PastTests.Run();
 failures += WireTests.Run();
 failures += ExposureTests.Run();
+failures += TerminalTests.Run();
 failures += XRayTests.Run();
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;

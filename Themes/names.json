@@ -6,7 +6,7 @@
     "diskmap": "Disk Map", "dupes": "Duplicate Finder", "forgotten": "Forgotten Files", "uninstall": "App Uninstaller", "browsers": "Browser Cleanup", "emptytrash": "Empty Trash, the tool",
     "startup": "Startup Items", "network": "Network by App", "history": "Health History", "game": "Game Stats and Game Overlay", "pdf": "PDF Editor, and a PDF file", "convert": "Converter",
     "rename": "Batch Rename", "clips": "Clipboard, and Paste in Remote", "tidy": "Tidy Downloads", "autopilot": "Folder Autopilot", "sound": "Sound Mixer", "wifi": "Wi-Fi",
-    "sensors": "Temperatures and Fans, and heat", "drives": "Drive Health", "ports": "Servers and Ports", "privacy": "Camera and Mic", "crashes": "Crash History", "stats": "Your Stats", "awake": "Keep Awake",
+    "sensors": "Temperatures and Fans, and heat", "drives": "Drive Health", "ports": "Servers and Ports", "terminal": "Terminal", "privacy": "Camera and Mic", "crashes": "Crash History", "stats": "Your Stats", "awake": "Keep Awake",
     "displayoff": "Display Off", "sleep": "Sleep",
 
     "processor": "Processor", "memory": "Memory", "storage": "Storage, a drive", "battery": "Battery",

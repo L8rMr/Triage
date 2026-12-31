@@ -37,6 +37,8 @@ if CommandLine.arguments.contains("--rewind-check") { exit(RewindCheck.run()) }
 if CommandLine.arguments.contains("--wires-check") { exit(WiresCheck.run()) }
 // `--exposure-check`: Exposure Map, on programs really waiting (CI), then quit.
 if CommandLine.arguments.contains("--exposure-check") { exit(ExposureCheck.run()) }
+// `--terminal-check`: Pocket Terminal, with a real shell and a real key (CI), then quit.
+if CommandLine.arguments.contains("--terminal-check") { exit(TerminalCheck.run()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
 // `--scroll-check`: what's under the pointer, without ever asking Accessibility about our own windows (CI), then quit.

@@ -16,6 +16,8 @@ public sealed class Session
     public string? DeviceOS, DeviceModel;
     public volatile bool Subscribed;
     public volatile bool ClipSync;
+    /// Pocket Terminal, unlocked by the phone's own key.
+    public readonly TermGate Term = new();
     /// App mode's switcher is open: push "windows" when they change.
     public volatile bool AppWatch;
     public bool Framed => Link.Framed;

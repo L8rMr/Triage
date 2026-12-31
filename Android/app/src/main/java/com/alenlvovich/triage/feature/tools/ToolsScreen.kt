@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Wifi
@@ -123,6 +124,7 @@ val allTools: List<ToolEntry> = listOf(
     ToolEntry("startup", "Startup Items", Icons.Outlined.PowerSettingsNew, "Speed up", "login boot open at start", "What opens by itself when it turns on", "What opens itself"),
     ToolEntry("network", "Network by App", Icons.Outlined.SwapVert, "Speed up", "internet slow upload download", "Which app is using the internet", "What's using it"),
     ToolEntry("ports", "Servers and Ports", Icons.Outlined.Dns, "Speed up", "docker localhost developer", "Local servers and Docker", "Local servers"),
+    ToolEntry("terminal", "Terminal", Icons.Outlined.Terminal, "This computer", "command line shell console ssh docker container logs compose bash zsh powershell cmd developer", "Its command line, container logs, and Compose", "Type commands"),
     ToolEntry("game", "Game Stats", Icons.Outlined.SportsEsports, "Speed up", "fps overlay", "FPS and temperatures while you play", "FPS as you play"),
     ToolEntry("tidy", "Tidy Downloads", Icons.Outlined.MoveToInbox, "Files and PDFs", "sort organize folder", "Sort loose downloads into folders", "Sort into folders"),
     ToolEntry("pdf", "PDF Editor", Icons.Outlined.PictureAsPdf, "Files and PDFs", "sign fill redact document", "Sign, fill in, mark up, and black out", "Sign and fill in"),
@@ -240,7 +242,7 @@ fun ToolsScreen(nav: NavHostController) {
             else -> nav.openTool(t.id)
         }
     }
-    val tools = allTools.filter { "tool.${it.id}" !in hidden && (it.id != "game" || "toolGame" in ops) && (it.id != "exposure" || "toolExposure" in ops) }
+    val tools = allTools.filter { "tool.${it.id}" !in hidden && (it.id != "game" || "toolGame" in ops) && (it.id != "exposure" || "toolExposure" in ops) && (it.id != "terminal" || "toolTerm" in ops) }
     val state = ToolsState(query, { query = it }, if (query.isBlank()) null else ToolFind.find(query, tools), pinned.mapNotNull { id -> tools.firstOrNull { it.id == id } }, { pinning = true },
         toolGroups.map { g -> g to tools.filter { it.group == g } }.filter { it.second.isNotEmpty() },
         if (edit) null else "This phone can only look. To change things from here, turn on Full control in Triage › ${w.phonePage} on the ${w.mac}.",
@@ -298,6 +300,7 @@ fun ToolHost(nav: NavHostController, a: Bundle?) {
         "startup" -> StartupScreen()
         "network" -> NetworkScreen()
         "ports" -> PortsScreen()
+        "terminal" -> TerminalScreen(path)
         "history" -> HistoryScreen()
         "drives" -> DrivesScreen()
         "sensors" -> ReportScreen("sensors", "Temperatures and Fans", "How hot the ${w.mac} is, how fast its fans spin, and how hard the graphics chip is working and for which app. Updated every 2 seconds.")

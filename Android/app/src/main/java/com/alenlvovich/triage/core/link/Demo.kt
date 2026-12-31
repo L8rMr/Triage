@@ -51,6 +51,7 @@ object Demo {
     fun answer(op: String, a: JsonObject): JsonObject {
         fun arg(k: String) = (a[k] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: ""
         val r = when (op) {
+            "toolTerm" -> term(a)
             "toolReport" -> json["toolReport:" + arg("id")]
             "toolStats" -> json["toolStats:" + arg("span")]
             "list" -> json["list:" + arg("path")] ?: json["list"]
@@ -63,5 +64,32 @@ object Demo {
             else -> json[op]
         } as? JsonObject
         return r ?: if (op in fine) buildJsonObject { put("ok", true) } else throw LinkException("The sample Mac can't do that. Pair your own computer to try it.")
+    }
+
+    // Terminal: what it says is made up, and it says so when you type
+
+    private val said = HashMap<String, String>(); private val running = ArrayList<JsonObject>(); private val closed = HashSet<String>()
+    private fun term(a: JsonObject): JsonObject {
+        fun arg(k: String) = (a[k] as? JsonPrimitive)?.content ?: ""
+        fun text(k: String) = ((json["toolTerm:said"] as? JsonObject)?.get(k) as? JsonPrimitive)?.content ?: ""
+        fun obj(vararg p: Pair<String, Any?>) = args(*p)
+        val id = arg("id")
+        return when (arg("do")) {
+            "docker" -> (json["toolTerm:docker"] as? JsonObject) ?: obj()
+            "open" -> {
+                val kind = arg("kind"); val logs = kind == "logs" || arg("verb") == "logs"; val new = "t${running.size + 1}"
+                obj("id" to new, "name" to (if (logs) "shop-web logs" else if (kind == "shell") "zsh" else arg("project").ifEmpty { "shop-web" }), "kind" to (if (logs) "logs" else kind), "began" to System.currentTimeMillis() / 1000.0)
+                    .also { running.add(it); said[new] = text(if (logs) "logs" else "prompt") }
+            }
+            "read" -> { val d = said.getOrPut(id) { text("shell") }.toByteArray(); val from = arg("from").toIntOrNull()?.coerceAtMost(d.size) ?: 0; obj("from" to from, "to" to d.size, "end" to d.size, "data" to java.util.Base64.getEncoder().encodeToString(d.copyOfRange(from, d.size))) }
+            "write" -> {
+                val b = StringBuilder(said.getOrPut(id) { text("shell") })
+                for (c in String(java.util.Base64.getDecoder().decode(arg("data")))) if (c == '\r') b.append("\r\n").append(text("no")).append("\r\n").append(text("prompt")) else if (c == '\u007f') b.append("\b \b") else if (c >= ' ') b.append(c)
+                said[id] = b.toString(); obj()
+            }
+            "close" -> { running.removeAll { (it["id"] as? JsonPrimitive)?.content == id }; closed.add(id); obj() }
+            "size", "lock" -> obj()
+            else -> { val h = (json["toolTerm:home"] as? JsonObject) ?: obj(); JsonObject(h + ("terminals" to JsonArray(((h["terminals"] as? JsonArray).orEmpty() + running).filter { ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.content !in closed }))) }
+        }
     }
 }

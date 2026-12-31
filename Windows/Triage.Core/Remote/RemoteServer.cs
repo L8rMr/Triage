@@ -183,6 +183,7 @@ public sealed class RemoteServer
 
     void Apply()
     {
+        if (Mode != RemoteMode.Full) PocketTerminal.Shared.End();
         if (Mode == RemoteMode.Off) { Stop(); return; }
         if (listener != null) { Status = StatusLine; Changed?.Invoke(); return; }
         try
@@ -561,6 +562,7 @@ public sealed class RemoteServer
     {
         Secrets.Delete(PairKey(d.Id));
         lock (gate) { Devices.RemoveAll(x => x.Id == d.Id); SaveDevices(); }
+        TermAccess.Set(d.Id, false);
         Record(d.Name, "Forgotten on this PC");
         Cloud.Introducer.Shared.Rotate();      // the forgotten phone's card can't knock any more
         foreach (var s in sessions.Values.Where(x => x.DeviceID == d.Id)) s.Reject("This iPhone was removed on the PC");

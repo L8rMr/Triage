@@ -533,7 +533,7 @@ public sealed class PortsModel
         }
     }
 
-    static string? FindDocker()
+    public static string? FindDocker()
     {
         foreach (var p in new[] { @"C:\Program Files\Docker\Docker\resources\bin\docker.exe", @"C:\ProgramData\DockerDesktop\version-bin\docker.exe" })
             if (File.Exists(p)) return p;
