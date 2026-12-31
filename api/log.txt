@@ -1,59 +1,18 @@
-       12-31 10:59:27 phone | claude: Read ~\connector-smoke-febd4d\b.txt | 
-r : Cannot locate the history for command line tools.
-At D:\r.ps1:2 char:1
-+ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
-+ ~~~~~~~
-    + CategoryInfo          : ObjectNotFound: (tools:String) [Invoke-History], ArgumentException
-    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-r : Cannot locate the history for command line overview.
-At D:\r.ps1:2 char:10
-+ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
-+          ~~~~~~~~~~
-    + CategoryInfo          : ObjectNotFound: (overview:String) [Invoke-History], ArgumentException
-    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-Invoke-History : A positional parameter cannot be found that accepts argument '--json'.
-At D:\r.ps1:2 char:22
-+ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
-+                      ~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
-    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-r : Cannot locate the history for command line quit-app.
-At D:\r.ps1:2 char:41
-+ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
-+                                         ~~~~~~~~~~
-    + CategoryInfo          : ObjectNotFound: (quit-app:String) [Invoke-History], ArgumentException
-    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-Invoke-History : A positional parameter cannot be found that accepts argument '--help'.
-At D:\r.ps1:2 char:53
-+ ...  r overview; r overview --json; r quit-app; r quit-app --help; r nons ...
-+                                                 ~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
-    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-r : Cannot locate the history for command line nonsense.
-At D:\r.ps1:2 char:72
-+ ...  r overview --json; r quit-app; r quit-app --help; r nonsense; r list ...
-+                                                        ~~~~~~~~~~
-    + CategoryInfo          : ObjectNotFound: (nonsense:String) [Invoke-History], ArgumentException
-    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-Invoke-History : A positional parameter cannot be found that accepts argument '--limit'.
-At D:\r.ps1:2 char:84
-+ ... uit-app; r quit-app --help; r nonsense; r list-apps --limit 3; r noti ...
-+                                             ~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
-    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-Invoke-History : A positional parameter cannot be found that accepts argument '--help'.
-At D:\r.ps1:2 char:107
-+ ... r quit-app --help; r nonsense; r list-apps --limit 3; r notify --help
-+                                                           ~~~~~~~~~~~~~~~
-    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
-    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
- 
-== cmd
-= 1
+     |                                                                      `- error: cannot assign to property: 'self' is immutable
+     |                                                              `- error: cannot find '$url' in scope
+     |             |                                                    `- error: cannot assign to property: 'self' is immutable
+     |             |            `- error: cannot assign to property: 'self' is immutable
+     |     `- error: property wrapper can only apply to a single variable
+    |                                                                                                                                                                                                                                  `- error: missing argument for parameter 'last' in call
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                                                                                  `- error: missing argument for parameter 'last' in call
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:782:5: error: property wrapper can only apply to a single variable
+/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:789:72: error: cannot assign to property: 'self' is immutable
+/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:803:64: error: cannot find '$url' in scope
+/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:812:26: error: cannot assign to property: 'self' is immutable
+/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:812:66: error: cannot assign to property: 'self' is immutable
+/Users/runner/work/Triage/Triage/Sources/Triage/Webhooks.swift:82:226: error: missing argument for parameter 'last' in call
+/Users/runner/work/Triage/Triage/Sources/Triage/Webhooks.swift:97:98: error: missing argument for parameter 'last' in call
