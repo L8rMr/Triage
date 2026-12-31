@@ -1,15 +1,15 @@
 == started by a link
-"guide.seen":"1.0.0"
+"guide.seen":"1.1.28"
 "pending.route":"tool:rewind"}
 == exposure
-"guide.seen":"1.0.0"
+"guide.seen":"1.1.28"
 "pending.route":"tool:exposure"}
 == clean
-"guide.seen":"1.0.0"
+"guide.seen":"1.1.28"
 "pending.route":"clean"}
 == webhooks
-"guide.seen":"1.0.0"
+"guide.seen":"1.1.28"
 "pending.route":"home"}
 == nothing
-"guide.seen":"1.0.0"
+"guide.seen":"1.1.28"
 "pending.route":"home"}
