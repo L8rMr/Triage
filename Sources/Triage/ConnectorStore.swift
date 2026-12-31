@@ -47,14 +47,19 @@ final class ConnectorStore: ObservableObject {
         let name = "triage.connector-sample", d = UserDefaults(suiteName: name)!
         d.removePersistentDomain(forName: name)
         let s = ConnectorStore(d, key: nil)
-        s.turn(true); s.met("claude-desktop", "Claude"); s.met("claude", "Claude Code")
+        s.turn(true); s.turnScripts(true); s.met("claude-desktop", "Claude"); s.met("claude", "Claude Code")
         s.set("claude") { $0.levels = ["names": .allow, "apps": .ask, "servers": .ask, "tidy": .ask]; $0.folders = [NSHomeDirectory() + "/Projects/website"] }
         return s
     }
-    private struct Saved: Codable { var on = false; var clients: [ConnectorClient] = [] }
+    private struct Saved: Codable { var on = false; var clients: [ConnectorClient] = []; var scripts: Bool? }
     static let dataKey = "connector.settings", sealKey = "connector.seal"
 
     @Published private(set) var on = false
+    /// The `triage` command in scripts: a switch of its own.
+    @Published private(set) var scripts = false
+    static let script = "script"
+    /// Whether this one may ask for anything at all.
+    func lets(_ id: String) -> Bool { id == Self.script ? scripts : on }
     @Published private(set) var clients: [ConnectorClient] = []
     /// The settings weren't the ones Triage wrote.
     private(set) var tampered = false
@@ -64,8 +69,8 @@ final class ConnectorStore: ObservableObject {
     init(_ d: UserDefaults = .standard, key: SymmetricKey? = ConnectorStore.keychain()) {
         self.d = d; self.key = key
         guard let raw = d.data(forKey: Self.dataKey), let s = try? JSONDecoder().decode(Saved.self, from: raw) else { return }
-        guard let key else { on = s.on; clients = s.clients; return }        // a build that can't use the Keychain has no seal to check
-        if let seal = d.data(forKey: Self.sealKey), HMAC<SHA256>.isValidAuthenticationCode(seal, authenticating: raw, using: key) { on = s.on; clients = s.clients; return }
+        guard let key else { on = s.on; scripts = s.scripts ?? false; clients = s.clients; return }        // a build that can't use the Keychain has no seal to check
+        if let seal = d.data(forKey: Self.sealKey), HMAC<SHA256>.isValidAuthenticationCode(seal, authenticating: raw, using: key) { on = s.on; scripts = s.scripts ?? false; clients = s.clients; return }
         tampered = true
         on = s.on
         clients = s.clients.map { ConnectorClient(id: $0.id, name: $0.name, seen: $0.seen, blocked: $0.blocked) }
@@ -79,7 +84,7 @@ final class ConnectorStore: ObservableObject {
     }
 
     private func save() {
-        guard let raw = try? JSONEncoder().encode(Saved(on: on, clients: clients)) else { return }
+        guard let raw = try? JSONEncoder().encode(Saved(on: on, clients: clients, scripts: scripts)) else { return }
         d.set(raw, forKey: Self.dataKey)
         if let key { d.set(Data(HMAC<SHA256>.authenticationCode(for: raw, using: key)), forKey: Self.sealKey) }
     }
@@ -87,6 +92,7 @@ final class ConnectorStore: ObservableObject {
     // MARK: Changing it (main thread)
 
     func turn(_ v: Bool) { on = v; save() }
+    func turnScripts(_ v: Bool) { scripts = v; if v { met(Self.script, "A script", now: nil) }; save() }
     func set(_ id: String, _ change: (inout ConnectorClient) -> Void) {
         guard let i = clients.firstIndex(where: { $0.id == id }) else { return }
         change(&clients[i]); save()
@@ -113,7 +119,7 @@ final class ConnectorStore: ObservableObject {
         ("claude-desktop", "Claude", ["claude-ai", "claude-desktop", "claude"]), ("claude", "Claude Code", ["claude-code"]),
         ("codex", "Codex", ["codex-mcp-client", "codex"]), ("cursor", "Cursor", ["cursor-vscode", "cursor"]),
         ("gemini", "Gemini CLI", ["gemini-cli-mcp-client", "gemini-cli"]), ("windsurf", "Windsurf", ["windsurf", "windsurf-client"]),
-        ("vscode", "VS Code", ["visual studio code", "visual-studio-code", "vscode"]),
+        ("script", "A script", []), ("vscode", "VS Code", ["visual studio code", "visual-studio-code", "vscode"]),
     ]
     /// `as` is what Triage wrote in that app's settings; without it, what the app calls itself. A name is only a label: any
     /// program you run could use it, so nothing here counts as proof of who's asking.

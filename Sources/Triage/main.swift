@@ -23,6 +23,8 @@ if CommandLine.arguments.contains("--undo-check") { exit(RemoteUndo.selfCheck())
 if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 // `--connector-check`: what other AI apps may ask Triage, and the words both sides use (CI), then quit.
 if CommandLine.arguments.contains("--connector-check") { exit(ConnectorCheck.run()) }
+// `--api-check`: the triage command in scripts, and webhooks (CI), then quit.
+if CommandLine.arguments.contains("--api-check") { exit(ApiCheck.run()) }
 // `--guard-check`: what AI agents may do, what they did, and what changed (CI), then quit.
 if CommandLine.arguments.contains("--guard-check") { exit(GuardCheck.run()) }
 // `--sweep-check`: telling a real key from an example (CI), then quit.

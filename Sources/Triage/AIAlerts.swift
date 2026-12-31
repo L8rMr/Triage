@@ -611,7 +611,15 @@ enum TriageCLI {
         case "guard": return GuardCLI.run(Array(args.dropFirst(2)))   // an agent about to do something (Agent Guard)
         case "mcp": return ConnectorCLI.run(Array(args.dropFirst(2)))       // an AI app that uses Triage as a connector
         case "help", "--help", "-h": print(usage); return 0
-        default: return nil          // -psn_…, --open-pdf and friends belong to the app
+        default:
+            // Triage from a script: `triage overview`, `triage quit-app Safari` (ScriptCLI.swift)
+            if let code = ScriptCLI.run(Array(args.dropFirst()), ask: { ConnectorCLI.ask($0) },
+                                        out: { FileHandle.standardOutput.write(Data(($0 + "\n").utf8)) }, err: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }) { return code }
+            // typed as a command (the link is called triage, the app Triage): a mistake, not a way to open the app
+            if (args[0] as NSString).lastPathComponent == "triage", !args[1].hasPrefix("-") {
+                FileHandle.standardError.write(Data("triage: there's no “\(args[1])”.\n\n\(usage)\n".utf8)); return 64
+            }
+            return nil          // -psn_…, --open-pdf and friends belong to the app
         }
     }
 
@@ -619,6 +627,9 @@ enum TriageCLI {
     triage notify "message" [--title "Title"] [--from "Claude Code"]
       Sends the message to your paired iPhone. Tapping it opens this Mac's screen in Triage.
       With no message, reads it from standard input (plain text, or a hook's JSON with a "message" field).
+    triage tools
+      Everything else a script can ask for or do, such as `triage overview --json` or `triage quit-app Safari`.
+      Turn it on in Triage › Settings › AI, under Scripts.
     triage mcp [--as claude]
       The connector: run by an AI app, not by you. Set it up in Triage › Settings › AI.
     """

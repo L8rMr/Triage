@@ -24,9 +24,9 @@ struct ConnectorClientPage: View {
                     }
                     if k.id == "names" { folders(c) }
                 }
-                line(c.blocked ? "\(c.name) is cut off" : "Cut off \(c.name)", c.blocked ? "It can't see or do anything here until you let it back in." : "Stops everything at once. Your choices above are kept.") {
+                if c.id != ConnectorStore.script { line(c.blocked ? "\(c.name) is cut off" : "Cut off \(c.name)", c.blocked ? "It can't see or do anything here until you let it back in." : "Stops everything at once. Your choices above are kept.") {
                     Button(c.blocked ? "Let Back In" : "Cut Off") { store.set(id) { $0.blocked.toggle() } }
-                }
+                } }
             }
             .disabled(false)
         }

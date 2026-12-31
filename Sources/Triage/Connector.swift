@@ -38,9 +38,10 @@ final class Connector {
     private func run(_ who: (id: String, name: String), _ tool: String, _ a: [String: Any], left: @escaping () -> Bool) -> Answer {
         guard let t = ConnectorTool.named(tool) else { return Self.no("Triage has no tool called \(tool)") }
         if let p = t.problem(a) { return Self.no(p) }
-        guard Pro.isUnlocked else { return Self.no("The connector is part of the full version of Triage. The person can unlock it in Triage › Settings › Plan.") }
-        let (on, c) = DispatchQueue.main.sync { () -> (Bool, ConnectorClient?) in store.on ? (true, store.met(who.id, who.name)) : (false, nil) }
-        guard on, let c else { return Self.no("The connector is turned off. The person can turn it on in Triage › Settings › AI.") }
+        let script = who.id == ConnectorStore.script
+        guard Pro.isUnlocked else { return Self.no(script ? "The triage command is part of the full version of Triage. Unlock it in Triage › Settings › Plan." : "The connector is part of the full version of Triage. The person can unlock it in Triage › Settings › Plan.") }
+        let (on, c) = DispatchQueue.main.sync { () -> (Bool, ConnectorClient?) in store.lets(who.id) ? (true, store.met(who.id, who.name)) : (false, nil) }
+        guard on, let c else { return Self.no(script ? "Scripts are turned off. Turn them on in Triage › Settings › AI." : "The connector is turned off. The person can turn it on in Triage › Settings › AI.") }
         guard !c.blocked else { return Self.no("This person cut off \(c.name) in Triage. Don't try again unless they say they've changed that.") }
         let busy = lock.withLock { () -> Bool in
             let now = Date(), l = (calls[c.id] ?? []).filter { now.timeIntervalSince($0) < 60 } + [now]
@@ -56,7 +57,7 @@ final class Connector {
     }
 
     private func off(_ c: ConnectorClient, _ cat: String) -> Answer {
-        Self.no("Turned off for \(c.name): “\(ConnectorKind.title(cat))”. The person can change that in Triage › Settings › AI. Tell them, and carry on without it.")
+        Self.no(c.id == ConnectorStore.script ? "“\(ConnectorKind.title(cat))” is off for scripts. Turn it on in Triage › Settings › AI, under Scripts." : "Turned off for \(c.name): “\(ConnectorKind.title(cat))”. The person can change that in Triage › Settings › AI. Tell them, and carry on without it.")
     }
 
     // MARK: Asking
@@ -106,7 +107,7 @@ final class Connector {
                 var out: Answer
                 if let a {
                     // a switch turned off while it waited wins over a yes that came later
-                    let still = DispatchQueue.main.sync { () -> Bool in store.on && (store.clients.first { $0.id == c.id }.map { !$0.blocked && $0.level(cat) != .off } ?? false) }
+                    let still = DispatchQueue.main.sync { () -> Bool in store.lets(c.id) && (store.clients.first { $0.id == c.id }.map { !$0.blocked && $0.level(cat) != .off } ?? false) }
                     if !still { out = off(c, cat) }
                     else if let did = done(a) { out = did }
                     else {

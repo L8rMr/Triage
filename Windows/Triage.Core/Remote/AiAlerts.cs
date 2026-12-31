@@ -470,7 +470,10 @@ public sealed class AiAlerts
 
     public const string Usage = "triage notify \"message\" [--title \"Title\"] [--from \"Claude Code\"]\n" +
         "  Sends the message to your paired iPhone. Tapping it opens this PC's screen in Triage.\n" +
-        "  With no message, reads it from standard input (plain text, or a hook's JSON with a \"message\" field).";
+        "  With no message, reads it from standard input (plain text, or a hook's JSON with a \"message\" field).\n" +
+        "triage tools\n" +
+        "  Everything else a script can ask for or do, such as `triage overview --json` or `triage quit-app Chrome`.\n" +
+        "  Turn it on in Triage › Settings › AI, under Scripts.";
 
     /// Runs `notify`: returns the process exit code. `launch` starts Triage when it isn't running.
     public static int Cli(string[] a, Action launch, TextWriter output, TextWriter error, Func<string?> readStdin)

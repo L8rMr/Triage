@@ -98,6 +98,7 @@ jobs:
           .build/release/Triage --rewind-check
           .build/release/Triage --exposure-check
           .build/release/Triage --terminal-check
+          .build/release/Triage --api-check
       - name: A password box waiting with nobody there
         run: .build/release/Triage --signin-check
       - name: What's under the pointer, without asking about our own windows
