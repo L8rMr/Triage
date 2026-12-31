@@ -1,22 +1,96 @@
-       12-31 11:13:21 phone | claude: Read ~\connector-smoke-414dd0\b.txt | 
+       12-31 11:29:05 phone | claude: Read ~\connector-smoke-b5d79d\b.txt | 
 $ triage tools
+  triage overview                                How this PC is doing
+  triage list-apps                               What's running
+  triage history                                 What happened earlier
+  triage network                                 Who's using the internet
+  triage servers                                 Servers, ports, and containers
+  triage storage                                 What's filling the disk
+  triage report <kind>                           One of Triage's reports
+  triage find-files <query>                      Find files
+  triage list-folder <path>                      What's in a folder
+  triage read-file <path>                        Read a text file
+  triage quit-app <app>                          Quit an app
+  triage end-process <pid>                       End one process
+  triage container <name> <action>               Start or stop a container
+  triage stop-server <port>                      Stop what's on a port
+  triage clear-space <ids…>                      Clear space
+  triage move-to-trash <paths…>                  Move to the Recycle Bin
+  triage move-files <paths…> <to>                Move files
+  triage rename-file <path> <name>               Rename a file
+  triage make-folder <in> <name>                 Make a folder
+  triage control-computer <action>               Sound, screen, and sleep
+  triage notify-phone <message>                  Send an alert to the phone
+  triage ask-person <question> <options…>        Ask a question
 = 0
 $ triage overview
+! triage.cmd : triage: Scripts are turned off. Turn them on in Triage › Settings › AI.
+! At D:\r.ps1:1 char:38
+! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
+! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+!     + CategoryInfo          : NotSpecified: (triage: Scripts... Settings › AI.:String) [], RemoteException
+!     + FullyQualifiedErrorId : NativeCommandError
+!  
 = 1
 $ triage overview --json
+{"error":"Scripts are turned off. Turn them on in Triage › Settings › AI."}
 = 1
 $ triage quit-app
+! triage.cmd : triage: quit-app needs app.
+! At D:\r.ps1:1 char:38
+! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
+! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+!     + CategoryInfo          : NotSpecified: (triage: quit-app needs app.:String) [], RemoteException
+!     + FullyQualifiedErrorId : NativeCommandError
+!  
+! 
+! triage quit-app <app>
+!   Quit an app
 = 64
 $ triage quit-app --help
+triage quit-app <app>
+  Quit an app
+  --force
+  --json        for a program to read
+  --every 5     again every 5 seconds, until you stop it
 = 0
 $ triage nonsense
+! triage.cmd : triage: there's no “nonsense”.
+! At D:\r.ps1:1 char:38
+! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
+! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+!     + CategoryInfo          : NotSpecified: (triage: there's no “nonsense”.:String) [], RemoteException
+!     + FullyQualifiedErrorId : NativeCommandError
+!  
+! 
+! triage notify "message" [--title "Title"] [--from "Claude Code"]
+!   Sends the message to your paired iPhone. Tapping it opens this PC's screen in Triage.
 = 64
 $ triage list-apps --limit 3
+! triage.cmd : triage: Scripts are turned off. Turn them on in Triage › Settings › AI.
+! At D:\r.ps1:1 char:38
+! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
+! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+!     + CategoryInfo          : NotSpecified: (triage: Scripts... Settings › AI.:String) [], RemoteException
+!     + FullyQualifiedErrorId : NativeCommandError
+!  
 = 1
 $ triage notify --help
+triage notify "message" [--title "Title"] [--from "Claude Code"]
+  Sends the message to your paired iPhone. Tapping it opens this PC's screen in Triage.
+  With no message, reads it from standard input (plain text, or a hook's JSON with a "message" field).
+triage tools
+  Everything else a script can ask for or do, such as `triage overview --json` or `triage quit-app Chrome`.
+  Turn it on in Triage › Settings › AI, under Scripts.
 = 0
 == cmd
-.github/try/win.sh: line 12: printf: missing unicode digit for \u
-Access is denied.
-= 0
-head: cannot open '/d/t.txt' for reading: No such file or directory
+triage: Scripts are turned off. Turn them on in Triage › Settings › AI.
+  triage quit-app <app>                          Quit an app
+triage: No iPhone is connected, and this build can't reach iCloud
+= 75
+  triage overview                                How this PC is doing
+  triage list-apps                               What's running
+  triage history                                 What happened earlier
+triage: there's no “nonsense”.
+
+triage notify "message" [--title "Title"] [--from "Claude Code"]
