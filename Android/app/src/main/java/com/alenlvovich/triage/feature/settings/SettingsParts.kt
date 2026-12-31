@@ -107,9 +107,10 @@ fun LinkRow(title: String, icon: ImageVector, detail: String? = null, name: Stri
 @Composable
 fun ValueRow(label: String, value: String) {
     val p = Triage.palette
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = p.secondary)
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        // a long value wraps on its own side, so it can't squeeze the label
+        Text(label, style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
+        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.secondary, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
 

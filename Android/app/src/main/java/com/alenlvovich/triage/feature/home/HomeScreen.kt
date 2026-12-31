@@ -350,7 +350,9 @@ private fun HeartChart(beats: List<Glance.Beat>, peak: Double, modifier: Modifie
         while (mark.toEpochSecond() <= t1) {
             val px = x(mark.toEpochSecond().toDouble())
             drawLine(label.copy(alpha = 0.25f), Offset(px, 0f), Offset(px, h), 0.5f)
-            drawContext.canvas.nativeCanvas.drawText(mark.format(fmt), px + 2.dp.toPx(), size.height - 2.dp.toPx(), paint)
+            val word = mark.format(fmt); val at = px + 2.dp.toPx()
+            // the last hour is left out when there's no room for all of it
+            if (at + paint.measureText(word) <= size.width) drawContext.canvas.nativeCanvas.drawText(word, at, size.height - 2.dp.toPx(), paint)
             mark = mark.plusHours(6)
         }
     }

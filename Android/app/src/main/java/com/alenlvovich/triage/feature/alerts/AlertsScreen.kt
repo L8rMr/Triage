@@ -264,9 +264,9 @@ private fun AlertDetail(a: ReceivedAlert, onClose: () -> Unit) {
 @Composable
 private fun Meta(label: String, value: String) {
     val p = Triage.palette
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.secondary)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = p.text)
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(12.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = p.secondary)
+        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.text, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
 
