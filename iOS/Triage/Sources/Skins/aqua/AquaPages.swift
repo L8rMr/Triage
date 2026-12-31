@@ -29,7 +29,7 @@ private struct AquaLevel: View {
             if let i = Kit.of("aqua").icon(art) { Image(uiImage: i).resizable().interpolation(.high).scaledToFit().frame(width: 36, height: 36).accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: 4) {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { Text(title).type(.headline); Spacer(minLength: 4); Text(value).type(.body).foregroundStyle(Aq.value) }.lineLimit(1)
+                    HStack(spacing: 8) { Text(title).type(.headline).layoutPriority(1); Spacer(minLength: 4); Text(value).type(.body).foregroundStyle(Aq.value) }.lineLimit(1)
                     VStack(alignment: .leading, spacing: 0) { Text(title).type(.headline); Text(value).type(.body).foregroundStyle(Aq.value) }
                 }
                 AquaTube(part: meter.fraction, fill: high ? Aq.fillAmber : blue ? Aq.fillBlue : Aq.fillGreen, mark: meter.mark)
@@ -50,7 +50,7 @@ private struct AquaLine: View {
     var body: some View {
         HStack(spacing: 9) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { Text(title).type(.headline); Spacer(minLength: 4); Text(value).type(.body).foregroundStyle(Aq.value) }.lineLimit(1)
+                HStack(spacing: 8) { Text(title).type(.headline).layoutPriority(1); Spacer(minLength: 4); Text(value).type(.body).foregroundStyle(Aq.value) }.lineLimit(1)
                 VStack(alignment: .leading, spacing: 0) { Text(title).type(.headline); Text(value).type(.body).foregroundStyle(Aq.value) }.frame(maxWidth: .infinity, alignment: .leading)
             }
             AquaChev(down: open)
@@ -235,7 +235,7 @@ struct AquaTools: View {
             AquaTile(name: x.icon, side: 29)
             if whole { stacked(x, x.what) } else {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { Text(x.title).type(.headline); Spacer(minLength: 4); Text(x.brief).type(.footnote).foregroundStyle(x.on ? Aq.value : Aq.detail) }.lineLimit(1)
+                    HStack(spacing: 8) { Text(x.title).type(.headline).layoutPriority(1); Spacer(minLength: 4); Text(x.brief).type(.footnote).foregroundStyle(x.on ? Aq.value : Aq.detail) }.lineLimit(1)
                     stacked(x, x.brief)
                 }
             }

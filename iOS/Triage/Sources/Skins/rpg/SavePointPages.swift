@@ -60,7 +60,7 @@ struct SPHome: View {
 
     private func tile(_ x: HomeModel.Tile) -> some View {
         Button(action: x.go) {
-            VStack(alignment: .leading, spacing: 6) { Heading(text: x.title); x.content }.multilineTextAlignment(.leading).inWindow()
+            VStack(alignment: .leading, spacing: 6) { Heading(text: x.title); x.content }.multilineTextAlignment(.leading).frame(maxHeight: m.width > 720 ? .infinity : nil, alignment: .top).inWindow()
         }
         .buttonStyle(PlainPress())
     }

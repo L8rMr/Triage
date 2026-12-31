@@ -259,7 +259,8 @@ struct HomeLayout: View {
     private var pad: CGFloat { Skins.tokens.pad }
 
     var body: some View {
-        let wide = m.width > 720
+        // a tall tile fits beside the levels only on a big screen; on a phone on its side it left a hole under them
+        let wide = m.width > 720, beside = m.width > 840
         VStack(alignment: .leading, spacing: 22) {
             Worn { s in
                 s.header(Header(title: "Home", sentence: m.sentence, over: m.greeting, note: nil, home: true, root: true, pulse: custom.shown("home.heart") && m.needs.isEmpty ? m.pulse : nil, line: m.line))
@@ -275,11 +276,11 @@ struct HomeLayout: View {
             }
             VStack(alignment: .leading, spacing: 12) { m.news }.padding(.horizontal, pad)
             actions.padding(.horizontal, pad)
-            if wide {
+            if beside {
                 HStack(alignment: .top, spacing: 16) { levels; if let t = m.tiles.first { tile(t) } }.padding(.horizontal, pad)
             } else { levels.padding(.horizontal, pad) }
             Worn { s in if let x = s.homeExtra(m) { x } }
-            let rest = wide ? Array(m.tiles.dropFirst()) : m.tiles
+            let rest = beside ? Array(m.tiles.dropFirst()) : m.tiles
             if !rest.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     GroupLabel("More about this computer")
@@ -339,7 +340,7 @@ struct LevelRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { Text(title).type(Skins.current.rowTitle); Spacer(minLength: 4); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet); if arrow { Icon("forward").type(.footnote).foregroundStyle(Color.quiet) } }
+                HStack(spacing: 10) { Text(title).type(Skins.current.rowTitle).layoutPriority(1); Spacer(minLength: 4); Text(value).type(.body.monospacedDigit()).multilineTextAlignment(.trailing).foregroundStyle(Color.quiet); if arrow { Icon("forward").type(.footnote).foregroundStyle(Color.quiet) } }
                 VStack(alignment: .leading, spacing: 2) { Text(title).type(Skins.current.rowTitle); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet) }.frame(maxWidth: .infinity, alignment: .leading)
             }
             MeterBar(meter)

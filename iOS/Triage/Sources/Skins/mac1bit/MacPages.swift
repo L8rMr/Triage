@@ -16,7 +16,7 @@ private struct MacFact: View {
     var arrow = false
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: dots(8)) { Text(name).type(.headline); Spacer(minLength: dots(4)); Text(value).type(.body); if arrow { MacArrow() } }.lineLimit(1)
+            HStack(spacing: dots(8)) { Text(name).type(.headline).layoutPriority(1); Spacer(minLength: dots(4)); Text(value).type(.body); if arrow { MacArrow() } }.lineLimit(1)
             VStack(alignment: .leading, spacing: 0) { Text(name).type(.headline); Text(value).type(.body) }.frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(Color.black).multilineTextAlignment(.leading)

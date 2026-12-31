@@ -43,7 +43,7 @@ struct AquaBar: View {
                 right
             }
             .foregroundStyle(.white).padding(.horizontal, 6)
-            .background { Rectangle().fill(Aq.bar).overlay(alignment: .top) { Palette.hex(0xA9BACF).frame(height: 1) }.overlay(alignment: .bottom) { Palette.hex(0x22344C).frame(height: 1) } }
+            .background { Rectangle().fill(Aq.bar).overlay(alignment: .top) { Palette.hex(0xA9BACF).frame(height: 1) }.overlay(alignment: .bottom) { Palette.hex(0x22344C).frame(height: 1) }.ignoresSafeArea(edges: .horizontal) }
             if b.pulse { strip }
         }
         .background { AquaTop() }
@@ -79,7 +79,7 @@ struct AquaBar: View {
                 HStack(spacing: 0) { Text(r.word + (r.live ? ", " : "")).type(.footnote); if r.live { Text(r.number).type(.footnote.weight(.bold)); Text(" bpm").type(.footnote) } }.fixedSize().accessibilityHidden(true)
                 AquaChev(color: Palette.hex(0x46532F))
             }
-            .foregroundStyle(Aq.ink).padding(.trailing, 9).frame(minHeight: 33).background { AquaGlass(round: false) }
+            .foregroundStyle(Aq.ink).padding(.trailing, 9).frame(minHeight: 33).background { AquaGlass(round: false).ignoresSafeArea(edges: .horizontal) }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }

@@ -12,7 +12,7 @@ private struct XPLevel: View {
                 XPix(hot ? "warning" : icon, 34)
                 VStack(alignment: .leading, spacing: 4) {
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) { Text(title).type(.headline); Spacer(minLength: 4); Text(value).type(.subheadline).lineLimit(1) }
+                        HStack(alignment: .firstTextBaseline, spacing: 8) { Text(title).type(.headline).layoutPriority(1); Spacer(minLength: 4); Text(value).type(.subheadline).lineLimit(1) }
                         VStack(alignment: .leading, spacing: 0) { Text(title).type(.headline); Text(value).type(.subheadline) }
                     }
                     MeterBar(meter)
@@ -59,7 +59,7 @@ struct XPHome: View {
                 Text(m.greeting).type(.subheadline)
                 Text(m.sentence).type(.largeTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             }
-            .foregroundStyle(Color.white).padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 11).frame(maxWidth: .infinity, alignment: .leading).background { XP.greeting }
+            .foregroundStyle(Color.white).padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 11).frame(maxWidth: .infinity, alignment: .leading).background { XP.greeting.ignoresSafeArea(edges: .horizontal) }
             if !m.needs.isEmpty { VStack(spacing: 10) { ForEach(m.needs) { n in Worn { $0.need(n) } } }.padding(10) }
             if custom.shown("home.heart") {
                 XPScreen(pulse: m.pulse, line: m.line(94)) {

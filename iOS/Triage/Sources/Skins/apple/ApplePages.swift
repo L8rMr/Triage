@@ -16,7 +16,7 @@ struct AppleHome: View {
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        let wide = m.width > 720
+        let wide = m.width > 720, beside = m.width > 840       // beside: only on a big screen, or a tall tile leaves a hole under the levels
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.greeting).type(.subheadline).foregroundStyle(Color.quiet)
@@ -26,7 +26,7 @@ struct AppleHome: View {
             VStack(alignment: .leading, spacing: 12) { ForEach(m.needs) { n in Worn { $0.need(n) } }; m.news }.padding(.horizontal, 16).padding(.top, m.needs.isEmpty ? 6 : 14)
             if custom.shown("home.heart") { heart }
             actions.padding(.horizontal, 16).padding(.top, 14)
-            if wide { HStack(alignment: .top, spacing: 16) { levels; if let x = m.tiles.first { tile(x) } }.padding(16) } else { levels.padding(16) }
+            if beside { HStack(alignment: .top, spacing: 16) { levels; if let x = m.tiles.first { tile(x) } }.padding(16) } else { levels.padding(16) }
             more(wide)
         }
         .foregroundStyle(Color.ink)
@@ -66,7 +66,7 @@ struct AppleHome: View {
     }
 
     @ViewBuilder private func more(_ wide: Bool) -> some View {
-        let rest = wide ? Array(m.tiles.dropFirst()) : m.tiles
+        let rest = m.width > 840 ? Array(m.tiles.dropFirst()) : m.tiles
         if !rest.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 GroupLabel("More about this computer")

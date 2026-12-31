@@ -344,6 +344,7 @@ private struct TabRootKey: EnvironmentKey { static let defaultValue = false }
 private struct UnderKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 private struct WideKey: EnvironmentKey { static let defaultValue = false }
 private struct PageWidthKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+private struct PageSidesKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 private struct PageTitleKey: EnvironmentKey { static let defaultValue: String? = nil }
 extension EnvironmentValues {
     var worn: (any Skin)? { get { self[SkinKey.self] } set { self[SkinKey.self] = newValue } }
@@ -355,6 +356,8 @@ extension EnvironmentValues {
     var under: CGFloat { get { self[UnderKey.self] } set { self[UnderKey.self] = newValue } }
     /// The sidebar is up, so the computer's name doesn't need to be at the top.
     var wideShell: Bool { get { self[WideKey.self] } set { self[WideKey.self] = newValue } }
+    /// Room the phone keeps clear at each side when it's on its side (the camera). A backdrop runs under it, so anything it lines up with the page starts here.
+    var pageSides: CGFloat { get { self[PageSidesKey.self] } set { self[PageSidesKey.self] = newValue } }
     /// How wide the page itself is, beside a sidebar or not. Count columns by this, never by the size class: the open Duo is "regular", and with
     /// its sidebar up a page has no more room than a phone's. 0 until it's measured.
     var pageWidth: CGFloat { get { self[PageWidthKey.self] } set { self[PageWidthKey.self] = newValue } }

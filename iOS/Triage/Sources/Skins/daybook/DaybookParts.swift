@@ -201,7 +201,7 @@ struct PaperLevel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) { Text(title).type(.body); Spacer(minLength: 6); Text(value).type(.subheadline).foregroundStyle(Paper.soft); Icon("forward").type(.footnote) }.lineLimit(1)
+                HStack(spacing: 6) { Text(title).type(.body).layoutPriority(1); Spacer(minLength: 6); Text(value).type(.subheadline).foregroundStyle(Paper.soft); Icon("forward").type(.footnote) }.lineLimit(1)
                 VStack(alignment: .leading, spacing: 0) { Text(title).type(.body); Text(value).type(.subheadline).foregroundStyle(Paper.soft) }
             }
             Circles(m: meter)
