@@ -1,60 +1,15 @@
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mine.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-Your rule: Delete a lot, or for good
-stats: all good
-update: system file signature trusted=False publisher=False
-     72 in 162 ms, shut: ; power 1, net 4, change 3, away 1, phone 61, agent 1, busy 1
-       12-31 17:42:34 phone | Smoke iPhone: Disconnected · closed here | 
-       12-31 17:42:34 phone | This PC: Remote access set to Full control | 
-       12-31 17:42:34 phone | This PC: Smoke iPhone set to follow this PC's access | 
-       12-31 17:42:34 phone | Smoke iPhone: Pairing failed: wrong code three times | 
-       12-31 17:42:35 phone | Smoke iPhone: Pairing refused: Another device is pairing with this PC. Try again in a minute. | 
-       12-31 17:42:35 phone | Smoke iPhone: Pairing failed: too many wrong codes | 
-       12-31 17:42:35 phone | This PC: Pairing paused for 10 minutes: 5 wrong codes | 
-       12-31 17:42:36 phone | Smoke iPhone: Pairing refused: Too many wrong codes. Pairing is paused on this PC for 10 more minutes. | 
-       12-31 17:42:36 phone | This PC: Pairing turned back on | 
-       12-31 17:42:44 phone | claude: Looked at how this PC is doing | 
-       12-31 17:42:46 phone | claude: Renamed a.txt to b.txt | 
-       12-31 17:42:47 phone | claude: Read ~\connector-smoke-1ff5fc\b.txt | 
-     A new service was added: Mellanox WinOF-2 Networking Driver, Windows installed an update, then Microsoft.NET.Workloads.11.0.100 (x64) was installed.
-rewind: all good
-     13 in 1 ms; WindowsAzureGuestAgent 168.63.129.16:32526 connected | WindowsAzureGuestAgent 168.63.129.16:80 connected | Microsoft Windows Azure Monitoring Agent 168.63.129.16:32526 connected | Windows Start Experience Host 52.110.2.137:443 connected | Windows Start Experience Host 52.110.2.198:443 connected | Host Process for Windows Services 104.208.203.90:443 connected
-     33 names in 22 ms; 20.236.150.10 southcentralus-0.in.applicationinsights.azure.com | 204.79.197.203 oneocsp.microsoft.com | 140.82.113.22 launch.actions.githubusercontent.com | 184.24.66.114 www.microsoft.com | 140.82.114.23 hosted-compute-watchdog-gccus02-01.githubapp.com | 23.11.33.159 ts-ocsp.ws.symantec.com
-     8.8.8.8 is dns.google
-connections: all good
-     20 in 24 ms; the firewall is on; on Network (public); fe80::8f68:d3a0:a581:80b7 10.1.0.113 fe80::c2a8:4a29:541:4c85 172.18.176.1 | fe80::c2a8:4a29:541:4c85 172.18.176.1
-     network	SSH	sshd (3844)	tcp 22	0.0.0.0 ::	A firewall rule lets others in.
-     network	Web server	System (4)	tcp 80	0.0.0.0 ::	A firewall rule lets others in.
-     network	Windows' own services (RPC)	Host Process for Windows Services (1088)	tcp 135	0.0.0.0 ::	A firewall rule lets others in.
-     network	Message Queuing Service	Message Queuing Service (3912)	tcp 1801 2103 2105 2107 49671	0.0.0.0 ::	A firewall rule lets others in.
-     network	Hyper-V	Virtual Machine Management Service (2012)	tcp 2179	0.0.0.0 ::	A firewall rule lets others in.
-     network	Remote Desktop	Host Process for Windows Services (1304)	tcp 3389	0.0.0.0 ::	A firewall rule lets others in.
-     network	Remote management (WinRM)	System (4)	tcp 5985	0.0.0.0 ::	A firewall rule lets your network in.
-     network	Remote management (WinRM)	System (4)	tcp 5986	0.0.0.0 ::	A firewall rule lets others in.
-     here	dockerd	dockerd (3772)	tcp 53	172.18.176.1	It only answers virtual machines on this computer.
-     here	File sharing	System (4)	tcp 139 445	10.1.0.113 172.18.176.1	Windows' firewall turns everybody else away.
-     here	Windows	System (4)	tcp 47001	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Local Security Authority Process	Local Security Authority Process (992)	tcp 49664	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	wininit	wininit (868)	tcp 49665	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Windows (SessionEnv)	Host Process for Windows Services (2752)	tcp 49666	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Windows (Schedule)	Host Process for Windows Services (2584)	tcp 49667	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Windows (EventLog)	Host Process for Windows Services (2536)	tcp 49668	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Spooler SubSystem App	Spooler SubSystem App (3316)	tcp 49670	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	services	services (964)	tcp 49683	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Triage	Triage.Smoke (8740)	tcp 52384 58899	0.0.0.0 ::	Windows' firewall turns everybody else away.
-     here	Triage	Triage.Smoke (8740)	tcp 58900	127.0.0.1	It only answers programs on this computer.
-     Nothing on this PC can be reached from the internet. 7 things can be reached from your network.
-     router: False in 3017 ms
-exposure: all good
-     148 ms; C:\Windows\System32\cmd.exe | Maker { Kind = system, Who = Microsoft Windows, Say = Microsoft, and the signature is intact } | "C:\Windows\system32\cmd.exe" /d /c "set T=ghp_••••& ping -n 40 127.0.0.1 >nul" | C:\Users\runneradmin\AppData\Local\Temp\triage-xray-c9c63319 | runneradmin True | from Triage.Smoke.exe < dotnet.exe < bash.exe < bash.exe < bash.exe < Runner.Worker.exe < Runner.Listener.exe < hosted-compute-agent < svchost.exe < services.exe < wininit.exe < gone | kids conhost.exe, PING.EXE | 6 modules, 0 from elsewhere
-x-ray: all good
-SMOKE PASSED
+== started by a link
+"guide.seen":"1.0.0"
+"pending.route":"tool:rewind"}
+== exposure
+"guide.seen":"1.0.0"
+"pending.route":"tool:exposure"}
+== clean
+"guide.seen":"1.0.0"
+"pending.route":"clean"}
+== webhooks
+"guide.seen":"1.0.0"
+"pending.route":"home"}
+== nothing
+"guide.seen":"1.0.0"
+"pending.route":"home"}
