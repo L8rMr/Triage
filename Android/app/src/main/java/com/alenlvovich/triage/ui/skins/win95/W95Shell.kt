@@ -1,5 +1,7 @@
 package com.alenlvovich.triage.ui.skins.win95
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
@@ -83,14 +85,14 @@ internal fun W95Shell(s: ShellState, page: @Composable () -> Unit) {
     SideEffect { Desk.page = s.title.ifEmpty { "Triage" } }
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
     BoxWithConstraints(Modifier.fillMaxSize().background(Face)) {
-        val tree = maxWidth >= 600.dp && s.tabs.isNotEmpty(); val broad = maxWidth >= 840.dp
+        val tree = maxWidth >= 600.dp && s.tabs.isNotEmpty(); val broad = maxWidth >= 840.dp; val low = maxHeight < 480.dp
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             TitleBar(if (s.here != null) "${s.title.ifEmpty { "Home" }} - Triage" else s.title, off = Desk.over > 0, heart = s.heart.takeIf { !s.pulseInPage && Desk.over == 0 }, open = s.openHeart) {
                 if (s.computer != null || s.help != null) HelpButton(s) { Icon(Icons.AutoMirrored.Outlined.HelpOutline, null, Modifier.size(LocalDensity.current.dots(16))) }
             }
             CommandBar(s, tree)
             Row(Modifier.weight(1f).fillMaxWidth()) {
-                if (tree) Tree(s, broad)
+                if (tree) Tree(s, broad, low)
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().let { if (tree) it.navigationBarsPadding() else it.consumeWindowInsets(WindowInsets.navigationBars) }) {
                     page()
                     s.status?.let { Tip(it, Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) }
@@ -165,15 +167,15 @@ private fun Sections(s: ShellState) = Column(Modifier.fillMaxWidth().drawBehind 
     }
 }
 
-/** The desktop's tree: the computer, and everything under it on dotted lines. */
+/** The desktop's tree: the computer, and everything under it on dotted lines. [low]: a phone on its side has no room for the computer and Alerts, which the bar above it has too. */
 @Composable
-private fun Tree(s: ShellState, broad: Boolean) = Column(Modifier.width(if (broad) 224.dp else 168.dp).fillMaxHeight().padding(start = 4.dp, top = 4.dp, bottom = 4.dp).navigationBarsPadding()) {
+private fun Tree(s: ShellState, broad: Boolean, low: Boolean) = Column(Modifier.width(if (broad) 224.dp else 168.dp).fillMaxHeight().padding(start = 4.dp, top = 4.dp, bottom = 4.dp).navigationBarsPadding()) {
     Panel("All of Triage", Modifier.fillMaxWidth())
     Spacer(Modifier.height(2.dp))
-    Column(Modifier.weight(1f).fillMaxWidth().well().padding(horizontal = 6.dp, vertical = 6.dp).selectableGroup()) {
-        s.computer?.let { c -> Leaf("computer", c.name, null, false, c.open) }
-        for (t in s.tabs) Leaf(t.route, t.title, false, s.under == t) { s.go(t) }
-        Leaf("alerts", if (s.alerts > 0) "Alerts (${s.alerts})" else "Alerts", true, s.route == "alerts", s.openAlerts)
+    Column(Modifier.weight(1f).fillMaxWidth().well().verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 6.dp).selectableGroup()) {
+        if (!low) s.computer?.let { c -> Leaf("computer", c.name, null, false, c.open) }
+        for (t in s.tabs) Leaf(t.route, t.title, low && t == s.tabs.last(), s.under == t) { s.go(t) }
+        if (!low) Leaf("alerts", if (s.alerts > 0) "Alerts (${s.alerts})" else "Alerts", true, s.route == "alerts", s.openAlerts)
     }
 }
 

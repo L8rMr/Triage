@@ -197,6 +197,7 @@ private fun Tabs(s: ShellState) = Row(Modifier.fillMaxWidth().drawBehind {
 }.navigationBarsPadding().padding(horizontal = 3.dp, vertical = 2.dp).selectableGroup()) { for (t in s.tabs) TabButton(t, s.under == t, Modifier.weight(1f).padding(horizontal = 1.dp).height(48.dp)) { s.go(t) } }
 
 @Composable
-private fun SideTabs(s: ShellState) = Column(Modifier.fillMaxHeight().width(84.dp).background(Brush.horizontalGradient(listOf(hex(0x3A3A3A), hex(0x141414)))).padding(6.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    for (t in s.tabs) TabButton(t, s.under == t, Modifier.fillMaxWidth().padding(top = 4.dp).height(54.dp)) { s.go(t) }
+private fun SideTabs(s: ShellState) = Column(Modifier.fillMaxHeight().width(84.dp).background(Brush.horizontalGradient(listOf(hex(0x3A3A3A), hex(0x141414)))).padding(6.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // on a phone on its side they share what height there is, so the last one is never cut
+    for (t in s.tabs) TabButton(t, s.under == t, Modifier.fillMaxWidth().weight(1f, fill = false).height(54.dp)) { s.go(t) }
 }
