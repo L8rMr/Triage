@@ -210,6 +210,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
 @Composable
 private fun GuideHook(nav: NavHostController, link: MacLink) {
     val want by GuideWalk.want.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(want) {
         val id = want ?: return@LaunchedEffect
         nav.currentBackStackEntryFlow.first()      // a link can start the app: nothing can be opened until the first page is up
@@ -217,7 +218,19 @@ private fun GuideHook(nav: NavHostController, link: MacLink) {
         GuideWalk.want.value = null
         val place = GuideWalk.guide.named(id)?.place.orEmpty()
         when {
-            place.startsWith("tool:") -> { nav.tab(Routes.TOOLS); place.drop(5).let { if (it == Routes.APPS || it == Routes.HEART) nav.navigate(it) else nav.openTool(it) } }
+            place.startsWith("tool:") -> {
+                val tool = place.drop(5)
+                val needs = mapOf("game" to "toolGame", "exposure" to "toolExposure", "terminal" to "toolTerm")[tool]
+                nav.tab(Routes.TOOLS)
+                when {
+                    needs != null && needs !in link.ops.value -> {
+                        val name = com.alenlvovich.triage.core.Core.links.computers.display(link.macName.value)
+                        android.widget.Toast.makeText(ctx, if (tool == "game" && !link.isPC) "Game Stats is for a PC." else "$name doesn't have that yet. Update Triage there.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    tool == Routes.APPS || tool == Routes.HEART -> nav.navigate(tool)
+                    else -> nav.openTool(tool)
+                }
+            }
             place.startsWith("settings:") -> {
                 com.alenlvovich.triage.feature.settings.SettingsPages.last = place.drop(9)
                 nav.navigate(Routes.SETTINGS) { popUpTo(nav.graph.findStartDestination().id) }      // a new copy, so it opens on that page

@@ -183,7 +183,12 @@ struct ToolsScreen: View {
 
     /// What this computer has, and you haven't hidden.
     private var tools: [ToolDef] {
-        ToolDef.all.filter { t in custom.shown("tool.\(t.id)") && (t.id != "game" || link.isPC && link.ops.contains("toolGame")) && (t.id != "exposure" || link.ops.contains("toolExposure")) && (t.id != "terminal" || link.ops.contains("toolTerm")) }
+        ToolDef.all.filter { custom.shown("tool.\($0.id)") && has($0) }
+    }
+
+    /// Whether this computer can do it, hidden or not.
+    private func has(_ t: ToolDef) -> Bool {
+        (t.id != "game" || link.isPC && link.ops.contains("toolGame")) && (t.id != "exposure" || link.ops.contains("toolExposure")) && (t.id != "terminal" || link.ops.contains("toolTerm"))
     }
 
     var body: some View {
@@ -195,7 +200,8 @@ struct ToolsScreen: View {
         .onAppear {
             guard let id = ToolsScreen.start else { return }
             ToolsScreen.start = nil
-            if let t = tools.first(where: { $0.id == id }) { opened = t }
+            if let t = ToolDef.all.first(where: { $0.id == id }), has(t) { opened = t }
+            else if id == "game", !link.isPC { Task { await say("Game Stats is for a PC.") } }
             else { Task { await say("\(Computers.display(link.macName)) doesn't have that yet. Update Triage there.") } }
         }
         .skinSheet(isPresented: $pinning) { PinSheet(tools: tools, name: name) }
