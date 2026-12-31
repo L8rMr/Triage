@@ -1,4 +1,23 @@
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/core/Guide.kt:9:35 Unresolved reference 'content'.
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/nav/Nav.kt:221:158 Unresolved reference 'openTool'.
-> Task :app:compileDebugKotlin FAILED
-BUILD FAILED in 1m 53s
+BUILD SUCCESSFUL in 5m 10s
+Quick Tour [89,422][291,480]
+no button
+no button
+no button
+no button
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: Process: com.alenlvovich.triage, PID: 4127
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: java.lang.IllegalArgumentException: Cannot navigate to help. Navigation graph has not been set for NavController androidx.navigation.NavHostController@b8e2b89.
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at androidx.navigation.NavController.navigate(NavController.kt:2380)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at androidx.navigation.NavController.navigate$default(NavController.kt:2375)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at com.alenlvovich.triage.ui.nav.NavKt$MainShell$4$1.invokeSuspend(Nav.kt:197)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:81)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-31 17:42:53.753  4127  4127 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
