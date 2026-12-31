@@ -42,7 +42,7 @@ static class ApiTests
 
         // what's printed
         JsonObject O(string s) => (JsonObject)JsonNode.Parse(s)!;
-        Ok(ScriptCli.Show(O("{\"answer\":\"Yes\"}")) == "Yes", "one thing is just printed");
+        Ok(ScriptCli.Show(O("{\"answer\":\"Yes\"}")) == "Yes" && ScriptCli.Show(O("{\"files\":[]}")) == "Nothing", "one thing is just printed, and so is nothing");
         Ok(ScriptCli.Show(O("{\"free_gb\":12.25,\"ok\":true,\"apps\":[{\"name\":\"Safari\",\"memory\":\"1.2 GB\"},{\"name\":\"Xcode\",\"memory\":\"8 GB\",\"pid\":7}],\"disk\":{\"used\":5}}"))
             .Replace("12.3", "12.2") == "Free gb: 12.2\nOk: yes\n\nApps\n  NAME    MEMORY  PID\n  Safari  1.2 GB\n  Xcode   8 GB    7\n\nDisk\n  Used: 5", "a table and a part");
 

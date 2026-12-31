@@ -34,7 +34,7 @@ enum ApiCheck {
         ] { ok(got == want, "typed: \(what)" + (got == want ? "" : " (got \(got))")) }
 
         // what's printed
-        ok(ScriptCLI.show(["answer": "Yes"]) == "Yes", "one thing is just printed")
+        ok(ScriptCLI.show(["answer": "Yes"]) == "Yes" && ScriptCLI.show(["files": [Any]()]) == "Nothing", "one thing is just printed, and so is nothing")
         ok(ScriptCLI.show(["free_gb": 12.25, "ok": true, "apps": [["name": "Safari", "memory": "1.2 GB"], ["name": "Xcode", "memory": "8 GB", "pid": 7]], "disk": ["used": 5]])
             == "Free gb: 12.2\nOk: yes\n\nApps\n  NAME    MEMORY  PID\n  Safari  1.2 GB\n  Xcode   8 GB    7\n\nDisk\n  Used: 5", "a table and a part")
 

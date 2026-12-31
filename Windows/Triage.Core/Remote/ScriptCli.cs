@@ -86,7 +86,7 @@ public static class ScriptCli
     // MARK: Printing
 
     /// For reading. (For a program: --json.)
-    public static string Show(JsonObject o) => o.Count == 1 && Word(o.First().Value) is { } s ? s : string.Join("\n", Lines(o, 0));
+    public static string Show(JsonObject o) => o.Count == 1 && Word(o.First().Value) is { } s ? s : Lines(o, 0) is { Count: > 0 } l ? string.Join("\n", l) : "Nothing";
     static string? Word(JsonNode? v)
     {
         if (v == null) return "";

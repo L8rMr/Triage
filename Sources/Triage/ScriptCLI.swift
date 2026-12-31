@@ -80,7 +80,8 @@ enum ScriptCLI {
     /// For reading. (For a program: --json.)
     static func show(_ o: [String: Any]) -> String {
         if o.count == 1, let v = o.values.first, let s = word(v) { return s }
-        return lines(o, 0).joined(separator: "\n")
+        let l = lines(o, 0)
+        return l.isEmpty ? "Nothing" : l.joined(separator: "\n")
     }
     private static func word(_ v: Any) -> String? {
         if v is NSNull { return "" }
