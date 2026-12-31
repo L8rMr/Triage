@@ -1,0 +1,9 @@
+> Task :app:compileDebugKotlin FAILED
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/core/link/Demo.kt:76:58 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/TerminalScreen.kt:10:34 Unresolved reference 'LocalActivity'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/TerminalScreen.kt:81:39 Unresolved reference 'MainButton'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/TerminalScreen.kt:135:158 Unresolved reference 'LocalActivity'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/TerminalScreen.kt:194:21 Unresolved reference 'MainButton'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/TerminalScreen.kt:310:13 Unresolved reference 'MainButton'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/ToolsScreen.kt:126:54 Unresolved reference 'Terminal'.
+BUILD FAILED in 2m 26s
