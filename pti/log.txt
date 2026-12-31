@@ -1,0 +1,7 @@
+    @State private var error: String?, toast: String?
+** TEST BUILD FAILED **
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/TerminalScreen.swift:41:5: error: property wrapper can only apply to a single variable
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/TerminalScreen.swift:42:5: error: property wrapper can only apply to a single variable
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/TerminalScreen.swift:43:5: error: property wrapper can only apply to a single variable
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/TerminalScreen.swift:47:5: error: property wrapper can only apply to a single variable
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/TerminalScreen.swift:489:5: error: property wrapper can only apply to a single variable
