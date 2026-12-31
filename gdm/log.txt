@@ -1,15 +1,12 @@
-== started by a link
-"guide.seen":"1.1.28"
-"pending.route":"tool:rewind"}
-== exposure
-"guide.seen":"1.1.28"
-"pending.route":"tool:exposure"}
-== clean
-"guide.seen":"1.1.28"
-"pending.route":"clean"}
-== webhooks
-"guide.seen":"1.1.28"
-"pending.route":"home"}
-== nothing
-"guide.seen":"1.1.28"
-"pending.route":"home"}
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (708.33s)
+All good
+Build complete! (0.27s)
+build/Triage.app: replacing existing signature
+✓ Built build/Triage.app
+    "guide.seen" = "1.1.28";
+    "settings.jump" = "";
+    "settings.section" = AI;
