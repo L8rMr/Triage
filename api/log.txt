@@ -1,18 +1,22 @@
-     |                                                                      `- error: cannot assign to property: 'self' is immutable
-     |                                                              `- error: cannot find '$url' in scope
-     |             |                                                    `- error: cannot assign to property: 'self' is immutable
-     |             |            `- error: cannot assign to property: 'self' is immutable
-     |     `- error: property wrapper can only apply to a single variable
-    |                                                                                                                                                                                                                                  `- error: missing argument for parameter 'last' in call
-    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-    |                                                                                                  `- error: missing argument for parameter 'last' in call
-    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:782:5: error: property wrapper can only apply to a single variable
-/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:789:72: error: cannot assign to property: 'self' is immutable
-/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:803:64: error: cannot find '$url' in scope
-/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:812:26: error: cannot assign to property: 'self' is immutable
-/Users/runner/work/Triage/Triage/Sources/Triage/SettingsView.swift:812:66: error: cannot assign to property: 'self' is immutable
-/Users/runner/work/Triage/Triage/Sources/Triage/Webhooks.swift:82:226: error: missing argument for parameter 'last' in call
-/Users/runner/work/Triage/Triage/Sources/Triage/Webhooks.swift:97:98: error: missing argument for parameter 'last' in call
+       12-31 11:13:21 phone | claude: Read ~\connector-smoke-414dd0\b.txt | 
+$ triage tools
+= 0
+$ triage overview
+= 1
+$ triage overview --json
+= 1
+$ triage quit-app
+= 64
+$ triage quit-app --help
+= 0
+$ triage nonsense
+= 64
+$ triage list-apps --limit 3
+= 1
+$ triage notify --help
+= 0
+== cmd
+.github/try/win.sh: line 12: printf: missing unicode digit for \u
+Access is denied.
+= 0
+head: cannot open '/d/t.txt' for reading: No such file or directory
