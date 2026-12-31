@@ -1,6 +1,15 @@
-       12-31 11:29:05 phone | claude: Read ~\connector-smoke-b5d79d\b.txt | 
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (825.15s)
+== api-check
+All good
+== connector-check
+The connector keeps to its rules
+== for real
 $ triage tools
-  triage overview                                How this PC is doing
+  triage overview                                How this Mac is doing
   triage list-apps                               What's running
   triage history                                 What happened earlier
   triage network                                 Who's using the internet
@@ -15,7 +24,7 @@ $ triage tools
   triage container <name> <action>               Start or stop a container
   triage stop-server <port>                      Stop what's on a port
   triage clear-space <ids…>                      Clear space
-  triage move-to-trash <paths…>                  Move to the Recycle Bin
+  triage move-to-trash <paths…>                  Move to the Trash
   triage move-files <paths…> <to>                Move files
   triage rename-file <path> <name>               Rename a file
   triage make-folder <in> <name>                 Make a folder
@@ -24,28 +33,19 @@ $ triage tools
   triage ask-person <question> <options…>        Ask a question
 = 0
 $ triage overview
-! triage.cmd : triage: Scripts are turned off. Turn them on in Triage › Settings › AI.
-! At D:\r.ps1:1 char:38
-! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
-! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-!     + CategoryInfo          : NotSpecified: (triage: Scripts... Settings › AI.:String) [], RemoteException
-!     + FullyQualifiedErrorId : NativeCommandError
-!  
+! triage: Triage isn't open on this Mac, and it couldn't be opened.
 = 1
 $ triage overview --json
-{"error":"Scripts are turned off. Turn them on in Triage › Settings › AI."}
+{"error":"Triage isn't open on this Mac, and it couldn't be opened."}
 = 1
 $ triage quit-app
-! triage.cmd : triage: quit-app needs app.
-! At D:\r.ps1:1 char:38
-! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
-! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-!     + CategoryInfo          : NotSpecified: (triage: quit-app needs app.:String) [], RemoteException
-!     + FullyQualifiedErrorId : NativeCommandError
-!  
+! triage: quit-app needs app.
 ! 
 ! triage quit-app <app>
 !   Quit an app
+!   --force
+!   --json        for a program to read
+!   --every 5     again every 5 seconds, until you stop it
 = 64
 $ triage quit-app --help
 triage quit-app <app>
@@ -55,42 +55,7 @@ triage quit-app <app>
   --every 5     again every 5 seconds, until you stop it
 = 0
 $ triage nonsense
-! triage.cmd : triage: there's no “nonsense”.
-! At D:\r.ps1:1 char:38
-! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
-! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-!     + CategoryInfo          : NotSpecified: (triage: there's no “nonsense”.:String) [], RemoteException
-!     + FullyQualifiedErrorId : NativeCommandError
-!  
-! 
-! triage notify "message" [--title "Title"] [--from "Claude Code"]
-!   Sends the message to your paired iPhone. Tapping it opens this PC's screen in Triage.
-= 64
-$ triage list-apps --limit 3
-! triage.cmd : triage: Scripts are turned off. Turn them on in Triage › Settings › AI.
-! At D:\r.ps1:1 char:38
-! + ... t { "`$ triage $args"; $o = & D:\triage.cmd @args 2> D:\e.txt; $c = $ ...
-! +                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-!     + CategoryInfo          : NotSpecified: (triage: Scripts... Settings › AI.:String) [], RemoteException
-!     + FullyQualifiedErrorId : NativeCommandError
-!  
-= 1
-$ triage notify --help
-triage notify "message" [--title "Title"] [--from "Claude Code"]
-  Sends the message to your paired iPhone. Tapping it opens this PC's screen in Triage.
-  With no message, reads it from standard input (plain text, or a hook's JSON with a "message" field).
-triage tools
-  Everything else a script can ask for or do, such as `triage overview --json` or `triage quit-app Chrome`.
-  Turn it on in Triage › Settings › AI, under Scripts.
 = 0
-== cmd
-triage: Scripts are turned off. Turn them on in Triage › Settings › AI.
-  triage quit-app <app>                          Quit an app
-triage: No iPhone is connected, and this build can't reach iCloud
-= 75
-  triage overview                                How this PC is doing
-  triage list-apps                               What's running
-  triage history                                 What happened earlier
-triage: there's no “nonsense”.
-
-triage notify "message" [--title "Title"] [--from "Claude Code"]
+$ triage list-apps --limit 3
+! triage: Scripts are turned off. Turn them on in Triage › Settings › AI.
+= 1
