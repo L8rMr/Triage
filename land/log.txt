@@ -1,0 +1,4 @@
+GlanceTest > sampleMac FAILED
+189 tests completed, 1 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 5m 33s
