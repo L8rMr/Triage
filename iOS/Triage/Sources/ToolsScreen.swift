@@ -43,6 +43,7 @@ struct ToolDef: Identifiable, Hashable {
         "sensors": "How hot it is",
         "drives": "Is a disk failing?",
         "ports": "Local servers",
+        "terminal": "Type commands",
         "privacy": "What's watching",
         "crashes": "What went wrong",
         "exposure": "What others reach",
@@ -77,6 +78,7 @@ struct ToolDef: Identifiable, Hashable {
         "sensors": "How hot it is, and how fast the fans spin",
         "drives": "Is a disk about to fail?",
         "ports": "Local servers and Docker",
+        "terminal": "Its command line, container logs, and Compose",
         "privacy": "Which app is watching or listening",
         "crashes": "What crashed, when, and why",
         "exposure": "What others can reach on it, and what lets them in",
@@ -112,6 +114,7 @@ struct ToolDef: Identifiable, Hashable {
         .init(id: "sensors", title: "Temperatures and Fans", symbol: "thermometer.medium", group: "This computer", also: "hot heat gpu graphics sensors"),
         .init(id: "drives", title: "Drive Health", symbol: "stethoscope", group: "This computer", also: "ssd smart disk failing"),
         .init(id: "ports", title: "Servers and Ports", symbol: "server.rack", group: "This computer", also: "docker localhost developer"),
+        .init(id: "terminal", title: "Terminal", symbol: "terminal", group: "This computer", also: "command line shell console ssh docker container logs compose bash zsh powershell cmd developer"),
         .init(id: "privacy", title: "Camera and Mic", symbol: "video", group: "This computer", also: "privacy spying recording"),
         .init(id: "crashes", title: "Crash History", symbol: "exclamationmark.triangle", group: "This computer", also: "froze error quit"),
         .init(id: "exposure", title: "Exposure Map", symbol: "lock.shield", group: "This computer", also: "ports router firewall network security hackers open"),
@@ -155,6 +158,7 @@ struct ToolDef: Identifiable, Hashable {
         case "sensors": ReportScreen.sensors
         case "drives": DrivesScreen()
         case "ports": PortsScreen()
+        case "terminal": TerminalScreen()
         case "privacy": ReportScreen(id: "privacy", title: title, help: "Which app on the \(W.mac) has the camera or mic on right now, and when others used them.")
         case "stats": StatsScreen()
         case "exposure": ReportScreen(id: "exposure", title: title, help: "What other devices, and the whole internet, can reach on the \(W.mac), and what lets them in. You can close a port your router opened from here. Blocking a program is done on the \(W.mac).")
@@ -177,7 +181,7 @@ struct ToolsScreen: View {
 
     /// What this computer has, and you haven't hidden.
     private var tools: [ToolDef] {
-        ToolDef.all.filter { t in custom.shown("tool.\(t.id)") && (t.id != "game" || link.isPC && link.ops.contains("toolGame")) && (t.id != "exposure" || link.ops.contains("toolExposure")) }
+        ToolDef.all.filter { t in custom.shown("tool.\(t.id)") && (t.id != "game" || link.isPC && link.ops.contains("toolGame")) && (t.id != "exposure" || link.ops.contains("toolExposure")) && (t.id != "terminal" || link.ops.contains("toolTerm")) }
     }
 
     var body: some View {

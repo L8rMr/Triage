@@ -216,6 +216,15 @@ public sealed class SettingsPage : PageBase
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", $"Open Triage on your {Phone.Word} and pick this PC. This PC then shows a 6-digit code to type in."));
         yield return Group("Paired", null, devices.ToArray());
+        // which phones may open this PC's command line: off until it's turned on here, one phone at a time
+        if (r.Mode == RemoteMode.Full && r.DevicesSnapshot() is { Count: > 0 } all)
+        {
+            var term = all.Select(d => { var on = TermAccess.On(d.Id); return (UIElement?)Flip(d.Name, d.ViewOnly == true ? "This phone has View only." : !on ? "Off." : TermAccess.Waiting(d.Id) ? "On. Open Tools › Terminal on it to finish." : "On.", on && d.ViewOnly != true,
+                x => { if (d.ViewOnly != true) { TermAccess.Set(d.Id, x); r.Record(d.Name, x ? "Terminal turned on" : "Terminal turned off"); } Render(); }); }).ToList();
+            var running = PocketTerminal.Shared.Running;
+            if (running > 0) term.Add(Row(running == 1 ? "1 terminal is running" : $"{running} terminals are running", "They keep going when the phone goes away.", Ui.Btn("End All", () => { PocketTerminal.Shared.End(); Render(); })));
+            yield return Group("Terminal", "This PC's command line on your phone, under Tools. Whoever opens it can do anything you can do here, so the phone asks for Face ID, a fingerprint, or its passcode every time, and this PC checks the answer.", term.ToArray());
+        }
 
         var isPublic = netCategory?.Contains("Public") == true;
         if (netCategory == null && !checkingNet && !Demo.On) { checkingNet = true; Work(() => Platform.PowerShell("(Get-NetConnectionProfile | Select-Object -ExpandProperty NetworkCategory) -join ','", 8000).Trim(), c => { netCategory = c; checkingNet = false; if (tab == "phone") RenderKeepingScroll(); }); }

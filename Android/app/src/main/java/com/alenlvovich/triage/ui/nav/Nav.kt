@@ -186,7 +186,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
         computer = rememberComputerFace(link, onPairAnother),
         alerts = asks.values.sumOf { it.size }, openAlerts = { nav.navigate(Routes.ALERTS) }, help = ScreenBar.help, openHelp = { if (route != Routes.HELP) nav.navigate(Routes.HELP) },
         actions = ScreenBar.actions, heart = rememberHeart(), openHeart = { if (route != Routes.HEART) nav.navigate(Routes.HEART) },
-        full = ScreenBar.full && route == Routes.REMOTE, pinned = ScreenBar.pinned > 0,
+        full = ScreenBar.full && (route == Routes.REMOTE || route == TOOL_ROUTE), pinned = ScreenBar.pinned > 0,
         banner = if (demo && !Demo.quiet) ShellBanner("A sample Mac, made-up numbers", "Connect Yours") { link.stopDemo() } else null,
         status = if (!reconnecting) null else if (step.isEmpty() || step.startsWith("Connected")) "Reconnecting to $name…" else com.alenlvovich.triage.core.link.ConnWords.step(step, name),
     )

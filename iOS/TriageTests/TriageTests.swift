@@ -490,3 +490,33 @@ extension TriageTests {
         }
     }
 }
+
+/// The terminal's screen, against recordings of vim, tmux, less, and others. The right answers came from xterm.js.
+@MainActor final class TerminalTests: XCTestCase {
+    func testRecordings() throws {
+        let u = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "vt-vectors", withExtension: "json"))
+        let all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: u)) as? [[String: Any]]); XCTAssertGreaterThan(all.count, 200)
+        for c in all {
+            let name = c["name"] as? String ?? "", v = Vt(cols: c["cols"] as? Int ?? 80, rows: c["rows"] as? Int ?? 24); v.feed(Data(base64Encoded: c["data"] as? String ?? "") ?? Data())
+            let text = v.screen.map { r -> String in var t = r.cells.map { v.text($0.ch) }.joined(); while t.last == " " { t.removeLast() }; return t }
+            let style = v.screen.map { r -> String in
+                var o: [(Int, String)] = []
+                for x in r.cells { let k = x.ch == VtRow.blank && x.fl & (VtRow.line | VtRow.inverse | VtRow.strike) == 0 ? "-1,\(x.bg),0" : "\(x.fg),\(x.bg),\(x.fl)"; if o.last?.1 == k { o[o.count - 1].0 += 1 } else { o.append((1, k)) } }
+                return o.count == 1 && o[0].1 == "-1,-1,0" ? "" : o.map { "\($0.0)*\($0.1)" }.joined(separator: " ")
+            }
+            XCTAssertEqual(text, c["text"] as? [String], name); XCTAssertEqual(style, c["style"] as? [String], name)
+            XCTAssertEqual([v.x, v.y], [c["x"] as? Int, c["y"] as? Int], name); XCTAssertEqual(v.replies, c["reply"] as? String, name)
+        }
+    }
+    /// Turning the phone wraps long lines again and loses nothing.
+    func testTurning() {
+        let v = Vt(cols: 40, rows: 8); v.feed(Data("one long line of words that goes on past the edge of the screen 日本語 \u{1b}[31mred\u{1b}[0m\r\nshort\r\n$ ls".utf8)); let was = v.allText
+        for (c, r) in [(17, 20), (90, 5), (23, 3), (40, 8)] { v.resize(c, r); XCTAssertEqual(v.allText, was, "\(c) by \(r)") }
+        v.feed(Data(" -la".utf8)); XCTAssertEqual(v.allText, was + " -la")
+    }
+    func testKeys() { XCTAssertEqual(TermGrid.control("c"), "\u{3}"); XCTAssertEqual(TermGrid.control("["), "\u{1b}"); XCTAssertEqual(TermGrid.control(" "), "\0"); XCTAssertNil(TermGrid.control("é")) }
+    /// A program can't put anything on the clipboard, and what's pasted can't leave its brackets.
+    func testKeepsOut() {
+        let v = Vt(cols: 40, rows: 4); v.feed(Data("\u{1b}]52;c;aGk=\u{7}\u{1b}]0;my title\u{7}ok".utf8)); XCTAssertEqual(v.title, "my title"); XCTAssertEqual(v.allText, "ok")
+    }
+}

@@ -483,6 +483,29 @@ private struct IPhonePage: View {
                 }
             }
         }
+        if remote.mode == .full && !remote.devices.isEmpty { TerminalGroup() }
+    }
+}
+
+/// Settings › Phone › Terminal: which phones may open this Mac's command line. Off until it's turned on here, one phone at a time.
+private struct TerminalGroup: View {
+    @ObservedObject private var remote = RemoteServer.shared
+    @ObservedObject private var term = PocketTerminal.shared
+    @State private var tick = 0
+    var body: some View {
+        let _ = tick
+        Group_(title: "Terminal", note: "This Mac's command line on your phone, under Tools. Whoever opens it can do anything you can do here, so the phone asks for Face ID, a fingerprint, or its passcode every time, and this Mac checks the answer.") {
+            ForEach(remote.devices) { d in
+                let on = TermAccess.on(d.id)
+                Row(title: d.name, hint: d.viewOnly == true ? "This phone has View only." : !on ? "Off" : TermAccess.waiting(d.id) ? "On. Open Tools › Terminal on it to finish." : "On") {
+                    Toggle(d.name, isOn: Binding(get: { on && d.viewOnly != true }, set: { TermAccess.set(d.id, $0); remote.record(d.name, $0 ? "Terminal turned on" : "Terminal turned off"); tick += 1 }))
+                        .noLabel().toggleStyle(.skinSwitch).disabled(d.viewOnly == true)
+                }
+            }
+            if term.running > 0 {
+                Row(title: term.running == 1 ? "1 terminal is running" : "\(term.running) terminals are running", hint: "They keep going when the phone goes away.") { Button("End All") { term.end() } }
+            }
+        }
     }
 }
 

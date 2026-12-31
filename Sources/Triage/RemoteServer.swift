@@ -180,6 +180,7 @@ final class RemoteServer: ObservableObject {
     // MARK: Listener
 
     private func apply() {
+        if mode != .full { PocketTerminal.shared.end() }
         if mode == .off { stop(); return }
         guard listener == nil else { status = listening ? statusLine : status; return }
         let tcp = NWProtocolTCP.Options()
@@ -539,6 +540,7 @@ final class RemoteServer: ObservableObject {
         RemoteKeychain.delete(Self.pairKey(d.id))
         devices.removeAll { $0.id == d.id }
         save()
+        TermAccess.set(d.id, false)
         record(d.name, "Forgotten on this Mac")
         queue.async { self.sessions.values.filter { $0.deviceID == d.id }.forEach { $0.reject("This iPhone was removed on the Mac") } }
     }
@@ -916,6 +918,7 @@ final class RemoteSession {
     var deviceOS: String?
     var deviceModel: String?
     var subscribed = false
+    var term = TermGate()                   // Pocket Terminal, unlocked by the phone's own key (on main)
     var clipSync = false
     var appWatch = false                    // App mode's switcher is open: push "windows" when they change
     private var framesInFlight = 0

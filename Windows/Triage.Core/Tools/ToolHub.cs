@@ -16,7 +16,7 @@ namespace Triage.Remote
         public static readonly string[] ToolReadOps = { "toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
                                                         "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState", "toolReport", "toolGame", "toolStats", "toolExposure" };
         public static readonly string[] ToolWriteOps = { "uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
-                                                         "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct" };
+                                                         "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct", "toolTerm" };
 
         static async Task<D?> Tools(string op, JsonObject a, Session s)
         {
@@ -32,6 +32,7 @@ namespace Triage.Remote
                 "loginItemRemove" => hub.LoginItemRemove(a, s),
                 "toolNetwork" => await Task.Run(hub.Network),
                 "toolPorts" => await Task.Run(hub.Ports),
+                "toolTerm" => await PocketTerminal.Shared.Handle(a, s),
                 "portKill" => hub.PortKill(a, s),
                 "docker" => await Task.Run(() => hub.Docker(a, s)),
                 "toolHistory" => hub.History(a),

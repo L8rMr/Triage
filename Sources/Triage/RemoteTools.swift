@@ -13,7 +13,7 @@ extension RemoteAPI {
                               "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState",
                               "toolReport", "toolStats", "toolExposure"]
     static let toolWriteOps: Set<String> = ["uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
-                                            "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct"]
+                                            "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct", "toolTerm"]
 
     /// Handled here: returns false when the op isn't a tool op.
     static func tools(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
@@ -28,6 +28,7 @@ extension RemoteAPI {
         case "loginItemRemove": hub.loginItemRemove(a, s, done)
         case "toolNetwork": hub.network(done)
         case "toolPorts": hub.ports(done)
+        case "toolTerm": PocketTerminal.shared.handle(a, s, done)
         case "portKill": hub.portKill(a, s, done)
         case "docker": hub.docker(a, s, done)
         case "toolHistory": hub.history(a, done)
