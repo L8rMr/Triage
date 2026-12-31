@@ -1,0 +1,145 @@
+on: True
+keys
+settings.json
+
+$ triage overview
+Chip: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+Computer: runnervm8z2it
+Health out of 100: 88
+Heart rate bpm: 68
+Heat: normal
+Kept awake: no
+Model: Microsoft Corporation Virtual Machine
+Now: 2026-12-31T11:52:35+00:00
+On since: 2026-12-31T11:43:43+00:00
+Processor percent: 15.2
+Status: Calm
+System: Windows Server 2025 Datacenter 24H2
+
+Busiest
+  APP                                        MEMORY  PROCESSOR PERCENT
+  .NET Host                                  0.7 GB  7.5
+  Triage                                     0.0 GB  2.5
+  Windows                                    0.6 GB  1.7
+  Console Window and PTY Host (Open Source)  0.0 GB  1.7
+  Windows Explorer                           0.0 GB  0.4
+  Microsoft Windows Azure Monitoring Agent   0.1 GB  0
+
+Disk
+  Free: 29.6 GB
+  Total: 161 GB
+
+Memory
+  Swap: 0.0 GB
+  Total: 16.0 GB
+  Used: 3.6 GB
+
+Network
+  Down: 0 bytes/s
+  Up: 0 bytes/s
+
+$ triage list-apps --limit 5
+Running: 15
+
+Apps
+  APP                                        MEMORY  PART OF SYSTEM  PROCESSES  PROCESSOR PERCENT
+  .NET Host                                  0.7 GB  no              4          7.5
+  Triage                                     0.0 GB  no              2          2.5
+  Windows                                    0.6 GB  yes             117        1.7
+  Console Window and PTY Host (Open Source)  0.0 GB  no              2          1.7
+  Windows Explorer                           0.0 GB  no              1          0.4
+
+$ triage list-apps --limit 2 --json
+{"apps":[{"app":".NET Host","processor_percent":7.5,"memory":"0.7 GB","processes":4,"part_of_system":false},{"app":"Triage","processor_percent":2.5,"memory":"0.0 GB","processes":2,"part_of_system":false}],"running":15}
+
+$ triage servers
+Docker: yes
+
+Listening
+  PORT   APP                                 COMMAND                               PID   REACHABLE FROM
+  22     sshd                                C:\Windows\System32\OpenSSH\sshd.exe  3968  other computers too
+  53     dockerd                             C:\Windows\system32\dockerd.exe       3756  other computers too
+  135    Host Process for Windows Services   C:\Windows\system32\svchost.exe       1084  other computers too
+  1801   Message Queuing Service             C:\Windows\system32\mqsvc.exe         3844  other computers too
+  2103   Message Queuing Service             C:\Windows\system32\mqsvc.exe         3844  other computers too
+  2105   Message Queuing Service             C:\Windows\system32\mqsvc.exe         3844  other computers too
+  2107   Message Queuing Service             C:\Windows\system32\mqsvc.exe         3844  other computers too
+  2179   Virtual Machine Management Service  C:\Windows\system32\vmms.exe          2000  other computers too
+  3389   Host Process for Windows Services   C:\Windows\System32\svchost.exe       1292  other computers too
+  49664  Local Security Authority Process    C:\Windows\system32\lsass.exe         984   other computers too
+  49665  wininit                                                                   864   other computers too
+  49666  Host Process for Windows Services   C:\Windows\System32\svchost.exe       2736  other computers too
+  49667  Host Process for Windows Services   C:\Windows\system32\svchost.exe       2520  other computers too
+  49668  Host Process for Windows Services   C:\Windows\System32\svchost.exe       2568  other computers too
+  49670  Spooler SubSystem App               C:\Windows\System32\spoolsv.exe       3372  other computers too
+  49671  Message Queuing Service             C:\Windows\system32\mqsvc.exe         3844  other computers too
+  49684  services                                                                  956   other computers too
+
+$ triage storage
+Can be cleared
+  ID       ABOUT                                                                                               HOW          SAFE  SIZE       WHAT
+  temp     Leftovers apps and installers dropped in your Temp folder. Anything still in use is skipped.        clear_space  yes   389 MB     Temporary files
+  dev      npm, pip, NuGet, Yarn, and Gradle download caches. They download again when a project needs them.   clear_space  yes   259 MB     Developer caches
+  updates  Delivery Optimization's shared update downloads. Windows fetches them again only if it needs them.  clear_space  no    235 MB     Windows Update leftovers
+  thumbs   Picture previews File Explorer saved. It rebuilds them as you browse.                               clear_space  yes   4.2 MB     Thumbnail cache
+  browser  Chrome, Edge, Brave, and Firefox page caches. Pages load a little slower once, then it's rebuilt.   clear_space  yes   144 bytes  Browser caches
+
+Drives
+  NAME               HEALTH                               NOTES       SIZE
+  Msft Virtual Disk  Healthy · 0% of its write life used  Hard drive  161 GB
+  Msft Virtual Disk  Healthy · 0% of its write life used  Hard drive  161 GB
+
+Volumes
+  NAME                    FREE     TOTAL
+  Windows (C:)            29.6 GB  161 GB
+  Temporary Storage (D:)  158 GB   161 GB
+
+$ triage network
+Available: yes
+
+$ triage find-files hosts
+
+
+$ triage history --hours 1
+Average processor percent: 0
+From: 2026-12-31T10:52:48+00:00
+Readings: 1
+To: 2026-12-31T11:52:48+00:00
+
+Busiest moment
+  Busiest: .NET Host
+  Memory percent: 22.5
+  Processor percent: 0
+  Time: 2026-12-31T11:52:14+00:00
+
+Fullest memory
+  Busiest: .NET Host
+  Memory percent: 22.5
+  Processor percent: 0
+  Time: 2026-12-31T11:52:14+00:00
+
+Most often busiest
+  APP        PERCENT OF READINGS
+  .NET Host  100
+
+Timeline
+  BUSIEST    MEMORY PERCENT  PROCESSOR PERCENT  TIME
+  .NET Host  22.5            0                  2026-12-31T11:52:14+00:00
+
+$ triage report crashes
+Summary: No crashes in 60 days
+
+Sections
+  Title: Last 60 days
+  Note: Windows writes it down when an app or the PC crashes. There's nothing there.
+
+$ triage make-folder . x
+triage: “Move and clear files” is off for scripts. Turn it on in Triage › Settings › AI, under Scripts.
+
+$ triage quit-app notepad
+Done: yes
+Note: Notepad was asked to quit. It may stop to ask about unsaved work.
+
+$ triage ask-person Ship it? Yes No
+Waiting for your answer, here or on your phone…
+triage: Nobody answered within 10 minutes, so nothing was changed.
