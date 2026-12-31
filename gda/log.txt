@@ -1,5 +1,4 @@
-BUILD SUCCESSFUL in 7m 50s
+BUILD SUCCESSFUL in 4m 54s
 Quick Tour [89,422][291,480]
 What's New [411,422][630,480]
-no button
 no button
