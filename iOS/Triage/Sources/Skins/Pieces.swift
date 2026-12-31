@@ -146,6 +146,7 @@ struct PageFrame: ViewModifier {
     @State private var heart = false
     @State private var pushed = false
     @State private var across: CGFloat = 0
+    @State private var sides: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
@@ -165,7 +166,8 @@ struct PageFrame: ViewModifier {
                 }
             }
             .environment(\.openHeart, { heart = true })              // the top bar too: some looks keep the pulse there
-            .background { Worn { $0.backdrop() }.ignoresSafeArea() }
+            .onGeometryChange(for: CGFloat.self) { max($0.safeAreaInsets.leading, $0.safeAreaInsets.trailing) } action: { sides = $0 }
+            .background { Worn { $0.backdrop() }.environment(\.pageSides, sides).ignoresSafeArea() }
             .background { SwipeBack(pushed: $pushed).frame(width: 0, height: 0).accessibilityHidden(true) }
             .environment(\.pageTitle, title)
             .navigationTitle(title)

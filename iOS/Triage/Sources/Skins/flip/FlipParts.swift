@@ -117,8 +117,9 @@ struct Well: View {
 
 /// The screen's sides, straight up and down; what's above and below it is drawn by whoever is there.
 struct ScreenSides: View {
+    @Environment(\.pageSides) private var sides
     var body: some View {
-        ZStack { Plastic(); Clam.glass.padding(.horizontal, 9); Clam.lcd.padding(.horizontal, 14) }.accessibilityHidden(true)
+        ZStack { Plastic(); Clam.glass.padding(.horizontal, 9 + sides); Clam.lcd.padding(.horizontal, 14 + sides) }.accessibilityHidden(true)
     }
 }
 /// Where the screen begins or ends: round corners in its dark frame, plastic outside.

@@ -57,7 +57,7 @@ struct PairedRows<D: Identifiable, V: View>: View {
     private func row(_ i: Int, _ n: Int) -> some View {
         let here = Array(data[i..<min(i + n, data.count)]), empty = fill ? 0 : n - here.count
         return HStack(spacing: gap) {
-            ForEach(here) { one($0).frame(maxWidth: .infinity, maxHeight: .infinity) }
+            ForEach(here) { one($0).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top) }
             ForEach(0..<empty, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
         }
         .fixedSize(horizontal: false, vertical: true)

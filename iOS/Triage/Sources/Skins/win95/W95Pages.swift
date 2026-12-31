@@ -93,7 +93,8 @@ struct W95Home: View {
         Button(action: x.go) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 8) { Text(x.title).type(.body); Spacer(minLength: 4); Text(x.value).type(.body).lineLimit(1) }
+                    // a long value takes a second line on its own side; the title keeps its words whole
+                    HStack(spacing: 8) { Text(x.title).type(.body).layoutPriority(1); Spacer(minLength: 4); Text(x.value).type(.body).lineLimit(2).multilineTextAlignment(.trailing) }
                     if !x.detail.isEmpty && x.chart == nil { Text(x.detail).type(.footnote).fixedSize(horizontal: false, vertical: true) }
                 }
                 W95Glyph(.right)
