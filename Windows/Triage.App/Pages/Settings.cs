@@ -24,7 +24,7 @@ public sealed class SettingsPage : PageBase
         new("files", "Files", "files", "settings:files"), new("ai", "AI", "ai", "settings:ai"), new("privacy", "Privacy", "lock", "settings:privacy"), new("advanced", "Advanced", "settings", "settings:advanced"), new("plan", "Plan", "plan", "settings:plan"),
     };
     /// Where the old names went, and the group to scroll to.
-    static (string tab, string? at) Find(string id) => id switch
+    static (string tab, string? at) Find(string id) => id.IndexOf('/') is > 0 and var cut ? (Find(id[..cut]).tab, id[(cut + 1)..]) : id switch
     {
         "iphone" => ("phone", null), "log" => ("privacy", "log"), "shortcuts" => ("advanced", "shortcuts"), "updates" => ("advanced", "updates"), "license" => ("plan", null), "general" => ("tray", null), "heart" => ("advanced", "readings"),
         _ => Sections.Any(s => s.Id == id) ? (id, null) : ("appearance", null),
@@ -147,7 +147,7 @@ public sealed class SettingsPage : PageBase
             Row("Keep the icon in sight", "Windows hides new icons. Drag Triage out of the ^ corner onto the taskbar, or turn it on there.", Ui.Btn("Taskbar Settings", () => Platform.Open("ms-settings:taskbar"))),
             Row("When you close the window", $"Triage keeps watching this PC from the tray, and your {Phone.Word} can still reach it."),
             Row("Quit Triage", $"Nothing is watched, and your {Phone.Word} can't reach this PC, until you open it again.", Ui.Btn("Quit", TriageApplication.Current.Quit)));
-        yield return Group("Getting to know it", null, Row("The tour", $"{Tour.Quick.Length} stops, about two minutes.", Ui.Btn("Take the Tour", () => Tour.Start(Shell))));
+        yield return Group("Getting to know it", null, Row("The tour", $"{Tour.Quick.Length} stops, about two minutes.", Ui.Btn("Take the Tour", () => Tour.Start(Shell))), Row("Everything Triage can do", "Each line takes you to its page.", Ui.Btn("Open Help", () => Help.Show(Shell))));
     }
 
     // MARK: Alerts: where each reading's small mark sits

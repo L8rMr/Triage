@@ -177,6 +177,8 @@ struct ToolsScreen: View {
     @State private var askSleep = false
     @State private var error: String?
     @State private var toast: String?
+    /// The tool a new copy of this page starts on (the guide, and triage://go links).
+    static var start: String?
     @State private var opened: ToolDef?
 
     /// What this computer has, and you haven't hidden.
@@ -190,6 +192,12 @@ struct ToolsScreen: View {
             Worn { s in if let own = s.tools(m) { own } else { ToolsLayout(m: m, note: m.note) } }
         }
         .navigationDestination(item: $opened) { $0.screen }
+        .onAppear {
+            guard let id = ToolsScreen.start else { return }
+            ToolsScreen.start = nil
+            if let t = tools.first(where: { $0.id == id }) { opened = t }
+            else { Task { await say("\(Computers.display(link.macName)) doesn't have that yet. Update Triage there.") } }
+        }
         .skinSheet(isPresented: $pinning) { PinSheet(tools: tools, name: name) }
         .ask("Put \(Computers.display(link.macName)) to sleep?", isPresented: $askSleep) {
             Button("Sleep") { act("sleepMac", "Going to sleep") }

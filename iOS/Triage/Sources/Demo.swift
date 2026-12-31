@@ -279,6 +279,7 @@ enum Demo {
         case "filesroot": FilesScreen(path: nil)
         case "settings", "appearance": SettingsScreen()
         case "howto": HowToScreen()
+        case "tour", "tournews", "tourlast": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); if shot == "tournews" { GuideWalk.shared.news(Guide.new(since: "1.1.19", upTo: "9")) } else { GuideWalk.shared.quick(); if shot == "tourlast" { GuideWalk.shared.step(4) } } }
         case "log": ConnectionLogScreen()
         case "homefull": HomeScreen()
         case "t-diskmap": DiskMapScreen()

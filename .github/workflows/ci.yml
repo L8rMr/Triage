@@ -89,6 +89,7 @@ jobs:
       - name: What other AI apps may ask Triage
         run: |
           python3 Tools/connector/gen.py --check
+          python3 Tools/guide/make.py --check
           .build/release/Triage --connector-check
           .build/release/Triage --guard-check
           .build/release/Triage --sweep-check
@@ -99,6 +100,7 @@ jobs:
           .build/release/Triage --exposure-check
           .build/release/Triage --terminal-check
           .build/release/Triage --api-check
+          .build/release/Triage --guide-check
       - name: A password box waiting with nobody there
         run: .build/release/Triage --signin-check
       - name: What's under the pointer, without asking about our own windows

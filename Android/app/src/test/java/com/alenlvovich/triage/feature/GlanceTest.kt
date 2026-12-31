@@ -20,7 +20,6 @@ import com.alenlvovich.triage.feature.heart.HeartHaptics
 import com.alenlvovich.triage.feature.heart.batteryDetail
 import com.alenlvovich.triage.feature.heart.diagnosis
 import com.alenlvovich.triage.feature.home.HomeText
-import com.alenlvovich.triage.feature.home.howTopics
 import com.alenlvovich.triage.feature.tools.Drive
 import com.alenlvovich.triage.feature.tools.DupFile
 import com.alenlvovich.triage.feature.tools.Dupes
@@ -286,9 +285,6 @@ class GlanceTest {
     @Test fun windowsWording() {
         val pc = Words(pc = true)
         assertEquals("Settings › Phone", pc.phonePage); assertEquals("Settings › Phone", Words(pc = false).phonePage)
-        assertTrue(howTopics(pc).first { it.first == "Tools" }.third.last().contains("PC's Recycle Bin first"))
-        assertTrue(howTopics(pc).first { it.first == "Connect" }.third.last().contains("Settings › Phone"))
-        assertTrue(howTopics(Words(pc = false)).first { it.first == "Home" }.third[0].contains("your Mac is doing"))
     }
 
     @Test fun tools() {
