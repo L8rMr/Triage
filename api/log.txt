@@ -1,0 +1,59 @@
+       12-31 10:59:27 phone | claude: Read ~\connector-smoke-febd4d\b.txt | 
+r : Cannot locate the history for command line tools.
+At D:\r.ps1:2 char:1
++ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
++ ~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (tools:String) [Invoke-History], ArgumentException
+    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+r : Cannot locate the history for command line overview.
+At D:\r.ps1:2 char:10
++ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
++          ~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (overview:String) [Invoke-History], ArgumentException
+    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+Invoke-History : A positional parameter cannot be found that accepts argument '--json'.
+At D:\r.ps1:2 char:22
++ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
++                      ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
+    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+r : Cannot locate the history for command line quit-app.
+At D:\r.ps1:2 char:41
++ r tools; r overview; r overview --json; r quit-app; r quit-app --help ...
++                                         ~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (quit-app:String) [Invoke-History], ArgumentException
+    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+Invoke-History : A positional parameter cannot be found that accepts argument '--help'.
+At D:\r.ps1:2 char:53
++ ...  r overview; r overview --json; r quit-app; r quit-app --help; r nons ...
++                                                 ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
+    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+r : Cannot locate the history for command line nonsense.
+At D:\r.ps1:2 char:72
++ ...  r overview --json; r quit-app; r quit-app --help; r nonsense; r list ...
++                                                        ~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (nonsense:String) [Invoke-History], ArgumentException
+    + FullyQualifiedErrorId : InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+Invoke-History : A positional parameter cannot be found that accepts argument '--limit'.
+At D:\r.ps1:2 char:84
++ ... uit-app; r quit-app --help; r nonsense; r list-apps --limit 3; r noti ...
++                                             ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
+    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+Invoke-History : A positional parameter cannot be found that accepts argument '--help'.
+At D:\r.ps1:2 char:107
++ ... r quit-app --help; r nonsense; r list-apps --limit 3; r notify --help
++                                                           ~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Invoke-History], ParameterBindingException
+    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand
+ 
+== cmd
+= 1
