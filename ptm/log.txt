@@ -1,38 +1,38 @@
-    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (501.35s)
-vt: 278 recordings, 0 bad; turned 12000 times, 0 bad; 10 MB in 0.89 s
-ok    off until it's turned on here
-ok    on, and locked
-ok    a key that isn't one
-ok    the first key is the phone's
-ok    another key isn't
-ok    signed with the wrong key
-ok    one question, one try
-ok    signed for another phone
-ok    and the right one
-ok    an old answer is no good again
-ok    each connection asks for itself
-ok    ten quiet minutes lock it
-ok    a shell opens: 
-ok    it answers
-ok    a real terminal, the right size, at home
-ok    it turns with the phone
-ok    Control-C reaches what's running
-ok    job control works
-ok    letters from everywhere
-ok    a flood ends
-ok    and every line of it came, in order (400000)
-ok    picking up later
-ok    not without unlocking
-ok    one phone can't see another's
-ok    how it ended: 7
-ok    something runs in it
-ok    turning it off ends that too
-ok    containers
-ok    Compose projects
-ok    and no Compose
-ok    nothing made up is run
-Terminal: all good
+ok   terminal: off until it's turned on here
+ok   terminal: on, and locked
+ok   terminal: a key that isn't one
+ok   terminal: the first key is the phone's
+ok   terminal: another key isn't
+ok   terminal: signed with the wrong key
+ok   terminal: one question, one try
+ok   terminal: signed for another phone
+ok   terminal: and the right one: 
+ok   terminal: an old answer is no good again
+ok   terminal: each connection asks for itself
+ok   terminal: ten quiet minutes lock it
+ok   terminal: containers
+ok   terminal: Compose projects
+ok   terminal: powershell opens: 
+ok   terminal: powershell answers
+ok   terminal: powershell: the right size, at home
+ok   terminal: powershell turns with the phone
+ok   terminal: powershell: Control-C reaches what's running
+ok   terminal: something runs in it
+ok   terminal: closing takes that along (1, then 0)
+ok   terminal: and it's gone
+ok   terminal: a flood ends
+ok   terminal: how it ended: 7
+ok   terminal: one phone can't see another's
+ok   terminal: turning it off ends them
+ok   terminal: cmd opens: 
+ok   terminal: cmd answers
+ok   terminal: cmd: the right size, at home
+ok   terminal: cmd turns with the phone
+ok   terminal: cmd: Control-C reaches what's running
+ok   terminal: something runs in it
+ok   terminal: closing takes that along (1, then 0)
+ok   terminal: and it's gone
+ok   terminal: a flood ends
+ok   terminal: how it ended: 7
+ok   terminal: one phone can't see another's
+ok   terminal: turning it off ends them
