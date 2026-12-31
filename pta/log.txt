@@ -1,3 +1,10 @@
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/core/link/Demo.kt:76:58 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
-> Task :app:compileDebugKotlin FAILED
-BUILD FAILED in 2m 41s
+> Task :app:compileDebugUnitTestKotlin FAILED
+e: file:///home/runner/work/Triage/Triage/Android/app/src/test/java/com/alenlvovich/triage/core/TermTest.kt:22:89 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/Triage/Triage/Android/app/src/test/java/com/alenlvovich/triage/core/TermTest.kt:22:137 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+> Task :app:lintDebug FAILED
+Lint found 1 errors, 57 warnings. First failure:
+/home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/TerminalScreen.kt:244: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+> Lint found errors in the project; aborting build.
+  Lint found 1 errors, 57 warnings. First failure:
+  /home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/TerminalScreen.kt:244: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+BUILD FAILED in 5m 31s
