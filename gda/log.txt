@@ -1,0 +1,4 @@
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/core/Guide.kt:9:35 Unresolved reference 'content'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/nav/Nav.kt:221:158 Unresolved reference 'openTool'.
+> Task :app:compileDebugKotlin FAILED
+BUILD FAILED in 1m 53s
