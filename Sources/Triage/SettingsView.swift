@@ -113,7 +113,7 @@ struct SettingsView: View {
         case .alerts: AlertsPage()
         case .menubar: MenuBarPage()
         case .files: FilesPage()
-        case .ai: ProGate(Pro.isUnlocked ? nil : "AI alerts") { ConnectorGroup(); AIAlertsGroup() }
+        case .ai: ProGate(Pro.isUnlocked ? nil : "AI alerts") { ConnectorGroup(); AIAlertsGroup(); ScriptsGroup(); WebhooksGroup() }
         case .privacy: PermissionsView(embedded: true)
         case .advanced: StartupGroup(); UpdatesGroup(); ReadingsGroup(); ShortcutsGroup(); AdvancedPage(); ContactGroup()
         case .plan: LicensePage()
@@ -737,7 +737,7 @@ private struct ConnectorGroup: View {
                 if open == a.id { ConnectorClientPage(id: a.id) }
             }
             // ones that were set up by hand, or that have been taken out since
-            ForEach(store.clients.filter { c in !setup.apps.contains { $0.id == c.id && setup.connected.contains(c.id) } }) { c in
+            ForEach(store.clients.filter { c in c.id != ConnectorStore.script && !setup.apps.contains { $0.id == c.id && setup.connected.contains(c.id) } }) { c in
                 Row(title: c.name, hint: ConnectorView.about(c)) {
                     HStack(spacing: 8) { more(c.id); Button("Forget") { store.forget(c.id); if open == c.id { open = nil } } }
                 }
@@ -752,6 +752,67 @@ private struct ConnectorGroup: View {
     }
 
     private func more(_ id: String) -> some View { Button(open == id ? "Done" : "Permissions") { open = open == id ? nil : id } }
+}
+
+// MARK: - Scripts and webhooks
+
+private struct ScriptsGroup: View {
+    @ObservedObject private var store = ConnectorStore.shared
+    @ObservedObject private var ai = AIAlerts.shared
+    @State private var open = false
+
+    var body: some View {
+        Group_(title: "Scripts", note: "Use Triage from Terminal, a script, or anything that can run a command.") {
+            Row(title: "Let scripts use Triage", hint: store.scripts ? "Looking is on. Anything that changes this Mac is off until you turn it on under Permissions." : "Off: the triage command can only send you alerts.") {
+                HStack(spacing: 10) {
+                    if store.scripts { Button(open ? "Done" : "Permissions") { open.toggle() } }
+                    Toggle("Let scripts use Triage", isOn: Binding(get: { store.scripts }, set: { store.turnScripts($0) })).noLabel().toggleStyle(.skinSwitch)
+                }
+            }
+            if store.scripts, open { ConnectorClientPage(id: ConnectorStore.script) }
+            CommandRow(title: "How this Mac is doing, for a program to read", text: "\(ai.command) overview --json")
+            CommandRow(title: "Everything it can do", text: "\(ai.command) tools")
+            Row(title: "Any program you run can use this command", hint: "So keep changes on “Ask me” unless you need them to happen without you.") { EmptyView() }
+        }
+    }
+}
+
+private struct WebhooksGroup: View {
+    @ObservedObject private var hooks = Webhooks.shared
+    @State private var url = ""
+    @State private var said: String?
+    @State private var busy: String?
+    @State private var copied: String?
+
+    var body: some View {
+        Group_(title: "Webhooks", note: "Sends the alerts you've turned on, and Agent Guard's, to Slack, Discord, or an address of your own.") {
+            ForEach(hooks.all) { h in
+                Row(title: h.name, hint: h.tail + (h.last.map { ". \($0)" } ?? ". Nothing sent yet")) {
+                    HStack(spacing: 8) {
+                        Button(busy == h.id ? "Sending…" : "Test") { busy = h.id; hooks.test(h.id) { _ in busy = nil } }.disabled(busy != nil)
+                        if Webhook.kind(h.url) == .plain {
+                            Button(copied == h.id ? "Copied" : "Copy Key") {
+                                NSPasteboard.general.clearContents(); NSPasteboard.general.setString(h.secret, forType: .string)
+                                copied = h.id; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = nil }
+                            }
+                            .help("Checks that a message really came from this Mac: X-Triage-Signature is an HMAC-SHA256 of the timestamp, a dot, and the body")
+                        }
+                        Button("Remove") { hooks.remove(h.id) }
+                        Toggle("Send alerts to \(h.name)", isOn: Binding(get: { h.on }, set: { hooks.turn(h.id, $0) })).noLabel().toggleStyle(.skinSwitch)
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                TextField("https://hooks.slack.com/…", text: $url).fieldLook().onSubmit(add).accessibilityLabel("Webhook address")
+                Button("Add", action: add).disabled(url.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .overlay(alignment: .top) { Hairline().padding(.horizontal, 14) }
+            if let said { Row(title: said) { EmptyView() } }
+            Row(title: "Where it goes", hint: "Straight from this Mac to that address: the alert's words, this Mac's name, and the time.") { EmptyView() }
+        }
+    }
+    private func add() { said = hooks.add(url); if said == nil { url = "" } }
 }
 
 // MARK: - AI alerts

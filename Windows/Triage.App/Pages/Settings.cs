@@ -38,7 +38,7 @@ public sealed class SettingsPage : PageBase
         CloudPresence.Shared.Changed += () => On("phone");
         PortMap.Tcp.Changed += _ => On("phone");
         AiAlerts.Shared.Changed += () => On("ai");
-        ConnectorStore.Shared.Changed += () => On("ai");
+        ConnectorStore.Shared.Changed += () => On("ai"); Webhooks.Shared.Changed += () => On("ai");
     }
 
     public override void Reopen(string route)
@@ -356,6 +356,7 @@ public sealed class SettingsPage : PageBase
 
     internal static string CmdDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triage", "bin");
     internal static string CmdFile => System.IO.Path.Combine(CmdDir, "triage.cmd");
+    internal static string CmdText => $"@echo off\r\n\"{Exe}\" cli %*\r\nexit /b %ERRORLEVEL%\r\n";
     static string Exe => Flavor.Exe;
     string? aiSaid, connectSaid;
 
@@ -407,6 +408,7 @@ public sealed class SettingsPage : PageBase
             Row("The triage command", aiSaid ?? (Flavor.IsStore ? "Ready. Open a new terminal to use it." : installed ? $"Ready, in {Platform.Tilde(CmdDir)}. Open a new terminal to use it." : "Lets a terminal, or any other AI, send you an alert. It's added just for you, with no administrator needed."),
                 Flavor.IsStore ? null : installed ? Ui.Btn("Remove", () => { aiSaid = UninstallCommand(); Render(); }) : Ui.Btn("Add It", () => { aiSaid = InstallCommand(); Render(); })),
             Command("For any other AI, put this line in its instructions", AiConnect.Line), Command("Send an alert yourself", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
+        foreach (var e in ApiSettings.Build(this, RenderKeepingScroll, Command)) yield return e;
     }
 
     UIElement Command(string title, string text) => Ui.V(0, Row(title, null, Ui.Btn("Copy", () => { try { Clipboard.SetText(text); Shell.Toast("Copied."); } catch { Shell.Toast("Another app is using the clipboard. Try again."); } })),
@@ -420,7 +422,7 @@ public sealed class SettingsPage : PageBase
         try
         {
             System.IO.Directory.CreateDirectory(CmdDir);
-            System.IO.File.WriteAllText(CmdFile, $"@echo off\r\n\"{Exe}\" notify %*\r\nexit /b %ERRORLEVEL%\r\n");
+            System.IO.File.WriteAllText(CmdFile, CmdText);
             using var env = Registry.CurrentUser.CreateSubKey("Environment");
             var path = env.GetValue("Path", "", RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? "";
             var parts = path.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();

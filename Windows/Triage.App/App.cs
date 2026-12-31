@@ -20,6 +20,17 @@ public static class Program
     const string PipeName = "Triage.App.Show";
 
     [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+    [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int which);
+    [DllImport("kernel32.dll")] static extern bool SetStdHandle(int which, IntPtr h);
+    [DllImport("kernel32.dll")] static extern uint GetFileType(IntPtr h);
+    /// Print into the terminal it was typed in (a GUI app has none of its own). Attaching swaps the handles, so what a
+    /// script sent to a file or another program goes back the way it was.
+    static void UseConsole()
+    {
+        var kept = new[] { -10, -11, -12 }.Select(n => (n, h: GetStdHandle(n))).Where(x => GetFileType(x.h) is 1 or 3).ToList();      // a file, or a pipe
+        AttachConsole(-1);
+        foreach (var (n, h) in kept) SetStdHandle(n, h);
+    }
 
     /// The installer's step: close the Store copy, bring its data over, and uninstall it if asked. 0 when it all worked.
     static int ImportStore(bool uninstall)
@@ -56,6 +67,9 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // typed as `triage …`: triage.cmd puts "cli" in front, so something it doesn't know is a mistake, not a way to open the app
+        var typed = args.Length > 0 && args[0] == "cli"; if (typed) args = args[1..];
+        if (typed && args.Length > 0 && args[0].Any(char.IsWhiteSpace)) args = args.Prepend("notify").ToArray();      // the older command took the message by itself
         // the optional helper for Windows prompts: the service (installed only when its box is ticked), and the copy of
         // Triage it starts as the system in your session. Neither shows anything but the one-time setup screen.
         if (args.Length > 0 && args[0] == "--service") return Triage.Remote.SecureDesk.RunService();
@@ -83,11 +97,21 @@ public static class Program
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {
-            AttachConsole(-1);           // print into the terminal it was typed in (a GUI app has none of its own)
+            UseConsole();           // print into the terminal it was typed in (a GUI app has none of its own)
             return AiAlerts.Cli(args[1..],
                 () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }),
                 Console.Out, Console.Error, () => Stdin.Read(3));
         }
+        // Triage from a script: `triage overview`, `triage quit-app Chrome` (ScriptCli.cs)
+        if (args.Length > 0 && (typed || ScriptCli.Tool(args[0]) != null || args[0] == "tools"))
+        {
+            UseConsole();
+            using var o = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            using var x = new StreamWriter(Console.OpenStandardError(), new System.Text.UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            if (ScriptCli.Run(args, q => ConnectorCli.Ask(q, AiAlerts.PipeName, () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }), new CancellationTokenSource(TimeSpan.FromSeconds(90)).Token), o.WriteLine, x.WriteLine) is int code) return code;
+            var help = args[0] is "help" or "--help" or "-h" or "/?"; (help ? o : x).WriteLine((help ? "" : $"triage: there's no “{args[0]}”.\n\n") + AiAlerts.Usage); return help ? 0 : 64;
+        }
+        if (typed) { UseConsole(); Console.Error.WriteLine(AiAlerts.Usage); return 64; }
         // Moving from the Microsoft Store copy. The installer runs `--import-store [--uninstall-store]` as you before it
         // opens Triage; Settings › Advanced restarts with `--wait-pid` so the old process lets go of the one-Triage lock.
         if (args.Length > 0 && args[0] == "--import-store") return ImportStore(args.Contains("--uninstall-store"));
@@ -200,7 +224,7 @@ public sealed class TriageApplication : Application
         if (ShotsDir == null)
         {
             var guard = Triage.Guard.AgentGuard.Shared; void Sync() => Task.Run(() => { try { guard.Sync(License.IsUnlocked); } catch { } });
-            guard.Tell = (title, words) => { Dispatcher.BeginInvoke(() => Tray.Balloon(title, words)); _ = AiAlerts.Shared.Send(title, words); };
+            guard.Tell = (title, words) => { Dispatcher.BeginInvoke(() => Tray.Balloon(title, words)); if (Pro.IsUnlocked) Webhooks.Shared.Tell("agent", title, words, Time.Now); _ = AiAlerts.Shared.Send(title, words); };
             License.Shared.Changed += Sync; Sync();
         }
         AutoInstallCommand();
@@ -215,7 +239,7 @@ public sealed class TriageApplication : Application
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
-        if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => { if (Store.Bool("alerts.sound")) System.Media.SystemSounds.Asterisk.Play(); Tray.Balloon(title, words); }); }
+        if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => { if (Store.Bool("alerts.sound")) System.Media.SystemSounds.Asterisk.Play(); Tray.Balloon(title, words); }); Watch.Shared.Hook = (kind, title, words, t) => { if (Pro.IsUnlocked) Webhooks.Shared.Tell(kind, title, words, t); }; }
         if (ShotsDir == null) ShellIcon.Refresh();                          // after an update with a new icon
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
@@ -277,7 +301,7 @@ public sealed class TriageApplication : Application
         {
             var cmd = SettingsPage.CmdFile;
             var exe = Flavor.Exe;
-            if (File.Exists(cmd)) { if (exe.Length > 0 && !File.ReadAllText(cmd).Contains(exe, StringComparison.OrdinalIgnoreCase)) SettingsPage.InstallCommand(); return; }
+            if (File.Exists(cmd)) { if (exe.Length > 0 && File.ReadAllText(cmd) != SettingsPage.CmdText) SettingsPage.InstallCommand(); return; }
             if (Store.Bool("ai.autoInstalled")) return;
             Store.Set("ai.autoInstalled", true);
             SettingsPage.InstallCommand();

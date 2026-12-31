@@ -81,7 +81,7 @@ public static class Demo
         get
         {
             if (connector is { } c) return c;
-            c = new(_ => null, (_, _) => { }, null); c.Turn(true); c.Met("claude-desktop", "Claude", Time.Now - 20); c.Met("claude", "Claude Code", Time.Now - 20);
+            c = new(_ => null, (_, _) => { }, null); c.Turn(true); c.TurnScripts(true); c.Met("claude-desktop", "Claude", Time.Now - 20); c.Met("claude", "Claude Code", Time.Now - 20);
             c.Set("claude", x => { x.Levels = new() { ["names"] = "allow", ["apps"] = "ask", ["servers"] = "ask", ["tidy"] = "ask" }; x.Folders = new() { Triage.Platform.Home + @"\Projects\website" }; });
             return connector = c;
         }

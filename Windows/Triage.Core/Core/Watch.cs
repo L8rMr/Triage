@@ -20,6 +20,8 @@ public sealed class Watch
 
     /// Shows an alert on this PC (the app sets it: title, words).
     public Action<string, string>? Local;
+    /// And to the addresses you added (Webhooks.cs). Set by the app.
+    public Action<string, string, string, double>? Hook;
     /// Sends one to the phones; answers whether every way out has taken it. Swapped in tests.
     public Func<WatchPost, Task<bool>> Deliver = p => AiAlerts.Shared.SendEverywhere(p);
     /// Is the internet there? Swapped in tests.
@@ -124,7 +126,7 @@ public sealed class Watch
     void Tell(string kind, string title, string message, double t)
     {
         try { Local?.Invoke(title, message); } catch { }
-        if (kind != "test") Tally.Count("alerts");
+        if (kind != "test") { Tally.Count("alerts"); try { Hook?.Invoke(kind, title, message, t); } catch { } }
         var send = ToPhones && Phones();
         lock (gate)
         {

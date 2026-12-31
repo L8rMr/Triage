@@ -160,7 +160,7 @@ enum ConnectorCLI {
         return 0
     }
 
-    private static func ask(_ o: [String: Any], _ request: String) -> [String: Any] {
+    static func ask(_ o: [String: Any], _ request: String = "n") -> [String: Any] {
         guard let s = connect() ?? launch() else { return ["ok": false, "error": "Triage isn't open on this Mac, and it couldn't be opened. Ask the person to open it."] }
         lock.withLock { open[request] = s }
         defer { lock.withLock { open[request] = nil }; close(s) }
