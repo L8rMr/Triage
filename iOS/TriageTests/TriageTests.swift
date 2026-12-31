@@ -520,3 +520,25 @@ extension TriageTests {
         let v = Vt(cols: 40, rows: 4); v.feed(Data("\u{1b}]52;c;aGk=\u{7}\u{1b}]0;my title\u{7}ok".utf8)); XCTAssertEqual(v.title, "my title"); XCTAssertEqual(v.allText, "ok")
     }
 }
+
+/// Every place in the guide is a real page here. The Mac and the PC have the same cases.
+@MainActor final class GuideTests: XCTestCase {
+    func testPlaces() {
+        XCTAssertGreaterThan(Guide.all.count, 40)
+        for e in Guide.all where e.opens { XCTAssertNotNil(Guide.place(e.place!), "\(e.id): \(e.place!)") }
+        for s in Guide.tour { XCTAssertNotNil(Guide.named(s.id)?.place, s.id) }
+        let told = Set(Guide.all.compactMap(\.place).map { $0 == "alerts" ? "tool:alerts" : $0 == "heart" ? "tool:heart" : $0 })
+        for t in ToolDef.all where !["emptytrash", "sleep", "displayoff", "awake"].contains(t.id) { XCTAssertTrue(told.contains("tool:" + t.id), "\(t.id) isn't in the guide") }
+        XCTAssertFalse(Guide.all.contains { Guide.words($0.title + $0.what + ($0.how ?? []).joined()).contains("{") })
+    }
+    func testLinks() {
+        XCTAssertEqual(Guide.asked(URL(string: "triage://go/exposure")!), "exposure")
+        XCTAssertEqual(Guide.asked(URL(string: "TRIAGE://GO/Rewind/")!), "rewind")
+        XCTAssertNil(Guide.asked(URL(string: "triage://license?key=x")!)); XCTAssertNil(Guide.asked(URL(string: "https://triage.fyi/go/x")!)); XCTAssertNil(Guide.asked(URL(string: "triage://home")!))
+    }
+    func testNew() {
+        XCTAssertEqual(Guide.new(since: "1.1.24", upTo: "1.1.25").map(\.id), ["exposure"])
+        XCTAssertTrue(Guide.new(since: "1.1.9", upTo: "1.1.10").isEmpty); XCTAssertTrue(Guide.after("1.1.10", "1.1.9"))
+        XCTAssertFalse(Guide.new(since: "1.1.13", upTo: "1.1.26").contains { $0.new == "1.1.27" })
+    }
+}

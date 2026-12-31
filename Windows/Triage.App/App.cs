@@ -123,6 +123,8 @@ public static class Program
         // the Store copy: Windows says whether it was started at sign-in or by a triage: link
         var (atSignIn, activatedLink) = Flavor.IsStore ? StorePackage.Activation() : (false, (string?)null);
         if (link == null && activatedLink != null) link = LicenseLink.KeyFrom(activatedLink);
+        // triage://go/rewind (a page to open: Guide.cs)
+        var place = Guide.AskedFromArgs(args) ?? Guide.Asked(activatedLink);
         // one Triage per user: a second launch just brings the first one forward (and hands it the link, if any)
         using var mutex = new Mutex(true, @"Local\Triage.App.Single", out var first);
         if (!first)
@@ -131,7 +133,8 @@ public static class Program
             {
                 using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
                 c.Connect(2000);
-                if (link == null) c.WriteByte(1);
+                if (link == null && place != null) { c.WriteByte(3); var b = System.Text.Encoding.UTF8.GetBytes(place); c.Write(b, 0, b.Length); }
+                else if (link == null) c.WriteByte(1);
                 else { c.WriteByte(2); var b = System.Text.Encoding.UTF8.GetBytes(link); c.Write(b, 0, b.Length); }
                 c.Flush();
             }
@@ -139,7 +142,7 @@ public static class Program
             return 0;
         }
         var shots = Array.IndexOf(args, "--shots") is int si && si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
-        var app = new TriageApplication((args.Contains("--background") || atSignIn) && link == null) { ShotsDir = shots, PendingLink = link };
+        var app = new TriageApplication((args.Contains("--background") || atSignIn) && link == null && place == null) { ShotsDir = shots, PendingLink = link, PendingPlace = place };
         Task.Run(() =>
         {
             while (true)
@@ -148,11 +151,11 @@ public static class Program
                 {
                     using var s = new NamedPipeServerStream(PipeName, PipeDirection.In);
                     s.WaitForConnection();
-                    // 1: come forward · 2 + UTF-8 key: come forward and unlock with it
+                    // 1: come forward · 2 + UTF-8 key: come forward and unlock with it · 3 + a guide id: open its page
                     var kind = s.ReadByte();
                     string? key = null;
-                    if (kind == 2) { using var r = new StreamReader(s, System.Text.Encoding.UTF8); key = r.ReadToEnd(); }
-                    app.Dispatcher.BeginInvoke(() => { if (key != null) app.OpenLink(key); else app.ShowMain(); });
+                    if (kind is 2 or 3) { using var r = new StreamReader(s, System.Text.Encoding.UTF8); key = r.ReadToEnd(); }
+                    app.Dispatcher.BeginInvoke(() => { if (kind == 3 && key != null) app.OpenPlace(key); else if (key != null) app.OpenLink(key); else app.ShowMain(); });
                 }
                 catch { Thread.Sleep(500); }
             }
@@ -246,6 +249,7 @@ public sealed class TriageApplication : Application
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
         else if (CrashReports.Settle()) crashAsk = true;
         if (crashAsk && Main != null) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, AskAboutCrash);
+        if (PendingPlace is { } at) { PendingPlace = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenPlace(at)); }
         if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
     }
 
@@ -269,6 +273,14 @@ public sealed class TriageApplication : Application
 
     /// Launched (or handed) a triage://license link: set when Triage starts with one.
     public string? PendingLink { get; set; }
+    public string? PendingPlace { get; set; }
+
+    /// triage://go/exposure: that page. One we don't know, or one with no page here: the guide, so you're never nowhere.
+    public void OpenPlace(string id)
+    {
+        ShowMain();
+        if (Help.Guide.Named(id) is { Opens: true } e) Main!.Go(e.Place!); else Help.Show(Main!);
+    }
 
     /// The receipt email's "Unlock Triage", by way of triage://license?key=…: the same offline check as a pasted key,
     /// then a plain answer either way. Never silent: a bad link says why and offers Settings, Plan.
@@ -607,7 +619,7 @@ public static class Shots
     public static void Run(TriageApplication app, string dir)
     {
         Directory.CreateDirectory(dir);
-        Store.Set("tour.seen", true);
+        Store.Set("tour.seen", true); Store.Set("guide.seen", "99.0.0");
         Reports.Sample = ReportPage.Sample;
         try { File.WriteAllText(Path.Combine(dir, "quic.txt"), $"QUIC supported: {System.Net.Quic.QuicListener.IsSupported}. Windows {Environment.OSVersion.Version}. msquic.dll next to exe: {File.Exists(Path.Combine(AppContext.BaseDirectory, "msquic.dll"))}"); } catch (Exception e) { File.WriteAllText(Path.Combine(dir, "quic.txt"), e.ToString()); }
         app.ShowMain();

@@ -139,7 +139,7 @@ public sealed class Shell : Window
         beat.Tick += (_, _) => Pulse();
         beat.Start();
         Needs.Changed += Pulse;
-        if (!Store.Bool("tour.seen")) Dispatcher.BeginInvoke(() => Tour.Start(this), DispatcherPriority.ApplicationIdle);
+        if (!Store.Bool("tour.seen")) Dispatcher.BeginInvoke(() => Tour.Start(this), DispatcherPriority.ApplicationIdle); else Tour.News(this);
     }
 
     /// Takes the keyboard back from whatever has it, so the page's own keys work. (A window hands it to what had it last, unless it forgets that first.)

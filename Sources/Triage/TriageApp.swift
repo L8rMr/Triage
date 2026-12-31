@@ -51,8 +51,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for u in urls {
             if let key = LicenseLink.key(from: u) { License.shared.openLink(key) }
             else if u.isFileURL { Self.openInEditor(u) }
+            else if let id = Guide.asked(u) { Self.openGuide(id) }
             else { NSApp.activate(ignoringOtherApps: true) }      // another triage:// link: just come forward
         }
+    }
+
+    /// triage://go/exposure: that page. One we don't know, or one with no page here: the guide, so you're never nowhere.
+    static func openGuide(_ id: String) {
+        SearchCommands.go("guide:" + id)
+        if !NSApp.windows.contains(where: { $0.identifier?.rawValue.contains("main") == true && $0.isVisible }) { OpenSettings.openMainWindow?() }
     }
 
     /// The launch after a crash: one question, and the report goes only on Send.
@@ -138,6 +145,7 @@ struct TriageApp: App {
                     .keyboardShortcut("/", modifiers: [.command, .shift])
                 Button("Extras & Permissions…") { model.showPermissions = true }
                 Button("Quick Tour") { model.startTour(.quick) }
+                Button("What's New") { model.startTour(.new) }
                 Button("In-Depth Tour") { model.startTour(.deep) }
             }
             CommandGroup(replacing: .undoRedo) {
@@ -192,7 +200,10 @@ struct RootView: View {
         case "clean": model.route = .clean
         case "tidy": model.route = .tidy
         case "settings": model.route = .settings
-        default: if let t = ToolID(rawValue: p) { model.route = .tool(t) }
+        default:
+            if p.hasPrefix("guide:") {      // triage://go/…
+                if let e = Guide.named(String(p.dropFirst(6))), e.opens { model.showHelp = false; Guide.go(e, model) } else { model.showHelp = true }
+            } else if let t = ToolID(rawValue: p) { model.route = .tool(t) }
         }
     }
 
@@ -208,6 +219,7 @@ struct RootView: View {
                         gone.forEach(Favorites.remove)
                         return !gone.isEmpty
                     }
+                NewsCard().animation(.easeOut(duration: 0.2), value: model.news)
                 TourOverlay()
                     .animation(.easeOut(duration: 0.2), value: model.tourIndex)
                     .animation(.easeOut(duration: 0.2), value: model.tourActive)
@@ -243,6 +255,9 @@ struct RootView: View {
             if !UserDefaults.standard.bool(forKey: "tour.seen") {
                 try? await Task.sleep(nanoseconds: 800_000_000)
                 model.startTour(.quick)
+            } else {
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                if !model.tourActive, !model.showHelp { model.news = Guide.new(since: Guide.seen) }
             }
         }
         .onChange(of: model.route) { _, r in

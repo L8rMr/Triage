@@ -40,11 +40,21 @@ struct SettingsView: View {
     /// A page of the main window (true), as on the PC; the old separate window otherwise.
     var embedded = false
     @AppStorage("settings.section") private var section = Section.appearance.rawValue
+    /// The part of the page to scroll to (Guide.go).
+    @AppStorage("settings.jump") private var jump = ""
     @Environment(\.narrow) private var narrow
 
     var body: some View {
         let now = Section.of(section)
-        if embedded, let own = Skins.current.settings(parts(now)) { own } else { both(now) }
+        ScrollViewReader { far in
+            Group { if embedded, let own = Skins.current.settings(parts(now)) { own } else { both(now) } }
+                .onChange(of: jump, initial: true) { _, j in
+                    guard !j.isEmpty else { return }
+                    jump = ""
+                    // the page it's on has to be there first
+                    for wait in [0.25, 0.7] { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { withAnimation(.easeOut(duration: 0.2)) { far.scrollTo("part " + j, anchor: .top) } } }
+                }
+        }
     }
 
     private func parts(_ now: Section) -> SettingsParts {
@@ -135,6 +145,7 @@ private struct Group_<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(12)
+        .id("part " + title)
     }
 }
 

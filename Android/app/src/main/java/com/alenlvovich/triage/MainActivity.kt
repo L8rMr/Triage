@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        com.alenlvovich.triage.core.Guide.asked(uri)?.let { com.alenlvovich.triage.core.GuideWalk.want.value = it; return }      // it waits until a computer is on screen
         Core.pro.activate(uri)
     }
 

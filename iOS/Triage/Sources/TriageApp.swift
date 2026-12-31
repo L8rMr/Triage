@@ -54,7 +54,8 @@ private struct Root: View {
         .environmentObject(browser)
         .skinSheet(item: $pro.asking) { ProAskSheet(ask: $0) }     // a Pro feature reached for while locked
         // the receipt email's "Unlock Triage": triage://license?key=… or the https Universal Link
-        .onOpenURL { url in if let k = LicenseLink.key(from: url) { pro.openLink(k) } }
+        // …and triage://go/exposure: that page (it waits until a computer is on screen)
+        .onOpenURL { url in if let k = LicenseLink.key(from: url) { pro.openLink(k) } else if let id = Guide.asked(url) { GuideWalk.shared.open(id) } }
         // touch and hold the app icon › a computer: straight to it
         .onReceive(NotificationCenter.default.publisher(for: .openComputer).receive(on: DispatchQueue.main)) { _ in openPending() }
         .onAppear { openPending() }
@@ -187,6 +188,7 @@ struct MainView: View {
     @ObservedObject private var asks = AskCenter.shared
     @State private var firstBeat = false
     @ObservedObject private var room = RemoteRoom.shared
+    @ObservedObject private var walk = GuideWalk.shared
 
     var body: some View {
         // every screen's wording (PC or Mac, Recycle Bin or Trash) and the keyboard follow the computer you're on
@@ -248,6 +250,16 @@ struct MainView: View {
         }
         .animation(.snappy, value: link.reconnecting || link.rejoining)
         .overlay(alignment: .bottom) { UndoBar().padding(.bottom, hsc == .regular ? 20 : 76) }
+        // the tour, and what's new after an update. Never over Remote, a page someone is using, or a picture for the App Store.
+        .overlay(alignment: .bottom) { if !typing { GuideCard().padding(.bottom, hsc == .regular ? 24 : 80) } }
+        .onChange(of: walk.want, initial: true) { _, id in if let id { walk.want = nil; follow(id) } }
+        .task(id: link.session) {
+            guard !Shots.on, !Demo.autostart, !link.isDemo, link.phase == .ready else { return }
+            let newcomer = link.justPaired
+            try? await Task.sleep(for: .seconds(newcomer ? 4 : 3))
+            guard link.phase == .ready, section == .home, asks.everything.isEmpty, !Task.isCancelled else { return }
+            walk.offerOnce(newcomer: newcomer)
+        }
         // paired for the first time: one heartbeat, then Home
         .overlay { if firstBeat { FirstBeat(name: Computers.display(link.macName)) { withAnimation(.easeOut(duration: 0.3)) { firstBeat = false } }.transition(.opacity) } }
         .onChange(of: link.justPaired, initial: true) { _, p in if p && !link.beaten && !Demo.autostart { link.beaten = true; firstBeat = true; section = .home } }
@@ -274,6 +286,20 @@ struct MainView: View {
         }
         .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }
         .onChange(of: link.macName) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }      // another computer that was up already
+    }
+
+    /// The guide's page: a tab, a tool, or a page of Settings, each on a stack of its own so Back makes sense. Anything
+    /// else (only on the computer, or a link we don't know) opens the guide.
+    private func follow(_ id: String) {
+        let where_ = Guide.named(id).flatMap(\.place).flatMap(Guide.place) ?? .settings(.guide)
+        showHeart = false; alertPage = nil; showComputers = false
+        switch where_ {
+        case .tab(.heart): if hsc == .regular { section = .heart } else { section = .home; showHeart = true }
+        case .tab(.help): section = hsc == .regular ? .help : .settings
+        case .tab(let p): again[p, default: 0] += 1; section = p
+        case .tool(let t): ToolsScreen.start = t; again[.tools, default: 0] += 1; section = .tools
+        case .settings(let p): SettingsScreen.lastPage = p; again[.settings, default: 0] += 1; section = .settings
+        }
     }
 
     private func openRemoteIfAsked(_ name: String?) {

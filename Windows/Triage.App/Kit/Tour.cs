@@ -29,95 +29,115 @@ public static class Tour
 
     static Window? card;
 
-    public static void Start(Shell shell)
+    /// A card for each thing that's new, over its own page.
+    public static TourStep[] New(IEnumerable<GuideEntry> list) => list.Select(e => new TourStep(e.Opens ? e.Place! : "home", Help.Sign(e), Triage.Guide.Words(e.Title), Triage.Guide.Words(e.What), Triage.Guide.Steps(e))).ToArray();
+
+    /// Once after an update: what's new, and a way to see it. In the tour's own card, so it fits every theme.
+    public static void News(Shell shell)
+    {
+        var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        wait.Tick += (_, _) =>
+        {
+            wait.Stop(); if (card != null || !shell.IsVisible) return;
+            var list = Help.Fresh; if (list.Count == 0) return;
+            Start(shell, New(list), new("", "add", list.Count == 1 ? "One new thing in Triage" : $"{list.Count} new things in Triage", Triage.Guide.Names(list) + ".", "They're in Help too (F1)."));
+        };
+        wait.Start();
+    }
+
+    /// `offer`: a card first, with Show Me and Not Now, before going anywhere.
+    public static void Start(Shell shell, TourStep[]? steps = null, TourStep? offer = null)
     {
         card?.Close();
+        var Quick = steps is { Length: > 0 } ? steps : Tour.Quick;
         var i = 0;
         var w = new Window { Owner = shell, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, Title = "Tour" };
         card = w;
         void Place() { var h = w.ActualHeight > 0 ? w.ActualHeight : 260; w.Left = shell.Left + shell.ActualWidth - w.ActualWidth - 16; w.Top = shell.Top + shell.ActualHeight - h - 16; }
         void Draw()
         {
-            var s = Quick[i]; var last = i == Quick.Length - 1;
-            var buttons = Ui.H(8, last ? null! : Ui.Link("Skip", Done), i > 0 ? Ui.Btn("Back", () => { i--; Show(); }) : null!, Ui.Btn(last ? "Done" : "Next", () => { if (last) Done(); else { i++; Show(); } }, primary: true));
-            var v = Ui.V(10, Ui.H(12, Ui.Icon(s.Symbol, 20, Look.Accent), Ui.Head(s.Title)), Ui.T(s.Body, 13, wrap: true), s.Tip != null ? Ui.T(s.Tip, 13, color: Look.Secondary, wrap: true) : null!, Ui.Row(Ui.T($"{i + 1} of {Quick.Length}", 11, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center), buttons).Also(r => r.Margin = new Thickness(0, 8, 0, 0)));
+            var s = offer ?? Quick[i]; var last = i == Quick.Length - 1;
+            var buttons = offer != null ? Ui.H(8, Ui.Btn("Not Now", Done), Ui.Btn("Show Me", () => { offer = null; Show(); }, primary: true)) : Ui.H(8, last ? null! : Ui.Link("Skip", Done), i > 0 ? Ui.Btn("Back", () => { i--; Show(); }) : null!, Ui.Btn(last ? "Done" : "Next", () => { if (last) Done(); else { i++; Show(); } }, primary: true));
+            var v = Ui.V(10, Ui.H(12, Ui.Icon(s.Symbol, 20, Look.Accent), Ui.Head(s.Title)), Ui.T(s.Body, 13, wrap: true), s.Tip != null ? Ui.T(s.Tip, 13, color: Look.Secondary, wrap: true) : null!, Ui.Row(Ui.T(offer != null ? "" : $"{i + 1} of {Quick.Length}", 11, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center), buttons).Also(r => r.Margin = new Thickness(0, 8, 0, 0)));
             v.Width = 380; v.Margin = new Thickness(20);
             w.FontFamily = Look.Font; w.Foreground = Look.Text; w.Content = Skin.Current.PanelFrame(v); w.UpdateLayout(); Place();
         }
         void Show() { var s = Quick[i]; shell.Go(s.Route); s.Action?.Invoke(shell); Draw(); }
         void Done() { Store.Set("tour.seen", true); w.Close(); }
+        Help.Read();
         void Moved(object? s, EventArgs e) { if (w.IsLoaded) Place(); }
         w.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Done(); };
         shell.LocationChanged += Moved; Look.Changed += Draw;
         w.Closed += (_, _) => { shell.LocationChanged -= Moved; Look.Changed -= Draw; if (card == w) card = null; };
+        w.ShowActivated = offer == null;        // news doesn't take the keyboard from what you're doing
         w.Show();
-        Show();
+        if (offer != null) Draw(); else Show();
     }
 }
 
-/// Help: what to type in search, every feature with the way to it, the shortcuts, and the tour.
+/// Help: what's new, everything Triage can do with the way to it (Themes/guide.json), what to type in search, and the tours.
 public static class Help
 {
-    static readonly (string section, string title, string detail, string route)[] Features =
+    static Triage.Guide? guide;
+    public static Triage.Guide Guide => guide ??= Read(Kit.Open("guide.json"));
+    static Triage.Guide Read(System.IO.Stream? s) { using (s) return new(s); }
+
+    static string Version => typeof(Help).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+    /// What you haven't seen yet.
+    public static List<GuideEntry> Fresh => Guide.NewSince(Store.Str("guide.seen") ?? Triage.Guide.Before, Version);
+    static List<GuideEntry> Lately => Guide.NewSince("1.1.19", Version);
+    public static void Read() { if (Store.Str("guide.seen") is not { } s || Triage.Guide.After(Version, s)) Store.Set("guide.seen", Version); }
+
+    /// An entry's picture: its tool's, or its page's.
+    public static string Sign(GuideEntry e)
     {
-        ("Heart", "Heart rate", "One number from the processor, memory, heat, storage, and battery. Click the pulse on Home to open it.", "heart"),
-        ("Heart", "What's behind it", "Click a reading to see the apps behind it.", "heart"),
-        ("Heart", "Health History", "Days of heart rate, and when this PC worked hardest.", "tool:history"),
-        ("Heart", "Alerts", "Hear about it when a reading passes its mark.", "tool:alerts"),
-        ("Speed up", "Apps", "What's running, with Quit.", "apps"),
-        ("Speed up", "Startup Items", "Stop things from opening when you sign in.", "tool:startup"),
-        ("Speed up", "Network by App", "Who's using the internet.", "tool:network"),
-        ("Speed up", "Servers and Ports", "What's listening, and Docker.", "tool:ports"),
-        ("Files", "Two panes", "The button over the list. Drag between them.", "files"),
-        ("Files", "Can I delete this?", "Pick a file and look at Preview, or right-click it.", "files"),
-        ("Files", "Keep a folder in the list", "Right-click any folder, or use More.", "files"),
-        ("Make room", "Free Up Space", "Caches, old downloads, old backups, and the Recycle Bin.", "clean"),
-        ("Make room", "Disk Map", "A map of what takes the most room.", "tool:diskmap"),
-        ("Make room", "Duplicate Finder", "The same file twice.", "tool:duplicates"),
-        ("Make room", "Forgotten Files", "Big, and long unopened.", "tool:forgotten"),
-        ("Make room", "App Uninstaller", "Removes what an app leaves behind, too.", "tool:uninstaller"),
-        ("Files and PDFs", "Clipboard", $"What you copied, what you pinned, and text from your {Phone.Word}.", "tool:clipboard"),
-        ("Files and PDFs", "PDF Editor", "Sign, fill, highlight, hide, and rearrange pages.", "tool:pdf"),
-        ("Files and PDFs", "Converter", "Pictures, sound, video, and documents.", "tool:converter"),
-        ("Files and PDFs", "Batch Rename", "Many names at once.", "tool:rename"),
-        ("Files and PDFs", "Folder Autopilot", "Rules that keep folders tidy.", "tool:autopilot"),
-        ("This computer", "Hardware", "What's inside this PC.", "hardware"),
-        ("This computer", "Wi-Fi", "How strong it is here, and other networks.", "tool:wifi"),
-        ("This computer", "Sound Mixer", "A volume for every app.", "tool:sound"),
-        ("This computer", "Game Overlay", "Frames a second, over your game.", "tool:overlay"),
-        ("From any app", "Search", "Alt+Space opens search over whatever you're doing.", "settings:shortcuts"),
-        ("From any app", "Grab text from the screen", "Ctrl+Shift+2, then drag over any text. It's copied.", "settings:shortcuts"),
-        ("From any app", "Things you copied", "Alt+Shift+V lists them. Pick one to paste it.", "settings:shortcuts"),
-        ($"{Phone.Section}", "This PC from your phone", $"How it is, its files, its apps, and its screen, from your {Phone.Word}.", "settings:iphone"),
-        ($"{Phone.Section}", "When an AI is waiting", "A tap on your phone once you've stepped away.", "settings:ai"),
-        ($"{Phone.Section}", "Ready for away?", $"Checks that your {Phone.Word} can reach this PC away from home, with a fix for each problem.", "settings:iphone"),
-        ("Appearance", "Themes", $"{Tour.Words(AppTheme.All.Length)} looks, plus your own colors, text size, and spacing.", "settings:appearance"),
-    };
-    static readonly (string keys, string what)[] Keys = { ("Ctrl+K", "Search"), ("Ctrl+1 to 6", "Home to Tools, in order"), ("Alt+Left, Alt+Right", "Back and forward"), ("Ctrl+Z", "Undo the last thing"), ("Ctrl+B", "Hide or show the sidebar"), ("Ctrl+comma", "Settings"), ("F1", "Help") };
+        var p = e.Place ?? "";
+        if (p.StartsWith("tool:") && Tools.Find(p[5..]) is { } t) return t.Symbol;
+        return p.Split('/')[0] switch { "home" => "home", "heart" => "heart", "apps" => "apps", "hardware" => "processor", "files" => "files", "clean" => "space", "search" => "search", "utilities" => "tools",
+            "settings:phone" => "phone", "settings:ai" => "ai", "settings:appearance" => "appearance", "settings:tray" => "computer", "settings:log" => "history", "settings:plan" => "plan", _ => "help" };
+    }
 
     public static void Show(Shell shell)
     {
+        var fresh = Fresh; var lately = Lately; Read();
         Window w = null!; var query = ""; var list = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+        void Go(GuideEntry e) { if (!e.Opens) return; w.Close(); shell.Go(e.Place!); }
+        UIElement Line(GuideEntry e, bool news)
+        {
+            var sub = Triage.Guide.Words(e.What) + (!news && Triage.Guide.Steps(e) is { } how ? "\n" + how : "");
+            var right = Ui.H(10, news ? Ui.T(e.New!, 11, color: Look.Secondary) : fresh.Contains(e) ? Ui.T("New", 11, FontWeights.SemiBold, Look.Accent) : null!,
+                !news && e.Keys?.GetValueOrDefault("win") is { } k ? Ui.T(k, 11, color: Look.Secondary) : null!, e.Opens ? Ui.Icon("forward", 10, Look.Tertiary) : null!);
+            var line = Ui.Item(Ui.Icon(Sign(e), 18, Look.Secondary), Triage.Guide.Words(e.Title), sub, right, e.Opens ? () => Go(e) : null);
+            var menu = new ContextMenu(); void Add(string s, Action a) { var m = new MenuItem { Header = s }; m.Click += (_, _) => a(); menu.Items.Add(m); }
+            if (e.Opens) Add("Open", () => Go(e));
+            Add("Copy Link", () => { try { Clipboard.SetText(e.Link); shell.Toast($"Copied {e.Link}"); } catch { shell.Toast("Another app is using the clipboard. Try again."); } });
+            line.ContextMenu = menu; return line;
+        }
         void Fill()
         {
             list.Children.Clear();
-            bool Has(string s) => query.Length == 0 || s.Contains(query, StringComparison.OrdinalIgnoreCase);
-            if (query.Length == 0) list.Children.Add(Ui.Section("What you can type in search", "Click one to try it.", SearchHelp.List(shell, () => w.Close())));
-            foreach (var g in Features.Where(f => Has($"{f.title} {f.detail} {f.section}")).GroupBy(f => f.section))
-                list.Children.Add(Ui.Section(g.Key, null, Ui.Rows(g.Select(f => (UIElement?)Ui.Item(null, f.title, f.detail, Ui.Icon("forward", 10, Look.Tertiary), () => { w.Close(); shell.Go(f.route); })))));
-            var keys = Keys.Where(k => Has($"{k.keys} {k.what} keyboard shortcuts")).ToList();
-            if (keys.Count > 0) list.Children.Add(Ui.Section("Keyboard", null, Ui.V(4, keys.Select(k => (UIElement)Ui.Fact(k.keys, k.what)).ToArray())));
+            var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries); bool Has(string s) => words.All(x => s.Contains(x, StringComparison.OrdinalIgnoreCase));
+            if (words.Length == 0 && lately.Count > 0) list.Children.Add(Ui.Section("New lately", null, Ui.Rows(lately.Select(e => (UIElement?)Line(e, true)))));
+            foreach (var (title, items) in Guide.Sections)
+            {
+                var hits = items.Where(e => Has(Triage.Guide.Words($"{e.Title} {e.What} {title} {string.Join(" ", e.How ?? Array.Empty<string>())} {e.Keys?.GetValueOrDefault("win")}"))).ToList();
+                if (hits.Count > 0) list.Children.Add(Ui.Section(title, null, Ui.Rows(hits.Select(e => (UIElement?)Line(e, false)))));
+            }
+            if (words.Length == 0) list.Children.Add(Ui.Section("What you can type in search", "Click one to try it.", SearchHelp.List(shell, () => w.Close())));
+            var keys = Guide.Keys.Where(k => Has($"{k.Keys} {k.What} keys keyboard shortcuts")).ToList();
+            if (keys.Count > 0) list.Children.Add(Ui.Section("Keys", null, Ui.V(4, keys.Select(k => (UIElement)Ui.Fact(k.Keys, k.What)).ToArray())));
             if (list.Children.Count == 0) list.Children.Add(Ui.Empty("help", "Nothing by that name.", "Try fewer letters."));
         }
-        var box = Ui.Field("", "Find a feature or a shortcut", 280); Aid.SetSign(box, "search");
+        var box = Ui.Field("", "Find a feature or a key", 240); Aid.SetFind(box);
         box.TextChanged += (_, _) => { query = box.Text; Fill(); };
         Fill();
-        var top = Ui.V(14, Ui.T("Everything Triage can do", 24, FontWeights.SemiBold), Ui.Row(box, Ui.Btn("Take the Tour", () => { w.Close(); Tour.Start(shell); }, primary: true)));
+        var news = fresh.Count > 0 ? fresh : lately;
+        var top = Ui.V(14, Ui.T("Everything Triage can do", 24, FontWeights.SemiBold), Ui.Row(box, Ui.H(8, news.Count == 0 ? null! : Ui.Btn("What's New", () => { w.Close(); Tour.Start(shell, Tour.New(news)); }), Ui.Btn("Quick Tour", () => { w.Close(); Tour.Start(shell); }, primary: true))));
         var dock = new DockPanel { Margin = new Thickness(24, 8, 16, 0) };
         DockPanel.SetDock(top, Dock.Top); top.Margin = new Thickness(0, 0, 8, 4);
         dock.Children.Add(top);
         dock.Children.Add(Ui.Scroller(list));
-        w = Win.Make(shell, "Help", 640, 660, dock, resize: true);
+        w = Win.Make(shell, "Help", 700, 700, dock, resize: true);
         w.Show();
     }
 }

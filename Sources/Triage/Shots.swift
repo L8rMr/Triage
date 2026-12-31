@@ -47,6 +47,7 @@ enum Shots {
         SystemMonitor.demo = true
         // no welcome sheet or tour over the pictures
         UserDefaults.standard.set(true, forKey: "tour.seen")
+        UserDefaults.standard.set("99", forKey: "guide.seen")
         UserDefaults.standard.set(true, forKey: "perm.onboarded")
         UserDefaults.standard.set(max(UserDefaults.standard.integer(forKey: "perm.version"), 2), forKey: "perm.version")
         let app = NSApplication.shared

@@ -17,7 +17,7 @@ public static class Kit
     static readonly ConcurrentDictionary<string, BitmapSource?> pictures = new();
     static readonly ConcurrentDictionary<(string, uint), BitmapSource> tinted = new();
 
-    static System.IO.Stream? Open(string path)
+    internal static System.IO.Stream? Open(string path)
     {
         try { return Application.GetResourceStream(new Uri("pack://application:,,,/Themes/" + path))?.Stream; } catch { return null; }
     }
