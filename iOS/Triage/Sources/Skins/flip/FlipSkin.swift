@@ -33,7 +33,7 @@ final class FlipSkin: Skin {
 
     // MARK: The shell
 
-    func backdrop() -> AnyView { AnyView(ScreenSides()) }
+    func backdrop() -> AnyView { AnyView(ScreenSides(paper: true)) }
 
     func shell(_ s: Shell) -> AnyView {
         if s.wide {

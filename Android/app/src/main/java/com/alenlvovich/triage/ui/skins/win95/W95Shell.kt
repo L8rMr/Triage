@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.win95
 
 import androidx.compose.foundation.rememberScrollState
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,7 +85,7 @@ private val SectionTall = 64.dp
 internal fun W95Shell(s: ShellState, page: @Composable () -> Unit) {
     SideEffect { Desk.page = s.title.ifEmpty { "Triage" } }
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Face)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(Face)) {
         val tree = maxWidth >= 600.dp && s.tabs.isNotEmpty(); val broad = maxWidth >= 840.dp; val low = maxHeight < 480.dp
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             TitleBar(if (s.here != null) "${s.title.ifEmpty { "Home" }} - Triage" else s.title, off = Desk.over > 0, heart = s.heart.takeIf { !s.pulseInPage && Desk.over == 0 }, open = s.openHeart) {

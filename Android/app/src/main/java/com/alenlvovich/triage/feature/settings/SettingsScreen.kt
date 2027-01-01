@@ -180,7 +180,7 @@ fun SettingsScreen(nav: NavHostController) {
                     "general" -> { PhoneSection(words.mac); LockSection(); HeartSection(words.mac); if (TriageApp.crashes.available) CrashSection()
                         Links({ LinkRow("Home screen widgets", Icons.Filled.Widgets) { nav.navigate(Routes.WIDGETS) } }) }
                     "computer" -> ConnectionSection(link)
-                    "appearance" -> { ThemeSection(link, ::flash); ExtrasSection(); CustomizeSection(words.mac) }
+                    "appearance" -> { ThemeSection(link, ::flash); ExtrasSection(); GroundSection(); CustomizeSection(words.mac) }
                     "remote" -> RemoteSection(words.mac)
                     "computers" -> ComputersSection(link)
                     "pro" -> LicenseSection()
@@ -325,7 +325,8 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
         // some themes come in both; the rest have one look of their own
         val activeID = Core.theme.activeID(choice, macID)
         val lightDark by Core.theme.mode.collectAsState()
-        val modes = Palette.hasModes(activeID)
+        val yours = Core.theme.ground.collectAsState().value.back.isNotEmpty()       // your own background says which
+        val modes = Palette.hasModes(activeID) && !yours
         Text("Light or dark", style = MaterialTheme.typography.bodyLarge, color = p.text, modifier = Modifier.padding(top = 8.dp))
         val opts = listOf("auto" to "Auto", "light" to "Light", "dark" to "Dark")
         Choice(opts, if (modes) lightDark else "", Modifier.padding(top = 6.dp), enabled = modes) { Core.theme.setMode(it) }
@@ -670,23 +671,7 @@ private fun CustomizeSection(mac: String) {
     Section("Customize") {
         Fold("Button colors", if (colors.isEmpty()) "Theme's own" else "Your colors", colorsOpen) { colorsOpen = !colorsOpen }
         if (colorsOpen) for (k in com.alenlvovich.triage.ui.theme.ColorKind.entries) {
-            val cur = colors[k.id]
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text(k.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // "Theme": no color of your own
-                    Box(Modifier.size(32.dp).border(if (cur == null) 2.dp else 1.dp, if (cur == null) p.text else p.stroke, p.round)
-                        .clickable(onClickLabel = "${k.title}: theme color") { Core.theme.setColor(k.id, null) }, contentAlignment = Alignment.Center) {
-                        Text("A", style = MaterialTheme.typography.labelSmall, color = p.secondary)
-                    }
-                    for (c in com.alenlvovich.triage.ui.theme.SwatchColors) {
-                        val on = cur == c
-                        Box(Modifier.size(32.dp).background(androidx.compose.ui.graphics.Color(c), p.round)
-                            .border(if (on) 3.dp else 1.dp, if (on) p.text else p.stroke, p.round)
-                            .clickable(onClickLabel = "${k.title}: this color") { Core.theme.setColor(k.id, c) })
-                    }
-                }
-            }
+            ColorRow(k.title, com.alenlvovich.triage.ui.theme.SwatchColors, colors[k.id]) { Core.theme.setColor(k.id, it) }
         }
         Fold("Show and hide", if (hidden.isEmpty()) "Everything shown" else "${hidden.size} hidden", showOpen) { showOpen = !showOpen }
         if (showOpen) {

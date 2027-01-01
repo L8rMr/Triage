@@ -208,7 +208,7 @@ struct AqApp: View {
     var size: CGFloat = 16
     var body: some View {
         if app.isSystem { Icon(kit: "computer", "laptopcomputer", size: size) }
-        else if app.bundlePath != nil { Image(nsImage: Icons.icon(for: app)).resizable().interpolation(.high).frame(width: size, height: size).accessibilityHidden(true) }
+        else if app.bundlePath != nil { Image(nsImage: Icons.icon(for: app)).resizable().interpolation(.high).frame(width: size, height: size).natural().accessibilityHidden(true) }
         else {
             Text(app.name.prefix(1).uppercased()).font(.custom("LucidaGrande-Bold", fixedSize: size * 0.6)).foregroundStyle(Color.white).frame(width: size, height: size)
                 .background(LinearGradient(colors: [Aq.hexed(0x5E9BE0), Aq.hexed(0x1D57A5)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: size * 0.2)).accessibilityHidden(true)

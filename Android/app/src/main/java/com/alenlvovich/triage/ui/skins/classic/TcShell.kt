@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.classic
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +78,7 @@ import com.alenlvovich.triage.ui.theme.Triage
 internal fun TcShell(s: ShellState, page: @Composable () -> Unit) {
     val p = Triage.palette
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(p.bg)) {
         val rail = maxWidth >= 600.dp && s.tabs.isNotEmpty()
         val low = maxHeight < 480.dp                       // a phone on its side
         Row(Modifier.fillMaxSize()) {

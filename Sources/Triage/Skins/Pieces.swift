@@ -539,7 +539,7 @@ struct FileIcon: View {
     var size: CGFloat = 18
     var body: some View {
         if Skins.current.asBefore || url.pathExtension == "app" {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: size, height: size).accessibilityHidden(true)
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: size, height: size).natural().accessibilityHidden(true)
         } else {
             let dir = folder ?? (url.pathExtension.isEmpty && FS.isFolder(url))
             if let own = Skins.current.fileIcon(dir ? "folder" : FileWords.icon(url.pathExtension), size: size) { own.accessibilityHidden(true) }

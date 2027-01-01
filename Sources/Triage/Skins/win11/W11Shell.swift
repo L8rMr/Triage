@@ -16,7 +16,7 @@ struct W11Shell: View {
                 HStack(spacing: 0) {
                     W11Pane(slim: slim) { over = false }.frame(width: slim ? 48 : 240 + (Face.scale - 1) * 100)
                     parts.page
-                        .background { W11.sheet }
+                        .background { PageGround(own: W11.sheet) }
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8))
                         .overlay(alignment: .topLeading) { W11SheetEdge().stroke(W11.cardLine, lineWidth: 1).allowsHitTesting(false) }
                 }

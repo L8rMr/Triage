@@ -39,7 +39,7 @@ struct W95Shell: View {
                 .frame(width: 224 + g * 12)
                 VStack(spacing: 1) {
                     W95PageHead(pane: model.active).frame(height: 19 + g)
-                    parts.page.clipped().padding(2).background { W95Bevel(.field) }
+                    parts.page.background { PageGround(own: .clear) }.clipped().padding(2).background { W95Bevel(.field) }
                 }
             }
             W95Status().frame(height: 22 + g).padding(.top, 2)

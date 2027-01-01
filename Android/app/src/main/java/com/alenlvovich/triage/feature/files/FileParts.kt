@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.feature.files
 
 import android.graphics.BitmapFactory
+import com.alenlvovich.triage.ui.theme.natural
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -85,7 +86,7 @@ fun ThumbView(entry: FileEntry, size: Int, modifier: Modifier = Modifier) {
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         val img = image
-        if (img != null) Image(img, null, Modifier.fillMaxSize().clip(p.soft(6f)), contentScale = ContentScale.Crop)
+        if (img != null) Image(img, null, Modifier.fillMaxSize().clip(p.soft(6f)).natural(), contentScale = ContentScale.Crop)
         else Icon(entry.icon(), null, Modifier.fillMaxSize().padding(if (entry.isDir) 2.dp else 6.dp), tint = if (entry.isDir) p.accent else p.secondary)
     }
 }

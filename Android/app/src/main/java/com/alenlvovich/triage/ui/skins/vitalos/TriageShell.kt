@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.vitalos
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +70,7 @@ import com.alenlvovich.triage.ui.theme.Triage
 internal fun TriageShell(s: ShellState, page: @Composable () -> Unit) {
     val p = Triage.palette
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(p.bg)) {
         val side = maxWidth >= 600.dp && s.tabs.isNotEmpty()
         val roomy = maxWidth >= 840.dp
         val low = maxHeight < 480.dp                       // a phone on its side: no room for a title of its own

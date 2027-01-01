@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.aqua
 
 import com.alenlvovich.triage.ui.skin.ownLayer
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -84,7 +85,7 @@ import com.alenlvovich.triage.ui.skin.TabWord
 @Composable
 internal fun AquaShell(s: ShellState, page: @Composable () -> Unit) {
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().striped()) {
+    BoxWithConstraints(Modifier.fillMaxSize().striped().ground()) {
         val side = maxWidth >= 600.dp && s.tabs.isNotEmpty()
         Column(Modifier.fillMaxSize().imePadding()) {
             AquaBar(s.title, about = s.about, left = {

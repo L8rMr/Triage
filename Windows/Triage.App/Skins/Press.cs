@@ -52,6 +52,7 @@ public class Box : Decorator
         // hit anywhere in it, even where the skin paints nothing
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         Skin.Current.Paint(dc, Part, new Rect(RenderSize), State);
+        if (Part == Part.Page) Ground.Draw(dc, new Rect(RenderSize));
     }
 }
 

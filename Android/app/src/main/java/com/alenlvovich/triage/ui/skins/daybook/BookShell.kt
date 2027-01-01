@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.daybook
 
 import androidx.compose.ui.zIndex
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -99,7 +100,7 @@ internal fun BookShell(s: ShellState, page: @Composable () -> Unit) {
         Row(Modifier.fillMaxSize()) {
             if (side) SideTabs(s, roomy)
             Column(Modifier.weight(1f).fillMaxHeight().imePadding()) {
-                Box(Modifier.weight(1f).fillMaxWidth().paper()) {
+                Box(Modifier.weight(1f).fillMaxWidth().paper().ground()) {
                     Column(Modifier.fillMaxSize()) {
                         TopRow(s, nameHere = !side || !roomy)
                         val own = s.route == "home" || s.route == "heart" || s.route == "tools" || s.route == "space" || s.route == "remote"

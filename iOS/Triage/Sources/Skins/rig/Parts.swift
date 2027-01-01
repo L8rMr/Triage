@@ -93,7 +93,7 @@ struct ScreenPicture: View {
         }
         .clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
-    @MainActor private static var screen: CGSize {
+    @MainActor static var screen: CGSize {
         let w = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
         return w?.bounds.size ?? UIScreen.main.bounds.size
     }

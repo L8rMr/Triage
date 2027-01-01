@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.mac1bit
 
 import com.alenlvovich.triage.ui.skin.ownLayer
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -70,7 +71,7 @@ import com.alenlvovich.triage.ui.skin.ShellState
 @Composable
 internal fun MacShell(s: ShellState, page: @Composable () -> Unit) {
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Paper)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(Paper)) {
         val side = maxWidth >= 600.dp && s.tabs.isNotEmpty()
         val room = constraints.maxWidth
         Row(Modifier.fillMaxSize()) {

@@ -334,11 +334,12 @@ struct AppleRule: View { var body: some View { Rectangle().fill(Skins.tokens.lin
 /// The floating layer, and nothing else, is glass.
 struct AppleGlass<S: InsettableShape>: ViewModifier {
     let shape: S
+    @ObservedObject private var theme = ThemeModel.shared
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
     func body(content: Content) -> some View {
         let t = Skins.tokens
-        if solid || contrast == .increased {
+        if solid || contrast == .increased || !theme.invert.isEmpty {         // glass isn't turned over with the rest
             content.background(Palette.duo(0xF7F7F9, 0x2C2C2E), in: shape).overlay(shape.strokeBorder(contrast == .increased ? t.dim : t.line, lineWidth: 1))
         } else if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: shape)

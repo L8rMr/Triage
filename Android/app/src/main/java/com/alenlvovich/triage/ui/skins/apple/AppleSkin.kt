@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.apple
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
@@ -93,7 +94,7 @@ class AppleSkin : ClassicSkin("apple") {
     @Composable override fun Heart(s: HeartState) = AppleHeart(s)
     @Composable override fun Tools(s: ToolsState) = AppleTools(s)
     @Composable override fun Space(s: SpaceState) = AppleSpace(s)
-    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().background(Triage.palette.bg), content = content)
+    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().ground(Triage.palette.bg), content = content)
 
     @Composable
     override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier {

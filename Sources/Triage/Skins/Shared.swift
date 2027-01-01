@@ -467,7 +467,7 @@ struct SpeedUpPanel: View {
             Heading("What's working hardest")
             ForEach(Array(monitor.topByCPU.filter(\.canQuit).prefix(4))) { a in
                 HStack(spacing: 10) {
-                    Image(nsImage: Icons.icon(for: a)).resizable().frame(width: 20, height: 20)
+                    Image(nsImage: Icons.icon(for: a)).resizable().frame(width: 20, height: 20).natural()
                     Text(a.name).font(.ui(size: 13)).lineLimit(1)
                     Spacer(minLength: 12)
                     Text("\(Fmt.pct(a.cpu)), \(Fmt.gb(a.memory, 1))").font(.ui(size: 12)).monospacedDigit().foregroundStyle(Theme.ink2)

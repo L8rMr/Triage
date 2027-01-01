@@ -60,7 +60,7 @@ sealed class DaybookShell : ShellView
     sealed class Paper : FrameworkElement
     {
         readonly DaybookSkin k; public Paper(DaybookSkin k) { this.k = k; IsHitTestVisible = false; }
-        protected override void OnRender(DrawingContext dc) { var r = new Rect(RenderSize); dc.DrawRoundedRectangle(Skin.B(k.T.Bg), null, r, 10, 10); dc.PushClip(new RectangleGeometry(new Rect(6, 6, Math.Max(0, r.Width - 12), Math.Max(0, r.Height - 12)))); dc.DrawRectangle(k.Dots, null, r); dc.Pop(); }
+        protected override void OnRender(DrawingContext dc) { var r = new Rect(RenderSize); dc.DrawRoundedRectangle(Ground.Under(k.T.Bg), null, r, 10, 10); dc.PushClip(new RectangleGeometry(new Rect(6, 6, Math.Max(0, r.Width - 12), Math.Max(0, r.Height - 12)))); dc.DrawRectangle(k.Dots, null, r); dc.Pop(); }
     }
     sealed class Ribbon : FrameworkElement
     {

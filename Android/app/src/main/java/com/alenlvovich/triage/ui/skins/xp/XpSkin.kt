@@ -1,6 +1,8 @@
 package com.alenlvovich.triage.ui.skins.xp
 
 import androidx.compose.foundation.LocalIndication
+import com.alenlvovich.triage.ui.theme.turned
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,8 +111,8 @@ class XpSkin : ClassicSkin("xp") {
     /** Blue behind the phone's own clock, so its letters are white. */
     @Composable
     override fun Frame(content: @Composable () -> Unit) {
-        val view = LocalView.current
-        if (!view.isInEditMode) SideEffect { (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = true } } }
+        val view = LocalView.current; val over = !view.isInEditMode && turned()
+        if (!view.isInEditMode) SideEffect { (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = over; isAppearanceLightNavigationBars = !over } } }
         CompositionLocalProvider(LocalIndication provides Soft, LocalTextSelectionColors provides TextSelectionColors(X.accent, X.soft), content = content)
     }
 
@@ -122,7 +124,7 @@ class XpSkin : ClassicSkin("xp") {
 
     // MARK: Surfaces and words
 
-    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().background(Color.White), content = content)
+    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().ground(Color.White), content = content)
     @Composable override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier = modifier.sheet(first, last)
     @Composable override fun code(style: TextStyle): TextStyle = style.copy(fontFamily = FontFamily.Monospace, color = Color.Black)
 

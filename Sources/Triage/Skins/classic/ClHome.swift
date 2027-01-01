@@ -254,7 +254,7 @@ private struct ClScreenTime: View {
             if top.isEmpty { Text("Counting the apps you use from now on. Check back in a bit.").font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
             ForEach(top) { a in
                 HStack(spacing: 8) {
-                    Image(nsImage: MacFacts.icon(for: a.id)).resizable().frame(width: 18, height: 18).accessibilityHidden(true)
+                    Image(nsImage: MacFacts.icon(for: a.id)).resizable().frame(width: 18, height: 18).natural().accessibilityHidden(true)
                     Text(a.name).font(.ui(size: 12)).foregroundStyle(Theme.ink).lineLimit(1).frame(width: 96 * Cl.grow, alignment: .leading)
                     GeometryReader { g in
                         Capsule().fill(LinearGradient(colors: [Cl.screen, Cl.screen.opacity(0.45)], startPoint: .leading, endPoint: .trailing)).frame(width: max(6, g.size.width * CGFloat(a.secs / most)))

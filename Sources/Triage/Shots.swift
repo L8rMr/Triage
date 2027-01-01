@@ -230,6 +230,15 @@ enum Shots {
                 let s = v.environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).themedPanel().fixedSize()
                 if !(await shoot(s, size: nil, to: out.appendingPathComponent("\(asked)-\(name).png"), monitor: monitor, settle: 3)) { bad += 1 }
             }
+            if let looks = ProcessInfo.processInfo.environment["TRIAGE_SHOTS_LOOKS"] {       // backgrounds, wallpapers, and inverted colors: "0F3B3A,night,smart;…"
+                for (i, look) in looks.split(separator: ";").enumerated() {
+                    let p = look.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+                    store.backHex = p[0]; store.paper = p.count > 1 ? p[1] : ""; store.invert = p.count > 2 ? p[2] : ""; store.paperStrength = 0.7
+                    await page("look\(i)-home", .home)
+                    if i < 2 { await page("look\(i)-files", .files); store.wheel = "back"; await page("look\(i)-settings", .settings, CGSize(width: 1200, height: 1900)); store.wheel = "" }
+                }
+                store.backHex = ""; store.paper = ""; store.invert = ""; continue
+            }
             if ProcessInfo.processInfo.environment["TRIAGE_SHOTS_AI"] != nil {       // only the AI page and its cards
                 d.set("AI", forKey: "settings.section"); await page("ai", .settings, CGSize(width: 1200, height: 2000)); d.set("Appearance", forKey: "settings.section")
                 for t in ["now", "rules", "record", "one"] { GuardView.showing = t; await page("guard-\(t)", .tool(.guardian), CGSize(width: 1200, height: ["now", "rules"].contains(t) ? 1300 : 800)); await page("blank", .hardware, settle: 1) }

@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.slumber
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -318,8 +319,8 @@ internal fun PulseBar(h: HeartNow, modifier: Modifier = Modifier, open: (() -> U
 internal fun SlumberBackdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     val c = coat
     if (LocalBare.current) Box(modifier.fillMaxSize(), content = content)
-    else if (LocalHoused.current) Box(modifier.fillMaxSize().background(c.page), content = content)
+    else if (LocalHoused.current) Box(modifier.fillMaxSize().ground(c.page), content = content)
     else Box(Modifier.fillMaxSize().vanity().safeDrawingPadding().padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp).sunk(34.dp, 34.dp, 30.dp, 30.dp)) {
-        CompositionLocalProvider(LocalHoused provides true) { Box(modifier.fillMaxSize(), content = content) }
+        CompositionLocalProvider(LocalHoused provides true) { Box(modifier.fillMaxSize().ground(), content = content) }
     }
 }

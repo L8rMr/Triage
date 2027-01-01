@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.ulm
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,7 @@ import com.alenlvovich.triage.ui.theme.Triage
 internal fun UlmShell(s: ShellState, page: @Composable () -> Unit) {
     val p = Triage.palette
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(p.bg)) {
         val low = maxHeight < 480.dp && s.tabs.isNotEmpty()     // a phone on its side: the keys stand up
         Row(Modifier.fillMaxSize().imePadding()) {
             if (low) Column(Modifier.fillMaxHeight().statusBarsPadding().navigationBarsPadding().width(64.dp).padding(start = 12.dp, top = 6.dp, bottom = 8.dp).selectableGroup(), Arrangement.spacedBy(4.dp)) {

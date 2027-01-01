@@ -107,7 +107,7 @@ struct AqHome: View {
                 if top.isEmpty { Text("It shows up here as you use this Mac.").font(Aq.font(11)).foregroundStyle(Aq.ink2).padding(12) }
                 ForEach(top) { a in
                     HStack(spacing: 9) {
-                        Image(nsImage: MacFacts.icon(for: a.id)).resizable().interpolation(.high).frame(width: 24, height: 24)
+                        Image(nsImage: MacFacts.icon(for: a.id)).resizable().interpolation(.high).frame(width: 24, height: 24).natural()
                         VStack(spacing: 3) { HStack { Text(a.name).lineLimit(1); Spacer(minLength: 4); Text(Fmt.hours(a.secs)).fixedSize() }.font(Aq.font(11)); AqTube(parts: [(Aq.fillBlue, a.secs / most)], tall: 8) }
                     }
                     .frame(height: 35)

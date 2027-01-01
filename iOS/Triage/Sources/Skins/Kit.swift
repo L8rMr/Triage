@@ -58,9 +58,15 @@ final class Kit {
     func color(_ key: String) -> Color? {
         let first = scheme == .dark ? "dark" : "light"
         guard let l = raw(first, key) ?? raw("light", key) ?? raw("dark", key) else { return nil }
-        let d = both ? raw("dark", key) ?? l : l
-        return l == d ? Self.make(l) : Color(UIColor { $0.userInterfaceStyle == .dark ? Self.ui(d) : Self.ui(l) })
+        let d = both ? raw("dark", key) ?? l : l, one = scheme == .dark
+        // asked for when it's drawn, so a background you pick changes every one of them (Ground.swift)
+        return Color(UIColor { [self] t in
+            let dark = both ? t.userInterfaceStyle == .dark : one
+            return Self.ui(Ground.dress(dark ? d : l, key, self, dark: dark))
+        })
     }
+    /// A color as the theme has it, whatever background you picked.
+    func plain(_ key: String, dark: Bool) -> UInt32? { raw(dark ? "dark" : "light", key) ?? raw(dark ? "light" : "dark", key) }
     /// "#RRGGBB" or "#RRGGBBAA".
     static func rgba(_ s: String) -> UInt32? {
         let h = s.hasPrefix("#") ? String(s.dropFirst()) : s

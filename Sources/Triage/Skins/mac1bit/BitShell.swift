@@ -184,7 +184,7 @@ struct BitShell: View {
         GeometryReader { g in
             let two = !BitIcons.one(g.size.height), column: CGFloat = two ? 176 : 88
             ZStack(alignment: .topLeading) {
-                BitFill(.medium)
+                if PageGround.any { PageGround(own: .white) } else { BitFill(.medium) }
                 VStack(alignment: .leading, spacing: 11) {
                     if desk.finding || route == .search { finder }
                     if !desk.away {

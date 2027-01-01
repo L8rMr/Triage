@@ -39,7 +39,7 @@ public sealed class Terminal : ShellView
 
     public Terminal(Shell shell) : base(shell)
     {
-        Background = Ink(Lit.Glass); UseLayoutRounding = true;
+        Background = Ground.Under(Ink(Lit.Glass).Color); UseLayoutRounding = true;
         SetValue(TextBlock.LineHeightProperty, CH); SetValue(TextBlock.LineStackingStrategyProperty, LineStackingStrategy.BlockLineHeight);
         // the glass above the title line drags the window too: at full size that's the very top of the screen
         var edge = new Border { Height = CH, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent }; Caption.Drag(edge, shell); Children.Add(edge);

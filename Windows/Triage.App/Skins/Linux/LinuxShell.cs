@@ -23,7 +23,7 @@ sealed class LinuxShell : ShellView
 
     public LinuxShell(Shell shell, LinuxSkin skin) : base(shell)
     {
-        k = skin; Background = Skin.B(k.T.Bg); side = new ColumnDefinition { Width = new GridLength(Math.Round(232 * Math.Min(1.25, LinuxSkin.Big))) }; ColumnDefinitions.Add(side); ColumnDefinitions.Add(new ColumnDefinition());
+        k = skin; Background = Ground.Under(k.T.Bg); side = new ColumnDefinition { Width = new GridLength(Math.Round(232 * Math.Min(1.25, LinuxSkin.Big))) }; ColumnDefinitions.Add(side); ColumnDefinitions.Add(new ColumnDefinition());
 
         // the sidebar: search, the name with the computer under it, and one menu
         var bar = new Grid { Height = 47, Background = Brushes.Transparent }; Caption.Drag(bar, shell); var look = Ui.IconBtn("search", Seek, "Search (Ctrl+K)"); look.HorizontalAlignment = HorizontalAlignment.Left; look.Margin = new Thickness(7, 0, 0, 0); bar.Children.Add(look);

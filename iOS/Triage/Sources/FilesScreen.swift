@@ -638,7 +638,7 @@ struct ThumbView: View {
         Group {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
-                    .clipShape(RoundedRectangle(cornerRadius: min(6, Skins.tokens.radius), style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: min(6, Skins.tokens.radius), style: .continuous)).modifier(Kept())
             } else {
                 GeometryReader { g in Icon(FileIcons.file(entry)).font(.system(size: g.size.width * 0.66)).foregroundStyle(entry.isDir ? Color.folder : Skins.tokens.file ?? Color.quiet).frame(width: g.size.width, height: g.size.height) }
             }

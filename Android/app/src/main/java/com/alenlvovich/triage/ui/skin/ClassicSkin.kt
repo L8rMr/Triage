@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skin
 
 import androidx.compose.animation.AnimatedVisibility
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -262,7 +263,7 @@ open class ClassicSkin(final override val id: String) : Skin {
                 Backdrop.Scanlines -> { var y = 0f; while (y < size.height) { drawRect(Color.Black.copy(alpha = 0.28f), Offset(0f, y), Size(size.width, 1f)); y += 3f } }
                 Backdrop.Plain -> {}
             }
-        }, content = content)
+        }.ground(), content = content)
     }
 
     /**
@@ -604,7 +605,7 @@ fun EveryEdge(dim: Float? = null, light: Boolean? = null, low: Boolean = false) 
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR)
         if (android.os.Build.VERSION.SDK_INT >= 30) window.attributes = window.attributes.apply { fitInsetsTypes = 0; fitInsetsSides = 0 }
         dim?.let { window.setDimAmount(it); if (it == 0f) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND) }      // a window that dims gets a white clock, whatever [light] says
-        light?.let { on -> androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = on; isAppearanceLightNavigationBars = on } }
+        light?.let { l -> val on = l != (com.alenlvovich.triage.core.Core.theme.ground.value.invert.isNotEmpty() && !com.alenlvovich.triage.core.Core.theme.upright.value); androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = on; isAppearanceLightNavigationBars = on } }
         if (low) window.setGravity(android.view.Gravity.BOTTOM)
     }
 }

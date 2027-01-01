@@ -235,7 +235,7 @@ struct DiskMapView: View {
                 LazyVStack(spacing: 2) {
                     ForEach(m.nodes.prefix(40)) { n in
                         HStack(spacing: 8) {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: n.url.path)).resizable().frame(width: 16, height: 16)
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: n.url.path)).resizable().frame(width: 16, height: 16).natural()
                             Text(n.name).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
                             Spacer()
                             SafetyBadge(url: n.url)
@@ -799,7 +799,7 @@ struct UninstallerView: View {
                 } rows: {
                     ForEach(visible) { a in
                         HStack(spacing: 0) {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 22, height: 22).frame(width: 30, alignment: .leading)
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 22, height: 22).frame(width: 30, alignment: .leading).natural()
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(a.name).font(.ui(size: 12, weight: .medium)).lineLimit(1)
                                 Text(a.version.map { "Version \($0)" } ?? "").font(.ui(size: 10)).foregroundStyle(Theme.on(selected == a.url, Theme.ink2))
@@ -842,7 +842,7 @@ struct UninstallerView: View {
         if let a = m.apps.first(where: { $0.url == selected }) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 44, height: 44)
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 44, height: 44).natural()
                     VStack(alignment: .leading) {
                         Text(a.name).font(.ui(size: 15, weight: .semibold))
                         Text(a.bundleID ?? "").font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1)

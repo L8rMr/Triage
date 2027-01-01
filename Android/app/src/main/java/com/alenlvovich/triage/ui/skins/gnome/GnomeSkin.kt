@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.gnome
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -102,7 +103,7 @@ class GnomeSkin : ClassicSkin("gnome") {
     @Composable override fun Tools(s: ToolsState) = GnomeTools(s)
     @Composable override fun Space(s: SpaceState) = GnomeSpace(s)
 
-    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().background(Triage.palette.bg), content = content)
+    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().ground(Triage.palette.bg), content = content)
     @Composable override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier = modifier.boxed(first, last)
 
     @Composable

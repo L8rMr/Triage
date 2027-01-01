@@ -1219,6 +1219,7 @@ failures += ExposureTests.Run();
 failures += TerminalTests.Run();
 failures += ApiTests.Run();
 failures += GuideTests.Run();
+failures += GroundTests.Run();
 failures += XRayTests.Run();
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;

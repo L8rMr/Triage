@@ -194,7 +194,7 @@ public sealed class TriageApplication : Application
             try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} [task] {e.Exception}\n\n"); } catch { }
             e.SetObserved();
         };
-        Startup += (_, _) => Boot();
+        Startup += (_, _) => { Ground.Watch(); Boot(); };
     }
 
     bool crashAsk;
@@ -433,6 +433,8 @@ public sealed class TriageApplication : Application
 /// Shell thumbnails and icons (IShellItemImageFactory: the same pictures Explorer shows).
 public static class Thumbs
 {
+    /// Pictures are kept ready for the colors that are on (Ground.Natural).
+    static Thumbs() { var was = Ground.Smart; Look.Changed += () => { if (was != Ground.Smart) { was = Ground.Smart; icons.Clear(); } }; }
     [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IShellItemImageFactory { [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr phbm); }
 
@@ -465,7 +467,7 @@ public static class Thumbs
             var outBmp = BitmapSource.Create(src.PixelWidth, src.PixelHeight, 96, 96, anyAlpha ? PixelFormats.Bgra32 : PixelFormats.Bgr32, null, px, src.PixelWidth * 4);
             outBmp.Freeze();
             Marshal.ReleaseComObject(f);
-            return outBmp;
+            return Ground.Natural(outBmp);
         }
         catch { return null; }
         finally { if (hbm != IntPtr.Zero) DeleteObject(hbm); }

@@ -141,7 +141,7 @@ struct SlumberBack: View {
             let home = title == "Home" && !wide
             ZStack {
                 SlumberCase()
-                if !home { SlumberSides() }
+                if !home { SlumberSides(paper: true) }
             }
             .onAppear { if dialogs === DialogHost.window { SlumberPlace.shared.home = home } }
             .onDisappear { if home { SlumberPlace.shared.home = false } }
@@ -150,12 +150,13 @@ struct SlumberBack: View {
     }
 }
 struct SlumberSides: View {
+    var paper = false
     static let side: CGFloat = 10
     @Environment(\.pageSides) private var sides
     var body: some View {
         ZStack {
             Vanity.rim.padding(.horizontal, Self.side - 2 + sides)
-            Vanity.page.padding(.horizontal, Self.side + sides)
+            Vanity.page.overlay { if paper { WallpaperView() } }.padding(.horizontal, Self.side + sides)
         }
     }
 }

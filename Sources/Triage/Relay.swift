@@ -334,7 +334,7 @@ struct InviteSheet: View {
             if let made {
                 if let img = Self.qr(made.qr) {
                     Image(decorative: img, scale: 1).interpolation(.none).resizable().frame(width: 180, height: 180)
-                        .padding(10).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .padding(10).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).natural()
                 }
                 Text(made.code).font(.system(size: 24, weight: .bold, design: .monospaced)).kerning(2).textSelection(.enabled)
                 Text("In Triage on the phone: Away from your computer? Pair with its code. Scan this or type the code. It works once, for the next 10 minutes, and only travels sealed: the relay can't read it.")

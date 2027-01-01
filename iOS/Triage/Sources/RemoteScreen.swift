@@ -312,6 +312,7 @@ struct RemoteScreen: View {
             else { core.modifier(PageFrame(title: "Remote", help: remoteHelp)) }
         }
         .ignoresSafeArea(.container, edges: fullScreen ? .all : [])
+        .onAppear { ThemeModel.shared.upright = true }.onDisappear { ThemeModel.shared.upright = false }       // the computer's own colors
         .statusBarHidden(fullScreen)
         .toolbar(.hidden, for: .tabBar)
         .toolbar(.hidden, for: .navigationBar)

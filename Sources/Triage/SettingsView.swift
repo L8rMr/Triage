@@ -171,11 +171,28 @@ private struct Row<Trailing: View>: View {
 
 private struct AppearancePage: View {
     @ObservedObject var store = ThemeStore.shared
+    @State private var open = ThemeStore.shared.wheel
     private let accents: [String] = ["", "0A84FF", "5E5CE6", "BF5AF2", "FF375F", "FF453A", "FF9F0A", "FFD60A", "30D158", "64D2FF", "8E8E93"]
 
-    private func swatches(selection: Binding<String>) -> some View {
+    private let grounds: [String] = ["", "FFFFFF", "F4E8CF", "DCE9DF", "CFE0F4", "F8D3DF", "4A2C2A", "0F3B3A", "12264F", "2D1B45", "3A3A3C", "000000"]
+
+    /// A new color redraws all of Triage, this page too: come back to where you were.
+    private func stay(_ part: String) { UserDefaults.standard.set(part, forKey: "settings.jump") }
+
+    /// A row of colors, and a wheel for any other. `id` is what the wheel belongs to while it's open.
+    @ViewBuilder private func colorRow(_ title: String, _ hint: String, _ id: String, _ colors: [String], _ now: String, _ set: @escaping (String) -> Void) -> some View {
+        Row(title: title, hint: hint) {
+            swatches(colors, selection: Binding(get: { now }, set: { set($0); stay("Colors") }), wheel: id)
+        }
+        if open == id {
+            HStack { Spacer(minLength: 0); ColorWheel(now.isEmpty ? NSColor(store.accent).usingColorSpace(.sRGB).map { RGB(Int($0.redComponent * 255), Int($0.greenComponent * 255), Int($0.blueComponent * 255)).hex } ?? "" : now, ink: Theme.ink, edge: Theme.stroke) { set($0); stay("Colors") } }
+                .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 14)
+        }
+    }
+
+    private func swatches(_ colors: [String], selection: Binding<String>, wheel: String) -> some View {
         HStack(spacing: 8) {
-            ForEach(accents, id: \.self) { hex in
+            ForEach(colors, id: \.self) { hex in
                 Button { selection.wrappedValue = hex } label: {
                     Circle()
                         .fill(hex.isEmpty ? AnyShapeStyle(AngularGradient(colors: [.green, .blue, .pink, .orange, .green], center: .center)) : AnyShapeStyle(Color(hexString: hex) ?? .gray))
@@ -183,9 +200,35 @@ private struct AppearancePage: View {
                         .overlay(Circle().stroke(Theme.ink, lineWidth: selection.wrappedValue == hex ? 2 : 0).padding(-3))
                 }
                 .buttonStyle(.plain)
-                .help(hex.isEmpty ? "Theme's own" : "#\(hex)")
+                .help(hex.isEmpty ? "Theme's own" : "#\(hex)").accessibilityLabel(hex.isEmpty ? "Theme's own" : "Color \(hex)")
             }
+            let mine = !selection.wrappedValue.isEmpty && !colors.contains(selection.wrappedValue)
+            Button { open = open == wheel ? "" : wheel; store.wheel = open } label: {
+                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center)).frame(width: 24, height: 24)
+                    .overlay(Circle().fill(mine ? Color(hexString: selection.wrappedValue) ?? .white : .white).frame(width: 11, height: 11))
+                    .overlay(Circle().stroke(Theme.ink, lineWidth: mine ? 2 : 0).padding(-3))
+            }
+            .buttonStyle(.plain).help("Any color").accessibilityLabel("Any color, with a wheel")
         }
+    }
+
+    private func paper(_ id: String, _ title: String, _ what: String) -> some View {
+        let on = store.paper == id, edge = RoundedRectangle(cornerRadius: min(8, Skins.current.metrics.radius))
+        return Button {
+            if id == "own" && (store.paper == "own" || !FileManager.default.fileExists(atPath: Ground.own.path)) { Ground.choose() } else { store.paper = id }
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                ZStack {
+                    Theme.bg
+                    if let i = PaperThumb.of(id) { Image(nsImage: i).resizable().scaledToFill().frame(width: 124, height: 78).clipped().modifier(Kept(on: id == "own")) }
+                    else { Icon(id.isEmpty ? "xmark" : "photo", size: 18).foregroundStyle(Theme.ink2) }
+                }
+                .frame(width: 124, height: 78).clipShape(edge).overlay(edge.strokeBorder(on ? Theme.ink : Theme.stroke, lineWidth: on ? 2.5 : 1))
+                Text(title).font(.ui(size: 12, weight: on ? .semibold : .regular)).foregroundStyle(Theme.ink).lineLimit(1)
+            }
+            .frame(width: 124)
+        }
+        .buttonStyle(.plain).help(what).accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func showToggle(_ title: String, _ id: String) -> some View {
@@ -209,24 +252,43 @@ private struct AppearancePage: View {
         if let own = Skins.current.choices() { own }
 
         Group_(title: "Look") {
-            Row(title: "Light and dark", hint: store.current.scheme == nil ? "Auto follows your Mac" : "This theme comes in one") {
+            let fixed = store.current.scheme != nil || !store.backHex.isEmpty
+            Row(title: "Light and dark", hint: store.current.scheme != nil ? "This theme comes in one" : fixed ? "Follows your background color" : "Auto follows your Mac") {
                 ThemeSegments(selection: Binding(get: { store.lightOrDark }, set: { store.mode = $0 }), options: [("auto", "Auto"), ("light", "Light"), ("dark", "Dark")])
-                    .frame(width: 220.d).disabled(store.current.scheme != nil).opacity(store.current.scheme != nil ? 0.5 : 1)
-            }
-            Row(title: "All buttons", hint: "One color for buttons, switches, and highlights. The first uses the theme's own") {
-                swatches(selection: Binding(get: { store.accentHex }, set: { store.accentHex = $0; store.buttonHex = ""; store.highlightHex = "" }))
-            }
-            Row(title: "Buttons and switches", hint: "Their own color; the first follows All buttons") {
-                swatches(selection: $store.buttonHex)
-            }
-            Row(title: "Highlights", hint: "Icons, selection, and chart lines; the first follows All buttons") {
-                swatches(selection: $store.highlightHex)
+                    .frame(width: 220.d).disabled(fixed).opacity(fixed ? 0.5 : 1)
             }
             Row(title: "Density", hint: "Touch makes every control bigger") {
                 ThemeSegments(selection: $store.density, options: [("compact", "Compact"), ("comfortable", "Comfortable"), ("touch", "Touch")]).frame(width: 300.d)
             }
             Row(title: "Text size", hint: "\(Int(store.textScale * 100))%") {
                 Slide(value: $store.textScale, in: 0.85...1.3, step: 0.05).frame(width: 220.d)
+            }
+        }
+        Group_(title: "Colors") {
+            colorRow("Background", "Panels shift with it. If words would be hard to read on a color, Triage uses its nearest readable shade", "back", grounds, store.backHex) { store.backHex = $0 }
+            colorRow("All buttons", "One color for buttons, switches, and highlights. The first uses the theme's own", "all", accents, store.accentHex) { store.accentHex = $0; store.buttonHex = ""; store.highlightHex = "" }
+            colorRow("Buttons and switches", "Their own color; the first follows All buttons", "buttons", accents, store.buttonHex) { store.buttonHex = $0 }
+            colorRow("Highlights", "Icons, selection, and chart lines; the first follows All buttons", "marks", accents, store.highlightHex) { store.highlightHex = $0 }
+            Row(title: "Invert colors", hint: store.invert == "full" ? "Everything, like a photo negative" : store.invert == "smart" ? "Light and dark trade places. Pictures stay as they are" : "Trade light for dark, or turn every color over") {
+                ThemeSegments(selection: $store.invert, options: [("", "Off"), ("smart", "Light and dark"), ("full", "Everything")]).frame(width: 300.d)
+            }
+            if !(store.backHex + store.accentHex + store.buttonHex + store.highlightHex + store.invert).isEmpty {
+                Row(title: "Back to the theme's own", hint: "Undoes every color above") {
+                    Button("Use Theme Colors") { store.wheel = ""; open = ""; store.invert = ""; store.backHex = ""; store.accentHex = ""; store.buttonHex = ""; store.highlightHex = ""; stay("Colors") }
+                }
+            }
+        }
+        Group_(title: "Wallpaper", note: "Ours are drawn in your theme's colors. Faint enough that words stay easy to read.") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 12)], alignment: .leading, spacing: 12) {
+                paper("", "None", "No wallpaper")
+                ForEach(Ground.papers) { paper($0.id, $0.title, $0.what) }
+                paper("own", store.paper == "own" ? "Change Yours…" : "Your Own…", "Any picture on this Mac")
+            }
+            .padding(.horizontal, 14).padding(.bottom, 12)
+            if !store.paper.isEmpty {
+                Row(title: "How strong", hint: "All the way up is as strong as it gets with words still readable") {
+                    Slide(value: $store.paperStrength, in: 0...1, step: 0.1).frame(width: 220.d)
+                }
             }
         }
         let extras = Skins.current.extras
@@ -244,6 +306,23 @@ private struct AppearancePage: View {
         Group_(title: "Show on Home") {
             ForEach(Skins.current.homeParts) { showToggle($0.title, "home.\($0.id)") }
         }
+    }
+}
+
+private struct Kept: ViewModifier { let on: Bool; func body(content: Content) -> some View { if on { content.natural() } else { content } } }
+
+/// The little wallpapers in Settings, kept while this theme and these colors are on.
+private enum PaperThumb {
+    private static var made: [String: NSImage] = [:], of = ""
+    static func of(_ id: String) -> NSImage? {
+        guard !id.isEmpty else { return nil }
+        let s = ThemeStore.shared, now = s.revision + s.invert + "\(s.ownStamp)"
+        if now != of { made = [:]; of = now }
+        if let i = made[id] { return i }
+        let dark = s.scheme == .dark || s.scheme == nil && NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        guard let c = Ground.image(id, wide: true, dark: dark, small: true) else { return nil }
+        let i = NSImage(cgImage: c, size: .zero); made[id] = i
+        return i
     }
 }
 
@@ -1125,12 +1204,12 @@ private struct AdvancedPage: View {
         }
         .question($confirmReset) {
             Question(title: "Reset all settings?", text: "Theme, menu bar, and panel choices go back to how they came. Your files, servers, and signature stay.", answers: [.init(label: "Reset") {
-                for k in ["theme.id", "theme.accent", "theme.buttonColor", "theme.highlightColor", "theme.mode", "theme.density", "theme.text", "theme.motion", "theme.chrome", "theme.glow",
+                for k in ["theme.id", "theme.accent", "theme.buttonColor", "theme.highlightColor", "theme.background", "theme.wallpaper", "theme.wallpaperStrength", "theme.invert", "theme.mode", "theme.density", "theme.text", "theme.motion", "theme.chrome", "theme.glow",
                           "bar.items", "bar.icon", "panel.tab", "heart.rate", "heart.bgrate", "files.hidden", "perf.log", "vitalos.sidebar"] {
                     UserDefaults.standard.removeObject(forKey: k)
                 }
                 let s = ThemeStore.shared
-                s.themeID = "apple"; s.accentHex = ""; s.buttonHex = ""; s.highlightHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.chromeOn = true; s.glowOn = true
+                s.themeID = "apple"; s.accentHex = ""; s.buttonHex = ""; s.highlightHex = ""; s.backHex = ""; s.paper = ""; s.paperStrength = 0.7; s.invert = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.chromeOn = true; s.glowOn = true
                 s.followSystemMotion()
                 UserDefaults.standard.removeObject(forKey: "theme.mode")      // nothing picked: a theme opens in its own again
             }])

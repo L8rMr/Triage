@@ -242,7 +242,7 @@ struct W95Group<C: View>: View {
                 ZStack(alignment: .topLeading) {
                     W95Etched().padding(.top, name.isEmpty ? 0 : 6 + (W95.grow / 2).rounded(.down))
                     if !name.isEmpty {
-                        Text(name).font(W95.font()).foregroundStyle(Color.black).lineLimit(1).padding(.horizontal, 3).background { W95.face }.padding(.leading, 7).accessibilityAddTraits(.isHeader)
+                        Text(name).font(W95.font()).foregroundStyle(Color.black).lineLimit(1).padding(.horizontal, 3).background { PageGround.plain(W95.face, false) }.padding(.leading, 7).accessibilityAddTraits(.isHeader)
                     }
                 }
             }

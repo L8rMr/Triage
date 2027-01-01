@@ -25,6 +25,8 @@ if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 if CommandLine.arguments.contains("--connector-check") { exit(ConnectorCheck.run()) }
 // `--guide-check`: every place in the guide is a real page here (CI), then quit.
 if CommandLine.arguments.contains("--guide-check") { exit(Guide.check()) }
+// `--ground-check`: the color rules behind your own background, against the cases every app is tested with (CI), then quit.
+if CommandLine.arguments.contains("--ground-check") { exit(Ground.check()) }
 // `--api-check`: the triage command in scripts, and webhooks (CI), then quit.
 if CommandLine.arguments.contains("--api-check") { exit(ApiCheck.run()) }
 // `--guard-check`: what AI agents may do, what they did, and what changed (CI), then quit.

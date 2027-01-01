@@ -37,7 +37,9 @@ fun TriageTheme(content: @Composable () -> Unit) {
     val mode by Core.theme.mode.collectAsState()
     val colors by Core.theme.colors.collectAsState()
     val id = Core.theme.activeID(choice, mac)
-    val p = Core.theme.custom(Core.theme.palette(id, isSystemInDarkTheme(), mode))
+    val ground by Core.theme.ground.collectAsState()       // your own background changes the colors too
+    TurnedWindow()
+    val p = Core.theme.custom(Core.theme.palette(id, isSystemInDarkTheme(), mode, ground.back))
     TriageTheme(p, content, colors, Skins.of(id))
 }
 
@@ -69,9 +71,10 @@ fun TriageTheme(p: Palette, content: @Composable () -> Unit, custom: Map<String,
     custom["danger"]?.let { Color(it) }?.let { scheme = scheme.copy(error = it, onError = on(it)) }
     // the clock and signal at the top read against the page, whatever the phone's own setting
     val view = androidx.compose.ui.platform.LocalView.current
+    val turned = if (view.isInEditMode) false else turned()
     if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
         (view.context as? android.app.Activity)?.window?.let { w ->
-            androidx.core.view.WindowCompat.getInsetsController(w, view).run { val light = Readable.luminance(p.bg) > 0.4; isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+            androidx.core.view.WindowCompat.getInsetsController(w, view).run { val light = (Readable.luminance(p.bg) > 0.4) != turned; isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
         }
     }
     val type = remember(p, skin) { skin.type(p) }

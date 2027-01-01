@@ -48,7 +48,7 @@ sealed class ShellXp : ShellView
         var foot = new Border { Height = 22 + G, BorderBrush = Xp.FaceLine, BorderThickness = new Thickness(0, 1, 0, 0), SnapsToDevicePixels = true, Child = new Border { BorderBrush = Brushes.White, BorderThickness = new Thickness(0, 1, 0, 0), Child = status } }; DockPanel.SetDock(foot, Dock.Bottom); d.Children.Add(foot);
 
         paneView = new ScrollViewer { Content = pane, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }; KeyboardNavigation.SetDirectionalNavigation(pane, KeyboardNavigationMode.Contained);
-        var body = new Grid(); body.ColumnDefinitions.Add(side); body.ColumnDefinitions.Add(new ColumnDefinition()); body.Children.Add(new Box { Part = Part.Side, Child = paneView }); SetColumn(Host, 1); body.Children.Add(Host); d.Children.Add(body); ShowSide(!Store.Bool("shell.sideHidden"));
+        var body = new Grid(); body.ColumnDefinitions.Add(side); body.ColumnDefinitions.Add(new ColumnDefinition()); body.Children.Add(new Box { Part = Part.Side, Child = paneView }); SetColumn(Host, 1); body.Children.Add(Host); if (Ground.Any) Host.Background = Ground.Under(Colors.White); d.Children.Add(body); ShowSide(!Store.Bool("shell.sideHidden"));
 
         Press Cap(string sign, Caption.Do what) => s.Cap(sign).Also(p => Caption.Wire(p, shell, what)); var full = shell.WindowState == WindowState.Maximized;
         frame = new FrameXp("Triage", true, d, shell.WindowState, Cap("min", Caption.Do.Minimize), Cap(full ? "restore" : "max", Caption.Do.Maximize), Cap("close", Caption.Do.Close)); Caption.Drag(frame.Bar, shell); Children.Add(frame);

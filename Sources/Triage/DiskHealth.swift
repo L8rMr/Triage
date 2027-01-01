@@ -248,7 +248,7 @@ struct DiskHealthView: View {
                         ForEach(vols) { v in
                             HStack(spacing: 0) {
                                 HStack(spacing: 6) {
-                                    Image(nsImage: NSWorkspace.shared.icon(forFile: v.url.path)).resizable().frame(width: 18, height: 18)
+                                    Image(nsImage: NSWorkspace.shared.icon(forFile: v.url.path)).resizable().frame(width: 18, height: 18).natural()
                                     Text(v.name).lineLimit(1)
                                 }
                                 .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)

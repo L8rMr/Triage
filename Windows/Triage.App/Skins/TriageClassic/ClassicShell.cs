@@ -28,7 +28,7 @@ sealed class ShellTc : ShellView
 
     public ShellTc(Shell shell, TriageClassicSkin skin) : base(shell)
     {
-        s = skin; Background = Skin.B(s.T.Bg); RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(52, Up(46))) }); RowDefinitions.Add(new RowDefinition()); ColumnDefinitions.Add(sideColumn); ColumnDefinitions.Add(new ColumnDefinition());
+        s = skin; Background = Ground.Under(s.T.Bg); RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(52, Up(46))) }); RowDefinitions.Add(new RowDefinition()); ColumnDefinitions.Add(sideColumn); ColumnDefinitions.Add(new ColumnDefinition());
 
         // the bar
         Caption.Drag(bar, shell); void Put(FrameworkElement e, Dock at, double left = 0, double right = 0) { e.Margin = new Thickness(left, 0, right, 0); DockPanel.SetDock(e, at); bar.Children.Add(e); }

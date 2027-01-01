@@ -119,6 +119,10 @@ final class ThemeModel: ObservableObject {
         mode = d.string(forKey: "theme.mode") ?? "auto"
         let saved = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
         colors = saved
+        backHex = d.string(forKey: "theme.background") ?? ""
+        paper = d.string(forKey: "theme.wallpaper") ?? ""
+        paperStrength = d.object(forKey: "theme.wallpaperStrength") as? Double ?? 0.7
+        invert = d.string(forKey: "theme.invert") ?? ""
         // tools were hidden by their titles; now by a name that never changes, so a renamed tool stays hidden
         hidden = ToolIDs.fixed(Set(d.stringArray(forKey: "custom.hidden") ?? []))
         pinned = d.stringArray(forKey: "tools.pinned") ?? ToolIDs.firstPins
@@ -148,6 +152,20 @@ final class ThemeModel: ObservableObject {
         UITabBarItem.appearance().setTitleTextAttributes([.font: face(10, .medium)], for: .normal)
     }
 
+    /// Settings › Background, this phone only: your own color under everything ("" is the theme's), a wallpaper ("" for none, one of ours, or
+    /// "own") and how strong it is, and colors turned over: "", "smart" (light and dark swap), or "full". Ground.swift draws them.
+    @Published var backHex: String { didSet { Self.picked(backHex); stamp += 1; d.set(backHex, forKey: "theme.background") } }
+    @Published var paper: String { didSet { d.set(paper, forKey: "theme.wallpaper") } }
+    @Published var paperStrength: Double { didSet { d.set(paperStrength, forKey: "theme.wallpaperStrength") } }
+    @Published var invert: String { didSet { d.set(invert, forKey: "theme.invert") } }
+    /// Counted up when your own picture is replaced by another.
+    @Published var ownStamp = 0
+    /// The computer's own screen is up: nothing is turned over.
+    @Published var upright = false
+    /// In a look with both, your background says whether it's light or dark. (Set by the app: the widgets don't know the kits.)
+    static var ground: (String) -> ColorScheme? = { _ in nil }
+    static var picked: (String) -> Void = { _ in }
+
     /// "auto" (follow the phone), "light", or "dark", for the themes that come in both.
     @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }
     /// What's worn now: `mode` once someone has picked one, and until then the look's own start.
@@ -157,7 +175,7 @@ final class ThemeModel: ObservableObject {
     /// What the look allows, then what you picked. The look says (Skins sets it): the widgets don't know the skins.
     static var allows: (String) -> ColorScheme? = { id in Palette.all.first { $0.id == id }?.scheme }
     var fixed: ColorScheme? { Self.allows(activeID) }
-    var scheme: ColorScheme? { fixed ?? (wornMode == "light" ? .light : wornMode == "dark" ? .dark : nil) }
+    var scheme: ColorScheme? { fixed ?? Self.ground(activeID) ?? (wornMode == "light" ? .light : wornMode == "dark" ? .dark : nil) }
 
     var followsMac: Bool { choice == "mac" }
     var activeID: String { followsMac ? macThemeID : choice }

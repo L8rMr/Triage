@@ -197,7 +197,7 @@ struct AppIcon: View {
         if app.bundlePath == nil, !app.isSystem, !Skins.current.asBefore {
             Text(app.name.prefix(1).uppercased()).font(.ui(size: size * 0.46, weight: .semibold)).foregroundStyle(Theme.ink2).frame(width: size, height: size)
                 .overlay(Circle().strokeBorder(Skins.current.palette.edge, lineWidth: 1)).accessibilityHidden(true)
-        } else { Image(nsImage: Icons.icon(for: app)).resizable().frame(width: size, height: size).accessibilityHidden(true) }
+        } else { Image(nsImage: Icons.icon(for: app)).resizable().frame(width: size, height: size).natural().accessibilityHidden(true) }
     }
 }
 
@@ -552,7 +552,7 @@ struct MenuPanel: View {
             Heading("Using the most").padding(.top, 2)
             ForEach(Array(monitor.topByCPU.filter { $0.canQuit }.prefix(3))) { app in
                 HStack(spacing: 8) {
-                    Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 18, height: 18)
+                    Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 18, height: 18).natural()
                     Text(app.name).font(.ui(size: 12)).lineLimit(1)
                     Spacer()
                     Text(Fmt.pct(app.cpu)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(Theme.load(app.cpu))

@@ -250,7 +250,7 @@ private struct SlumberLeaf: View {
     let top: CGFloat, foot: CGFloat
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: foot, bottomTrailingRadius: foot, topTrailingRadius: top, style: .continuous)
-        ZStack { shape.fill(Vanity.rim).padding(-2); shape.fill(Vanity.page); SlumberShade(shape: shape, strong: 1.3) }.accessibilityHidden(true)
+        ZStack { shape.fill(Vanity.rim).padding(-2); shape.fill(Vanity.page); WallpaperView().clipShape(shape); SlumberShade(shape: shape, strong: 1.3) }.accessibilityHidden(true)
     }
 }
 /// "78 bpm, Calm", on the glass.

@@ -212,7 +212,7 @@ struct GlanceDashboard: View {
             }
             ForEach(top) { a in
                 HStack(spacing: 8) {
-                    Image(nsImage: MacFacts.icon(for: a.id)).resizable().frame(width: 18, height: 18)
+                    Image(nsImage: MacFacts.icon(for: a.id)).resizable().frame(width: 18, height: 18).natural()
                     Text(a.name).font(.ui(size: 12)).lineLimit(1).frame(width: 96, alignment: .leading)
                     GeometryReader { g in
                         Capsule().fill(LinearGradient(colors: [tint, tint.opacity(0.45)], startPoint: .leading, endPoint: .trailing))
@@ -336,7 +336,7 @@ struct GlanceDashboard: View {
         return Tile(title: "HUNGRIEST THIS WEEK", symbol: "flame.fill", tint: tint, height: TileSize.short, action: { model.route = .apps }) {
             if let first = ranked.first {
                 HStack(spacing: 10) {
-                    Image(nsImage: MacFacts.icon(named: first.name)).resizable().frame(width: 34, height: 34)
+                    Image(nsImage: MacFacts.icon(named: first.name)).resizable().frame(width: 34, height: 34).natural()
                     VStack(alignment: .leading, spacing: 0) {
                         Text(first.name).font(.ui(size: 20, weight: .bold, design: .rounded)).lineLimit(1)
                         Text("busiest app \(Int(Double(first.count) / Double(total) * 100))% of the time").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
@@ -344,7 +344,7 @@ struct GlanceDashboard: View {
                 }
                 ForEach(Array(ranked.dropFirst())) { h in
                     HStack(spacing: 8) {
-                        Image(nsImage: MacFacts.icon(named: h.name)).resizable().frame(width: 16, height: 16)
+                        Image(nsImage: MacFacts.icon(named: h.name)).resizable().frame(width: 16, height: 16).natural()
                         Text(h.name).font(.ui(size: 12)).lineLimit(1)
                         Spacer()
                         Text("\(Int(Double(h.count) / Double(total) * 100))%").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2)

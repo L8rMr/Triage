@@ -248,7 +248,7 @@ struct ThemeBackdrop: View {
 
 extension View {
     /// The screen's background, edge to edge, in the theme's look.
-    func themeBackdrop() -> some View { background { Worn { $0.backdrop() }.ignoresSafeArea() } }
+    func themeBackdrop() -> some View { background { PageBack().ignoresSafeArea() } }
 }
 
 /// A level bar's fill. Colors on every theme but System 7, which has only black and white: there a 50% checker

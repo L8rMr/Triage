@@ -40,6 +40,7 @@ public static class Look
     public static bool DarkFor(string id) => Tokens.Scheme(id) switch
     {
         "dark" => true, "light" => false,
+        _ when Ground.Dark(id) is { } d => d,        // your own background says which
         _ => id is "vitalos" or "classic" && (Store.Str("theme.mode") ?? "auto") == "auto" || SystemDark,
     };
     public static bool HasModes(string id) => Tokens.Scheme(id) == "both";

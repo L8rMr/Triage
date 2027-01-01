@@ -73,7 +73,7 @@ public sealed partial class XpSkin
         if (under.Length > 0) v.Children.Add(T(under, 12, wrap: true).Also(t => { t.MaxWidth = 760; t.LineHeight = 18 * Big; })); if (right == null) return v; var d = new DockPanel(); DockPanel.SetDock(right, Dock.Right); right.Margin = new Thickness(16, 0, 0, 4); right.VerticalAlignment = VerticalAlignment.Bottom; d.Children.Add(right); d.Children.Add(v); return d;
     }
     public override FrameworkElement PageHead(PageSpec p) => TitleXp(p.Sentence != null ? p.Name : "", p.Sentence ?? p.Name, p.Note ?? "", p.Actions as FrameworkElement);
-    internal static Border White(UIElement e) => new() { Background = Brushes.White, Child = e };
+    internal static Border White(UIElement e) => new() { Background = Ground.Any ? null : Brushes.White, Child = e };      // the shell has yours behind it
     public override UIElement Page(PageSpec p)
     {
         var head = PageHead(p); var d = new DockPanel(); if (p.Foot is FrameworkElement foot) { DockPanel.SetDock(foot, Dock.Bottom); d.Children.Add(foot); }

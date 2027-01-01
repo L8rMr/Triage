@@ -133,7 +133,10 @@ struct SPIcon: View {
 struct SPSky: View {
     var body: some View {
         GeometryReader { g in
-            if let i = SP.sharp("sky") {
+            if PageGround.any {
+                let f = g.frame(in: .global), w = NSApp.mainWindow?.contentView?.bounds.size ?? CGSize(width: 1200, height: 760)
+                PageGround(own: .black, all: CGRect(x: f.minX, y: f.minY, width: max(w.width, f.maxX), height: max(w.height, f.maxY)))
+            } else if let i = SP.sharp("sky") {
                 Image(nsImage: i).resizable().interpolation(.none).frame(width: g.size.width, height: 848).offset(y: -(g.frame(in: .global).minY / 4).rounded() * 4)
             }
         }

@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.feature.tools
 
 import android.graphics.BitmapFactory
+import com.alenlvovich.triage.ui.theme.natural
 import android.util.Base64
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -400,6 +401,6 @@ fun AppIcon(path: String) {
         img = runCatching { Base64.decode(b, Base64.DEFAULT).let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }.getOrNull()
     }
     val i = img
-    if (i != null) Image(i, null, Modifier.size(34.dp)) else Icon(Icons.Filled.Apps, null, Modifier.size(34.dp), tint = Triage.palette.secondary)
+    if (i != null) Image(i, null, Modifier.size(34.dp).natural()) else Icon(Icons.Filled.Apps, null, Modifier.size(34.dp), tint = Triage.palette.secondary)
 }
 

@@ -195,6 +195,16 @@ class ThemeModel(private val prefs: Prefs) {
         prefs.put("custom.colors", m.entries.joinToString(";") { "${it.key}=${Integer.toHexString(it.value)}" })
     }
 
+    // Appearance › Background and Wallpaper (Ground.kt), this phone only
+    private val _ground = MutableStateFlow(GroundSet(prefs.string("theme.background").orEmpty(), prefs.string("theme.wallpaper").orEmpty(), prefs.string("theme.wallpaperStrength")?.toFloatOrNull() ?: 0.7f, prefs.string("theme.invert").orEmpty()))
+    val ground: StateFlow<GroundSet> = _ground
+    fun setGround(g: GroundSet) {
+        _ground.value = g
+        prefs.put("theme.background", g.back); prefs.put("theme.wallpaper", g.paper); prefs.put("theme.wallpaperStrength", g.strength.toString()); prefs.put("theme.invert", g.invert)
+    }
+    /** The computer's own screen is up: nothing is turned over. */
+    val upright = MutableStateFlow(false)
+
     // Tools: up to four pinned at the top, in order
     private val _pinned = MutableStateFlow((prefs.string("tools.pinned") ?: "space,apps,sound,pdf").split(',').filter { it.isNotEmpty() }); val pinned: StateFlow<List<String>> = _pinned
     fun setPinned(id: String, on: Boolean) {
@@ -229,10 +239,11 @@ class ThemeModel(private val prefs: Prefs) {
 
     val followsMac get() = _choice.value == "mac"
     fun activeID(choice: String = _choice.value, mac: String = _mac.value) = if (choice == "mac") mac else choice
-    fun palette(id: String, systemDark: Boolean, mode: String = _mode.value): Palette {
+    fun palette(id: String, systemDark: Boolean, mode: String = _mode.value, back: String = _ground.value.back): Palette {
         val skin = com.alenlvovich.triage.ui.skin.Skins.of(id)
-        val dark = when (mode) { "dark" -> true; "light" -> false; else -> systemDark || skin.darkOnAuto }
-        return skin.palette(dark)
+        val pick = com.alenlvovich.triage.core.Rgb.of(back)
+        val dark = Ground.dark(pick, skin) ?: when (mode) { "dark" -> true; "light" -> false; else -> systemDark || skin.darkOnAuto }
+        return Ground.dress(skin.palette(dark), pick)
     }
 }
 

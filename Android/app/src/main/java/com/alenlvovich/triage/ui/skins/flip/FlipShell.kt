@@ -1,6 +1,8 @@
 package com.alenlvovich.triage.ui.skins.flip
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.turned
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -88,9 +90,10 @@ import com.alenlvovich.triage.ui.theme.Triage
 internal fun DaylightBars() {
     val view = LocalView.current
     @Suppress("UNUSED_VARIABLE") val worn = Triage.palette; @Suppress("UNUSED_VARIABLE") val colors = MaterialTheme.colorScheme      // the app sets them from the page's color each time either changes
+    val over = !view.isInEditMode && turned()
     if (!view.isInEditMode) SideEffect {
         val w = (view.parent as? DialogWindowProvider)?.window ?: (view.context as? android.app.Activity)?.window
-        w?.let { androidx.core.view.WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true } }
+        w?.let { androidx.core.view.WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = !over; isAppearanceLightNavigationBars = !over } }
     }
 }
 
@@ -232,14 +235,14 @@ internal fun BandRow(title: String, icon: String?, about: String?, beside: Boole
 internal fun FlipBackdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     val c = coat
     if (LocalBare.current) Box(modifier.fillMaxSize(), content = content)
-    else if (LocalHoused.current) Box(modifier.fillMaxSize().background(c.lcd), content = content)
+    else if (LocalHoused.current) Box(modifier.fillMaxSize().ground(c.lcd), content = content)
     else {
         val d = LocalDensity.current; val top = WindowInsets.statusBars.getTop(d).toFloat(); val foot = WindowInsets.navigationBars.getBottom(d).toFloat()
         Box(Modifier.fillMaxSize().plastic().drawWithContent {
             val at = Rect(9.dp.toPx(), top + 3.dp.toPx(), size.width - 9.dp.toPx(), size.height - foot - 5.dp.toPx()); val g = 5.dp.toPx()
             frame(c, at); drawRoundRect(c.lcd, Offset(at.left + g, at.top + g), Size(at.width - 2 * g, at.height - 2 * g), CornerRadius(15.dp.toPx()))
             clipRect(at.left + g, at.top + g, at.right - g, at.bottom - g) { this@drawWithContent.drawContent() }
-        }.padding(horizontal = 14.dp).then(modifier), content = content)
+        }.padding(horizontal = 14.dp).then(modifier).ground(), content = content)
     }
 }
 

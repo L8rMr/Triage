@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.slumber
 
 import androidx.compose.animation.AnimatedVisibility
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -146,7 +147,7 @@ private fun Compact(s: HomeState) {
     val c = coat; val t = MaterialTheme.typography; val skin = LocalSkin.current; val far = rememberScrollState(); val clips = rememberExtra(CLIPS); val glitter = rememberExtra(GLITTER)
     Column(Modifier.fillMaxSize().verticalScroll(far).padding(horizontal = 10.dp).padding(top = 2.dp, bottom = 10.dp)) {
         Box {
-            Column(Modifier.fillMaxWidth().sunk(34.dp, 34.dp, 14.dp, 14.dp).padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 22.dp)) {
+            Column(Modifier.fillMaxWidth().sunk(34.dp, 34.dp, 14.dp, 14.dp).ground().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 22.dp)) {
                 Column(Modifier.padding(horizontal = 6.dp)) { Text(s.greeting, color = c.dim, style = t.bodyLarge); Headline(s.sentence, Modifier.padding(top = 2.dp)); HomeNotes(s) }
                 for (n in s.needs) skin.Need(n, Modifier.padding(top = 11.dp))
                 if (s.shows("heart")) Glass(s.heart, false, 172.dp, 52f, 112.dp, Modifier.padding(top = 24.dp)) { PulseButton(s.heart, it.ownLayer(), PulsePlace.Page, s.openHeart) }
@@ -159,7 +160,7 @@ private fun Compact(s: HomeState) {
             // taller than the hinge it holds: it hangs over both halves
             if (clips) Butterfly(56.dp, 14f, Modifier.align(Alignment.CenterEnd).offset(x = 6.dp, y = (-3).dp).wrapContentHeight(unbounded = true))
         }
-        Column(Modifier.fillMaxWidth().sunk(14.dp, 14.dp, 30.dp, 30.dp).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 13.dp)) {
+        Column(Modifier.fillMaxWidth().sunk(14.dp, 14.dp, 30.dp, 30.dp).ground().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 13.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { for (a in s.actions) skin.Round(a, Modifier.weight(1f)) }
             Column(Modifier.padding(horizontal = 2.dp).redacted(s.vitals == null)) { for (l in s.levels) skin.Level(l, Modifier) }
         }

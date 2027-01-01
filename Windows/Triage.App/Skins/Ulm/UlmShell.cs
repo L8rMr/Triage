@@ -71,7 +71,7 @@ sealed class UlmShell : ShellView
 
     public UlmShell(Shell shell, UlmSkin skin) : base(shell)
     {
-        k = skin; Background = Skin.B(k.T.Bg); low = shell.Width < 1120 || shell.Height < 680; foreach (var r in new[] { railRow, glassRow, new RowDefinition(), new RowDefinition { Height = GridLength.Auto }, deckRow }) RowDefinitions.Add(r);
+        k = skin; Background = Ground.Under(k.T.Bg); low = shell.Width < 1120 || shell.Height < 680; foreach (var r in new[] { railRow, glassRow, new RowDefinition(), new RowDefinition { Height = GridLength.Auto }, deckRow }) RowDefinitions.Add(r);
         rail = new DockPanel { Background = Brushes.Transparent }; Caption.Drag(rail, shell); void Put(FrameworkElement e, Dock at, double l = 0, double r = 0) { e.Margin = new Thickness(l, e.Margin.Top, r, e.Margin.Bottom); e.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(e, at); rail.Children.Add(e); }
         Put(Ui.H(0, k.Cap(shell, Caption.Do.Minimize), k.Cap(shell, Caption.Do.Maximize), k.Cap(shell, Caption.Do.Close)), Dock.Right, 18, -4); Put(new UlmSkin.RoundKey(k, "help", "Help", UlmSkin.Tone.Black, () => Help.Show(shell)) { ToolTip = "Help (F1)" }, Dock.Right, 15);
         bell = new UlmSkin.RoundKey(k, "alerts", "Alerts", UlmSkin.Tone.Black, () => shell.Go("tool:alerts")); Put(new Grid { Children = { bell, count } }, Dock.Right, 13);

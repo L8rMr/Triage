@@ -32,7 +32,7 @@ struct GetPhoneCard: View {
             if let qr = GetPhone.qr {
                 Image(decorative: qr, scale: 1).interpolation(.none).resizable().scaledToFit()
                     .frame(width: 112, height: 112)
-                    .padding(8).background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .padding(8).background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).natural()
                     .accessibilityLabel("QR code for triage.fyi/get")
             }
             VStack(alignment: .leading, spacing: 6) {

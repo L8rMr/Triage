@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skin
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.TurnedWindow
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -101,6 +102,7 @@ fun SearchField(text: String, set: (String) -> Unit, hint: String, modifier: Mod
 
 @Composable
 fun DropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = LocalSkin.current.Menu(expanded, modifier, onDismissRequest) {
+    TurnedWindow()
     CompositionLocalProvider(LocalPlace provides Place.Page) { content() }
 }
 
@@ -117,12 +119,13 @@ fun AlertDialog(
     onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: (@Composable () -> Unit)? = null,
     icon: (@Composable () -> Unit)? = null, title: (@Composable () -> Unit)? = null, text: (@Composable () -> Unit)? = null,
 ) = LocalSkin.current.Dialog(DialogSpec(icon, title, text?.let { t -> { CompositionLocalProvider(LocalPlace provides Place.Page) { t() } } },
-    { CompositionLocalProvider(LocalPlace provides Place.Yes) { confirmButton() } }, dismissButton?.let { b -> { CompositionLocalProvider(LocalPlace provides Place.No) { b() } } }, onDismissRequest))
+    { CompositionLocalProvider(LocalPlace provides Place.Yes) { TurnedWindow(); confirmButton() } }, dismissButton?.let { b -> { CompositionLocalProvider(LocalPlace provides Place.No) { b() } } }, onDismissRequest))
 
 /** A whole page over the app, with its own bar: an AI question, a file picker. Back goes [onBack] when there's a step to go back to, else closes. */
 @Composable
 fun FullSheet(title: String, onClose: () -> Unit, leave: String = "Cancel", onBack: (() -> Unit)? = null, pulse: Boolean = false, pad: Boolean = false, actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     LocalSkin.current.Cover(CoverSpec(leave, title, pulse, pad, onBack, actions, onClose)) {
+        TurnedWindow()
         androidx.activity.compose.BackHandler(onBack != null) { onBack?.invoke() }
         CompositionLocalProvider(LocalPlace provides Place.Page) { content() }
     }
@@ -130,6 +133,7 @@ fun FullSheet(title: String, onClose: () -> Unit, leave: String = "Cancel", onBa
 /** A sheet from the bottom, for a task beside the page. */
 @Composable
 fun ModalBottomSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) = LocalSkin.current.Sheet(onDismissRequest) {
+    TurnedWindow()
     CompositionLocalProvider(LocalPlace provides Place.Page) { content() }
 }
 

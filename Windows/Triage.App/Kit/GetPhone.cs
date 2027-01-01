@@ -51,6 +51,6 @@ public static class GetPhone
         var img = new Image { Source = qr, Width = size, Height = size, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
         System.Windows.Automation.AutomationProperties.SetName(img, name);
-        return new Border { Background = Brushes.White, CornerRadius = new CornerRadius(Math.Min(8, Look.Radius)), Padding = new Thickness(6), Child = img, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
+        return new Border { Background = Brushes.White, CornerRadius = new CornerRadius(Math.Min(8, Look.Radius)), Padding = new Thickness(6), Child = img, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Effect = Ground.Upright };
     }
 }
