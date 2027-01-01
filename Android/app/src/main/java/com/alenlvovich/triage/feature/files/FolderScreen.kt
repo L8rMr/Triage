@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -106,7 +105,7 @@ private const val PRO = "Remote files"
 /** One folder on the computer (FolderScreen in FilesScreen.swift): browse, search, sort, open, share, upload, change. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, initialQuery: String? = null) {
+fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, initialQuery: String? = null, initialFilter: FileFilter = FileFilter()) {
     val p = Triage.palette
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -130,6 +129,9 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     var refreshing by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<FileEntry>?>(null) }
+    var filter by remember { mutableStateOf(initialFilter) }
+    /** What the results on screen answer. */
+    var asked by remember { mutableStateOf("") }
     var selection by remember { mutableStateOf(setOf<String>()) }
     var selecting by remember { mutableStateOf(false) }
     var inspected by remember { mutableStateOf<FileEntry?>(null) }
@@ -144,7 +146,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     var preview by remember { mutableStateOf<Pair<File, FileEntry>?>(null) }
     var editing by remember { mutableStateOf<PdfSource?>(null) }
 
-    val shown = sortEntries(results ?: entries, sort)
+    val shown = results?.takeIf { FileFilter.ownOrder(asked) } ?: sortEntries(results ?: entries, sort)
     val picked = shown.filter { it.id in selection }
     val title = if (results != null) "Results" else Paths.name(path)
 
@@ -160,12 +162,12 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     }
 
     suspend fun search() {
-        val q = query.trim()
-        if (q.isEmpty()) { results = null; return }
+        val q = filter.asked(query); asked = q
+        if (q.isEmpty()) { results = null; if (!global && entries.isEmpty()) load(); return }
         loading = true
         val a = mutableMapOf<String, Any?>("q" to q, "limit" to 200)
         if (!global) a["scope"] = path
-        runCatching { src.call("search", args(*a.toList().toTypedArray())) }.getOrNull()?.let { d ->
+        runCatching { src.call("search", args(*a.toList().toTypedArray())) }.onFailure { c.fail(it) }.getOrNull()?.takeIf { asked == q }?.let { d ->
             results = (d["hits"] ?: JsonArray(emptyList())).decodeOrNull<List<FileEntry>>() ?: emptyList()
         }
         loading = false
@@ -273,7 +275,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 } catch (x: Exception) { c.fail(x); break }
             }
             c.busy = null; selecting = false; selection = emptySet()
-            if (sent > 0) c.say("Sent $sent file${if (sent == 1) "" else "s"} to Downloads on ${l.macName.value}")
+            if (sent > 0) c.say("Sent $sent file${if (sent == 1) "" else "s"} to Downloads on ${Core.links.computers.display(l.macName.value)}")
         }
     }
 
@@ -333,7 +335,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
             FileAction("Put Back", Icons.Filled.Restore) { putBack(listOf(e)) },
             FileAction("Delete for Good", Icons.Filled.Delete, destructive = true) { confirmTrash = listOf(e) })
         if (src.phone && !e.isDir) for (l in Core.links.live.filter { it.phase.value == Phase.Ready && it.mode.value == "full" })
-            a += FileAction("Send to ${l.macName.value}", Icons.Filled.Computer) { sendTo(l, listOf(e)) }
+            a += FileAction("Send to ${Core.links.computers.display(l.macName.value)}", Icons.Filled.Computer) { sendTo(l, listOf(e)) }
         if (canEdit) {
             if (!src.phone) {
                 a += FileAction("Open on ${w.short}", Icons.Filled.Computer) { simple("open", e, "Opened on $macName") }
@@ -360,7 +362,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
 
     LaunchedEffect(path, hidden) {
         PhoneFiles.sweep(ctx)
-        if (initialQuery != null && results == null) { query = initialQuery; search() } else if (!global) load() else loading = false
+        if ((initialQuery != null || initialFilter.on) && results == null) { query = initialQuery.orEmpty(); search() } else if (!global) load() else loading = false
     }
 
     ThemeBackdrop {
@@ -405,16 +407,14 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                     }
                 }
             }
-            OutlinedTextField(
-                value = query, onValueChange = { query = it; if (it.isEmpty()) results = null },
-                placeholder = { Text(if (global) "Ask ${w.whose}" else "Search this folder") },
-                leadingIcon = { Icon(Icons.Filled.Search, null, tint = p.secondary) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = ""; results = null }) { Icon(Icons.Filled.Close, "Clear", tint = p.secondary) } },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { scope.launch { search() } }),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            WhereLine(when {
+                loading && shown.isEmpty() -> ""
+                results != null -> if (shown.size == 1) "1 match" else "${shown.size} matches"
+                shown.isEmpty() -> ""
+                else -> (if (shown.size == 1) "1 thing" else "${shown.size} things") + FileWords.totalBytes(shown.filter { !it.isDir }).let { if (it > 0) ", ${com.alenlvovich.triage.core.models.Fmt.bytes(it)}" else "" }
+            })
+            FileSearch(query, { query = it; if (it.isEmpty() && results != null) scope.launch { search() } }, "Search ${if (global) w.name else Paths.name(path)}", filter,
+                { filter = it; scope.launch { search() } }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { scope.launch { search() } }
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refreshing = true; refresh(); refreshing = false } }, modifier = Modifier.weight(1f)) {
                 val empty = !loading && shown.isEmpty()
                 if (grid) {
@@ -449,7 +449,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                         }
                     }
                 }
-                if (empty) Text(if (results != null) "Nothing matched." else "This folder is empty.",
+                if (empty) Text(if (results != null) "Nothing matched." else if (global) "Say what you want, or pick a filter." else "This folder is empty.",
                     Modifier.align(Alignment.TopCenter).padding(top = 40.dp), color = p.secondary)
                 if (loading && shown.isEmpty()) com.alenlvovich.triage.ui.skin.CircularProgressIndicator(Modifier.align(Alignment.Center))
             }

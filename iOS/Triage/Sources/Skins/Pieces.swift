@@ -528,15 +528,37 @@ struct Fielded: ViewModifier {
 }
 extension View { func fielded(icon: String? = nil, trouble: Bool = false) -> some View { modifier(Fielded(icon: icon, trouble: trouble)) } }
 
+/// A bar with the page's name in the middle of it. When the buttons on one side leave too little room there, the name moves over, and then gets shorter; it never goes under them.
+/// Give it three things: what's on the left, the name, and what's on the right.
+struct MiddleBar: Layout {
+    var gap: CGFloat = 8
+    private func sizes(_ s: Subviews, _ width: CGFloat?) -> (CGSize, CGSize, CGSize) {
+        let a = s[0].sizeThatFits(.unspecified), c = s[2].sizeThatFits(.unspecified), room = width.map { max(0, $0 - a.width - c.width - (a.width > 0 ? gap : 0) - (c.width > 0 ? gap : 0)) }
+        let b = s[1].sizeThatFits(ProposedViewSize(width: room, height: nil)); return (a, CGSize(width: min(b.width, room ?? b.width), height: b.height), c)
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (a, b, c) = sizes(subviews, proposal.width); return CGSize(width: proposal.width ?? a.width + b.width + c.width + 2 * gap, height: max(a.height, b.height, c.height))
+    }
+    func placeSubviews(in r: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (a, b, c) = sizes(subviews, r.width), first = r.minX + (a.width > 0 ? a.width + gap : 0), last = r.maxX - (c.width > 0 ? c.width + gap : 0) - b.width
+        subviews[0].place(at: CGPoint(x: r.minX, y: r.midY), anchor: .leading, proposal: ProposedViewSize(a))
+        subviews[1].place(at: CGPoint(x: max(first, min(r.midX - b.width / 2, last)), y: r.midY), anchor: .leading, proposal: ProposedViewSize(b))
+        subviews[2].place(at: CGPoint(x: r.maxX, y: r.midY), anchor: .trailing, proposal: ProposedViewSize(c))
+    }
+}
+
 struct SearchBox: View {
     let prompt: String
     @Binding var text: String
     var go: () -> Void = {}
-    init(_ prompt: String, text: Binding<String>, go: @escaping () -> Void = {}) { self.prompt = prompt; _text = text; self.go = go }
+    /// Files: what to narrow it down to, from a button at the end.
+    var filter: Binding<FileFilter>? = nil, phone = false
+    init(_ prompt: String, text: Binding<String>, filter: Binding<FileFilter>? = nil, phone: Bool = false, go: @escaping () -> Void = {}) { self.prompt = prompt; _text = text; self.filter = filter; self.phone = phone; self.go = go }
     var body: some View {
         HStack(spacing: 4) {
             TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.quiet)).autocorrectionDisabled().submitLabel(.search).onSubmit(go)
-            if !text.isEmpty { Button { text = "" } label: { Icon("close", label: "Clear").type(.footnote).foregroundStyle(Color.quiet).frame(width: 40, height: 40).contentShape(Rectangle()) }.buttonStyle(PlainPress()).padding(.trailing, -10).padding(.vertical, -10) }
+            if !text.isEmpty { Button { text = "" } label: { Icon("close", label: "Clear").type(.footnote).foregroundStyle(Color.quiet).frame(width: 40, height: 40).contentShape(Rectangle()) }.buttonStyle(PlainPress()).padding(.trailing, filter == nil ? -10 : 0).padding(.vertical, -10) }
+            if let filter { FilterButton(filter: filter, phone: phone).padding(.trailing, -10).padding(.vertical, -10) }
         }
         .fielded(icon: "search")
     }

@@ -61,6 +61,7 @@ targets:
       storeKitConfiguration: Triage.storekit
       testTargets:
         - TriageTests
+        - TriageUITests
     dependencies:
       - package: Sentry
         product: Sentry
@@ -75,6 +76,17 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Triage
+  TriageUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TriageUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios.uitests
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Triage

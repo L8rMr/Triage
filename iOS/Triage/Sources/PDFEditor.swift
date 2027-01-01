@@ -26,15 +26,15 @@ struct PDFEditorScreen: View {
     var body: some View {
         Page("PDF Editor", help: "Open a PDF from the \(W.mac) or the iPhone. The pencil draws, T adds text, the signature signs, the picture adds a photo, the box blacks out, the eraser removes marks, and the grid rearranges pages. Select text to highlight or redact it.") {
             Section {
-                Button { pickingMac = true } label: { GoRow(icon: "computer", title: "Open a PDF on \(link.macName)") }.buttonStyle(.rowPress)
+                Button { pickingMac = true } label: { GoRow(icon: "computer", title: "Open a PDF on \(link.shown)") }.buttonStyle(.rowPress)
                 Button { pickingPhone = true } label: { GoRow(icon: "phone", title: "Open a PDF on this \(UIDevice.current.model)") }.buttonStyle(.rowPress)
             } footer: {
                 Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the \(W.mac) or share it.")
             }
             if !recent.isEmpty {
-                Section(header: Text("Recent on \(link.macName)")) {
+                Section(header: Text("Recent on \(link.shown)")) {
                     ForEach(recent, id: \.self) { p in
-                        Button { Task { await openMac(p) } } label: { GoRow(icon: "pdf", title: (p as NSString).lastPathComponent) }.buttonStyle(.rowPress)
+                        Button { Task { await openMac(p) } } label: { GoRow(icon: "pdf", title: FilePath.name(p)) }.buttonStyle(.rowPress)
                     }
                 }
             }
@@ -64,7 +64,7 @@ struct PDFEditorScreen: View {
     }
 
     private func openMac(_ path: String) async {
-        loading = "Getting \((path as NSString).lastPathComponent)…"
+        loading = "Getting \(FilePath.name(path))…"
         do {
             let u = try await link.download(path) { _ in }
             open = PDFSource(local: u, macPath: path)
@@ -556,7 +556,7 @@ struct PDFEditView: View {
             .skinSheet(isPresented: $signing) { SignatureSheet { img in m.place(.image(img, 150)) } }
             .skinSheet(isPresented: $showPages) { PagesSheet(model: m) }
             .skinSheet(item: Binding(get: { share.map { ShareItem(url: $0) } }, set: { share = $0?.url })) { s in ShareSheet(items: [s.url]) }
-            .ask("Save to \(link.macName)", isPresented: $askSave) {
+            .ask("Save to \(link.shown)", isPresented: $askSave) {
                 Button("Replace the original") { Task { await saveMac(replace: true) } }
                 Button("Save as a copy") { Task { await saveMac(replace: false) } }
             } message: { Text("Replacing moves the original to the \(W.trash) on the \(W.mac), so you can get it back.") }
@@ -576,11 +576,11 @@ struct PDFEditView: View {
     @ViewBuilder private var top: some View {
         BarIcon("undo", "Undo") { m.undo() }.disabled(!m.canUndo).opacity(m.canUndo ? 1 : 0.4)
             Menu {
-                if source.macPath != nil && link.canEdit { Button { askSave = true } label: { Label("Save to \(link.macName)", systemImage: "laptopcomputer") } }
-                else if link.canEdit { Button { Task { await saveMacNew() } } label: { Label("Save to \(link.macName) (Downloads)", systemImage: "laptopcomputer") } }
+                if source.macPath != nil && link.canEdit { Button { askSave = true } label: { Label("Save to \(link.shown)", systemImage: "laptopcomputer") } }
+                else if link.canEdit { Button { Task { await saveMacNew() } } label: { Label("Save to \(link.shown) (Downloads)", systemImage: "laptopcomputer") } }
                 Button { exportShare() } label: { Label("Share or save to iPhone", systemImage: "square.and.arrow.up") }
                 if let p = source.macPath, link.canEdit {
-                    Button { Task { _ = try? await link.call("open", ["path": p]); flash($toast, "Opened on \(link.macName)") } } label: {
+                    Button { Task { _ = try? await link.call("open", ["path": p]); flash($toast, "Opened on \(link.shown)") } } label: {
                         Label("Edit existing words on the \(W.mac)", systemImage: "character.cursor.ibeam")
                     }
                 }
@@ -669,28 +669,28 @@ struct PDFEditView: View {
 
     private func saveMac(replace: Bool) async {
         guard let path = source.macPath else { return }
-        saving = "Saving to \(link.macName)…"
+        saving = "Saving to \(link.shown)…"
         do {
             let data = try m.exportData()
-            let dir = (path as NSString).deletingLastPathComponent
-            let file = (path as NSString).lastPathComponent
+            let dir = FilePath.up(path)
+            let file = FilePath.name(path)
             let base = (file as NSString).deletingPathExtension
             if replace { _ = try await link.call("trash", ["paths": [path]]) }
             let landed = try await link.upload(data, name: replace ? file : "\(base) (edited).pdf", to: dir) { _ in }
             m.dirty = false
-            flash($toast, "Saved \((landed as NSString).lastPathComponent)")
+            flash($toast, "Saved \(FilePath.name(landed))")
         } catch { self.error = error.localizedDescription }
         saving = nil
     }
 
     private func saveMacNew() async {
-        saving = "Saving to \(link.macName)…"
+        saving = "Saving to \(link.shown)…"
         do {
             let data = try m.exportData()
             let dir = (link.info?.home ?? "~") + "/Downloads"
             let landed = try await link.upload(data, name: source.local.lastPathComponent, to: dir) { _ in }
             m.dirty = false
-            flash($toast, "Saved to Downloads as \((landed as NSString).lastPathComponent)")
+            flash($toast, "Saved to Downloads as \(FilePath.name(landed))")
         } catch { self.error = error.localizedDescription }
         saving = nil
     }

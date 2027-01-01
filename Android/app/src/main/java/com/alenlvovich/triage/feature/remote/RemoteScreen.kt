@@ -457,7 +457,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit, staying: () -> Boolea
         // a Windows prompt is up: typed in, sealed for the PC's helper (never through the PC's clipboard)
         if (RemoteFrames.sealedMode) { send(listOf(buildJsonObject { put("k", "text"); put("s", s) })); return }
         scope.launch {
-            try { Core.repo.call("pasteOnMac", args("text" to s)); RemoteFrames.flash("Pasted on $macName") }
+            try { Core.repo.call("pasteOnMac", args("text" to s)); RemoteFrames.flash("Pasted on ${Core.links.computers.display(macName)}") }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { RemoteFrames.flash(e.message ?: "Couldn't paste") }
         }
@@ -610,7 +610,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit, staying: () -> Boolea
                     if (b != null && pcId != null && RemoteFrames.prompt != null)
                         withContext(Dispatchers.Default) { PromptKeys.open(b, pcId) }?.let { (at, f) -> RemoteFrames.sealedSeen(at); RemoteFrames.receive(f, sealed = true) }
                 }
-                is LinkEvent.Clipboard -> RemoteFrames.flash("Copied from ${Core.links.active.value.macName.value}")
+                is LinkEvent.Clipboard -> RemoteFrames.flash("Copied from ${Core.links.computers.display(Core.links.active.value.macName.value)}")
                 else -> {}
             }
         }
@@ -1156,7 +1156,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit, staying: () -> Boolea
                 dismissButton = { com.alenlvovich.triage.ui.skin.TextButton(onClick = { replaceCode = null }) { Text("Cancel") } })
         }
         Status(Modifier.align(if (inShell) Alignment.TopCenter else Alignment.Center).padding(top = if (inShell) 24.dp else 0.dp), if (demo && inShell) null else error, !(demo && inShell) && starting && RemoteFrames.image == null && !RemoteFrames.video, noInput, demo && !inShell,
-            appName?.let { "Bringing up $it…" } ?: "Connecting to $macName's screen…", mac, { restart() }, exit)
+            appName?.let { "Bringing up $it…" } ?: "Connecting to ${Core.links.computers.display(macName)}'s screen…", mac, { restart() }, exit)
         // a hardware keyboard types into the computer whichever keyboard is picked
         if (hardwareKeys) KeyCapture(!typing && !showApps, { send(it) }, armed)
     } }

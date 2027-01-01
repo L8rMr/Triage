@@ -257,7 +257,7 @@ final class Pro: ObservableObject {
         do {
             // `auto`: the computer keeps a key it has, and one removed there stays removed
             let d = try await link.call("license", quiet ? ["key": key, "auto": true] : ["key": key])
-            if (d["pro"] as? Bool) != false, d["trialDays"] == nil { await say("\(link.macName) has the full version now") }
+            if (d["pro"] as? Bool) != false, d["trialDays"] == nil { await say("\(link.shown) has the full version now") }
         } catch { if !quiet { await say(error.localizedDescription) } }
     }
 
@@ -400,7 +400,7 @@ struct ProSection: View {
                 }
                 Button("Copy Key") { Pasteboard.copyLocal(key) }      // this phone only (no Universal Clipboard), gone in 2 minutes
                 if link.phase == .ready, link.supports("license"), link.needsKey {
-                    Button("Unlock \(link.macName) Too") { Task { await pro.unlock(link) } }
+                    Button("Unlock \(link.shown) Too") { Task { await pro.unlock(link) } }
                 }
             }
             if pro.key == nil { KeyEntry() }

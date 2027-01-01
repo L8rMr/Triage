@@ -96,9 +96,19 @@ struct ClassicBar: View {
     private var named: Bool { !b.pulse || titles.gone.contains(b.title) }
 
     var body: some View {
-        HStack(spacing: 8) {
-            if let c = b.close { words(c) }
-            else if let back = b.back { BarIcon("back", "Back", back).foregroundStyle(Color.ink).modifier(ClassicGlass(shape: Circle())) }
+        Group {
+            if b.computer == nil { MiddleBar { HStack(spacing: 0) { leading }; middle; HStack(spacing: 8) { trailing } } } else { HStack(spacing: 8) { leading; withComputer; HStack(spacing: 8) { trailing }.fixedSize().layoutPriority(2) } }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)          // iOS's own bars don't grow either
+        .foregroundStyle(Color.ink).padding(.horizontal, 16).padding(.top, b.close != nil ? 14 : 2).padding(.bottom, 6).frame(minHeight: 52)
+        .background { ClassicFade(from: .bottom, solid: 0.45).padding(.bottom, -8).ignoresSafeArea() }
+    }
+
+    @ViewBuilder private var leading: some View {
+        if let c = b.close { words(c) }
+        else if let back = b.back { BarIcon("back", "Back", back).foregroundStyle(Color.ink).modifier(ClassicGlass(shape: Circle())) }
+    }
+    @ViewBuilder private var withComputer: some View {
             if let c = b.computer {
                 c.layoutPriority(1)
                 // the page's name fits beside a short computer name, and steps aside for a long one
@@ -107,13 +117,7 @@ struct ClassicBar: View {
                     Color.clear.frame(width: 0, height: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else { Spacer(minLength: 0) }
-            HStack(spacing: 8) { trailing }.fixedSize().layoutPriority(2)
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)          // iOS's own bars don't grow either
-        .overlay { if b.computer == nil { middle } }
-        .foregroundStyle(Color.ink).padding(.horizontal, 16).padding(.top, b.close != nil ? 14 : 2).padding(.bottom, 6).frame(minHeight: 52)
-        .background { ClassicFade(from: .bottom, solid: 0.45).padding(.bottom, -8).ignoresSafeArea() }
+            }
     }
 
     private var middle: some View {
@@ -121,7 +125,6 @@ struct ClassicBar: View {
             if named { Text(b.title).type(.headline).lineLimit(1).accessibilityAddTraits(.isHeader) }
             if let w = b.whose { Text(w).type(.caption2).foregroundStyle(Color.quiet).lineLimit(1) }
         }
-        .padding(.horizontal, 104).dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     @ViewBuilder private var trailing: some View {
@@ -182,12 +185,12 @@ struct ClassicHead: View {
                     .onScrollVisibilityChange(threshold: 0.3) { v in ClassicTitles.shared.say(h.title, seen: v) }
                 }
             }
-            if let s = h.sentence { Text(s).type(.body).fixedSize(horizontal: false, vertical: true) }
+            if let s = h.quiet || h.pulse == nil ? h.sentence : h.underTitle { Text(s).type(.body).fixedSize(horizontal: false, vertical: true) }
             if let n = h.note { Text(n).type(.subheadline).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true) }
         }
         .foregroundStyle(Color.ink).padding(.horizontal, Skins.tokens.pad).frame(maxWidth: .infinity, alignment: .leading)
     }
-    private var title: some View { Text(h.title).type(.largeTitle).accessibilityAddTraits(.isHeader) }
+    private var title: some View { Text(h.bigTitle).type(.largeTitle).accessibilityAddTraits(.isHeader) }
 }
 
 /// A tiny line and the number, on every page. It opens Heart.

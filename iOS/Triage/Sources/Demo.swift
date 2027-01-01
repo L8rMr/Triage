@@ -115,6 +115,7 @@ enum Demo {
     }
 
     static func entries(_ path: String) -> [[String: Any]] {
+        let path = path.contains(":") ? "\(home)/Downloads" : path
         switch path {
         case home, "~", "":
             return ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Projects"].map { f(home, $0, folder: true, daysAgo: 0.2) }
@@ -195,6 +196,7 @@ enum Demo {
         if op == "toolTerm" { return try term(a) }
         if op == "toolReport", let r = file["toolReport:\(a["id"] as? String ?? "")"] as? [String: Any] { return r }
         if !["vitals", "info", "apps", "list", "glance", "aiAsks"].contains(op), let r = file[op] as? [String: Any] { return r }
+        if op == "thumb" { let r = UIGraphicsImageRenderer(size: CGSize(width: 45, height: 80)); let i = r.image { c in UIColor(hue: CGFloat(abs((a["path"] as? String ?? "").count * 37 % 100)) / 100, saturation: 0.7, brightness: 0.8, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: 0, width: 45, height: 80)); UIColor.white.setFill(); c.cgContext.fillEllipse(in: CGRect(x: 10, y: 28, width: 24, height: 24)) }; return ["jpg": i.jpegData(compressionQuality: 0.8)!.base64EncodedString()] }
         switch op {
         case "vitals": return vitals()
         case "info": return info
@@ -205,8 +207,11 @@ enum Demo {
         case "list": return ["entries": entries(a["path"] as? String ?? home)]
         case "search":
             let q = (a["q"] as? String ?? a["query"] as? String ?? "").lowercased()
-            let all = entries("\(home)/Downloads") + entries("\(home)/Documents")
-            return ["hits": all.filter { q.isEmpty || ($0["name"] as? String ?? "").lowercased().contains(q) }]
+            let all = entries("\(home)/Downloads") + entries("\(home)/Documents"), w = PhoneDrive.understand(q)
+            return ["hits": all.filter { e in
+                let n = (e["name"] as? String ?? "").lowercased(), x = (n as NSString).pathExtension
+                return w.words.allSatisfy(n.contains) && (w.kinds.isEmpty || w.kinds.contains(PhoneDrive.kind(n))) && (w.exts.isEmpty || w.exts.contains(x)) && (e["size"] as? NSNumber)?.intValue ?? 0 >= w.minBytes
+            }]
         case "favorites":
             return ["places": [["name": "Home", "path": home, "symbol": "house"], ["name": "Desktop", "path": "\(home)/Desktop", "symbol": "menubar.dock.rectangle"],
                                ["name": "Documents", "path": "\(home)/Documents", "symbol": "doc"], ["name": "Downloads", "path": "\(home)/Downloads", "symbol": "arrow.down.circle"]]]
@@ -277,6 +282,7 @@ enum Demo {
         case "files": FilesScreen(path: "\(home)/Downloads")
         case "tools": ToolsScreen()
         case "filesroot": FilesScreen(path: nil)
+        case "filespc": FolderScreen(path: "C:\\Users\\alex\\Downloads")
         case "settings", "appearance": SettingsScreen()
         case "howto": HowToScreen()
         case "tour", "tournews", "tourlast": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); if shot == "tournews" { GuideWalk.shared.news(Guide.new(since: "1.1.19", upTo: "9")) } else { GuideWalk.shared.quick(); if shot == "tourlast" { GuideWalk.shared.step(4) } } }

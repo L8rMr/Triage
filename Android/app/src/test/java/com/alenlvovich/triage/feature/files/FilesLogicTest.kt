@@ -13,6 +13,16 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+class FileFilterTest {
+    @Test fun words() {
+        assertEquals("", FileFilter().asked("  ")); assertEquals("plan", FileFilter().asked(" plan "))
+        assertEquals("largest video over 100 mb this week beach in downloads", FileFilter("video", "this week", "over 100 mb", "largest").asked("beach in downloads"))
+        val f = FileFilter(kind = "pdf", size = "over 1 gb"); assertEquals(listOf("PDFs", "Over 1 GB"), f.picked(false).map { it.first }); assertEquals(FileFilter(size = "over 1 gb"), f.picked(false)[0].second)
+        assertEquals(f, FileFilter.of(f.route())); assertEquals(FileFilter(), FileFilter.of("")); assertEquals(FileFilter(), FileFilter.of(null))
+        assertTrue(FileFilter.ownOrder("largest video")); assertFalse(FileFilter.ownOrder("video"))
+    }
+}
+
 class PathsTest {
     @Test fun names() {
         assertEquals("a.txt", Paths.name("/Users/me/a.txt"))
