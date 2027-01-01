@@ -1,27 +1,33 @@
 ** TEST BUILD SUCCEEDED **
 SAW device com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-2
-SAW device com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
-SAW id E2ABF85F-25AA-41AB-9060-6CA3D8D44C8A
+SAW device com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2
+SAW id AC31A9BE-DA37-4167-B24C-08DDEBECEB02
 
 IOSurfaceClientSetSurfaceNotify failed e00002c7
-2027-01-01 17:35:28.038968+0000 Triage[13931:44972] fopen failed for data file: errno = 2 (No such file or directory)
-2027-01-01 17:35:29.011831+0000 Triage[13931:44972] fopen failed for data file: errno = 2 (No such file or directory)
-2027-01-01 17:35:38.874027+0000 Triage[13931:44972] [Triage] *** ERROR: CGImageSourceCreateThumbnailAtIndexEx:5550: create thumbnail at index failed
-2027-01-01 17:35:38.874409+0000 Triage[13931:44972] [Triage] CGImageSourceCreateThumbnailAtIndexEx:5571: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [1] {alw:1, abs: -1 tra:1 max:2400}
-	 Executed 3 tests, with 0 failures (0 unexpected) in 3.013 (3.019) seconds
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.115 (0.118) seconds
-	 Executed 4 tests, with 0 failures (0 unexpected) in 0.452 (0.455) seconds
-	 Executed 43 tests, with 1 test skipped and 0 failures (0 unexpected) in 19.869 (19.909) seconds
-	 Executed 53 tests, with 1 test skipped and 0 failures (0 unexpected) in 23.449 (23.503) seconds
-	 Executed 53 tests, with 1 test skipped and 0 failures (0 unexpected) in 23.449 (23.507) seconds
-2027-01-01 17:36:26.368 xcodebuild[12271:39997] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
-objc[14681]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.ZOgm1y/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106bb0310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.ZOgm1y/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a00c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
-/Users/runner/work/Triage/Triage/iOS/TriageUITests/Menus.swift:6: error: -[TriageUITests.Menus testMenus] : Failed to tap "More" Button: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate '"More" IN identifiers'`, given input App element pid: 15071
-Test Case '-[TriageUITests.Menus testMenus]' failed (40.837 seconds).
-Test Suite 'Menus' failed at 2027-01-01 17:37:00.810.
-	 Executed 1 test, with 1 failure (0 unexpected) in 40.837 (40.868) seconds
-Test Suite 'TriageUITests.xctest' failed at 2027-01-01 17:37:00.813.
-	 Executed 1 test, with 1 failure (0 unexpected) in 40.837 (40.871) seconds
-Test Suite 'All tests' failed at 2027-01-01 17:37:00.814.
-	 Executed 1 test, with 1 failure (0 unexpected) in 40.837 (40.873) seconds
+2027-01-01 18:00:40.998978+0000 Triage[12961:41818] fopen failed for data file: errno = 2 (No such file or directory)
+2027-01-01 18:00:41.759381+0000 Triage[12961:41818] fopen failed for data file: errno = 2 (No such file or directory)
+2027-01-01 18:00:48.910216+0000 Triage[12961:41818] [Triage] *** ERROR: CGImageSourceCreateThumbnailAtIndexEx:5550: create thumbnail at index failed
+2027-01-01 18:00:48.910552+0000 Triage[12961:41818] [Triage] CGImageSourceCreateThumbnailAtIndexEx:5571: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [1] {alw:1, abs: -1 tra:1 max:2400}
+	 Executed 3 tests, with 0 failures (0 unexpected) in 2.143 (2.148) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.051 (0.052) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.392 (0.394) seconds
+	 Executed 43 tests, with 1 test skipped and 0 failures (0 unexpected) in 18.532 (18.614) seconds
+	 Executed 53 tests, with 1 test skipped and 0 failures (0 unexpected) in 21.118 (21.211) seconds
+	 Executed 53 tests, with 1 test skipped and 0 failures (0 unexpected) in 21.118 (21.214) seconds
+objc[14287]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.C6wLtv/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1052b0310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.C6wLtv/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1052e4398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+2027-01-01 18:01:23.385 xcodebuild[11743:38277] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+SAW first: ["Heart, 77 beats per minute, calm", "Home", "Files", "Remote", "Tools", "Settings", "Home", "Files", "Remote", "Tools", "Settings", "MacBook Pro, connected. Volume, sleep, and your other computers", "Up one folder", "More, More", "Alerts", "Help", "", "Filters, Filters", "", "Client photos, Changed 8:25 AM", "More for Client photos, More for Client photos", "Invoices 2026, Changed 12/26/2026", "More for Invoices 2026, More for Invoices 2026", "boarding-pass.pdf, Changed 12/23/2026, 210 KB", "More for boarding-pass.pdf, More for boarding-pass.pdf", "Docker.dmg, Changed 10/30/2026, 639.6 MB", "More for Docker.dmg, More for Docker.dmg", "IMG_4821.HEIC, Changed 6:01 AM, 3.3 MB", "More for IMG_4821.HEIC, More for IMG_4821.HEIC", "Keynote draft.key, Changed 12/30/2026, 50.3 MB"] 0 0
+    t =    48.03s                 Retrying failed scroll-to-visible with containing cell Cell
+SAW sort: ["Heart, 77 beats per minute, calm", "Home", "Files", "Remote", "Tools", "Settings", "Home", "Files", "Remote", "Tools", "Settings", "Sort By", "Name", "Date Modified", "Size", "Kind", "MacBook Pro, connected. Volume, sleep, and your other computers", "Up one folder", "More, More", "Alerts", "Help", "", "Filters, Filters", "", "Client photos, Changed 8:25 AM", "More for Client photos, More for Client photos", "Invoices 2026, Changed 12/26/2026", "More for Invoices 2026, More for Invoices 2026", "boarding-pass.pdf, Changed 12/23/2026, 210 KB", "More for boarding-pass.pdf, More for boarding-pass.pdf", "Docker.dmg, Changed 10/30/2026, 639.6 MB", "More for Docker.dmg, More for Docker.dmg", "IMG_4821.HEIC, Changed 6:01 AM, 3.3 MB", "More for IMG_4821.HEIC, More for IMG_4821.HEIC", "Keynote draft.key, Changed 12/30/2026, 50.3 MB", "More for Keynote draft.key, More for Keynote draft.key", "Lease signed.pdf, Changed 12/29/2026, 1.5 MB", "More for Lease signed.pdf, More for Lease signed.pdf", "Logo final.png, Changed 12/28/2026, 820 KB", "More for Logo final.png, More for Logo final.png", "Podcast ep 12.wav, Changed 12/25/2026, 432 MB", "More for Podcast ep 12.wav, More for Podcast ep 12.wav", "Q4 budget.xlsx, Changed 12/31/2026, 380 KB", "More for Q4 budget.xlsx, More for Q4 budget.xlsx", "Screen Recording 2026-12-03.mov, Changed 12/27/2026, 1.29 GB", "More for Screen Recording 2026-12-03.mov, More for Screen Recording 2026-12-03.mov", "Xcode_16.2.xip, Changed 11/21/2026, 3.65 GB", "More for Xcode_16.2.xip, More for Xcode_16.2.xip", "", "", "", "", "", "", "", "", "", "", "", ""]
+    t =    99.04s                 Retrying failed scroll-to-visible with containing cell Cell
+    t =   109.93s                 Retrying failed scroll-to-visible with containing cell Cell
+SAW kind: ["Heart, 76 beats per minute, calm", "Home", "Files", "Remote", "Tools", "Settings", "Home", "Files", "Remote", "Tools", "Settings", "Kind", "Any kind", "Photos", "Videos", "Screenshots", "PDFs", "Documents", "Music and audio", "Archives", "Installers", "MacBook Pro, connected. Volume, sleep, and your other computers", "Up one folder", "More, More", "Alerts", "Help", "", "Filters, Filters", "", "Xcode_16.2.xip, Changed 11/21/2026, 3.65 GB", "More for Xcode_16.2.xip, More for Xcode_16.2.xip", "Screen Recording 2026-12-03.mov, Changed 12/27/2026, 1.29 GB", "More for Screen Recording 2026-12-03.mov, More for Screen Recording 2026-12-03.mov", "Docker.dmg, Changed 10/30/2026, 639.6 MB", "More for Docker.dmg, More for Docker.dmg", "Podcast ep 12.wav, Changed 12/25/2026, 432 MB", "More for Podcast ep 12.wav, More for Podcast ep 12.wav", "Keynote draft.key, Changed 12/30/2026, 50.3 MB", "More for Keynote draft.key, More for Keynote draft.key", "IMG_4821.HEIC, Changed 6:01 AM, 3.3 MB", "More for IMG_4821.HEIC, More for IMG_4821.HEIC", "Lease signed.pdf, Changed 12/29/2026, 1.5 MB", "More for Lease signed.pdf, More for Lease signed.pdf", "Logo final.png, Changed 12/28/2026, 820 KB", "More for Logo final.png, More for Logo final.png", "Q4 budget.xlsx, Changed 12/31/2026, 380 KB", "More for Q4 budget.xlsx, More for Q4 budget.xlsx", "boarding-pass.pdf, Changed 12/23/2026, 210 KB", "More for boarding-pass.pdf, More for boarding-pass.pdf", "Client photos, Changed 8:25 AM", "More for Client photos, More for Client photos", "Invoices 2026, Changed 12/26/2026", "More for Invoices 2026, More for Invoices 2026", "", "", "", "", "", "", "", "", "", "", "", ""]
+/Users/runner/work/Triage/Triage/iOS/TriageUITests/Menus.swift:10: error: -[TriageUITests.Menus testMenus] : Failed to failed to compute hit point for Button, {{132.0, 404.3}, {250.0, 42.0}}, label: 'Videos': Activation point invalid and no suggested hit points based on element frame. (Underlying Error: Activation point invalid and no suggested hit points based on element frame)
+Test Case '-[TriageUITests.Menus testMenus]' failed (166.755 seconds).
+Test Suite 'Menus' failed at 2027-01-01 18:04:07.725.
+	 Executed 1 test, with 1 failure (0 unexpected) in 166.755 (166.786) seconds
+Test Suite 'TriageUITests.xctest' failed at 2027-01-01 18:04:07.736.
+	 Executed 1 test, with 1 failure (0 unexpected) in 166.755 (166.797) seconds
+Test Suite 'All tests' failed at 2027-01-01 18:04:07.736.
+	 Executed 1 test, with 1 failure (0 unexpected) in 166.755 (166.798) seconds
 ** TEST EXECUTE FAILED **
