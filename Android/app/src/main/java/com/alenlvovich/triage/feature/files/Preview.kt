@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.feature.files
 
 import android.graphics.Bitmap
+import com.alenlvovich.triage.ui.theme.natural
 import android.graphics.BitmapFactory
 import android.graphics.Color as AColor
 import android.graphics.pdf.PdfRenderer
@@ -95,7 +96,7 @@ fun PdfPageImage(pages: PdfPages, index: Int, modifier: Modifier = Modifier, ver
         val px = with(LocalDensity.current) { maxWidth.toPx() }.toInt()
         var bmp by remember(pages, index) { mutableStateOf<Bitmap?>(null) }
         LaunchedEffect(pages, index, px, version) { bmp = pages.render(index, px) }
-        bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+        bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize().natural(), contentScale = ContentScale.FillBounds) }
     }
 }
 

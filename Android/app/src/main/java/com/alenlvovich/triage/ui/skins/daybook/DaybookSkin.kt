@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.daybook
 
 import androidx.compose.foundation.layout.Arrangement
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -98,7 +99,7 @@ class DaybookSkin : ClassicSkin("daybook") {
     @Composable override fun Tools(s: ToolsState) = BookTools(s)
     @Composable override fun Space(s: SpaceState) = BookSpace(s)
 
-    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().paper(), content = content)
+    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().paper().ground(), content = content)
     /** Rows on the page itself, let out by their own padding so words start at the margin; in an AI question, a slip. */
     @Composable
     override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier {

@@ -205,6 +205,16 @@ final class ThemeStore: ObservableObject {
     /// Appearance › Colors: a color of their own for buttons and switches, and for highlights; "" follows All buttons.
     @Published var buttonHex: String { didSet { d.set(buttonHex, forKey: "theme.buttonColor") } }
     @Published var highlightHex: String { didSet { d.set(highlightHex, forKey: "theme.highlightColor") } }
+    /// Appearance › Background: your own color under everything ("" is the theme's), a wallpaper ("" for none, one of ours, or "own") and how
+    /// strong it is, and colors turned over: "", "smart" (light and dark swap), or "full".
+    @Published var backHex: String { didSet { Ground.set(backHex); d.set(backHex, forKey: "theme.background") } }
+    @Published var paper: String { didSet { d.set(paper, forKey: "theme.wallpaper") } }
+    @Published var paperStrength: Double { didSet { d.set(paperStrength, forKey: "theme.wallpaperStrength") } }
+    @Published var invert: String { didSet { d.set(invert, forKey: "theme.invert") } }
+    /// Counted up when your own picture is replaced by another.
+    @Published var ownStamp = 0
+    /// Which color's wheel is open in Settings. Here, because a new color redraws Settings too.
+    var wheel = ""
     /// Appearance › Show and hide: rail pages and Home widgets that are hidden.
     @Published var hidden: Set<String> { didSet { d.set(Array(hidden), forKey: "custom.hidden") } }
     func shown(_ id: String) -> Bool { !hidden.contains(id) }
@@ -233,6 +243,10 @@ final class ThemeStore: ObservableObject {
         accentHex = d.string(forKey: "theme.accent") ?? ""
         buttonHex = d.string(forKey: "theme.buttonColor") ?? ""
         highlightHex = d.string(forKey: "theme.highlightColor") ?? ""
+        backHex = d.string(forKey: "theme.background") ?? ""
+        paper = d.string(forKey: "theme.wallpaper") ?? ""
+        paperStrength = d.object(forKey: "theme.wallpaperStrength") as? Double ?? 0.7
+        invert = d.string(forKey: "theme.invert") ?? ""
         hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
         mode = d.string(forKey: "theme.mode") ?? "auto"
         density = d.string(forKey: "theme.density") ?? "comfortable"
@@ -240,6 +254,7 @@ final class ThemeStore: ObservableObject {
         reduceMotion = d.object(forKey: "theme.motion") as? Bool ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         chromeOn = d.object(forKey: "theme.chrome") as? Bool ?? true
         glowOn = d.object(forKey: "theme.glow") as? Bool ?? true
+        Ground.set(backHex)
         Fonts.registerBundled()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
                                                           object: nil, queue: .main) { [weak self] _ in
@@ -267,6 +282,7 @@ final class ThemeStore: ObservableObject {
     var buttonTint: Color { Color(hexString: buttonHex) ?? Color(hexString: accentHex) ?? Skins.current.palette.accent }
     var scheme: ColorScheme? {
         if let s = current.scheme { return s }
+        if let s = Ground.scheme(current.id) { return s }
         return lightOrDark == "light" ? .light : lightOrDark == "dark" ? .dark : nil
     }
     /// auto, light, or dark: what the person picked, or how this theme opens while they haven't.
@@ -275,7 +291,7 @@ final class ThemeStore: ObservableObject {
         return f == .dark ? "dark" : "light"
     }
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
-    var revision: String { "\(themeID)|\(accentHex)|\(lightOrDark)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)|\(contrast)|\(looks)" }
+    var revision: String { "\(themeID)|\(accentHex)|\(lightOrDark)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)|\(contrast)|\(looks)|\(backHex)|\(buttonHex)|\(highlightHex)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
     /// The theme's own color for buttons, unless you picked one.
     var ownButtons: Bool { buttonHex.isEmpty && accentHex.isEmpty }
@@ -318,10 +334,11 @@ struct Themed: ViewModifier {
             .preferredColorScheme(store.scheme)
             .modifier(ForceScheme(scheme: store.scheme))
             .controlSize(skin.native ? (store.density == "compact" ? .small : store.density == "touch" ? .large : .regular) : .regular)
-            .background { if !skin.ownShape { skin.backdrop().ignoresSafeArea() } }
+            .background { if !skin.ownShape { ZStack { skin.backdrop(); WallpaperView() }.ignoresSafeArea() } }
             .overlay(alignment: .top) { if skin.native && store.usesCustomChrome { WindowChrome(theme: t).ignoresSafeArea(edges: .top) } }
             .overlay { if let v = skin.veil() { v.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
             .modifier(Glow(color: skin.native && store.glowOn ? t.glow : nil))
+            .modifier(Inverted(how: store.invert))
             .background(TrafficLights(hidden: !skin.systemFrame, at: skin.windowButtons))
     }
 }
@@ -661,6 +678,7 @@ struct ThemedPanel: ViewModifier {
             .modifier(ForceScheme(scheme: store.scheme))
             .background(skin.backdrop())
             .overlay { if let v = skin.veil() { v.allowsHitTesting(false).accessibilityHidden(true) } }
+            .modifier(Inverted(how: store.invert))
     }
 }
 

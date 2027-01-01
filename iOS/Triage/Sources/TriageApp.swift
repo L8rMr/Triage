@@ -9,6 +9,8 @@ struct TriageRemoteApp: App {
 
     init() {
         ThemeModel.allows = { Skins.scheme($0) }
+        ThemeModel.ground = { Ground.scheme($0) }
+        ThemeModel.picked = { Ground.set($0) }; Ground.set(ThemeModel.shared.backHex)
         CrashReports.shared.start()              // first, so a crash while opening is caught; opt-in, and nothing without a report address
         WidgetFeed.shared.register()      // background refreshes for the Home Screen widgets
         DispatchQueue.global(qos: .utility).async { DownloadCache.purge() }      // yesterday's downloaded copies
@@ -70,6 +72,7 @@ private struct Root: View {
         .overlay { Worn { s in if let o = s.overlay() { o } } }
         .overlay { DialogLayer(host: .window) }
         .modifier(Dressed())
+        .modifier(Inverted(clock: true))
         .preferredColorScheme(theme.scheme)
         .onAppear {
             WidgetFeed.shared.start()

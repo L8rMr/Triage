@@ -41,6 +41,18 @@ class SkinTest {
         assertSame(Skins.triage, Skins.of("hologram")); assertSame(Skins.triage, Skins.of(""))
     }
 
+    /** Your own background, in every theme: the same cases on all four apps (Themes/ground.json). */
+    @Test fun ground() {
+        val (ran, wrong) = com.alenlvovich.triage.core.GroundMath.check(Json.parseToJsonElement(File(themes, "ground.json").readText()) as kotlinx.serialization.json.JsonArray)
+        assertTrue(ran > 100); assertEquals(emptyList<String>(), wrong)
+        for (p in com.alenlvovich.triage.ui.theme.Ground.papers) for (s in listOf("wide", "tall")) assertTrue(p.id, File(themes, "wallpapers/${p.id}-$s.png").exists())
+        // words read on any color, in every theme as this phone draws it
+        for (id in Skins.ids) for (hex in listOf("FF0000", "FFD60A", "0A2A6B", "000000", "FFFFFF", "808080")) {
+            val k = Skins.of(id); val pick = com.alenlvovich.triage.core.Rgb.of(hex); val was = k.palette(com.alenlvovich.triage.ui.theme.Ground.dark(pick, k) ?: false); val p = com.alenlvovich.triage.ui.theme.Ground.dress(was, pick)
+            assertTrue("$id $hex", Readable.contrast(p.text, p.bg) >= minOf(6.9, Readable.contrast(was.text, was.bg) - 0.1)); assertTrue("$id $hex dim", Readable.contrast(p.secondary, p.bg) >= minOf(4.4, Readable.contrast(was.secondary, was.bg) - 0.1))
+        }
+    }
+
     @Test fun namesPeopleSee() {
         assertEquals("Ulm", Palette.all.first { it.id == "braun" }.name)
         for (p in Palette.all) assertFalse("${p.name} ${p.era}".let { "Braun" in it || "Rams" in it })

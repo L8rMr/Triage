@@ -70,7 +70,7 @@ sealed class Shell95 : ShellView
         var split = new GridSplitter { Width = 4, HorizontalAlignment = HorizontalAlignment.Stretch, Background = Brushes.Transparent, Focusable = false, ResizeBehavior = GridResizeBehavior.PreviousAndNext }; split.Template = new ControlTemplate(typeof(GridSplitter)) { VisualTree = new FrameworkElementFactory(typeof(Border)).Also(f => f.SetValue(Border.BackgroundProperty, Brushes.Transparent)) };
         split.DragCompleted += (_, _) => Store.Set("win95.tree", side.ActualWidth - 10 * G); SetColumn(split, 1); main.Children.Add(split);
         head = s.T0(""); path = s.T0(""); head.VerticalAlignment = path.VerticalAlignment = VerticalAlignment.Center; path.TextTrimming = TextTrimming.CharacterEllipsis;
-        var b = new DockPanel(); var strip = Strip(Ui.Row(head, path)); DockPanel.SetDock(strip, Dock.Top); b.Children.Add(strip); b.Children.Add(Host); SetColumn(b, 2); main.Children.Add(b);
+        var b = new DockPanel(); var strip = Strip(Ui.Row(head, path)); DockPanel.SetDock(strip, Dock.Top); b.Children.Add(strip); b.Children.Add(Host); if (Ground.Any) Host.Background = Ground.Under(Color.FromRgb(0xC0, 0xC0, 0xC0)); SetColumn(b, 2); main.Children.Add(b);
         d.Children.Add(main);
         Children.Add(full ? new Border { Child = d, Background = W95.Face } : new Frame95(Bevel.Window, d) { Padding = new Thickness(2) });
         KeyboardNavigation.SetDirectionalNavigation(tree, KeyboardNavigationMode.Contained);

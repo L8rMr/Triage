@@ -182,6 +182,7 @@ struct Thumb: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().scaledToFit()
             }
         }
+        .natural()
         .task(id: url) {
             let key = ThumbCache.key(url, size)
             if let hit = ThumbCache.store.object(forKey: key) { image = hit; return }

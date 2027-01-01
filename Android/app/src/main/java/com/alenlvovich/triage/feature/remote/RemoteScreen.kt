@@ -186,6 +186,7 @@ private val after = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 @Composable
 fun RemoteScreen(nav: NavHostController) {
     ProGate("Remote screen") {
+        androidx.compose.runtime.DisposableEffect(Unit) { Core.theme.upright.value = true; onDispose { Core.theme.upright.value = false } }      // the computer's own colors
         // closing goes back to the tab you came from (the iPhone's `section = previous`)
         val exit = { nav.tab(TabMemory.beforeRemote) }
         androidx.activity.compose.BackHandler { exit() }

@@ -166,10 +166,10 @@ public sealed class Tokens
         Json = j;
         JsonElement more = default;
         if (j.TryGetProperty("more", out var all) && all.ValueKind == JsonValueKind.Object && all.TryGetProperty(Dark ? "dark" : "light", out var m) && m.ValueKind == JsonValueKind.Object) more = m;
-        Color? C(string k) => c.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? Kit.Hex(v.GetString()) : null;
+        Color? C(string k) => c.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String && Kit.Hex(v.GetString()) is { } x ? Ground.Dress(x, k, Id, Dark) : null;
         Color? M(string k) => More.TryGetValue(k, out var v) ? v : null;
-        foreach (var p in c.EnumerateObject()) if (p.Value.ValueKind == JsonValueKind.String && Kit.Hex(p.Value.GetString()) is { } x) More[p.Name] = x;
-        if (more.ValueKind == JsonValueKind.Object) foreach (var p in more.EnumerateObject()) if (p.Value.ValueKind == JsonValueKind.String && Kit.Hex(p.Value.GetString()) is { } x) More[p.Name] = x;
+        foreach (var p in c.EnumerateObject()) if (p.Value.ValueKind == JsonValueKind.String && Kit.Hex(p.Value.GetString()) is { } x) More[p.Name] = Ground.Dress(x, p.Name, Id, Dark);
+        if (more.ValueKind == JsonValueKind.Object) foreach (var p in more.EnumerateObject()) if (p.Value.ValueKind == JsonValueKind.String && Kit.Hex(p.Value.GetString()) is { } x) More[p.Name] = Ground.Dress(x, p.Name, Id, Dark);
         Bg = C("bg") ?? Colors.White; Surface = C("surface") ?? Bg; Sidebar = C("sidebar") ?? Bg; Ink = C("ink") ?? Colors.Black; Dim = C("dim") ?? Ink; Line = C("line") ?? Dim;
         Accent = C("accent") ?? Ink; AccentInk = C("accentInk") ?? On(Accent); Good = C("good") ?? Accent; Busy = C("busy") ?? Accent; Warn = C("warn") ?? Accent;
         Selection = C("selection") ?? Accent; SelectionInk = C("selectionInk") ?? On(Selection); Field = C("field") ?? Surface; Button = C("button") ?? Surface; ButtonInk = C("buttonInk") ?? Ink;

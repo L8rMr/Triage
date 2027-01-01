@@ -40,7 +40,7 @@ struct XPShell: View {
                 if model.isInBrowser { XPGroove(); XPFileBar(pane: model.active).frame(height: 26 + g) }
                 HStack(spacing: 0) {
                     XPPane().frame(width: 212 + g * 6)
-                    parts.page.clipped().background { Color.white }
+                    parts.page.clipped().background { PageGround(own: .white) }
                 }
                 XPGroove()
                 XPStatus().frame(height: 21 + g)

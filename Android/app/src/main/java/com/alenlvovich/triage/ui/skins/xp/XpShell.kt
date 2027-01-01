@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.xp
 
 import androidx.compose.foundation.Canvas
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,7 +105,7 @@ private val PlacesTall = 53.dp
 @Composable
 internal fun XpShell(s: ShellState, page: @Composable () -> Unit) {
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(Color.White)) {
         val pane = maxWidth >= 600.dp && s.tabs.isNotEmpty(); val broad = maxWidth >= 840.dp
         Column(Modifier.fillMaxSize().imePadding()) {
             TitleBar(s)

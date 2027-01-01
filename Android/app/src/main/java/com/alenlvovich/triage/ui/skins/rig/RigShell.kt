@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.rig
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +74,7 @@ internal val LocalOpenHeart = staticCompositionLocalOf<(() -> Unit)?> { null }
 @Composable
 internal fun RigShell(s: ShellState, page: @Composable () -> Unit) {
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Rig.seam)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(Rig.seam)) {
         val across = maxWidth >= 600.dp && s.tabs.isNotEmpty()      // the desktop's tabs, over the page
         val low = maxHeight < 480.dp
         Column(Modifier.fillMaxSize().imePadding()) {

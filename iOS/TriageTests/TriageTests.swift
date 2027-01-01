@@ -521,6 +521,26 @@ extension TriageTests {
     }
 }
 
+/// Your own background, in every theme: the same cases on all four apps (Themes/ground.json).
+@MainActor final class GroundTests: XCTestCase {
+    func testRules() throws {
+        let u = try XCTUnwrap(Kit.folder?.appendingPathComponent("ground.json")), r = GroundMath.check(try Data(contentsOf: u))
+        XCTAssertGreaterThan(r.ran, 100); XCTAssertEqual(r.wrong.prefix(5).joined(separator: ", "), "")
+    }
+    func testWallpapers() {
+        for p in Ground.papers { for wide in [true, false] { for dark in [true, false] { XCTAssertNotNil(Ground.image(p.id, wide: wide, dark: dark, small: true), p.id) } } }
+        XCTAssertNotNil(Ground.keep(Data("not a picture".utf8)))
+    }
+    func testBackground() {
+        let t = ThemeModel.shared, was = (t.backHex, t.choice); defer { t.backHex = was.0; t.choice = was.1 }
+        t.choice = "vitalos"; t.backHex = ""; XCTAssertNil(Ground.scheme("vitalos"))
+        t.backHex = "0A2A6B"; XCTAssertEqual(t.scheme, .dark); XCTAssertEqual(Ground.color(Kit.of("vitalos"), dark: true)?.hex, "0A2A6B")
+        t.backHex = "FFD60A"; XCTAssertEqual(t.scheme, .light)
+        t.choice = "win95"; XCTAssertEqual(t.scheme, .light)          // it comes in one, whatever you pick
+        let c = RGB(200, 40, 90), h = ColorWheel.hsv(c); XCTAssertEqual(ColorWheel.rgb(h.h, h.s, h.v), c)
+    }
+}
+
 /// Every place in the guide is a real page here. The Mac and the PC have the same cases.
 @MainActor final class GuideTests: XCTestCase {
     func testPlaces() {

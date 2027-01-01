@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.win95
 
 import androidx.compose.foundation.ScrollState
+import com.alenlvovich.triage.ui.theme.turned
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,7 +53,7 @@ internal val LocalCaption = staticCompositionLocalOf<MutableState<String?>?> { n
 internal fun Over(close: () -> Unit, dim: Float = 0f, darkClock: Boolean = true, content: @Composable BoxScope.() -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     EveryEdge(dim)
     val view = LocalView.current
-    (view.parent as? DialogWindowProvider)?.window?.let { w -> SideEffect { WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = darkClock; isAppearanceLightNavigationBars = true } } }
+    (view.parent as? DialogWindowProvider)?.window?.let { w -> val over = turned(); SideEffect { WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = darkClock != over; isAppearanceLightNavigationBars = !over } } }
     DisposableEffect(Unit) { Desk.over++; onDispose { Desk.over-- } }
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = close), content = content)
 }

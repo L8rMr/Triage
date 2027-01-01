@@ -429,7 +429,7 @@ struct ConverterView: View {
                     ForEach(jobs) { j in
                         HStack(spacing: 0) {
                             HStack(spacing: 6) {
-                                Image(nsImage: NSWorkspace.shared.icon(forFile: j.url.path)).resizable().frame(width: 16, height: 16)
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: j.url.path)).resizable().frame(width: 16, height: 16).natural()
                                 Text(j.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

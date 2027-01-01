@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.gnome
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +72,7 @@ private fun Modifier.topLine(c: Color) = drawBehind { drawRect(c, size = Size(si
 internal fun GnomeShell(s: ShellState, page: @Composable () -> Unit) {
     val p = Triage.palette; val k = adwaita
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(p.bg)) {
         val side = maxWidth >= 720.dp && s.tabs.isNotEmpty()
         val content = maxWidth - 232.dp
         Row(Modifier.fillMaxSize().imePadding()) {

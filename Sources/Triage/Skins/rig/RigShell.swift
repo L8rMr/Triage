@@ -16,7 +16,7 @@ struct RigShell: View {
                 RigFoot(small: g.size.width <= 1000)
             }
         }
-        .background(Rig.seam.ignoresSafeArea())
+        .background(PageGround(own: Rig.seam).ignoresSafeArea())
         .ignoresSafeArea(edges: .top)
     }
 

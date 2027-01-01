@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.win11
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
@@ -90,7 +91,7 @@ class Win11Skin : ClassicSkin("win11") {
     @Composable override fun Space(s: SpaceState) = W11Space(s)
 
     @Composable
-    override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().background(Triage.palette.bg), content = content)
+    override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().ground(Triage.palette.bg), content = content)
     @Composable override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier = modifier.w11Card(first, last)
 
     @Composable

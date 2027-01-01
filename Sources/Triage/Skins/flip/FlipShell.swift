@@ -32,7 +32,7 @@ struct FlipShell: View {
 
     private var screen: some View {
         let p = Clam.now, out = RoundedRectangle(cornerRadius: 20, style: .continuous), lcd = RoundedRectangle(cornerRadius: 15, style: .continuous)
-        return parts.page.foregroundStyle(p.ink).background(p.lcd).clipShape(lcd).padding(5)
+        return parts.page.foregroundStyle(p.ink).background { PageGround(own: p.lcd) }.clipShape(lcd).padding(5)
             .background { out.fill(p.thin.opacity(0.55)).offset(y: 1.5); out.fill(Clam.glass); out.strokeBorder(p.deep.opacity(0.8), lineWidth: 1).padding(-1) }
     }
 }

@@ -65,7 +65,7 @@ public sealed class MacShell : ShellView
 
     public MacShell(Shell shell) : base(shell)
     {
-        SnapsToDevicePixels = true; UseLayoutRounding = true; Background = Ink.Medium;
+        SnapsToDevicePixels = true; UseLayoutRounding = true; Background = Ground.Any ? Ground.Under(Colors.White) : Ink.Medium;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor); RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
         Children.Add(icons); Children.Add(Host); Host.Margin = new Thickness(8, 27, 102, 11);
 

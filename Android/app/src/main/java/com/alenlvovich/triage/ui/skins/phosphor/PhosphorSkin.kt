@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.phosphor
 
 import androidx.compose.foundation.layout.Box
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -117,7 +118,7 @@ class PhosphorSkin : ClassicSkin("phosphor") {
     @Composable
     override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
         val scan = !LocalScanned.current && rememberExtra(SCAN)
-        CompositionLocalProvider(LocalScanned provides true) { Box(modifier.fillMaxSize().scanLines(scan).drawBehind { drawRect(Glass) }, content = content) }
+        CompositionLocalProvider(LocalScanned provides true) { Box(modifier.fillMaxSize().scanLines(scan).ground(Glass), content = content) }
     }
 
     /** Inside a group that has its box already, a card is only its words, drawn out to where the group's own begin. */

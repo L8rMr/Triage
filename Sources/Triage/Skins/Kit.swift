@@ -61,9 +61,13 @@ final class Kit {
         func hex(_ mode: String) -> NSColor? { ((value([mode, name]) ?? value(["more", mode, name])) as? String).flatMap(NSColor.init(kit:)) }
         switch (hex("light"), hex("dark")) {
         case (nil, nil): return fallback
-        case (let l?, nil): return Color(nsColor: l)
-        case (nil, let d?): return Color(nsColor: d)
-        case (let l?, let d?): return .modes(l, d)
+        // asked for when it's drawn, so a background you pick changes every one of them (Ground.swift)
+        case (let l?, nil): return Color(nsColor: NSColor(name: nil) { _ in Ground.dress(l, name, self, dark: false) })
+        case (nil, let d?): return Color(nsColor: NSColor(name: nil) { _ in Ground.dress(d, name, self, dark: true) })
+        case (let l?, let d?): return Color(nsColor: NSColor(name: nil) { [self] in
+            let dark = $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return Ground.dress(dark ? d : l, name, self, dark: dark)
+        })
         }
     }
 

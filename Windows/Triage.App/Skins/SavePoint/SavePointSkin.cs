@@ -136,12 +136,21 @@ public sealed partial class SavePointSkin : Skin
         var m = bars[i]!.Clone(); m.Transform = new TranslateTransform(x, y); m.Freeze(); return m;
     }
     /// The brass frame, and the one sky behind every window, seen from where this one hangs.
-    internal static void Frame(DrawingContext dc, Rect r, double hangs)
+    internal static void Frame(DrawingContext dc, Rect r, double hangs, Rect? all = null)
     {
-        dc.DrawRectangle(Sky.From(r.Y - hangs), null, r); double w = r.Width - 32, h = r.Height - 32; if (w <= 0 || h <= 0) return;
+        if (Ground.Any)     // yours instead of the sky, one picture behind every window
+        {
+            var b = Ground.Under(Colors.Black); if (b is ImageBrush i && all is { } v) { b = new DrawingBrush(new ImageDrawing(i.ImageSource, Fit(i.ImageSource, v))) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = r, ViewportUnits = BrushMappingMode.Absolute, Viewport = r, Stretch = Stretch.None }; RenderOptions.SetBitmapScalingMode(b, BitmapScalingMode.HighQuality); b.Freeze(); }
+            dc.DrawRectangle(b, null, r);
+        }
+        else dc.DrawRectangle(Sky.From(r.Y - hangs), null, r);
+        double w = r.Width - 32, h = r.Height - 32; if (w <= 0 || h <= 0) return;
         dc.DrawRectangle(Bar(1, r.X, r.Y), null, new Rect(r.X + 16, r.Y, w, 16)); dc.DrawRectangle(Bar(7, r.X, r.Bottom), null, new Rect(r.X + 16, r.Bottom - 16, w, 16)); dc.DrawRectangle(Bar(3, r.X, r.Y), null, new Rect(r.X, r.Y + 16, 16, h)); dc.DrawRectangle(Bar(5, r.Right, r.Y), null, new Rect(r.Right - 16, r.Y + 16, 16, h));
         foreach (var (i, x, y) in new[] { (0, r.X, r.Y), (2, r.Right - 16, r.Y), (6, r.X, r.Bottom - 16), (8, r.Right - 16, r.Bottom - 16) }) if (Piece(i) is { } p) dc.DrawImage(p, new Rect(x, y, 16, 16));
     }
+
+    /// The picture big enough to cover `v`, in its middle.
+    static Rect Fit(ImageSource i, Rect v) { var k = Math.Max(v.Width / i.Width, v.Height / i.Height); double w = i.Width * k, h = i.Height * k; return new Rect(v.X + (v.Width - w) / 2, v.Y + (v.Height - h) / 2, w, h); }
 
     /// The sky: one gradient from the top of the screen to the bottom, in steps of 0 to 31, softened by alternate lines.
     internal static class Sky
@@ -187,10 +196,10 @@ public sealed partial class SavePointSkin : Skin
         }
         sealed class Back : FrameworkElement
         {
-            double hangs = double.NaN;
+            double hangs = double.NaN; Rect? view;
             public Back() { RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor); SnapsToDevicePixels = true; LayoutUpdated += (_, _) => { if (IsVisible && Math.Abs(Where() - hangs) > 0.5) InvalidateVisual(); }; }
-            double Where() { try { DependencyObject at = this, top = this; while (VisualTreeHelper.GetParent(at) is { } up) { if (up is ShellView) { top = up; break; } at = up; top = up; } return top is Visual v && top != this ? TransformToAncestor(v).Transform(new Point()).Y : 0; } catch { return 0; } }
-            protected override void OnRender(DrawingContext dc) { hangs = Where(); Frame(dc, new Rect(RenderSize), hangs); }
+            double Where() { try { DependencyObject at = this, top = this; while (VisualTreeHelper.GetParent(at) is { } up) { if (up is ShellView) { top = up; break; } at = up; top = up; } view = null; if (top is not Visual v || top == this) return 0; var p = TransformToAncestor(v).Transform(new Point()); if (v is ShellView s) view = new Rect(-p.X, -p.Y, s.ActualWidth, s.ActualHeight); return p.Y; } catch { return 0; } }
+            protected override void OnRender(DrawingContext dc) { hangs = Where(); Frame(dc, new Rect(RenderSize), hangs, view); }
         }
     }
     /// The line between two groups: a dark dot, a light one.

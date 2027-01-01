@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.phosphor
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -66,7 +67,7 @@ internal fun PhosphorShell(s: ShellState, page: @Composable () -> Unit) {
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
     val scan = rememberExtra(SCAN)
     val clear = s.route == "remote" || s.route == "pdf"         // your real screen, and a real page, have no scan lines over them
-    BoxWithConstraints(Modifier.fillMaxSize().background(Glass)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(Glass)) {
         val low = maxHeight < 480.dp && s.tabs.isNotEmpty()     // a phone on its side: the keys go down the side
         CompositionLocalProvider(LocalScanned provides true) {
             Row(Modifier.fillMaxSize().imePadding().scanLines(scan && !clear)) {

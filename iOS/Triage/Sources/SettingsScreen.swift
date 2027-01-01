@@ -134,7 +134,7 @@ struct SettingsScreen: View {
     // MARK: Appearance
 
     @ViewBuilder private var appearance: some View {
-        if theme.fixed == nil {
+        if theme.fixed == nil, theme.backHex.isEmpty {      // your own background says which
             Section {
                 Choose("Light or dark", Binding(get: { theme.wornMode }, set: { theme.mode = $0 }), [("Automatic", "auto"), ("Light", "light"), ("Dark", "dark")]).clearRow()
             } header: { Text("Light or dark") }
@@ -377,40 +377,16 @@ struct CustomizeSections: View {
                             ("computer", "About the \(W.mac)"), ("hungry", "Hungriest apps")]
     static var tools: [(String, [ToolDef])] { ToolDef.groups.map { g in (g, ToolDef.all.filter { $0.group == g }) } }
 
-    @State private var colorsOpen = false
+    @State private var wheel: WheelAsk?
+    @State private var colorsOpen = Shots.on
     @State private var showOpen = false
 
     var body: some View {
+        GroundSection(wheel: $wheel).skinSheet(item: $wheel) { WheelSheet(ask: $0) }
         Section {
             // folded away until you want them
             DisclosureGroup(isExpanded: $colorsOpen) {
-                ForEach(ColorKind.allCases) { k in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(k.title)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                let cur = theme.colors[k.rawValue]
-                                Button { theme.setColor(k.rawValue, nil) } label: {
-                                    Text("A").type(.caption2.weight(.semibold)).foregroundStyle(Color.quiet)
-                                        .frame(width: 32, height: 32)
-                                        .overlay(Circle().strokeBorder(cur == nil ? Color.ink : Color.quiet.opacity(0.4), lineWidth: cur == nil ? 2 : 1))
-                                }
-                                .accessibilityLabel("\(k.title): theme color")
-                                ForEach(swatchHexes, id: \.self) { h in
-                                    Button { theme.setColor(k.rawValue, h) } label: {
-                                        Circle().fill(Palette.hex(UInt32(h, radix: 16) ?? 0)).frame(width: 32, height: 32)
-                                            .overlay(Circle().strokeBorder(cur == h ? Color.ink : Color.quiet.opacity(0.4), lineWidth: cur == h ? 3 : 1))
-                                    }
-                                    .accessibilityLabel("\(k.title): color \(h)")
-                                    .accessibilityAddTraits(cur == h ? .isSelected : [])
-                                }
-                            }
-                            .padding(.vertical, 2)
-                        }
-                        .buttonStyle(PlainPress())
-                    }
-                    .padding(.vertical, 4)
-                }
+                ForEach(ColorKind.allCases) { k in ColorRow(title: k.title, hexes: swatchHexes, now: theme.colors[k.rawValue], wheel: $wheel) { theme.setColor(k.rawValue, $0) } }
             } label: {
                 LabeledContent("Button colors", value: theme.colors.isEmpty ? "Theme's own" : "Your colors")
             }

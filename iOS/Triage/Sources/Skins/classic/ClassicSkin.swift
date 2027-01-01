@@ -253,7 +253,7 @@ final class ClassicSkin: Skin {
             if let a = s.action { Button(a.title, action: a.go).buttonStyle(SkinButton(kind: .text)).padding(.leading, 6) }
         }
         .foregroundStyle(self.t.ink).padding(.horizontal, 16).padding(.vertical, s.action == nil ? 10 : 0).frame(minHeight: 40)
-        .background(self.t.surface.opacity(0.7), in: shape).background(.regularMaterial, in: shape)
+        .background(self.t.surface.opacity(ThemeModel.shared.invert.isEmpty ? 0.7 : 1), in: shape).background(.regularMaterial, in: shape)
         .overlay(shape.strokeBorder(s.icon == "ai" ? Color.phosphor : self.t.edge.opacity(0.6), lineWidth: 1)))
     }
 

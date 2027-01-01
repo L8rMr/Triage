@@ -254,7 +254,7 @@ public sealed class Shell : Window
             if (own.Contains(route)) route = "home";
             own.Clear(); wearing = skin.Id;
         }
-        FontFamily = skin.Font; Foreground = Look.Text; Background = Look.Bg;
+        FontFamily = skin.Font; Foreground = Look.Text; Background = Look.Bg; edge.Effect = Ground.Effect;
         MinWidth = shape.MinWidth; MinHeight = shape.MinHeight;
         var zoom = skin.ZoomNow; frame.LayoutTransform = Math.Abs(zoom - 1) > 0.001 ? new ScaleTransform(zoom, zoom) : Transform.Identity;
         TextOptions.SetTextFormattingMode(this, skin.Formatting(VisualTreeHelper.GetDpi(this).DpiScaleX));

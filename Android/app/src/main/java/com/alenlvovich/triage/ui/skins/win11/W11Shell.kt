@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.win11
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +97,7 @@ internal fun W11Beats(h: HeartNow, open: (() -> Unit)? = null) {
 internal fun W11Shell(s: ShellState, page: @Composable () -> Unit) {
     val p = Triage.palette
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground(p.bg)) {
         val side = maxWidth >= 600.dp && s.tabs.isNotEmpty(); val roomy = maxWidth >= 840.dp
         Row(Modifier.fillMaxSize()) {
             if (side) SidePane(s, roomy)

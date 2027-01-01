@@ -79,20 +79,28 @@ public sealed class SettingsPage : PageBase
         if (skin.Extras.Count > 0) yield return Group("Extras", $"Only in {Look.Theme.Name}. Turn off what you don't want.", new[] { skin.Slot("settings.first", this) }.Concat(skin.Extras.Select(x => Flip(x.Title, x.About, skin.IsOn(x.Id), on => { Store.Set($"extra.{skin.Id}.{x.Id}", on); Look.Reload(); }))).Append(skin.Slot("settings", this)).ToArray());
 
         if (skin.Slot("appearance", this) is { } own) yield return own;
-        var modes = Look.HasModes(Look.Theme.Id);
+        var both = Look.HasModes(Look.Theme.Id); var modes = both && Ground.Pick == null;
         yield return Group("Look", null,
-            Row("Light or dark", modes ? "Auto follows Windows." : "This theme has one look of its own.", Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); }).Also(x => { x.IsEnabled = modes; x.Opacity = modes ? 1 : 0.45; })),
+            Row("Light or dark", !both ? "This theme has one look of its own." : modes ? "Auto follows Windows." : "Follows your background color.", Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); }).Also(x => { x.IsEnabled = modes; x.Opacity = modes ? 1 : 0.45; })),
             Row("Text size", null, Ui.Slide(0.85, 1.3, Store.Dbl("theme.textScale", 1), v => $"{v * 100:0}%", _ => { }, 200, "Text size", v => { if (Math.Abs(v - Store.Dbl("theme.textScale", 1)) < 0.001) return; Store.Set("theme.textScale", Math.Round(v, 2)); Look.Reload(); }, 0.05)),
             Row("Spacing", null, Ui.Segments(new List<(string, string)> { ("compact", "Compact"), ("normal", "Normal"), ("roomy", "Roomy") }, Store.Str("theme.density") ?? "normal", d => { Store.Set("theme.density", d); Look.Reload(); })),
             Flip("Reduce motion", "Follows Windows until you choose. The heart line stands still.", Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }));
 
+        yield return At("Background", Group("Background", "Panels shift with it. If words would be hard to read on a color, Triage uses its nearest readable shade.",
+            Row("Background color", "The first is the theme's own.", Swatches("theme.background", "The theme's own", null, Papery)), Wheel("theme.background"),
+            Row("Invert colors", Ground.Turned switch { "smart" => "Light and dark trade places. Pictures stay as they are.", "full" => "Everything, like a photo negative.", _ => "Trade light for dark, or turn every color over." },
+                Ui.Segments(new List<(string, string)> { ("", "Off"), ("smart", "Light and dark"), ("full", "Everything") }, Ground.Turned, m => { Store.Set("theme.invert", m == "" ? null : m); Renew("Background"); })),
+            new[] { "theme.background", "theme.invert", "theme.accent", "theme.buttonColor", "theme.choiceColor", "theme.highlightColor" }.Any(k => Store.Str(k) != null)
+                ? Row("Back to the theme's own", "Undoes every color you picked.", Ui.Btn("Use Theme Colors", () => { foreach (var k in new[] { "theme.background", "theme.invert", "theme.accent", "theme.buttonColor", "theme.choiceColor", "theme.highlightColor" }) Store.Set(k, (string?)null); wheel = ""; Renew("Background"); })) : null));
+        yield return At("Wallpaper", Ui.Section("Wallpaper", "Ours are drawn in your theme's colors. Faint enough that words stay easy to read.", Wallpapers()));
+
         if (skin.TakesColors)
             yield return Group("Your own colors", "The first is the theme's own.",
                 // one color for all resets the kinds, so "all" means all again
-                Row("Everything", null, Swatches("theme.accent", "The theme's own", () => { foreach (var k in new[] { "theme.buttonColor", "theme.choiceColor", "theme.highlightColor" }) Store.Set(k, (string?)null); })),
-                Row("Buttons and switches", null, Swatches("theme.buttonColor", "The same as Everything")),
-                Row("The picked choice", "Like Day or Week.", Swatches("theme.choiceColor", "The same as Everything")),
-                Row("Icons, links, and lines", null, Swatches("theme.highlightColor", "The same as Everything")));
+                Row("Everything", null, Swatches("theme.accent", "The theme's own", () => { foreach (var k in new[] { "theme.buttonColor", "theme.choiceColor", "theme.highlightColor" }) Store.Set(k, (string?)null); })), Wheel("theme.accent"),
+                Row("Buttons and switches", null, Swatches("theme.buttonColor", "The same as Everything")), Wheel("theme.buttonColor"),
+                Row("The picked choice", "Like Day or Week.", Swatches("theme.choiceColor", "The same as Everything")), Wheel("theme.choiceColor"),
+                Row("Icons, links, and lines", null, Swatches("theme.highlightColor", "The same as Everything")), Wheel("theme.highlightColor"));
 
         // Home itself always stays
         UIElement Show(string title, string id) => Flip(title, null, HomePage.Shown(id), on =>
@@ -107,15 +115,51 @@ public sealed class SettingsPage : PageBase
     }
 
     static readonly (uint color, string name)[] Dots = { (0, ""), (0x00B49B, "Teal"), (0x0A84FF, "Blue"), (0x5E5CE6, "Indigo"), (0xBF5AF2, "Purple"), (0xFF375F, "Pink"), (0xFF453A, "Red"), (0xFF9F0A, "Orange"), (0xFFD60A, "Yellow"), (0x30D158, "Green"), (0x64D2FF, "Sky"), (0x8E8E93, "Gray") };
-    static UIElement Swatches(string key, string firstTip, Action? also = null)
+    static readonly (uint color, string name)[] Papery = { (0, ""), (0xFFFFFF, "White"), (0xF4E8CF, "Cream"), (0xDCE9DF, "Mint"), (0xCFE0F4, "Sky"), (0xF8D3DF, "Pink"), (0x4A2C2A, "Cocoa"), (0x0F3B3A, "Deep teal"), (0x12264F, "Navy"), (0x2D1B45, "Plum"), (0x3A3A3C, "Graphite"), (0x010101, "Black") };
+    /// Which color's wheel is open.
+    static string wheel = "";
+    /// A new color redraws all of Triage, this page too: come back to where you were.
+    void Renew(string part) { jump = part; Look.Reload(); if (IsLoaded && jump != null) Render(); }
+
+    UIElement? Wheel(string key) => wheel != key ? null : new ColorWheel(Store.Str(key) ?? Fmt6(key == "theme.background" ? Skin.Current.T.Bg : Skin.Current.Accent), hex => { Store.Set(key, hex); Renew(key == "theme.background" ? "Background" : "Your own colors"); }) { Margin = new Thickness(0, 6, 2, 16) };
+    static string Fmt6(Color c) => $"{c.R:X2}{c.G:X2}{c.B:X2}";
+
+    UIElement Wallpapers()
+    {
+        var now = Ground.Paper; var own = System.IO.File.Exists(Ground.Own); var w = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        void Choose()
+        {
+            var d = new Microsoft.Win32.OpenFileDialog { Title = "Pick a picture", Filter = "Pictures|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic;*.wdp|All files|*.*", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) };
+            if (d.ShowDialog() != true) return;
+            if (Ground.Keep(d.FileName) is { } why) { Shell.Toast(why); return; }
+            Store.Set("theme.wallpaper", "own"); Renew("Wallpaper");
+        }
+        void Add(string id, string title, string tip)
+        {
+            var on = now == id; var r = new CornerRadius(Math.Min(8, Look.Radius));
+            var pic = new Border { Width = 132, Height = 82, CornerRadius = r, Background = Look.Bg, BorderBrush = on ? Look.Text : Look.Stroke, BorderThickness = new Thickness(on ? 2.5 : 1) };
+            if (Ground.Image(id, true, small: true) is { } i) pic.Background = new ImageBrush(i) { Stretch = Stretch.UniformToFill }; else pic.Child = Ui.Icon(id == "" ? "close" : "picture", 18, Look.Secondary).Also(x => { x.HorizontalAlignment = HorizontalAlignment.Center; x.VerticalAlignment = VerticalAlignment.Center; });
+            var v = Ui.V(5, pic, Ui.T(title, 12, on ? FontWeights.SemiBold : FontWeights.Normal));
+            w.Children.Add(new Press(Part.Icon, v, () => { if (id == "own" && (on || !own)) { Choose(); return; } Store.Set("theme.wallpaper", id == "" ? null : id); Renew("Wallpaper"); }, title) { Width = double.NaN, Height = double.NaN, Padding = new Thickness(5), Margin = new Thickness(-5, 0, 13, 8), ToolTip = tip });
+        }
+        Add("", "None", "No wallpaper"); foreach (var (id, title, what) in Ground.Papers) Add(id, title, what); Add("own", now == "own" ? "Change Yours…" : "Your Own…", "Any picture on this PC");
+        if (now == "") return w;
+        return Ui.V(0, w, Row("How strong", "All the way up is as strong as it gets with words still readable.", Ui.Slide(0, 1, Ground.Strength, v => $"{v * 100:0}%", _ => { }, 200, "How strong the wallpaper is", v => { if (Math.Abs(v - Ground.Strength) < 0.001) return; Store.Set("theme.wallpaperStrength", Math.Round(v, 2)); Renew("Wallpaper"); }, 0.1)));
+    }
+
+    UIElement Swatches(string key, string firstTip, Action? also = null, (uint color, string name)[]? dots = null)
     {
         var cur = Store.Str(key); var w = Ui.H(4);
-        foreach (var (a, name) in Dots)
+        foreach (var (a, name) in dots ?? Dots)
         {
-            var on = a == 0 ? cur == null : cur == a.ToString("X6"); var c = a == 0 ? Skin.Current.T.Accent : Color.FromRgb((byte)(a >> 16), (byte)(a >> 8), (byte)a);
+            var on = a == 0 ? cur == null : cur == a.ToString("X6"); var c = a == 0 ? dots != null ? Skin.Current.T.Bg : Skin.Current.T.Accent : Color.FromRgb((byte)(a >> 16), (byte)(a >> 8), (byte)a);
             var dot = new System.Windows.Shapes.Ellipse { Width = 18, Height = 18, Fill = Skin.B(c), Stroke = on ? Look.Text : Look.Stroke, StrokeThickness = on ? 2.5 : 1 };
-            w.Children.Add(new Press(Part.Icon, dot, () => { Store.Set(key, a == 0 ? null : a.ToString("X6")); also?.Invoke(); Look.Reload(); }, a == 0 ? firstTip : name) { Width = 24, Height = 24, Padding = new Thickness(0), ToolTip = a == 0 ? firstTip : name });
+            w.Children.Add(new Press(Part.Icon, dot, () => { Store.Set(key, a == 0 ? null : a.ToString("X6")); also?.Invoke(); Renew(dots != null ? "Background" : "Your own colors"); }, a == 0 ? firstTip : name) { Width = 24, Height = 24, Padding = new Thickness(0), ToolTip = a == 0 ? firstTip : name });
         }
+        var mine = cur != null && !(dots ?? Dots).Any(d => d.color.ToString("X6") == cur);
+        var ring = new System.Windows.Shapes.Ellipse { Width = 20, Height = 20, Stroke = mine ? Look.Text : Look.Stroke, StrokeThickness = mine ? 2.5 : 1, Fill = new LinearGradientBrush(new GradientStopCollection { new(Colors.Red, 0), new(Colors.Gold, 0.2), new(Colors.LimeGreen, 0.4), new(Colors.DeepSkyBlue, 0.6), new(Colors.BlueViolet, 0.8), new(Colors.DeepPink, 1) }, 45) };
+        var mid = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = mine && Rgb.Of(cur) is { } m ? Skin.B(Color.FromRgb((byte)m.R, (byte)m.G, (byte)m.B)) : Brushes.White };
+        w.Children.Add(new Press(Part.Icon, new Grid { Children = { ring, mid } }, () => { wheel = wheel == key ? "" : key; jump = dots != null ? "Background" : "Your own colors"; Render(); }, "Any color, with a wheel") { Width = 26, Height = 26, Padding = new Thickness(0), ToolTip = "Any color" });
         return w;
     }
 
@@ -570,7 +614,7 @@ public sealed class SettingsPage : PageBase
             Row("Reset settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset…", () =>
             {
                 if (!Ui.Confirm("Reset settings?", $"Theme, tray, and page choices go back to how they were. Paired {Phone.Word}s, rules, and your signature stay.", "Reset Settings", "Settings")) return;
-                foreach (var k in new[] { "theme.id", "theme.mode", "theme.accent", "theme.buttonColor", "theme.choiceColor", "theme.highlightColor", "theme.density", "theme.textScale", "theme.glow", "theme.reduceMotion", "custom.hidden", "utilities.pinned", "files.view", "files.hidden", "heart.rate", "heart.bgrate", "apps.tab" })
+                foreach (var k in new[] { "theme.id", "theme.mode", "theme.accent", "theme.buttonColor", "theme.choiceColor", "theme.highlightColor", "theme.background", "theme.wallpaper", "theme.wallpaperStrength", "theme.invert", "theme.density", "theme.textScale", "theme.glow", "theme.reduceMotion", "custom.hidden", "utilities.pinned", "files.view", "files.hidden", "heart.rate", "heart.bgrate", "apps.tab" })
                     Store.Set(k, (string?)null);
                 Look.Reload();
             })));

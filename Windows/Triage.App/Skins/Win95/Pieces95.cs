@@ -111,7 +111,7 @@ public sealed partial class Win95Skin
     /// Tabs on the page they belong to.
     internal FrameworkElement Sheet(FrameworkElement tabs, UIElement page, Thickness pad)
     {
-        var d = new DockPanel(); Panel.SetZIndex(tabs, 1); DockPanel.SetDock(tabs, Dock.Top); d.Children.Add(tabs); d.Children.Add(new Frame95(Bevel.Button, page) { Padding = pad });
+        var d = new DockPanel(); Panel.SetZIndex(tabs, 1); DockPanel.SetDock(tabs, Dock.Top); d.Children.Add(tabs); d.Children.Add(new Frame95(Bevel.Button, page) { Padding = pad, Fill = Ground.Plain(Color.FromRgb(0xC0, 0xC0, 0xC0)) });
         return d;
     }
 
@@ -139,7 +139,7 @@ public sealed partial class Win95Skin
     {
         var g = new Grid(); g.Children.Add(new Frame95(null, null) { Margin = new Thickness(0, name.Length > 0 ? 6 + Math.Floor(Grow / 2) : 0, 0, 0) });
         g.Children.Add(new Border { Child = inside, Padding = pad ?? new Thickness(9, 12, 9, 9), Margin = new Thickness(1, name.Length > 0 ? 7 + Grow : 1, 2, 2) });
-        if (name.Length > 0) g.Children.Add(new Border { Child = T0(name), Background = W95.Face, Padding = new Thickness(3, 0, 3, 0), Margin = new Thickness(8, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top });
+        if (name.Length > 0) g.Children.Add(new Border { Child = T0(name), Background = Ground.Plain(Color.FromRgb(0xC0, 0xC0, 0xC0)), Padding = new Thickness(3, 0, 3, 0), Margin = new Thickness(8, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top });
         return g;
     }
     internal FrameworkElement Rule95(double above, double below) => new Rule95 { Margin = new Thickness(0, above, 0, below) };
@@ -267,7 +267,7 @@ public sealed partial class Win95Skin
     // MARK: Pages
 
     /// The page itself: gray, in a sunken frame.
-    internal FrameworkElement Desk(UIElement inside) => new Frame95(Bevel.Field, inside);
+    internal FrameworkElement Desk(UIElement inside) => new Frame95(Bevel.Field, inside) { Fill = Ground.Any ? Ground.Under(Color.FromRgb(0xC0, 0xC0, 0xC0)) : null };
     internal FrameworkElement Title95(string icon, string title, string under, FrameworkElement? right = null, FrameworkElement? extra = null)
     {
         var d = new DockPanel(); var i = new Glyph95(icon, 32) { Margin = new Thickness(0, 0, 12, 0) }; DockPanel.SetDock(i, Dock.Left); d.Children.Add(i);

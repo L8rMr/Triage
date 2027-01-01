@@ -44,9 +44,19 @@ struct SPWindow: ViewModifier {
     }
 }
 private struct SPSky: View {
+    @ObservedObject private var theme = ThemeModel.shared
     var body: some View {
-        ScreenPicture { screen in SP.kit.art("sky").map { ($0, CGSize(width: screen.width, height: 848)) } }
-            .background(Color(hex6: 0x104263))
+        if Ground.any {
+            // yours instead, seen through every window
+            GeometryReader { g in
+                let f = g.frame(in: .global), all = ScreenPicture.screen
+                Ground.plain(dark: true); WallpaperView().frame(width: all.width, height: all.height).offset(x: -f.minX, y: -f.minY)
+            }
+            .clipped().allowsHitTesting(false).accessibilityHidden(true)
+        } else {
+            ScreenPicture { screen in SP.kit.art("sky").map { ($0, CGSize(width: screen.width, height: 848)) } }
+                .background(Color(hex6: 0x104263))
+        }
     }
 }
 

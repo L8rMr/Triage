@@ -76,7 +76,7 @@ struct ConnectView: View {
             }
             .padding(.horizontal, 24).padding(.top, 8)
             .frame(maxWidth: 560)
-            .background { Worn { $0.backdrop() }.ignoresSafeArea() }
+            .background { PageBack().ignoresSafeArea() }
         }
     }
 

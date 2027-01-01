@@ -32,7 +32,7 @@ struct SlShell: View {
 
     private var page: some View {
         let shape = RoundedRectangle(cornerRadius: 26, style: .circular)
-        return parts.page.foregroundStyle(Sl.ink, Sl.dim, Sl.dim).clipShape(shape).background { ZStack { shape.fill(Sl.page); SlSunk(shape: shape) } }
+        return parts.page.foregroundStyle(Sl.ink, Sl.dim, Sl.dim).clipShape(shape).background { ZStack { PageGround(own: Sl.page).clipShape(shape); SlSunk(shape: shape) } }
     }
     private func glints(_ s: CGSize) -> some View {
         ZStack(alignment: .topLeading) {

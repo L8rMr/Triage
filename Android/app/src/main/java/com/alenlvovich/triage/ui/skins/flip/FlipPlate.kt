@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.flip
 
 import android.graphics.Bitmap
+import com.alenlvovich.triage.ui.theme.ground
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
@@ -220,7 +221,7 @@ internal fun DrawScope.frame(c: Coat, at: Rect) {
 }
 
 /** The bright screen in its dark frame: 5 of glass, then what's on it. */
-internal fun Modifier.screen(c: Coat): Modifier = drawBehind { frame(c, Rect(Offset.Zero, size)) }.padding(5.dp).clip(RoundedCornerShape(15.dp)).background(c.lcd)
+@Composable internal fun Modifier.screen(c: Coat): Modifier = drawBehind { frame(c, Rect(Offset.Zero, size)) }.padding(5.dp).clip(RoundedCornerShape(15.dp)).ground(c.lcd)
 
 internal fun DrawScope.hinge(c: Coat, y: Float) {
     val h = 18.dp.toPx(); val o = 1.5.dp.toPx()

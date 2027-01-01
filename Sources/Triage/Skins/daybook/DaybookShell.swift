@@ -25,7 +25,7 @@ struct DBShell: View {
 
     private var book: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 10)
-        return parts.page.background { DBPaper() }.clipShape(shape)
+        return parts.page.background { DBPaper(); WallpaperView() }.clipShape(shape)
             .background {
                 shape.fill(DB.under).padding(.trailing, -2).offset(y: 3).shadow(color: .black.opacity(0.3), radius: 6, y: 3)
                 shape.fill(DB.rule).padding(.trailing, -1).offset(y: 1.5)

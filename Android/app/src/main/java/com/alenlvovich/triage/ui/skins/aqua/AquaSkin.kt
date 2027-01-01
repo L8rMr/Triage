@@ -1,6 +1,8 @@
 package com.alenlvovich.triage.ui.skins.aqua
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.turned
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -103,8 +105,8 @@ class AquaSkin : ClassicSkin("aqua") {
     /** Black behind the clock and the gesture bar, so their marks are white. */
     @Composable
     override fun Frame(content: @Composable () -> Unit) {
-        val view = LocalView.current
-        if (!view.isInEditMode) SideEffect { (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false } } }
+        val view = LocalView.current; val over = !view.isInEditMode && turned()
+        if (!view.isInEditMode) SideEffect { (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = over; isAppearanceLightNavigationBars = over } } }
         CompositionLocalProvider(LocalRowTitle provides MaterialTheme.typography.titleMedium, content = content)
     }
 
@@ -113,7 +115,7 @@ class AquaSkin : ClassicSkin("aqua") {
     @Composable override fun Heart(s: HeartState) = AquaHeart(s)
     @Composable override fun Tools(s: ToolsState) = AquaTools(s)
     @Composable override fun Space(s: SpaceState) = AquaSpace(s)
-    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().striped(), content = content)
+    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().striped().ground(), content = content)
     @Composable override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier = modifier.table(first, last)
 
     @Composable

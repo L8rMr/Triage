@@ -1,6 +1,8 @@
 package com.alenlvovich.triage.ui.skins.mac1bit
 
 import androidx.compose.foundation.LocalIndication
+import com.alenlvovich.triage.ui.theme.ground
+import com.alenlvovich.triage.ui.theme.rememberGround
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -131,9 +133,9 @@ class Mac1BitSkin : ClassicSkin("mac1bit") {
     @Composable override fun Space(s: SpaceState) = MacSpace(s)
     /** True color only where it matters: the computer's own screen, a PDF, and choosing a theme. */
     @Composable
-    override fun Page(route: String, page: @Composable () -> Unit) = if (route in setOf("home", "heart", "remote", "settings", "pdf", "tool/pdf", "widgets")) page() else Box(Modifier.fillMaxSize().oneBit()) { page() }
+    override fun Page(route: String, page: @Composable () -> Unit) = if (route in setOf("home", "heart", "remote", "settings", "pdf", "tool/pdf", "widgets") || rememberGround() != null) page() else Box(Modifier.fillMaxSize().oneBit()) { page() }
 
-    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().background(Paper), content = content)
+    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().ground(Paper), content = content)
 
     @Composable
     override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier {

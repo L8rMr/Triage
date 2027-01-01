@@ -17,10 +17,13 @@ Needs macOS 14+ and Xcode or the Command Line Tools (Swift 5.9+). Prefer Xcode? 
 <!-- guide -->
 <!-- Made from Tools/guide/guide.py by Tools/guide/make.py. Change it there. -->
 
-71 things, in the same order as the guide inside the app (**?** on a computer, **Settings › Help** on a phone). Each name opens its place in the [guide](https://triage.fyi/guide/), which can open the app right there.
+74 things, in the same order as the guide inside the app (**?** on a computer, **Settings › Help** on a phone). Each name opens its place in the [guide](https://triage.fyi/guide/), which can open the app right there.
 
 ### New lately
 
+- **[Your own background](https://triage.fyi/guide/#background)** (1.1.29): Any color under everything. If words would be hard to read on it, Triage uses its nearest readable shade.
+- **[Wallpaper](https://triage.fyi/guide/#wallpaper)** (1.1.29): Five made for Triage, like a hard disk with its lid off and a waiting room full of computers that don't feel well, or a picture of your own.
+- **[Invert colors](https://triage.fyi/guide/#invert)** (1.1.29): Light and dark trade places, or everything turns over like a photo negative.
 - **[Webhooks](https://triage.fyi/guide/#webhooks)** (1.1.27): Sends your alerts to Slack, Discord, or an address of your own.
 - **[Triage in a script](https://triage.fyi/guide/#scripts)** (1.1.27): Use Triage from a terminal or a script. “triage overview” says how your computer is, “triage quit-app Chrome” quits an app, and “triage ask-person” asks you something, on your phone too, and waits for the answer.
 - **[Terminal](https://triage.fyi/guide/#terminal)** (1.1.26): Your computer's command line on your phone, with Docker logs, a shell in a container, and Compose. What you start keeps running after you leave.
@@ -152,7 +155,11 @@ Needs macOS 14+ and Xcode or the Command Line Tools (Swift 5.9+). Prefer Xcode? 
 
 - **[Themes](https://triage.fyi/guide/#themes)**: 16 looks, from Windows 95 and Aqua to a paper planner. Each one changes everything, down to the buttons. *Mac, Windows, iPhone, Android.*
 - **[Slumber Party](https://triage.fyi/guide/#slumber)**: A translucent pink case from 1998, with a mirror, lip gloss tubes, and your computer's name in beads. *Mac, Windows, iPhone, Android.*
-- **[Your own colors and size](https://triage.fyi/guide/#colors)**: Buttons, highlights, text size, and spacing. *Mac, Windows.*
+- **[Your own colors and size](https://triage.fyi/guide/#colors)**: Buttons, highlights, text size, and spacing, in any color on the wheel. *Mac, Windows.*
+- **[Your own background](https://triage.fyi/guide/#background)**: Any color under everything. If words would be hard to read on it, Triage uses its nearest readable shade. *Mac, Windows, iPhone, Android.*
+  Pick a color, or the rainbow circle for a wheel with every other one.
+- **[Wallpaper](https://triage.fyi/guide/#wallpaper)**: Five made for Triage, like a hard disk with its lid off and a waiting room full of computers that don't feel well, or a picture of your own. *Mac, Windows, iPhone, Android.*
+- **[Invert colors](https://triage.fyi/guide/#invert)**: Light and dark trade places, or everything turns over like a photo negative. *Mac, Windows, iPhone, Android.*
 - **[Show and hide](https://triage.fyi/guide/#show-hide)**: Pick what's on Home and in the sidebar. On the phone, pick your tools too. *Mac, Windows, iPhone, Android.*
 - **[Keep a tool close](https://triage.fyi/guide/#pins)**: Pin the tools you use most. *Mac, Windows, iPhone, Android.*
   Right-click a tool on your computer, or touch and hold it on your phone.

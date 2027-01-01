@@ -340,7 +340,7 @@ struct ClipboardView: View {
                 } else if let f = c.files {
                     ForEach(f, id: \.self) { p in
                         HStack {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: p)).resizable().frame(width: 18, height: 18)
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: p)).resizable().frame(width: 18, height: 18).natural()
                             Text(Places.abbreviate(p)).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
                         }
                     }

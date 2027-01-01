@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.win95
 
 import androidx.compose.foundation.LocalIndication
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
@@ -121,7 +122,7 @@ class Win95Skin : ClassicSkin("win95") {
 
     // MARK: Surfaces and words
 
-    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().background(Face), content = content)
+    @Composable override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().ground(Face), content = content)
     @Composable override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier = modifier.well(first, last)
     @Composable override fun Scrolled(at: ScrollableState, modifier: Modifier, content: @Composable () -> Unit) = W95Scrolled(at, modifier, content)
     @Composable override fun code(style: TextStyle): TextStyle { val d = LocalDensity.current; return remember(d, style.fontSize) { d.letters(if (style.fontSize < d.letters(16).fontSize) 13 else 16, fixed = true) } }

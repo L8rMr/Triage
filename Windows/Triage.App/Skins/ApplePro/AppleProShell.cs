@@ -28,7 +28,7 @@ sealed class ShellAp : ShellView
 
     public ShellAp(Shell shell, AppleProSkin skin) : base(shell)
     {
-        s = skin; Background = Skin.B(s.T.Bg); ColumnDefinitions.Add(sideColumn); ColumnDefinitions.Add(new ColumnDefinition()); SetColumn(Host, 1); Host.ClipToBounds = true; Children.Add(Host);
+        s = skin; Background = Ground.Under(s.T.Bg); ColumnDefinitions.Add(sideColumn); ColumnDefinitions.Add(new ColumnDefinition()); SetColumn(Host, 1); Host.ClipToBounds = true; Children.Add(Host);
         bpm = s.W("", 13, 1); search = new SearchBox(shell, "Find a file, or say what you want done", false) { VerticalAlignment = VerticalAlignment.Center }; if (search.Children[0] is TextBox t) { t.BorderThickness = new Thickness(0); t.Height = Up(34); search.SizeChanged += (_, e) => Aid.SetHint(t, e.NewSize.Width < 296 * Look.TextScale ? "Search" : "Find a file, or say what you want done"); }
         // what scrolls under the toolbar fades out first
         veil = new Border { Height = Up(60), VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Margin = new Thickness(0, 0, 13, 0) }; var c = s.T.Bg; var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) }; g.GradientStops.Add(new GradientStop(c, 0)); g.GradientStops.Add(new GradientStop(Color.FromArgb(242, c.R, c.G, c.B), 0.55)); g.GradientStops.Add(new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1)); g.Freeze(); veil.Background = g; SetColumn(veil, 1); Children.Add(veil);

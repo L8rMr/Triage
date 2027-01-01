@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.rpg
 
 import androidx.compose.foundation.IndicationNodeFactory
+import com.alenlvovich.triage.ui.theme.rememberGround
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -143,12 +144,14 @@ internal fun BigNumber(text: String, modifier: Modifier = Modifier) {
 internal fun Modifier.window(): Modifier {
     var top by remember { mutableIntStateOf(0) }
     val sky = remember { Kit.picture("rpg", "art/sky.png") }; val frame = remember { Kit.picture("rpg", "art/frame.png") }
-    return onGloballyPositioned { top = it.positionInWindow().y.roundToInt() }.drawWithContent {
+    val g = rememberGround(); var left by remember { mutableIntStateOf(0) }; val screen = androidx.compose.ui.platform.LocalView.current.rootView      // your own color or picture, seen through every window
+    return onGloballyPositioned { it.positionInWindow().let { at -> top = at.y.roundToInt(); left = at.x.roundToInt() } }.drawWithContent {
         val u = ap; val e = 3f * u
         drawRect(Sp.ink)
         clipRect(e, e, size.width - e, size.height - e) {
             drawRect(Sp.deep)
             if (sky != null) drawImage(sky, dstOffset = IntOffset(0, -top), dstSize = IntSize(size.width.toInt() + 1, sky.height * u), filterQuality = FilterQuality.None)
+            g?.paint(this, Size(screen.width.toFloat(), screen.height.toFloat()), -left.toFloat(), -top.toFloat())
             this@drawWithContent.drawContent()
         }
         if (frame != null) nine(frame, u)

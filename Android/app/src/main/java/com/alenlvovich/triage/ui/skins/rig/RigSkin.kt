@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skins.rig
 
 import androidx.compose.foundation.background
+import com.alenlvovich.triage.ui.theme.ground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
@@ -100,7 +101,7 @@ class RigSkin : ClassicSkin("rig") {
     @Composable override fun Space(s: SpaceState) = RigSpace(s)
 
     @Composable
-    override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().background(Rig.seam), content = content)
+    override fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.fillMaxSize().ground(Rig.seam), content = content)
 
     @Composable
     override fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier {

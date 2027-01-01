@@ -40,11 +40,12 @@ struct ClassicFade: View {
 /// iOS's own glass, as the old bars had it.
 struct ClassicGlass<S: InsettableShape>: ViewModifier {
     let shape: S
+    @ObservedObject private var theme = ThemeModel.shared
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
     func body(content: Content) -> some View {
         let t = Skins.tokens
-        if solid || contrast == .increased {
+        if solid || contrast == .increased || !theme.invert.isEmpty {         // glass isn't turned over with the rest
             content.background(t.surface, in: shape).overlay(shape.strokeBorder(contrast == .increased ? t.dim : t.edge, lineWidth: 1))
         } else if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: shape)

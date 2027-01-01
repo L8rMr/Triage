@@ -12,7 +12,7 @@ fileGroups:
   - Triage.storekit
 settings:
   base:
-    MARKETING_VERSION: "1.1.28"
+    MARKETING_VERSION: "1.1.29"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TRIAGE_CRASH_DSN: ""          # where opt-in crash reports go; set by the TestFlight build, empty = no crash reports
@@ -29,6 +29,9 @@ targets:
       # the key check-in (hash of the key, random install id), shared with the Mac app
       - path: ../Sources/Triage/LicenseCheckIn.swift
       - path: ../Sources/Triage/Cpace.swift
+      # your own background: the color rules, and the wheel
+      - path: ../Sources/Triage/GroundMath.swift
+      - path: ../Sources/Triage/ColorWheel.swift
       # the computer's sound: packets and the buffer it plays from, shared with the Mac app
       - path: ../Sources/Triage/SoundCodec.swift
       - path: ../Sources/Triage/Field25519.swift

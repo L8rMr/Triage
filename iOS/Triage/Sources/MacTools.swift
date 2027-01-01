@@ -581,7 +581,7 @@ struct AppIconView: View {
     @State private var img: UIImage?
     var body: some View {
         Group {
-            if let img { Image(uiImage: img).resizable() } else { Letter((path as NSString).lastPathComponent) }
+            if let img { Image(uiImage: img).resizable().modifier(Kept()) } else { Letter((path as NSString).lastPathComponent) }
         }
         .frame(width: 34, height: 34)
         .task(id: path) {
