@@ -185,12 +185,12 @@ struct ClassicHead: View {
                     .onScrollVisibilityChange(threshold: 0.3) { v in ClassicTitles.shared.say(h.title, seen: v) }
                 }
             }
-            if let s = h.sentence { Text(s).type(.body).fixedSize(horizontal: false, vertical: true) }
+            if let s = h.quiet || h.pulse == nil ? h.sentence : h.underTitle { Text(s).type(.body).fixedSize(horizontal: false, vertical: true) }
             if let n = h.note { Text(n).type(.subheadline).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true) }
         }
         .foregroundStyle(Color.ink).padding(.horizontal, Skins.tokens.pad).frame(maxWidth: .infinity, alignment: .leading)
     }
-    private var title: some View { Text(h.title).type(.largeTitle).accessibilityAddTraits(.isHeader) }
+    private var title: some View { Text(h.bigTitle).type(.largeTitle).accessibilityAddTraits(.isHeader) }
 }
 
 /// A tiny line and the number, on every page. It opens Heart.
