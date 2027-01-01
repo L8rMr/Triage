@@ -164,9 +164,12 @@ struct Inverted: ViewModifier {
     @ObservedObject private var theme = ThemeModel.shared
     func body(content: Content) -> some View {
         let how = theme.upright ? "" : theme.invert
-        if how.isEmpty { content } else {
-            content.colorInvert().hueRotation(.degrees(how == "smart" ? 180 : 0)).background { if clock { TurnedClock(white: !(theme.activeID == "xp" || scheme == .dark)).frame(width: 0, height: 0).accessibilityHidden(true) } }
-        }
+        // the same view either way once it's been used: a different one would start the page over, and Remote, which turns this off while it's up, with it
+        if theme.turnedOnce || !theme.invert.isEmpty {
+            content.contrast(how.isEmpty ? 1 : -1).hueRotation(.degrees(how == "smart" ? 180 : 0)).background {
+                if clock, !how.isEmpty { TurnedClock(white: !(theme.activeID == "xp" || scheme == .dark)).frame(width: 0, height: 0).accessibilityHidden(true) }
+            }
+        } else { content }
     }
 }
 /// An empty window over the app, for iOS to take the clock's color from (as XPClock does).

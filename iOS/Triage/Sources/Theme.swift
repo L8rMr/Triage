@@ -157,9 +157,10 @@ final class ThemeModel: ObservableObject {
     @Published var backHex: String { didSet { Self.picked(backHex); stamp += 1; d.set(backHex, forKey: "theme.background") } }
     @Published var paper: String { didSet { d.set(paper, forKey: "theme.wallpaper") } }
     @Published var paperStrength: Double { didSet { d.set(paperStrength, forKey: "theme.wallpaperStrength") } }
-    @Published var invert: String { didSet { d.set(invert, forKey: "theme.invert") } }
+    @Published var invert: String { didSet { if !invert.isEmpty || !oldValue.isEmpty { turnedOnce = true }; d.set(invert, forKey: "theme.invert") } }
     /// Counted up when your own picture is replaced by another.
     @Published var ownStamp = 0
+    private(set) var turnedOnce = false
     /// The computer's own screen is up: nothing is turned over.
     @Published var upright = false
     /// In a look with both, your background says whether it's light or dark. (Set by the app: the widgets don't know the kits.)
