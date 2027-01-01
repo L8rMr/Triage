@@ -67,5 +67,5 @@ fun fileWords(): FileWordsFor {
     val name by link.macName.collectAsState(); val info by link.info.collectAsState(); val mode by link.mode.collectAsState()
     @Suppress("UNUSED_VARIABLE") val pf by link.platform.collectAsState()
     val w = link.words
-    return FileWordsFor(false, name, w.mac, w.trash, w.finder, info?.home, mode == "full")
+    return FileWordsFor(false, Core.links.computers.display(name), w.mac, w.trash, w.finder, info?.home, mode == "full")
 }

@@ -58,7 +58,7 @@ struct SettingsScreen: View {
         .navigationDestination(item: $page) { p in pageView(p).onAppear { SettingsScreen.lastPage = p } }
         .onChange(of: page) { _, p in if p == nil { SettingsScreen.lastPage = nil } }
         .overlay(alignment: .bottom) { Toast(text: note) }
-        .ask("Forget \(link.macName)?", isPresented: $confirmForget) {
+        .ask("Forget \(link.shown)?", isPresented: $confirmForget) {
             Button("Forget", role: .destructive) { link.forgetMac() }
         } message: { Text("You'll need a new code from the \(W.mac) to connect again.") }
     }
@@ -175,7 +175,7 @@ struct SettingsScreen: View {
                 Button {
                     Task {
                         _ = try? await link.call("setTheme", ["id": theme.choice])
-                        flash("\(link.macName) is wearing \(theme.palette.name) too")
+                        flash("\(link.shown) is wearing \(theme.palette.name) too")
                     }
                 } label: { GoRow(icon: "computer", title: "Use \(theme.palette.name) on the \(W.mac) too", arrow: false) }.buttonStyle(.rowPress)
             }

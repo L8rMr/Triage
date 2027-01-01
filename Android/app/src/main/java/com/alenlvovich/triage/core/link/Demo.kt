@@ -55,6 +55,14 @@ object Demo {
             "toolReport" -> json["toolReport:" + arg("id")]
             "toolStats" -> json["toolStats:" + arg("span")]
             "list" -> json["list:" + arg("path")] ?: json["list"]
+            "search" -> {
+                val w = com.alenlvovich.triage.core.files.PhoneDrive(emptyList()).understand(arg("q"))
+                val all = json.filterKeys { it == "list" || it.startsWith("list:") }.values.flatMap { ((it as? JsonObject)?.get("entries") as? JsonArray).orEmpty() }.distinct()
+                buildJsonObject { put("hits", JsonArray(all.filter { e ->
+                    val n = ((e as? JsonObject)?.get("name") as? JsonPrimitive)?.content.orEmpty().lowercase(); val size = (e as? JsonObject)?.get("size").let { (it as? JsonPrimitive)?.doubleOrNull } ?: 0.0
+                    w.words.all { it in n } && (w.kinds.isEmpty() || com.alenlvovich.triage.core.files.PhoneDrive.kind(n) in w.kinds) && (w.exts.isEmpty() || n.substringAfterLast('.', "") in w.exts) && size >= w.minBytes
+                })) }
+            }
             "soundSet" -> json["toolSound"]
             "clean" -> {
                 val want = (a["paths"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.content }.toSet()

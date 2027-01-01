@@ -18,6 +18,21 @@ final class TriageTests: XCTestCase {
 
     func testPairingMath() { XCTAssertEqual(Cpace.selfCheck(), 0) }
 
+    // MARK: Files: whose they are, and narrowing them down
+
+    func testPathsOnAPC() {
+        XCTAssertEqual(FilePath.name(#"C:\Users\alex\Downloads"#), "Downloads"); XCTAssertEqual(FilePath.up(#"C:\Users\alex\Downloads\a.zip"#), #"C:\Users\alex\Downloads"#)
+        XCTAssertEqual(FilePath.name(#"C:\"#), "C:"); XCTAssertEqual(FilePath.up(#"C:\Users"#), #"C:\"#); XCTAssertEqual(FilePath.up(#"C:\"#), #"C:\"#)
+        XCTAssertEqual(FilePath.name("/Users/alex/Downloads"), "Downloads"); XCTAssertEqual(FilePath.up("/Users/alex/a.txt"), "/Users/alex"); XCTAssertEqual(FilePath.name("/Users/alex/a\\b.txt"), "a\\b.txt")
+    }
+    func testFilters() {
+        XCTAssertEqual(FileFilter().asked(" plan "), "plan")
+        let f = FileFilter(kind: "video", when: "this week", size: "over 100 mb", order: "largest"); XCTAssertEqual(f.asked("beach in downloads"), "largest video over 100 mb this week beach in downloads")
+        let w = PhoneDrive.understand(f.asked("beach")); XCTAssertEqual(w.kinds, ["videos"]); XCTAssertEqual(w.minBytes, 100_000_000); XCTAssertEqual(w.words, ["beach"]); XCTAssertNotNil(w.since); XCTAssertTrue(w.bySize)
+        // every one of them means something to this phone: nothing is left over as a word to look for
+        for (k, _) in FileFilter.kinds(phone: true) + FileFilter.whens(phone: true) + FileFilter.sizes + FileFilter.orders { let w = PhoneDrive.understand(k); XCTAssertEqual(w.words, k == "screenshot" ? ["screenshot"] : [], k) }
+    }
+
     // MARK: This iPhone's files (the folder rules are in Tools/phone-drive; this is the real photo library)
 
     func testPhotos() async throws {

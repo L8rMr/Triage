@@ -36,7 +36,7 @@ struct MacFilePicker: View {
     var body: some View {
         SheetStack("Cancel") {
             Page(title, pulse: false) {
-                Section(header: Text("On \(link.macName)").head()) {
+                Section(header: Text("On \(link.shown)").head()) {
                     ForEach(places) { p in
                         NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) { GoRow(icon: p.symbol, title: p.name) }.buttonStyle(.rowPress)
                     }
@@ -117,8 +117,8 @@ extension View {
     Task { try? await Task.sleep(for: .seconds(2)); toast.wrappedValue = nil }
 }
 
-private func name(_ path: String) -> String { (path as NSString).lastPathComponent }
-private func folder(_ path: String, home: String?) -> String { (path as NSString).deletingLastPathComponent.tildePath(home: home) }
+private func name(_ path: String) -> String { FilePath.name(path) }
+private func folder(_ path: String, home: String?) -> String { FilePath.up(path).tildePath(home: home) }
 
 // MARK: - Disk Map: a map of what's eating the disk, tap to go inside
 
@@ -581,7 +581,7 @@ struct AppIconView: View {
     @State private var img: UIImage?
     var body: some View {
         Group {
-            if let img { Image(uiImage: img).resizable().modifier(Kept()) } else { Letter((path as NSString).lastPathComponent) }
+            if let img { Image(uiImage: img).resizable().modifier(Kept()) } else { Letter(FilePath.name(path)) }
         }
         .frame(width: 34, height: 34)
         .task(id: path) {
@@ -1102,7 +1102,7 @@ struct SoundScreen: View {
                 if !devices.isEmpty {
                     Pick("Plays through", Binding(get: { output }, set: { o in output = o; Task { await set(["output": o]) } }), devices.map { ($0.name, $0.id) })
                 }
-            } header: { Text("\(link.macName) volume").head() }
+            } header: { Text("\(link.shown) volume").head() }
             Section {
                 if !supported { Text("Per-app volume needs \(W.os) 14.2 or later.").foregroundStyle(Color.quiet) }
                 if apps.isEmpty && supported { Text("Nothing is playing sound.").foregroundStyle(Color.quiet) }
@@ -1308,7 +1308,7 @@ struct ConverterScreen: View {
     var body: some View {
         Page("Converter", help: "Converts images, PDFs, documents, audio, video, and data files. The new files land next to the originals.") {
             Section {
-                Button { picking = true } label: { GoRow(icon: "add", title: files.isEmpty ? "Choose files on \(link.macName)" : "Change files") }.buttonStyle(.rowPress)
+                Button { picking = true } label: { GoRow(icon: "add", title: files.isEmpty ? "Choose files on \(link.shown)" : "Change files") }.buttonStyle(.rowPress)
                 ForEach(files) { f in
                     let drop: () -> Void = { files.removeAll { $0.path == f.path }; Task { await loadTargets() } }
                     HStack { Label(f.name, symbol: f.symbol).lineLimit(1); Spacer(minLength: 4); Button { drop() } label: { Icon("close", label: "Take \(f.name) off").type(.footnote).foregroundStyle(Color.quiet).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(PlainPress()).padding(-10) }
@@ -1401,7 +1401,7 @@ struct RenameScreen: View {
     var body: some View {
         Page("Batch Rename", help: "Renames many files at once. {name} keeps the old name, {n} numbers them, {date} adds the date. Red means that name is taken.") {
             Section {
-                Button { picking = true } label: { GoRow(icon: "add", title: files.isEmpty ? "Choose files on \(link.macName)" : "Change the \(files.count) files") }.buttonStyle(.rowPress)
+                Button { picking = true } label: { GoRow(icon: "add", title: files.isEmpty ? "Choose files on \(link.shown)" : "Change the \(files.count) files") }.buttonStyle(.rowPress)
             }
             if !files.isEmpty {
                 Section {

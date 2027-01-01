@@ -238,6 +238,8 @@ final class MacLink: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var macName = ""
+    /// What to call it on screen: your name for it, or its own, tidied.
+    var shown: String { Computers.display(macName) }
     @Published private(set) var mode = "view"
     @Published private(set) var info: MacInfo?
     @Published private(set) var vitals: Vitals?
@@ -485,7 +487,7 @@ final class MacLink: ObservableObject {
         guard wantConnected else { return }
         guard !plan.isEmpty else {
             // nothing left this round: lost() waits a moment, then starts over from the top (fresh addresses)
-            lost("Couldn't reach \(macName.isEmpty ? "your \(W.mac)" : macName)")
+            lost("Couldn't reach \(macName.isEmpty ? "your \(W.mac)" : shown)")
             return
         }
         var r = plan.removeFirst()
@@ -1104,7 +1106,7 @@ final class MacLink: ObservableObject {
             if let t = (o["body"] as? [String: Any])?["text"] as? String, UserDefaults.standard.object(forKey: "remote.clipAuto") as? Bool ?? true {
                 DispatchQueue.main.async {
                     Pasteboard.copyLocal(t)
-                    if self.foreground { RemoteFrames.shared.flash("Copied from \(self.macName)") }
+                    if self.foreground { RemoteFrames.shared.flash("Copied from \(self.shown)") }
                 }
             }
         case "cursor":
@@ -1279,7 +1281,7 @@ final class MacLink: ObservableObject {
                                     isDirectory: true)
         try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let out = dir.appendingPathComponent((path as NSString).lastPathComponent)
+        let out = dir.appendingPathComponent(FilePath.name(path))
         FileManager.default.createFile(atPath: out.path, contents: nil)
         let h = try FileHandle(forWritingTo: out)
         defer { try? h.close() }

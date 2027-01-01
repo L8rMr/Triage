@@ -1,5 +1,20 @@
 package com.alenlvovich.triage.feature.files
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.runtime.collectAsState
+import com.alenlvovich.triage.ui.skin.IconButton
 import android.graphics.BitmapFactory
 import com.alenlvovich.triage.ui.theme.natural
 import android.util.LruCache
@@ -210,12 +225,65 @@ fun FolderPicker(start: String, verb: String, onCancel: () -> Unit, choose: (Str
     }
     val up = !Paths.isRoot(path) && !(src.phone && path == com.alenlvovich.triage.core.files.PhoneShare.home)
     FullSheet(Paths.name(path), onCancel, actions = { TextButton(onClick = { choose(path) }) { Text(verb) } }) {
+        WhereLine("")
         HorizontalDivider()
         LazyColumn(Modifier.fillMaxSize()) {
             if (up) item { PickRow(Icons.Filled.ArrowUpward, "Up to ${Paths.name(Paths.parent(path))}") { path = Paths.parent(path) } }
             if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             items(dirs, key = { it.path }) { d -> PickRow(Icons.Filled.Folder, d.name) { path = d.path } }
         }
+    }
+}
+
+/** The search box in Files, with its filters at the end of it. */
+@Composable
+fun FileSearch(query: String, set: (String) -> Unit, hint: String, filter: FileFilter, pick: (FileFilter) -> Unit, modifier: Modifier = Modifier, go: () -> Unit) {
+    val p = Triage.palette; val phone = LocalFiles.current.phone
+    var open by remember { mutableStateOf(false) }
+    var part by remember { mutableStateOf<FileFilter.Part?>(null) }
+    val on = filter.picked(phone)
+    Column(modifier) {
+        com.alenlvovich.triage.ui.skin.OutlinedTextField(
+            value = query, onValueChange = set, placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Filled.Search, null, tint = p.secondary) },
+            trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (query.isNotEmpty()) IconButton(onClick = { set("") }) { Icon(Icons.Filled.Close, "Clear", tint = p.secondary) }
+                    Box {
+                        IconButton(onClick = { part = null; open = true }) { Icon(Icons.Filled.FilterList, if (on.isEmpty()) "Filters" else "Filters, " + on.joinToString(", ") { it.first }, tint = if (on.isEmpty()) p.secondary else p.accent) }
+                        com.alenlvovich.triage.ui.skin.DropdownMenu(open, onDismissRequest = { open = false }) {
+                            val now = part
+                            if (now == null) {
+                                for (x in FileFilter.Part.entries) {
+                                    val picked = x.options(phone).firstOrNull { it.first == x.of(filter) }?.second
+                                    MenuRow(if (picked == null) x.title else "${x.title}: $picked", when (x) { FileFilter.Part.Kind -> Icons.Filled.Category; FileFilter.Part.Changed -> Icons.Filled.Schedule; FileFilter.Part.Size -> Icons.Filled.Storage; else -> Icons.AutoMirrored.Filled.Sort }) { part = x }
+                                }
+                                if (filter.on) { HorizontalDivider(); MenuRow("Clear Filters", Icons.Filled.Close) { open = false; pick(FileFilter()) } }
+                            } else {
+                                MenuLabel(now.title)
+                                for ((v, name) in now.options(phone)) { val here = now.of(filter) == v; com.alenlvovich.triage.ui.skin.DropdownMenuItem(text = { Text(name) }, trailingIcon = { if (here) Icon(Icons.Filled.Check, "Picked", tint = p.accent) }, onClick = { open = false; pick(now.set(filter, if (here) "" else v)) }) }
+                            }
+                        }
+                    }
+                }
+            },
+            singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { go() }), modifier = Modifier.fillMaxWidth(),
+        )
+        if (on.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((name, without) in on) com.alenlvovich.triage.ui.skin.Chip(name, { pick(without) }, icon = Icons.Filled.Close)
+        }
+    }
+}
+
+/** Whose files these are, in so many words, and what's here. */
+@Composable
+fun WhereLine(what: String) {
+    val p = Triage.palette; val src = LocalFiles.current; val w = fileWords(); val link by com.alenlvovich.triage.core.Core.links.active.collectAsState()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(if (src.phone) Icons.Filled.PhoneAndroid else if (link.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = p.accent)
+        Text("On ${w.name}", Modifier.weight(1f), color = p.text, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, style = com.alenlvovich.triage.ui.skin.rowTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(what, color = p.secondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
     }
 }
 

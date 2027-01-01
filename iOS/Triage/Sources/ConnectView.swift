@@ -158,8 +158,8 @@ struct ConnectView: View {
 
     private var subtitle: String {
         switch link.phase {
-        case .needsCode: return link.pairAllowed ? "Scan the code on \(link.macName)'s screen, or type its six digits."
-            : "Click Allow on \(link.macName) if it asks, then type the six digits it shows."
+        case .needsCode: return link.pairAllowed ? "Scan the code on \(link.shown)'s screen, or type its six digits."
+            : "Click Allow on \(link.shown) if it asks, then type the six digits it shows."
         case .failed: return plainCause
 
         default:
@@ -292,7 +292,7 @@ struct ConnectView: View {
                     .focused($codeFocused)
                     .opacity(0.01)
                     .accessibilityLabel("Pairing code, 6 digits")
-                    .accessibilityHint("Type the code \(link.macName) is showing")
+                    .accessibilityHint("Type the code \(link.shown) is showing")
                     .onChange(of: code) { _, v in
                         let digits = String(v.filter(\.isNumber).prefix(6))
                         if digits != v { code = digits }

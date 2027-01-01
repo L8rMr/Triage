@@ -1030,7 +1030,7 @@ struct RemoteScreen: View {
         } else if starting && frames.image == nil && frames.videoSize == nil {
             VStack(spacing: 10) {
                 ProgressView().tint(.white)
-                Text(appName.map { "Bringing up \($0)…" } ?? "Connecting to \(link.macName)'s screen…")
+                Text(appName.map { "Bringing up \($0)…" } ?? "Connecting to \(link.shown)'s screen…")
                     .type(.footnote).foregroundStyle(.white.opacity(0.8))
             }
         } else if noInput {
@@ -1297,7 +1297,7 @@ struct RemoteScreen: View {
         // a Windows prompt is up: typed in, sealed for the PC's helper (never through the PC's clipboard)
         if frames.sealedMode { send([["k": "text", "s": s]]); return }
         Task {
-            do { _ = try await link.call("pasteOnMac", ["text": s]); frames.flash("Pasted on \(link.macName)") }
+            do { _ = try await link.call("pasteOnMac", ["text": s]); frames.flash("Pasted on \(link.shown)") }
             catch { frames.flash(error.localizedDescription) }
         }
     }
@@ -1469,7 +1469,7 @@ private struct AppSwitcher: View {
             Page("Apps", pulse: false) {
                 Section { SearchBox("Open an app on the \(W.mac)", text: $query).clearRow() }
                 if query.isEmpty {
-                    Section(header: Text("Open on \(link.macName)")) {
+                    Section(header: Text("Open on \(link.shown)")) {
                         ForEach(running.indices, id: \.self) { i in
                             let a = running[i]
                             Button {

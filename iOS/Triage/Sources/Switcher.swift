@@ -47,7 +47,7 @@ struct ComputerStrip: View {
                 if !on { Button { Links.shared.select(link) } label: { Label("Show", systemImage: "eye") } }
                 Button(role: .destructive) { Links.shared.close(link) } label: { Label("Disconnect", systemImage: "xmark") }
             }
-            .accessibilityLabel("\(link.macName), \(link.vitals.map { "\(Int($0.bpm)) beats per minute" } ?? "connecting")\(on ? ", on screen" : "")")
+            .accessibilityLabel("\(link.shown), \(link.vitals.map { "\(Int($0.bpm)) beats per minute" } ?? "connecting")\(on ? ", on screen" : "")")
         }
 
         @ViewBuilder private var pulse: some View {
@@ -75,7 +75,7 @@ struct BackToLive: View {
             VStack(spacing: 8) {
                 ForEach(others, id: \.macName) { l in
                     Button { withAnimation(.snappy) { links.back(to: l) } } label: {
-                        Label("Back to \(l.macName)", symbol: "computer")
+                        Label("Back to \(l.shown)", symbol: "computer")
                     }
                     .buttonStyle(MainButton(kind: .soft))
                 }

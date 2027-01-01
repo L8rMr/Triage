@@ -65,6 +65,34 @@ object Paths {
     fun safeName(name: String): String = name.replace(Regex("[/\\\\:*?\"<>|\\u0000-\\u001F]"), "_").trim().ifEmpty { "file" }
 }
 
+/** What the button in a Files search box narrows things down to. It's turned into the plain words every version of Triage on a computer already understands. */
+data class FileFilter(val kind: String = "", val changed: String = "", val size: String = "", val order: String = "") {
+    val on get() = this != FileFilter()
+    /** The filters first: a folder ("in downloads") has to end what's asked. */
+    fun asked(typed: String) = listOf(order, kind, size, changed, typed.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+    /** What's picked, each with the filter that's left without it. */
+    fun picked(phone: Boolean) = Part.entries.mapNotNull { p -> p.options(phone).firstOrNull { it.first == p.of(this) }?.let { it.second to p.set(this, "") } }
+
+    enum class Part(val title: String, val of: (FileFilter) -> String, val set: (FileFilter, String) -> FileFilter) {
+        Kind("Kind", { it.kind }, { f, v -> f.copy(kind = v) }), Changed("Changed", { it.changed }, { f, v -> f.copy(changed = v) }),
+        Size("Size", { it.size }, { f, v -> f.copy(size = v) }), Order("Order", { it.order }, { f, v -> f.copy(order = v) });
+        fun options(phone: Boolean): List<Pair<String, String>> = when (this) {
+            Kind -> listOf("photo" to "Photos", "video" to "Videos", "screenshot" to "Screenshots", "pdf" to "PDFs", "doc" to "Documents", "audio" to "Music and audio", "zip" to "Archives", "installer" to "Installers")
+            Changed -> listOf("today" to "Today", "this week" to "This week", "this month" to "This month", "this year" to "This year", if (phone) "older than 1 year" to "Over a year old" else "last year" to "Last year")
+            Size -> listOf("over 10 mb" to "Over 10 MB", "over 100 mb" to "Over 100 MB", "over 1 gb" to "Over 1 GB")
+            Order -> listOf("largest" to "Largest first", "newest" to "Newest first")
+        }
+    }
+    companion object {
+        private val ordered = Regex("\\b(largest|biggest|newest|latest)\\b", RegexOption.IGNORE_CASE)
+        /** Asked for the largest or the newest: that's the order, whatever folders are sorted by. */
+        fun ownOrder(asked: String) = ordered.containsMatchIn(asked)
+        /** A filter in a route, and back. */
+        fun of(s: String?) = s?.split('|')?.takeIf { it.size == 4 }?.let { FileFilter(it[0], it[1], it[2], it[3]) } ?: FileFilter()
+    }
+    fun route() = listOf(kind, changed, size, order).joinToString("|")
+}
+
 /** The four orders the iPhone's Sort By menu offers. */
 enum class FileSort(val key: String, val label: String) {
     Name("name", "Name"), Date("date", "Date Modified"), Size("size", "Size"), Kind("kind", "Kind");

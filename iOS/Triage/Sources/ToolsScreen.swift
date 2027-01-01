@@ -581,7 +581,7 @@ struct ClipsScreen: View {
     var body: some View {
         Page("Clipboard", help: "What was copied on \(Computers.display(link.macName)), newest first. Tap one to copy it to this phone.") {
             Section {
-                Button { sendPhoneClipboard() } label: { GoRow(icon: "send", title: "Send this phone's clipboard to \(link.macName)", arrow: false) }.buttonStyle(.rowPress)
+                Button { sendPhoneClipboard() } label: { GoRow(icon: "send", title: "Send this phone's clipboard to \(link.shown)", arrow: false) }.buttonStyle(.rowPress)
                     .disabled(!link.canEdit)
             }
             Section {
@@ -602,7 +602,7 @@ struct ClipsScreen: View {
                     }
                     .buttonStyle(.rowPress)
                 }
-            } header: { Text("Copied on \(link.macName)") }
+            } header: { Text("Copied on \(link.shown)") }
         }
         .task { await load() }
         .refreshable { await load() }
@@ -623,7 +623,7 @@ struct ClipsScreen: View {
     private func sendPhoneClipboard() {
         guard let s = UIPasteboard.general.string, !s.isEmpty else { flash("The iPhone clipboard is empty"); return }
         Task {
-            do { _ = try await link.call("setClipboard", ["text": s]); flash("On \(link.macName)'s clipboard"); await load() }
+            do { _ = try await link.call("setClipboard", ["text": s]); flash("On \(link.shown)'s clipboard"); await load() }
             catch { self.error = error.localizedDescription }
         }
     }

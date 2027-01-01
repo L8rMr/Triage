@@ -78,15 +78,15 @@ import kotlinx.serialization.json.doubleOrNull
 
 /** The Files feature's routes. Tools links to [PDF], [CLIPS] and [SPACE]; Files opens folders with [folderRoute]. */
 object FilesRoutes {
-    const val FOLDER = "folder?path={path}&q={q}&global={global}&phone={phone}"
+    const val FOLDER = "folder?path={path}&q={q}&global={global}&phone={phone}&filter={filter}"
     const val PHONE_TOOL = "phonetool/{id}"
     const val PDF = "pdf"
     const val CLIPS = "clips"
     const val SPACE = "space"
 }
 
-fun folderRoute(path: String, query: String? = null, global: Boolean = false, phone: Boolean = false) =
-    "folder?path=${Uri.encode(path)}&q=${Uri.encode(query ?: "")}&global=$global&phone=$phone"
+fun folderRoute(path: String, query: String? = null, global: Boolean = false, phone: Boolean = false, filter: FileFilter = FileFilter()) =
+    "folder?path=${Uri.encode(path)}&q=${Uri.encode(query ?: "")}&global=$global&phone=$phone&filter=${Uri.encode(filter.route())}"
 
 /** Every Files route, added to the app's NavHost with one line in Nav.kt. */
 fun NavGraphBuilder.filesRoutes(nav: NavHostController) {
@@ -95,10 +95,11 @@ fun NavGraphBuilder.filesRoutes(nav: NavHostController) {
         navArgument("q") { type = NavType.StringType; defaultValue = "" },
         navArgument("global") { type = NavType.BoolType; defaultValue = false },
         navArgument("phone") { type = NavType.BoolType; defaultValue = false },
+        navArgument("filter") { type = NavType.StringType; defaultValue = "" },
     )) { e ->
         val a = e.arguments
         CompositionLocalProvider(LocalFiles provides if (a?.getBoolean("phone") == true) ThisPhone else ComputerFiles) {
-            com.alenlvovich.triage.ui.skin.LocalSkin.current.Page("folder") { FolderScreen(nav, a?.getString("path").orEmpty(), a?.getBoolean("global") ?: false, a?.getString("q")?.ifEmpty { null }) }
+            com.alenlvovich.triage.ui.skin.LocalSkin.current.Page("folder") { FolderScreen(nav, a?.getString("path").orEmpty(), a?.getBoolean("global") ?: false, a?.getString("q")?.ifEmpty { null }, FileFilter.of(a?.getString("filter"))) }
         }
     }
     composable(FilesRoutes.PHONE_TOOL, arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
@@ -119,10 +120,10 @@ fun FilesScreen(nav: NavHostController, only: Boolean = false) {
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
-            if (!only) PageTitle("Files", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            if (!only) PageTitle("Files on ${if (phone) "this phone" else Core.links.computers.display(active.macName.collectAsState().value)}", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (!only) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WhoseChip("This phone", Icons.Filled.PhoneAndroid, phone) { phone = true; Core.prefs.putBool("files.phone", true) }
-                for (l in Core.links.live) WhoseChip(l.macName.collectAsState().value, if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, !phone && l === active) {
+                for (l in Core.links.live) WhoseChip(Core.links.computers.display(l.macName.collectAsState().value), if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, !phone && l === active) {
                     phone = false; Core.prefs.putBool("files.phone", false); Core.links.select(l)
                 }
             }
@@ -186,9 +187,9 @@ private fun PlacesList(nav: NavHostController) {
         runCatching { src.fetch<List<Place>>("favorites", field = "places") }.getOrNull()?.let { places = it }
         loading = false
     }
-    fun ask(q: String) {
+    fun ask(q: String, f: FileFilter = FileFilter()) {
         val t = q.trim()
-        if (t.isNotEmpty()) nav.navigate(folderRoute(w.home ?: "~", t, global = true, phone = src.phone))
+        if (t.isNotEmpty() || f.on) nav.navigate(folderRoute(w.home ?: "~", t, global = true, phone = src.phone, filter = f))
     }
 
     com.alenlvovich.triage.feature.home.HelpBar(if (nav.previousBackStackEntry == null && src.phone && Core.links.live.isEmpty()) "Files on this phone" else null, if (src.phone) "Browse this phone's folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Send to a computer, Move, Rename, Info, and more." else "Browse your ${w.short}'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Open on ${w.short}, Move, Rename, Info, and more.")
@@ -196,15 +197,7 @@ private fun PlacesList(nav: NavHostController) {
         val far = androidx.compose.foundation.lazy.rememberLazyListState()
         Scrolled(far) { LazyColumn(Modifier.fillMaxSize(), far, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             item {
-                com.alenlvovich.triage.ui.skin.SearchField(query, { query = it }, "Ask: largest videos in Downloads", Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { ask(query) }
-            }
-            item {
-                SectionLabel("Ask ${w.whose}", Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (s in listOf("largest videos", "big files in Downloads", "screenshots this week", "pdfs from last month", if (src.phone) "apk installers" else "dmg installers")) {
-                        Chip(s, { ask(s) })
-                    }
-                }
+                FileSearch(query, { query = it }, "Search ${w.name}", FileFilter(), { ask(query, it) }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { ask(query) }
             }
             item { SectionLabel("Places on $macName", Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp)) }
             item {
