@@ -1,0 +1,5 @@
+** TEST BUILD SUCCEEDED **
+SAW device com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-2
+xcodebuild: error: unreadable input ' runtime: iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2' at end of value for option 'Destination'
+    -only-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to include, and excluding other tests
+    -skip-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to exclude, but including other tests
