@@ -1,12 +1,12 @@
 ** TEST BUILD SUCCEEDED **
 IOSurfaceClientSetSurfaceNotify failed e00002c7
-2027-01-01 13:49:55.331493+0000 Triage[12072:39332] fopen failed for data file: errno = 2 (No such file or directory)
-2027-01-01 13:49:55.955894+0000 Triage[12072:39332] fopen failed for data file: errno = 2 (No such file or directory)
-2027-01-01 13:50:04.149900+0000 Triage[12072:39332] [Triage] CGImageSourceCreateThumbnailAtIndex:5278: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [-50] {alw:1, abs: -1 tra:1 max:2400}
-	 Executed 3 tests, with 0 failures (0 unexpected) in 2.463 (2.466) seconds
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.059 (0.062) seconds
-	 Executed 4 tests, with 0 failures (0 unexpected) in 0.361 (0.364) seconds
-	 Executed 41 tests, with 2 tests skipped and 0 failures (0 unexpected) in 14.770 (14.796) seconds
-	 Executed 51 tests, with 2 tests skipped and 0 failures (0 unexpected) in 17.654 (17.690) seconds
-	 Executed 51 tests, with 2 tests skipped and 0 failures (0 unexpected) in 17.654 (17.691) seconds
+2027-01-01 14:33:59.465989+0000 Triage[11148:35961] fopen failed for data file: errno = 2 (No such file or directory)
+2027-01-01 14:34:00.589898+0000 Triage[11148:35961] fopen failed for data file: errno = 2 (No such file or directory)
+2027-01-01 14:34:07.403007+0000 Triage[11148:35961] [Triage] CGImageSourceCreateThumbnailAtIndex:5278: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [-50] {alw:1, abs: -1 tra:1 max:2400}
+	 Executed 3 tests, with 0 failures (0 unexpected) in 1.972 (1.974) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.036 (0.038) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.252 (0.253) seconds
+	 Executed 41 tests, with 2 tests skipped and 0 failures (0 unexpected) in 14.922 (14.976) seconds
+	 Executed 51 tests, with 2 tests skipped and 0 failures (0 unexpected) in 17.182 (17.243) seconds
+	 Executed 51 tests, with 2 tests skipped and 0 failures (0 unexpected) in 17.182 (17.245) seconds
 ** TEST EXECUTE SUCCEEDED **
