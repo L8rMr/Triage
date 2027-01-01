@@ -185,6 +185,10 @@ struct PulseReading {
 }
 
 struct Header {
+    /// A sentence that starts with the page's own name ("Downloads on MacBook Pro"): a look with both says it once, as the title.
+    private var whole: Bool { sentence?.hasPrefix(title + " on ") == true }
+    var bigTitle: String { whole ? sentence ?? title : title }
+    var underTitle: String? { whole ? nil : sentence }
     let title: String
     /// The finding, when the page has one: it leads, and the title goes small above it.
     let sentence: String?

@@ -198,7 +198,7 @@ struct AlertsScreen: View {
             }
             if link.supports("toolReport") {
                 NavigationLink {
-                    ReportScreen(id: "alerts", title: "All alerts", help: "Pick what \(link.macName) should tell you about: a busy processor, full memory, heat, space, battery, or the internet going down. Every paired phone hears about it.")
+                    ReportScreen(id: "alerts", title: "All alerts", help: "Pick what \(link.shown) should tell you about: a busy processor, full memory, heat, space, battery, or the internet going down. Every paired phone hears about it.")
                 } label: { GoRow(title: "All alerts") }.buttonStyle(.rowPress)
             }
             if !alerts.cloudNote.isEmpty { Text(alerts.cloudNote).type(.footnote).foregroundStyle(Color.quiet) }

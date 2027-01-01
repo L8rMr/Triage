@@ -146,21 +146,18 @@ struct AppleBar: View {
     let b: TopBar
     var body: some View {
         let t = Skins.tokens
-        HStack(spacing: 8) {
-            if let c = b.close { words(c) }
-            else if let back = b.back { BarIcon("back", "Back", back).modifier(AppleGlass(shape: Circle())) }
-            if let c = b.computer { c }
-            Spacer(minLength: 0)
-            trailing
-        }
-        .overlay {
+        Group {
             if b.computer == nil && !b.root {
-                VStack(spacing: 0) {
-                    Text(b.title).type(.headline).lineLimit(1)
-                    if let w = b.whose { Text(w).type(.caption2).foregroundStyle(t.dim).lineLimit(1) }
+                MiddleBar {
+                    HStack(spacing: 0) { leading }
+                    VStack(spacing: 0) {
+                        Text(b.title).type(.headline).lineLimit(1)
+                        if let w = b.whose { Text(w).type(.caption2).foregroundStyle(t.dim).lineLimit(1) }
+                    }
+                    .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 8) { trailing }
                 }
-                .padding(.horizontal, 104).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-            }
+            } else { HStack(spacing: 8) { leading; if let c = b.computer { c }; Spacer(minLength: 0); trailing } }
         }
         .foregroundStyle(t.ink).padding(.horizontal, 16).padding(.top, b.close != nil ? 14 : 2).padding(.bottom, 8).frame(minHeight: 54)
         .background {
@@ -169,6 +166,9 @@ struct AppleBar: View {
         }
     }
 
+    @ViewBuilder private var leading: some View {
+        if let c = b.close { words(c) } else if let back = b.back { BarIcon("back", "Back", back).modifier(AppleGlass(shape: Circle())) }
+    }
     @ViewBuilder private var trailing: some View {
         // a sheet covers the player, so its own small line is here
         if b.pulse && b.close != nil && b.done == nil && b.items == nil && b.help == nil {

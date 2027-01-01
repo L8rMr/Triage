@@ -151,7 +151,7 @@ struct HeartScreen: View {
         awakeBusy = true
         Task {
             do { try await link.setKeepAwake(on) } catch {
-                errorTitle = on ? "Couldn't keep \(link.macName) awake" : "Couldn't let \(link.macName) sleep again"
+                errorTitle = on ? "Couldn't keep \(link.shown) awake" : "Couldn't let \(link.shown) sleep again"
                 self.error = error.localizedDescription
             }
             awakeBusy = false

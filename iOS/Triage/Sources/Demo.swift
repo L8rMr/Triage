@@ -205,8 +205,11 @@ enum Demo {
         case "list": return ["entries": entries(a["path"] as? String ?? home)]
         case "search":
             let q = (a["q"] as? String ?? a["query"] as? String ?? "").lowercased()
-            let all = entries("\(home)/Downloads") + entries("\(home)/Documents")
-            return ["hits": all.filter { q.isEmpty || ($0["name"] as? String ?? "").lowercased().contains(q) }]
+            let all = entries("\(home)/Downloads") + entries("\(home)/Documents"), w = PhoneDrive.understand(q)
+            return ["hits": all.filter { e in
+                let n = (e["name"] as? String ?? "").lowercased(), x = (n as NSString).pathExtension
+                return w.words.allSatisfy(n.contains) && (w.kinds.isEmpty || w.kinds.contains(PhoneDrive.kind(n))) && (w.exts.isEmpty || w.exts.contains(x)) && (e["size"] as? NSNumber)?.intValue ?? 0 >= w.minBytes
+            }]
         case "favorites":
             return ["places": [["name": "Home", "path": home, "symbol": "house"], ["name": "Desktop", "path": "\(home)/Desktop", "symbol": "menubar.dock.rectangle"],
                                ["name": "Documents", "path": "\(home)/Documents", "symbol": "doc"], ["name": "Downloads", "path": "\(home)/Downloads", "symbol": "arrow.down.circle"]]]

@@ -118,25 +118,29 @@ extension Skin {
     }
 
     func topBar(_ b: TopBar) -> AnyView {
-        AnyView(HStack(spacing: 4) {
+        let leading = HStack(spacing: 4) {
             if let c = b.close { Button(c.title, action: c.go).buttonStyle(SkinButton(kind: .text)).fixedSize() }
             else if let back = b.back { BarIcon("back", "Back", back) }
-            if let c = b.computer { c }
-            Spacer(minLength: 0)
+        }
+        let trailing = HStack(spacing: 4) {
             if let i = b.items { HStack(spacing: 4) { i } }
             if let a = b.alerts { BarIcon("alerts", b.waiting == 0 ? "Alerts" : "Alerts, \(b.waiting) waiting", count: b.waiting, a) }
             if let h = b.help { BarIcon("help", "Help", h) }
             if let d = b.done { Button(d.title, action: d.go).buttonStyle(SkinButton(kind: .text)).disabled(!d.enabled).fixedSize() }
         }
-        .overlay {
+        return AnyView(Group {
             // the page's own name, in the middle, unless the computer's name has the bar to itself
             if b.computer == nil && !b.root {
-                VStack(spacing: 0) {
-                    Text(b.title).type(.headline).lineLimit(1)
-                    if let w = b.whose { Text(w).type(.caption2).foregroundStyle(self.t.dim).lineLimit(1) }
+                MiddleBar {
+                    leading
+                    VStack(spacing: 0) {
+                        Text(b.title).type(.headline).lineLimit(1)
+                        if let w = b.whose { Text(w).type(.caption2).foregroundStyle(self.t.dim).lineLimit(1) }
+                    }
+                    .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                    trailing
                 }
-                .padding(.horizontal, 100).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-            }
+            } else { HStack(spacing: 4) { leading; if let c = b.computer { c }; Spacer(minLength: 0); trailing } }
         }
         .foregroundStyle(self.t.ink)
         .padding(.leading, b.back != nil && b.close == nil ? max(0, self.t.pad - 12) : self.t.pad).padding(.trailing, b.done != nil ? self.t.pad : max(0, self.t.pad - 12))

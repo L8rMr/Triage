@@ -51,7 +51,7 @@ fun ClipsScreen(nav: NavHostController) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = rememberChrome()
-    val macName by Core.repo.macName.collectAsState("")
+    val macName = Core.links.computers.display(Core.repo.macName.collectAsState("").value)
     val mode by Core.repo.mode.collectAsState("")
     val canEdit = mode == "full"
     var clips by remember { mutableStateOf<List<Clip>>(emptyList()) }

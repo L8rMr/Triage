@@ -179,7 +179,7 @@ fun PdfEditorScreen(nav: NavHostController) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = rememberChrome()
-    val macName by Core.repo.macName.collectAsState("")
+    val macName = Core.links.computers.display(Core.repo.macName.collectAsState("").value)
     val w = Core.repo.words
     var recent by remember { mutableStateOf(Core.prefs.string("pdf.recent").orEmpty().split("\n").filter { it.isNotEmpty() }) }
     var pickingMac by remember { mutableStateOf(false) }
@@ -252,7 +252,7 @@ private fun BigRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title:
 @Composable
 fun MacFilePicker(title: String, exts: Set<String>?, onCancel: () -> Unit, onPick: (FileEntry) -> Unit) {
     val p = Triage.palette
-    val macName by Core.repo.macName.collectAsState("")
+    val macName = Core.links.computers.display(Core.repo.macName.collectAsState("").value)
     val stack = remember { mutableStateListOf<String>() }
     var places by remember { mutableStateOf<List<Place>>(emptyList()) }
     var entries by remember { mutableStateOf<List<FileEntry>>(emptyList()) }
@@ -312,7 +312,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
     val c = rememberChrome()
     val deliver = rememberDeliver(c)
     val m = remember(source) { PdfEditorModel(ctx, source) }
-    val macName by Core.repo.macName.collectAsState("")
+    val macName = Core.links.computers.display(Core.repo.macName.collectAsState("").value)
     val mode by Core.repo.mode.collectAsState("")
     val info by Core.repo.info.collectAsState(null)
     val canEdit = mode == "full"

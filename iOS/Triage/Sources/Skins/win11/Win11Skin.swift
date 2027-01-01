@@ -124,8 +124,8 @@ final class Win11Skin: Skin {
         // Tools keeps its name above the list that scrolls
         if h.quiet || (h.root && h.title == "Tools") || (!h.root && h.sentence == nil && h.note == nil) { return AnyView(Color.clear.frame(height: 0)) }
         return AnyView(VStack(alignment: .leading, spacing: 4) {
-            if h.root { Text(h.title).type(.largeTitle).accessibilityAddTraits(.isHeader) }
-            if let s = h.sentence {
+            if h.root { Text(h.bigTitle).type(.largeTitle).accessibilityAddTraits(.isHeader) }
+            if let s = h.root ? h.underTitle : h.sentence {
                 Text(s).type(h.root ? .body : .title).foregroundStyle(h.root ? self.t.dim : self.t.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             }
             if let n = h.note { Text(n).type(.subheadline).foregroundStyle(self.t.dim).fixedSize(horizontal: false, vertical: true) }

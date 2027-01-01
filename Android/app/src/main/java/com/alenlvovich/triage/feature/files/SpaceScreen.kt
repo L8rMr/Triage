@@ -98,7 +98,7 @@ fun SpaceScreen(nav: NavHostController) {
     val p = Triage.palette
     val scope = rememberCoroutineScope()
     val c = rememberChrome()
-    val macName by Core.repo.macName.collectAsState("")
+    val macName = Core.links.computers.display(Core.repo.macName.collectAsState("").value)
     val nicks by Core.links.computers.nicks.collectAsState()
     val name = nicks[macName] ?: Computers.pretty(macName)
     val mode by Core.repo.mode.collectAsState("")

@@ -214,7 +214,7 @@ final class PhoneDrive {
         }
     }
 
-    func understand(_ q: String) -> Wanted {
+    static func understand(_ q: String, at n: Date = Date()) -> Wanted {
         var t = " " + q.lowercased().replacingOccurrences(of: "[?!,.]+(\\s|$)", with: " ", options: .regularExpression) + " ", w = Wanted()
         func take(_ r: String) -> [String]? {
             guard let x = try? NSRegularExpression(pattern: r), let m = x.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)), let all = Range(m.range, in: t) else { return nil }
@@ -222,7 +222,7 @@ final class PhoneDrive {
             t.replaceSubrange(all, with: " ")
             return g
         }
-        let day = 86_400.0, n = now()
+        let day = 86_400.0
         if let g = take(" (?:over|bigger than|larger than|more than|above) (\\d+(?:\\.\\d+)?) ?(kb|mb|gb)\\b") { w.minBytes = Int((Double(g[1]) ?? 0) * (g[2] == "kb" ? 1e3 : g[2] == "mb" ? 1e6 : 1e9)); w.bySize = true }
         if take(" (?:largest|biggest)\\b") != nil { w.bySize = true }
         if take(" (?:big|large|huge)\\b") != nil { w.bySize = true; if w.minBytes == 0 { w.minBytes = 50_000_000 } }
@@ -246,7 +246,7 @@ final class PhoneDrive {
     }
 
     private func search(_ q: String, scope: String?, limit: Int) throws -> [[String: Any]] {
-        var w = understand(q)
+        var w = Self.understand(q, at: now())
         let limit = min(max(limit, 1), 1000)
         var from: [(URL, String)] = [], lookInPhotos = photos != nil
         if let scope, scope != "/" {
