@@ -2,8 +2,10 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (552.56s)
+Build complete! (796.55s)
 ground: 200 cases, 0 wrong
 IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
 own: /System/Library/Desktop Pictures/iMac Blue.heic
 IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+build/Triage.app: replacing existing signature
+✓ Built build/Triage.app
