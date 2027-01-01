@@ -1,5 +1,27 @@
 ** TEST BUILD SUCCEEDED **
 SAW device com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-2
-xcodebuild: error: missing value for key 'id' of option 'Destination'
-    -only-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to include, and excluding other tests
-    -skip-testing:TEST-IDENTIFIER                            constrains testing by specifying tests to exclude, but including other tests
+SAW device com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+SAW id E2ABF85F-25AA-41AB-9060-6CA3D8D44C8A
+
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2027-01-01 17:35:28.038968+0000 Triage[13931:44972] fopen failed for data file: errno = 2 (No such file or directory)
+2027-01-01 17:35:29.011831+0000 Triage[13931:44972] fopen failed for data file: errno = 2 (No such file or directory)
+2027-01-01 17:35:38.874027+0000 Triage[13931:44972] [Triage] *** ERROR: CGImageSourceCreateThumbnailAtIndexEx:5550: create thumbnail at index failed
+2027-01-01 17:35:38.874409+0000 Triage[13931:44972] [Triage] CGImageSourceCreateThumbnailAtIndexEx:5571: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [1] {alw:1, abs: -1 tra:1 max:2400}
+	 Executed 3 tests, with 0 failures (0 unexpected) in 3.013 (3.019) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.115 (0.118) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.452 (0.455) seconds
+	 Executed 43 tests, with 1 test skipped and 0 failures (0 unexpected) in 19.869 (19.909) seconds
+	 Executed 53 tests, with 1 test skipped and 0 failures (0 unexpected) in 23.449 (23.503) seconds
+	 Executed 53 tests, with 1 test skipped and 0 failures (0 unexpected) in 23.449 (23.507) seconds
+2027-01-01 17:36:26.368 xcodebuild[12271:39997] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+objc[14681]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.ZOgm1y/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106bb0310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.ZOgm1y/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a00c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+/Users/runner/work/Triage/Triage/iOS/TriageUITests/Menus.swift:6: error: -[TriageUITests.Menus testMenus] : Failed to tap "More" Button: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate '"More" IN identifiers'`, given input App element pid: 15071
+Test Case '-[TriageUITests.Menus testMenus]' failed (40.837 seconds).
+Test Suite 'Menus' failed at 2027-01-01 17:37:00.810.
+	 Executed 1 test, with 1 failure (0 unexpected) in 40.837 (40.868) seconds
+Test Suite 'TriageUITests.xctest' failed at 2027-01-01 17:37:00.813.
+	 Executed 1 test, with 1 failure (0 unexpected) in 40.837 (40.871) seconds
+Test Suite 'All tests' failed at 2027-01-01 17:37:00.814.
+	 Executed 1 test, with 1 failure (0 unexpected) in 40.837 (40.873) seconds
+** TEST EXECUTE FAILED **
