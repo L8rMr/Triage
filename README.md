@@ -1,6 +1,6 @@
 # Triage for iPhone: App Store keyword ranks
 
-Checked 2026-12-31. Lower is better. Full history in ranks.csv.
+Checked 2027-01-01. Lower is better. Full history in ranks.csv.
 
 ## US
 
@@ -22,7 +22,7 @@ Checked 2026-12-31. Lower is better. Full history in ranks.csv.
 | file manager | not in top 200 |  |
 | ai agent | not in top 200 |  |
 | claude code | not in top 200 |  |
-| triage | not in top 200 |  |
+| triage | 79 | new |
 
 ## MX
 
