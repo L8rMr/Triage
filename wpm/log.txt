@@ -1,16 +1,9 @@
     |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-   |                                                                              `- error: cannot find '_bright' in scope
-   |                                                   `- error: cannot assign to property: 'self' is immutable
-   |                                          `- error: cannot find '_strong' in scope
-   |                 `- error: cannot assign to property: 'self' is immutable
-   |         `- error: cannot find '_hue' in scope
-   |     `- error: property wrapper can only apply to a single variable
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:483:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-/Users/runner/work/Triage/Triage/Sources/Triage/ColorWheel.swift:15:42: error: cannot find '_strong' in scope
-/Users/runner/work/Triage/Triage/Sources/Triage/ColorWheel.swift:15:78: error: cannot find '_bright' in scope
-/Users/runner/work/Triage/Triage/Sources/Triage/ColorWheel.swift:15:9: error: cannot find '_hue' in scope
-/Users/runner/work/Triage/Triage/Sources/Triage/ColorWheel.swift:48:17: error: cannot assign to property: 'self' is immutable
-/Users/runner/work/Triage/Triage/Sources/Triage/ColorWheel.swift:53:51: error: cannot assign to property: 'self' is immutable
-/Users/runner/work/Triage/Triage/Sources/Triage/ColorWheel.swift:9:5: error: property wrapper can only apply to a single variable
+Build complete! (552.56s)
+ground: 200 cases, 0 wrong
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+own: /System/Library/Desktop Pictures/iMac Blue.heic
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
