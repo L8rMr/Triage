@@ -130,14 +130,16 @@ public static class Cleaner
     {
         if (safe)
         {
+            long gone = 0;
             if (Directory.Exists(path))
             {
                 // delete what we can; a file in use stays
                 foreach (var f in Directory.EnumerateFiles(path, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
-                    try { File.Delete(f); } catch { }
+                    try { var n = new FileInfo(f).Length; File.Delete(f); gone += n; } catch { }
                 try { Directory.Delete(path, true); } catch { }
             }
-            else File.Delete(path);
+            else { gone = File.Exists(path) ? new FileInfo(path).Length : 0; File.Delete(path); }
+            if (gone > 0) Tally.Deleted(gone);
         }
         else Platform.Recycle(path);
     }

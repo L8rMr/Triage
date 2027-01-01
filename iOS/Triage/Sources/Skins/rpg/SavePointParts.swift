@@ -215,7 +215,7 @@ struct SPLevel: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { Text(title); Spacer(minLength: 4); Text(value).foregroundStyle(meter.tone == .warn ? SP.rose : SP.ivory) }.lineLimit(1)
+                        HStack(spacing: 8) { Text(title).layoutPriority(1); Spacer(minLength: 4); Text(value).foregroundStyle(meter.tone == .warn ? SP.rose : SP.ivory) }.lineLimit(1)
                         VStack(alignment: .leading, spacing: 0) { Text(title); Text(value).foregroundStyle(SP.blue) }
                     }
                 }

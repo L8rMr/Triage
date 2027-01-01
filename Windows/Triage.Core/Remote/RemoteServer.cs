@@ -183,6 +183,7 @@ public sealed class RemoteServer
 
     void Apply()
     {
+        if (Mode != RemoteMode.Full) PocketTerminal.Shared.End();
         if (Mode == RemoteMode.Off) { Stop(); return; }
         if (listener != null) { Status = StatusLine; Changed?.Invoke(); return; }
         try
@@ -561,6 +562,7 @@ public sealed class RemoteServer
     {
         Secrets.Delete(PairKey(d.Id));
         lock (gate) { Devices.RemoveAll(x => x.Id == d.Id); SaveDevices(); }
+        TermAccess.Set(d.Id, false);
         Record(d.Name, "Forgotten on this PC");
         Cloud.Introducer.Shared.Rotate();      // the forgotten phone's card can't knock any more
         foreach (var s in sessions.Values.Where(x => x.DeviceID == d.Id)) s.Reject("This iPhone was removed on the PC");
@@ -588,6 +590,8 @@ public sealed class RemoteServer
         return Watcher ?? "Another phone";
     }
 
+    /// A phone has this PC's screen open.
+    public bool ScreenWatched => watchingSession != null;
     public bool IsWatching(Session s) => watchingSession == s.Id;
 
     public void StartWatching(Session s)
@@ -807,6 +811,7 @@ public sealed class RemoteServer
 
     public void Record(string device, string action)
     {
+        Tally.Shared?.Log(device, action, Time.Now);
         lock (gate)
         {
             // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing

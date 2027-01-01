@@ -36,6 +36,8 @@ object RemoteFrames {
     /** The computer has an approval or sign-in prompt up: what to say, and whether the phone can answer it. */
     var prompt by mutableStateOf<String?>(null)
     var promptControl by mutableStateOf(false)
+    /** The message that was swiped away: it comes back only for the next one. */
+    var promptRead by mutableStateOf(false)
     /** A Windows prompt this phone answers is up: only the helper's sealed pictures are shown. */
     val sealedMode get() = prompt != null && promptControl
     /** When the sealed picture on screen was taken (the PC's clock) and when it arrived (this phone's clock). */
@@ -133,7 +135,7 @@ object RemoteFrames {
 
     fun reset() {
         image = null; video = false; videoSize = null; ended = false; scrollCtx = null
-        prompt = null; promptControl = false; promptHelper = false; promptWhat = null; promptPC = null
+        prompt = null; promptRead = false; promptControl = false; promptHelper = false; promptWhat = null; promptPC = null
         decoder.reset()
     }
 

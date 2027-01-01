@@ -593,6 +593,8 @@ public sealed class Aid : DependencyObject
     public static readonly DependencyProperty SignProperty = DependencyProperty.RegisterAttached("Sign", typeof(string), typeof(Aid), new PropertyMetadata(""));
     public static string GetSign(DependencyObject o) => (string)o.GetValue(SignProperty);
     public static void SetSign(DependencyObject o, string v) => o.SetValue(SignProperty, v);
+    /// The magnifying glass, in themes that draw a box around it. In the others the shell draws that box, so a field in a page keeps its plain frame.
+    public static void SetFind(DependencyObject o) { if (Skin.Current.Id is "vitalos" or "classic" or "win11" or "aqua" or "apple" or "slumber" or "mac1bit" or "gnome") SetSign(o, "search"); }
 }
 
 /// Builds itself again when its width crosses a line (the design's narrow layout), not on every pixel.

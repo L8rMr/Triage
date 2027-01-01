@@ -23,6 +23,26 @@ if CommandLine.arguments.contains("--undo-check") { exit(RemoteUndo.selfCheck())
 if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 // `--connector-check`: what other AI apps may ask Triage, and the words both sides use (CI), then quit.
 if CommandLine.arguments.contains("--connector-check") { exit(ConnectorCheck.run()) }
+// `--guide-check`: every place in the guide is a real page here (CI), then quit.
+if CommandLine.arguments.contains("--guide-check") { exit(Guide.check()) }
+// `--api-check`: the triage command in scripts, and webhooks (CI), then quit.
+if CommandLine.arguments.contains("--api-check") { exit(ApiCheck.run()) }
+// `--guard-check`: what AI agents may do, what they did, and what changed (CI), then quit.
+if CommandLine.arguments.contains("--guard-check") { exit(GuardCheck.run()) }
+// `--sweep-check`: telling a real key from an example (CI), then quit.
+if CommandLine.arguments.contains("--sweep-check") { exit(SweepCheck.run()) }
+// `--tally-check`: Your Stats: days that add up, and Undo taking its number back (CI), then quit.
+if CommandLine.arguments.contains("--tally-check") { exit(TallyCheck.run()) }
+// `--xray-check`: Process X-Ray, on real processes (CI), then quit.
+if CommandLine.arguments.contains("--xray-check") { exit(XRayCheck.run()) }
+// `--rewind-check`: Rewind, on what this Mac wrote down (CI), then quit.
+if CommandLine.arguments.contains("--rewind-check") { exit(RewindCheck.run()) }
+// `--wires-check`: Live Connections, on real connections (CI), then quit.
+if CommandLine.arguments.contains("--wires-check") { exit(WiresCheck.run()) }
+// `--exposure-check`: Exposure Map, on programs really waiting (CI), then quit.
+if CommandLine.arguments.contains("--exposure-check") { exit(ExposureCheck.run()) }
+// `--terminal-check`: Pocket Terminal, with a real shell and a real key (CI), then quit.
+if CommandLine.arguments.contains("--terminal-check") { exit(TerminalCheck.run()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
 // `--scroll-check`: what's under the pointer, without ever asking Accessibility about our own windows (CI), then quit.

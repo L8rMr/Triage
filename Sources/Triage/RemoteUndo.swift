@@ -83,6 +83,7 @@ final class RemoteUndo {
             save()
         }
         rest(e.moves.filter { !left.contains($0) }.map(\.from))
+        Tally.putBack(e.moves.filter { !left.contains($0) }.map { Moved(from: URL(fileURLWithPath: $0.from), to: URL(fileURLWithPath: $0.to)) })
         return (e.title, e.moves.count - left.count, left.count)
     }
 

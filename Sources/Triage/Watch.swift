@@ -26,6 +26,8 @@ final class Watch {
     var local: (String, String) -> Void = { HealthLog.shared.notify(title: $0, body: $1) }
     /// Sends one to the phones; answers whether every way out has taken it, and which ones did.
     var deliver: (WatchPost, @escaping (WatchPost, Bool) -> Void) -> Void = { AIAlerts.shared.sendEverywhere($0, done: $1) }
+    /// And to the addresses you added (Webhooks.swift).
+    var hook: (String, String, String, Double) -> Void = { Webhooks.shared.tell($0, $1, $2, at: $3) }
     var probe: (@escaping (Bool) -> Void) -> Void = Watch.reach
     var phones: () -> Bool = { !RemoteServer.shared.devices.isEmpty && Pro.isUnlocked }
 
@@ -131,7 +133,7 @@ final class Watch {
     // MARK: Telling
 
     private func tell(_ kind: String, _ title: String, _ message: String, _ t: Double) {
-        local(title, message)
+        local(title, message); if kind != "test" { Tally.count("alerts"); hook(kind, title, message, t) }
         recent.insert(.init(t: t, title: title, text: message), at: 0)
         recent = Array(recent.prefix(20))
         save("alerts-recent.json", recent)

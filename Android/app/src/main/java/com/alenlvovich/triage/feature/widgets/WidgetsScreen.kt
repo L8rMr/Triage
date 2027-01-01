@@ -56,6 +56,7 @@ fun WidgetsScreen(nav: NavHostController) {
     val s = live ?: WidgetSnap.sample
     fun set(c: WidgetConfig) { WidgetStore.setConfig(c); Background.reschedule(ctx); WidgetFeed.reloadNow(ctx) }
     val wm = AppWidgetManager.getInstance(ctx)
+    com.alenlvovich.triage.ui.nav.TitleBar("Widgets")
     ThemeBackdrop {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.readable(), verticalArrangement = Arrangement.spacedBy(20.dp)) {

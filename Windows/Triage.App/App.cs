@@ -20,6 +20,17 @@ public static class Program
     const string PipeName = "Triage.App.Show";
 
     [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+    [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int which);
+    [DllImport("kernel32.dll")] static extern bool SetStdHandle(int which, IntPtr h);
+    [DllImport("kernel32.dll")] static extern uint GetFileType(IntPtr h);
+    /// Print into the terminal it was typed in (a GUI app has none of its own). Attaching swaps the handles, so what a
+    /// script sent to a file or another program goes back the way it was.
+    static void UseConsole()
+    {
+        var kept = new[] { -10, -11, -12 }.Select(n => (n, h: GetStdHandle(n))).Where(x => GetFileType(x.h) is 1 or 3).ToList();      // a file, or a pipe
+        AttachConsole(-1);
+        foreach (var (n, h) in kept) SetStdHandle(n, h);
+    }
 
     /// The installer's step: close the Store copy, bring its data over, and uninstall it if asked. 0 when it all worked.
     static int ImportStore(bool uninstall)
@@ -56,6 +67,9 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // typed as `triage …`: triage.cmd puts "cli" in front, so something it doesn't know is a mistake, not a way to open the app
+        var typed = args.Length > 0 && args[0] == "cli"; if (typed) args = args[1..];
+        if (typed && args.Length > 0 && args[0].Any(char.IsWhiteSpace)) args = args.Prepend("notify").ToArray();      // the older command took the message by itself
         // the optional helper for Windows prompts: the service (installed only when its box is ticked), and the copy of
         // Triage it starts as the system in your session. Neither shows anything but the one-time setup screen.
         if (args.Length > 0 && args[0] == "--service") return Triage.Remote.SecureDesk.RunService();
@@ -72,6 +86,10 @@ public static class Program
             return Asks.Cli(args[1..], () => Stdin.Read(),
                 new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above(), Ancestry.HungUp());
         }
+        // `triage guard`: an agent about to do something (Agent Guard)
+        if (args.Length > 0 && args[0] == "guard")
+            return Triage.Guard.AgentGuard.Cli(args[1..], () => Stdin.Read(), new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, AiAlerts.PipeName,
+                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }), Ancestry.Above(), Ancestry.HungUp());
         // `triage mcp`: an AI app that uses Triage as a connector (Settings › AI)
         if (args.Length > 0 && args[0] == "mcp")
             return ConnectorCli.Run(args[1..], Console.OpenStandardInput(), Console.OpenStandardOutput(), AiAlerts.PipeName,
@@ -79,11 +97,21 @@ public static class Program
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {
-            AttachConsole(-1);           // print into the terminal it was typed in (a GUI app has none of its own)
+            UseConsole();           // print into the terminal it was typed in (a GUI app has none of its own)
             return AiAlerts.Cli(args[1..],
                 () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }),
                 Console.Out, Console.Error, () => Stdin.Read(3));
         }
+        // Triage from a script: `triage overview`, `triage quit-app Chrome` (ScriptCli.cs)
+        if (args.Length > 0 && (typed || ScriptCli.Tool(args[0]) != null || args[0] == "tools"))
+        {
+            UseConsole();
+            using var o = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            using var x = new StreamWriter(Console.OpenStandardError(), new System.Text.UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            if (ScriptCli.Run(args, q => ConnectorCli.Ask(q, AiAlerts.PipeName, () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }), new CancellationTokenSource(TimeSpan.FromSeconds(90)).Token), o.WriteLine, x.WriteLine) is int code) return code;
+            var help = args[0] is "help" or "--help" or "-h" or "/?"; (help ? o : x).WriteLine((help ? "" : $"triage: there's no “{args[0]}”.\n\n") + AiAlerts.Usage); return help ? 0 : 64;
+        }
+        if (typed) { UseConsole(); Console.Error.WriteLine(AiAlerts.Usage); return 64; }
         // Moving from the Microsoft Store copy. The installer runs `--import-store [--uninstall-store]` as you before it
         // opens Triage; Settings › Advanced restarts with `--wait-pid` so the old process lets go of the one-Triage lock.
         if (args.Length > 0 && args[0] == "--import-store") return ImportStore(args.Contains("--uninstall-store"));
@@ -95,6 +123,8 @@ public static class Program
         // the Store copy: Windows says whether it was started at sign-in or by a triage: link
         var (atSignIn, activatedLink) = Flavor.IsStore ? StorePackage.Activation() : (false, (string?)null);
         if (link == null && activatedLink != null) link = LicenseLink.KeyFrom(activatedLink);
+        // triage://go/rewind (a page to open: Guide.cs)
+        var place = Guide.AskedFromArgs(args) ?? Guide.Asked(activatedLink);
         // one Triage per user: a second launch just brings the first one forward (and hands it the link, if any)
         using var mutex = new Mutex(true, @"Local\Triage.App.Single", out var first);
         if (!first)
@@ -103,7 +133,8 @@ public static class Program
             {
                 using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
                 c.Connect(2000);
-                if (link == null) c.WriteByte(1);
+                if (link == null && place != null) { c.WriteByte(3); var b = System.Text.Encoding.UTF8.GetBytes(place); c.Write(b, 0, b.Length); }
+                else if (link == null) c.WriteByte(1);
                 else { c.WriteByte(2); var b = System.Text.Encoding.UTF8.GetBytes(link); c.Write(b, 0, b.Length); }
                 c.Flush();
             }
@@ -111,7 +142,7 @@ public static class Program
             return 0;
         }
         var shots = Array.IndexOf(args, "--shots") is int si && si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
-        var app = new TriageApplication((args.Contains("--background") || atSignIn) && link == null) { ShotsDir = shots, PendingLink = link };
+        var app = new TriageApplication((args.Contains("--background") || atSignIn) && link == null && place == null) { ShotsDir = shots, PendingLink = link, PendingPlace = place };
         Task.Run(() =>
         {
             while (true)
@@ -120,11 +151,11 @@ public static class Program
                 {
                     using var s = new NamedPipeServerStream(PipeName, PipeDirection.In);
                     s.WaitForConnection();
-                    // 1: come forward · 2 + UTF-8 key: come forward and unlock with it
+                    // 1: come forward · 2 + UTF-8 key: come forward and unlock with it · 3 + a guide id: open its page
                     var kind = s.ReadByte();
                     string? key = null;
-                    if (kind == 2) { using var r = new StreamReader(s, System.Text.Encoding.UTF8); key = r.ReadToEnd(); }
-                    app.Dispatcher.BeginInvoke(() => { if (key != null) app.OpenLink(key); else app.ShowMain(); });
+                    if (kind is 2 or 3) { using var r = new StreamReader(s, System.Text.Encoding.UTF8); key = r.ReadToEnd(); }
+                    app.Dispatcher.BeginInvoke(() => { if (kind == 3 && key != null) app.OpenPlace(key); else if (key != null) app.OpenLink(key); else app.ShowMain(); });
                 }
                 catch { Thread.Sleep(500); }
             }
@@ -182,6 +213,7 @@ public sealed class TriageApplication : Application
         Shots.Plan(ShotsDir);
         Skin.Renew();                 // the theme, before the first window
         InstallHooks();
+        if (ShotsDir == null) Stats.Start();      // before anything that's counted
         Monitor.Shared.Start();
         AppTime.Shared.Start();
         ClipboardStore.Shared.Start();
@@ -192,6 +224,12 @@ public sealed class TriageApplication : Application
         if (ShotsDir == null && !Flavor.IsStore) NetworkRepair.Start();   // (the Store package declares its firewall rules) keeps Windows' firewall from locking the iPhone out, no clicks
         if (ShotsDir == null) ConnectorCard.Start();   // an AI app's request for your yes
         if (ShotsDir == null) RecycleKeeper.Start();   // empties Triage's own clears from the Recycle Bin when they're due
+        if (ShotsDir == null)
+        {
+            var guard = Triage.Guard.AgentGuard.Shared; void Sync() => Task.Run(() => { try { guard.Sync(License.IsUnlocked); } catch { } });
+            guard.Tell = (title, words) => { Dispatcher.BeginInvoke(() => Tray.Balloon(title, words)); if (Pro.IsUnlocked) Webhooks.Shared.Tell("agent", title, words, Time.Now); _ = AiAlerts.Shared.Send(title, words); };
+            License.Shared.Changed += Sync; Sync();
+        }
         AutoInstallCommand();
         _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Flavor.Exe; Triage.Remote.AiConnect.Upgrade(); });
         var ask = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
@@ -204,13 +242,14 @@ public sealed class TriageApplication : Application
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
-        if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => { if (Store.Bool("alerts.sound")) System.Media.SystemSounds.Asterisk.Play(); Tray.Balloon(title, words); }); }
+        if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => { if (Store.Bool("alerts.sound")) System.Media.SystemSounds.Asterisk.Play(); Tray.Balloon(title, words); }); Watch.Shared.Hook = (kind, title, words, t) => { if (Pro.IsUnlocked) Webhooks.Shared.Tell(kind, title, words, t); }; }
         if (ShotsDir == null) ShellIcon.Refresh();                          // after an update with a new icon
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
         else if (CrashReports.Settle()) crashAsk = true;
         if (crashAsk && Main != null) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, AskAboutCrash);
+        if (PendingPlace is { } at) { PendingPlace = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenPlace(at)); }
         if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
     }
 
@@ -234,6 +273,14 @@ public sealed class TriageApplication : Application
 
     /// Launched (or handed) a triage://license link: set when Triage starts with one.
     public string? PendingLink { get; set; }
+    public string? PendingPlace { get; set; }
+
+    /// triage://go/exposure: that page. One we don't know, or one with no page here: the guide, so you're never nowhere.
+    public void OpenPlace(string id)
+    {
+        ShowMain();
+        if (Help.Guide.Named(id) is { Opens: true } e) Main!.Go(e.Place!); else Help.Show(Main!);
+    }
 
     /// The receipt email's "Unlock Triage", by way of triage://license?key=…: the same offline check as a pasted key,
     /// then a plain answer either way. Never silent: a bad link says why and offers Settings, Plan.
@@ -266,7 +313,7 @@ public sealed class TriageApplication : Application
         {
             var cmd = SettingsPage.CmdFile;
             var exe = Flavor.Exe;
-            if (File.Exists(cmd)) { if (exe.Length > 0 && !File.ReadAllText(cmd).Contains(exe, StringComparison.OrdinalIgnoreCase)) SettingsPage.InstallCommand(); return; }
+            if (File.Exists(cmd)) { if (exe.Length > 0 && File.ReadAllText(cmd) != SettingsPage.CmdText) SettingsPage.InstallCommand(); return; }
             if (Store.Bool("ai.autoInstalled")) return;
             Store.Set("ai.autoInstalled", true);
             SettingsPage.InstallCommand();
@@ -309,7 +356,7 @@ public sealed class TriageApplication : Application
 
     public void Quit()
     {
-        tray?.Dispose();
+        tray?.Dispose(); Tally.Shared?.Save();
         Shutdown();
         Environment.Exit(0);
     }
@@ -572,7 +619,7 @@ public static class Shots
     public static void Run(TriageApplication app, string dir)
     {
         Directory.CreateDirectory(dir);
-        Store.Set("tour.seen", true);
+        Store.Set("tour.seen", true); Store.Set("guide.seen", "99.0.0");
         Reports.Sample = ReportPage.Sample;
         try { File.WriteAllText(Path.Combine(dir, "quic.txt"), $"QUIC supported: {System.Net.Quic.QuicListener.IsSupported}. Windows {Environment.OSVersion.Version}. msquic.dll next to exe: {File.Exists(Path.Combine(AppContext.BaseDirectory, "msquic.dll"))}"); } catch (Exception e) { File.WriteAllText(Path.Combine(dir, "quic.txt"), e.ToString()); }
         app.ShowMain();
@@ -644,6 +691,14 @@ public static class Shots
             Add("tray", () => TrayPanel.Make().Show("vitals"));
             Add("question", () => { TrayPanel.Current?.Hide(); w.Go("clean"); if (w.Page is CleanPage c) w.ShowQuestion(c.PickedQuestion); });
             if (ai) Add("ai", () => { w.ShowQuestion(null); Stage(w, 1200, 2000); w.Go("settings:ai"); });
+            if (ai) foreach (var t in new[] { "now", "rules", "record", "one" }) Add("guard-" + t, () => { Stage(w, 1200, t is "rules" or "now" ? 1300 : 800); w.Go("tool:guard"); (w.Page as GuardPage)?.Show(t); });
+            if (ai) Add("sweep", () => { Stage(w, 1200, 1100); w.Go("tool:sweep"); (w.Page as SweepPage)?.ShowFirst(); });
+            if (ai) Add("rewind", () => { Stage(w, 1200, 1300); w.Go("tool:rewind"); });
+            if (ai) Add("live", () => { Stage(w, 1200, 1500); w.Go("tool:live"); });
+            if (ai) Add("exposure", () => { Stage(w, 1200, 1500); w.Go("tool:exposure"); });
+            if (ai) Add("xray", () => { Stage(w, 1200, 1700); w.Go("tool:xray"); });
+            if (ai) foreach (var t in new[] { "day", "week", "year" }) Add("stats-" + t, () => { Stage(w, 1200, 1500); w.Go("tool:stats"); (w.Page as StatsPage)?.Show(t); });
+            if (ai) Add("guard-card", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.GuardAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector", () => { Stage(w, 760, 620); w.Go("home"); w.ShowQuestion(AskDialog.Build(Demo.ConnectorAsk, Ui.Field("", "Optional"))); });
             if (ai) Add("connector-question", () => w.ShowQuestion(AskDialog.Build(Demo.ConnectorQuestion, Ui.Field("", ""))));
             Add("home-900", () => { w.ShowQuestion(null); Stage(w, 900, 600); w.Go("home"); });

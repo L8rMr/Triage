@@ -62,7 +62,7 @@ public static class Ui
     public static UIElement Page(string name, string? sentence, string? note, UIElement? actions, IEnumerable<UIElement?> body, UIElement? foot = null, bool fill = false) =>
         S.Page(new PageSpec { Name = name, Sentence = sentence, Note = note, Actions = actions, Body = body.OfType<UIElement>().ToList(), Foot = foot, Fill = fill });
     public static UIElement Foot(string title, string note, UIElement? button) => S.Foot(title, note, button);
-    public static UIElement Section(string title, string? note, params UIElement?[] kids) => S.Section(title, note, kids);
+    public static UIElement Section(string title, string? note, params UIElement?[] kids) => S.Section(title, note, kids).Also(e => { if (e.Uid.Length == 0) e.Uid = title; });       // so a link can find it (SettingsPage.Find)
     public static UIElement Rows(params UIElement?[] rows) => S.Rows(rows);
     public static UIElement Rows(IEnumerable<UIElement?> rows) => S.Rows(rows);
     public static FrameworkElement Setting(string title, string? hint, UIElement? control) => S.Setting(title, hint, control);

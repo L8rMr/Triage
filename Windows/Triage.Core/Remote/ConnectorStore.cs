@@ -52,12 +52,12 @@ public sealed class ConnectorStore
 {
     static readonly Lazy<ConnectorStore> shared = new(() => new(Store.Str, (k, v) => Store.Set(k, v), Key()));
     public static ConnectorStore Shared => shared.Value;
-    sealed class Saved { public bool On { get; set; } public List<ConnectorClient> Clients { get; set; } = new(); }
+    sealed class Saved { public bool On { get; set; } public List<ConnectorClient> Clients { get; set; } = new(); public bool Scripts { get; set; } }
     public const string DataKey = "connector.settings", SealKey = "connector.seal";
 
     readonly object gate = new();
     readonly Func<string, string?> get; readonly Action<string, string> put; readonly byte[]? key;
-    bool on; List<ConnectorClient> clients = new();
+    bool on, scripts; List<ConnectorClient> clients = new();
     public event Action? Changed;
     /// The settings weren't the ones Triage wrote.
     public bool Tampered { get; private set; }
@@ -71,7 +71,7 @@ public sealed class ConnectorStore
         try { s = JsonSerializer.Deserialize<Saved>(raw); } catch { }
         if (s == null) return;
         on = s.On; clients = s.Clients;
-        if (key == null || get(SealKey) is { } seal && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(seal), Encoding.ASCII.GetBytes(Seal(raw)))) return;
+        if (key == null || get(SealKey) is { } seal && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(seal), Encoding.ASCII.GetBytes(Seal(raw)))) { scripts = s.Scripts; return; }
         Tampered = true;
         clients = clients.Select(c => new ConnectorClient { Id = c.Id, Name = c.Name, Seen = c.Seen, Blocked = c.Blocked }).ToList();
         Save();
@@ -85,16 +85,22 @@ public sealed class ConnectorStore
     string Seal(string raw) => Convert.ToHexString(HMACSHA256.HashData(key!, Encoding.UTF8.GetBytes(raw)));
     void Save()
     {
-        var raw = JsonSerializer.Serialize(new Saved { On = on, Clients = clients });
+        var raw = JsonSerializer.Serialize(new Saved { On = on, Clients = clients, Scripts = scripts });
         put(DataKey, raw);
         if (key != null) put(SealKey, Seal(raw));
     }
 
     public bool On { get { lock (gate) return on; } }
+    /// The `triage` command in scripts: a switch of its own.
+    public bool Scripts { get { lock (gate) return scripts; } }
+    public const string Script = "script";
+    /// Whether this one may ask for anything at all.
+    public bool Lets(string id) => id == Script ? Scripts : On;
     public List<ConnectorClient> Clients { get { lock (gate) return clients.Select(c => c.Copy()).ToList(); } }
     public ConnectorClient? Client(string id) { lock (gate) return clients.FirstOrDefault(c => c.Id == id)?.Copy(); }
 
     public void Turn(bool v) { lock (gate) { on = v; Save(); } Changed?.Invoke(); }
+    public void TurnScripts(bool v) { if (v) Met(Script, "A script", null); lock (gate) { scripts = v; Save(); } Changed?.Invoke(); }
     public void Set(string id, Action<ConnectorClient> change)
     {
         lock (gate) { if (clients.FirstOrDefault(c => c.Id == id) is not { } c) return; change(c); Save(); }
@@ -133,7 +139,7 @@ public sealed class ConnectorStore
         ("claude-desktop", "Claude", new[] { "claude-ai", "claude-desktop", "claude" }), ("claude", "Claude Code", new[] { "claude-code" }),
         ("codex", "Codex", new[] { "codex-mcp-client", "codex" }), ("cursor", "Cursor", new[] { "cursor-vscode", "cursor" }),
         ("gemini", "Gemini CLI", new[] { "gemini-cli-mcp-client", "gemini-cli" }), ("windsurf", "Windsurf", new[] { "windsurf", "windsurf-client" }),
-        ("vscode", "VS Code", new[] { "visual studio code", "visual-studio-code", "vscode" }),
+        (Script, "A script", Array.Empty<string>()), ("vscode", "VS Code", new[] { "visual studio code", "visual-studio-code", "vscode" }),
     };
     /// `as` is what Triage wrote in that app's settings; without it, what the app calls itself. A name is only a label: any
     /// program you run could use it, so nothing here counts as proof of who's asking.

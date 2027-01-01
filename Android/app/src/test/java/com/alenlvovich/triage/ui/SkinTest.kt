@@ -120,7 +120,7 @@ class SkinTest {
     @Test fun kitIcons() {
         val names = ((Json.parseToJsonElement(File(themes, "names.json").readText()) as JsonObject)["names"] as JsonObject).keys
         assertEquals(emptySet<String>(), KitNames.all - names)                    // every name a screen can ask for exists
-        assertEquals(emptySet<String>(), allTools.map { it.id }.toSet() - names)  // tools ask by their id
+        assertEquals(emptySet<String>(), allTools.map { it.kit }.toSet() - names)  // the picture each tool asks for
         assertEquals("back", KitNames.named("AutoMirrored.Filled.ArrowBack")); assertEquals("folder", KitNames.named("Filled.Folder")); assertNull(KitNames.named("Filled.Mic"))
         for (id in Skins.ids) for (n in names) assertNotNull("$id $n", Kit.read("$id/icons/$n.png"))
     }

@@ -50,7 +50,7 @@ struct ReportError: LocalizedError { var errorDescription: String? }
 /// Main thread only; the readings themselves happen on `queue`.
 final class ReportHub: ObservableObject {
     static let shared = ReportHub()
-    static let ids: Set<String> = ["sensors", "privacy", "crashes", "browsers", "alerts"]
+    static let ids: Set<String> = ["sensors", "privacy", "crashes", "browsers", "alerts", "exposure"]
     @Published private(set) var reports: [String: Report] = [:]
     @Published private(set) var busy: Set<String> = []
     private var waiting: [String: [(Report) -> Void]] = [:]
@@ -63,7 +63,7 @@ final class ReportHub: ObservableObject {
         if id == "alerts" { let r = Watch.shared.report(); reports[id] = r; then?(r); return }      // nothing to go and read
         if let then { waiting[id, default: []].append(then) }
         guard busy.insert(id).inserted else { return }
-        (id == "browsers" || id == "crashes" ? slow : quick).async {
+        (["browsers", "crashes", "exposure"].contains(id) ? slow : quick).async {
             let r = Self.build(id)
             DispatchQueue.main.async { [self] in
                 reports[id] = r
@@ -79,6 +79,7 @@ final class ReportHub: ObservableObject {
         if tool == "alerts" { let r = Result { try Watch.shared.act(id) }; load(tool); then(r); return }
         slow.async {
             let r = Result { () throws -> String in
+                if tool == "exposure" { return try ExposureReport.act(id) }
                 guard tool == "browsers" else { throw ReportError(errorDescription: "That isn't something Triage can do") }
                 return try Browsers.act(id)
             }
@@ -91,6 +92,7 @@ final class ReportHub: ObservableObject {
         case "sensors": return Sensors.shared.report()
         case "privacy": return PrivacyWatch.shared.report()
         case "crashes": return Crashes.report()
+        case "exposure": return ExposureReport.make()
         default: return Browsers.report()
         }
     }
@@ -613,6 +615,7 @@ enum Browsers {
             var freed: Int64 = 0, stuck = 0
             for d in caches(b) { for k in kids(d) { let n = size(k); do { try fm.removeItem(at: k); freed += n } catch { stuck += 1 } } }
             if freed == 0, stuck > 0 { throw ReportError(errorDescription: "macOS wouldn't let Triage clear it. Turn on Full Disk Access for Triage in System Settings.") }
+            Tally.gone(Double(freed))
             return "Freed \(Fmt.bytes(freed))"
         }
         // the profile has to be one this browser really has: the phone can't point at another folder
@@ -676,7 +679,7 @@ extension Report {
         for b in ["cache:nope", "cookies:chrome:../../Documents", "cookies:chrome", "", "trash:chrome"] {
             ok((try? Browsers.act(b)) == nil, "a made-up button does nothing: \(b)")
         }
-        for id in ReportHub.ids.subtracting(["alerts"]).sorted() {
+        for id in ReportHub.ids.subtracting(["alerts", "exposure"]).sorted() {
             let r: Report = id == "sensors" ? Sensors.shared.report() : id == "privacy" ? PrivacyWatch.shared.report() : id == "crashes" ? Crashes.report() : Browsers.report()
             ok(!r.headline.isEmpty && JSONSerialization.isValidJSONObject(r.wire), "\(id): \(r.headline) · \(r.sections.map { "\($0.title) (\($0.rows.count))" }.joined(separator: ", "))")
             ok(!Set(r.sections.map(\.id)).isEmpty || id == "browsers", "\(id) has sections")
@@ -704,7 +707,7 @@ struct ReportView: View {
             if let r = report {
                 if let said { Text(said).font(.ui(size: 13)).foregroundStyle(Theme.ink2) }
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) { ForEach(r.sections) { section($0) } }.padding(.bottom, 20)
+                    VStack(alignment: .leading, spacing: 18) { ForEach(r.sections) { section($0) } }.padding(.bottom, 20)
                 }
             } else {
                 HStack(spacing: 10) { Busy(); Text("Checking…").foregroundStyle(Theme.ink2) }.font(.ui(size: 13))

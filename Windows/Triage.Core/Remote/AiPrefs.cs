@@ -114,7 +114,7 @@ public static class AiPrefs
             .Replace("{CUSTOM_SHORT}", customShort).Replace("{CUSTOM}", custom).Replace("{QUIET}", quiet);
     }
 
-    static string And(IList<string> a) => a.Count <= 1 ? string.Join("", a) : string.Join(", ", a.Take(a.Count - 1)) + " and " + a[^1];
+    static string And(IList<string> a) => a.Count <= 1 ? string.Join("", a) : string.Join(", ", a.Take(a.Count - 1)) + (a.Count > 2 ? ", and " : " and ") + a[^1];
     static string List(IList<string> a) => a.Count <= 1 ? string.Join("", a) : string.Join("; ", a.Take(a.Count - 1)) + "; or " + a[^1];
 
     /// Which of Claude Code's own notifications ping the phone (null: none, so no hook).

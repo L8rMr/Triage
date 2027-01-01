@@ -23,12 +23,13 @@ struct Ask: Identifiable {
     let cut: Bool
     let blocks: Bool        // the agent shows nothing at the computer while it waits for us
     let about: String       // the agent's own few words for what a command does ("" when it gave none)
+    let guarded: Bool       // one of your own rules is asking (Agent Guard): shown on this Mac straight away, and its words are Triage's
 
-    init(from: String, kind: String, title: String, text: String, folder: String, session: String = "", choices: [AskChoice] = [], cut: Bool, blocks: Bool, about: String = "") {
+    init(from: String, kind: String, title: String, text: String, folder: String, session: String = "", choices: [AskChoice] = [], cut: Bool, blocks: Bool, about: String = "", guarded: Bool = false) {
         self.id = Self.newID(kind, text, cut)
         (self.from, self.kind, self.title, self.text, self.folder, self.session) = (from, kind, title, text, folder, session)
         (self.choices, self.cut, self.blocks) = (choices, cut, blocks)
-        self.about = about
+        self.about = about; self.guarded = guarded
     }
 
     init?(_ o: [String: Any]?) {
@@ -40,7 +41,7 @@ struct Ask: Identifiable {
         session = (o["session"] as? String).flatMap { $0 == Connector.session ? nil : $0 } ?? ""
         cut = o["cut"] as? Bool ?? true
         blocks = o["blocks"] as? Bool ?? true
-        about = o["about"] as? String ?? ""
+        about = o["about"] as? String ?? ""; guarded = false
         choices = (o["choices"] as? [[String: Any]] ?? []).map {
             AskChoice(question: $0["question"] as? String ?? "", many: $0["many"] as? Bool ?? false, options: $0["options"] as? [String] ?? [])
         }
@@ -60,7 +61,7 @@ struct Ask: Identifiable {
     var line: String { short ? text : AIAlerts.clip(text, 200) }
 
     var wire: [String: Any] {
-        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks, "about": about, "connector": session == Connector.session,
+        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks, "about": about, "connector": session == Connector.session || guarded, "guard": guarded,
          "choices": choices.map { ["question": $0.question, "many": $0.many, "options": $0.options] as [String: Any] }]
     }
 }
@@ -244,7 +245,7 @@ final class Asks {
     var longest: TimeInterval = 55 * 60
 
     private final class Waiting {
-        let ask: Ask
+        let ask: Ask, at = Date()
         let ready = DispatchSemaphore(value: 0)
         var answer: [String: Any]?
         var told = false, done = false
@@ -293,7 +294,7 @@ final class Asks {
 
     /// For the connector, whose apps show nothing of their own: on this Mac straight away, and on the phone as well once
     /// you're away. Blocks the calling thread. nil: nobody answered in time.
-    func hold(_ ask: Ask, for secs: TimeInterval) -> [String: Any]? {
+    func hold(_ ask: Ask, for secs: TimeInterval, hungUp: () -> Bool = { false }) -> [String: Any]? {
         let w = Waiting(ask)
         guard lock.withLock({ () -> Bool in if open.count >= 20 { return false }; open[ask.id] = w; return true }) else { return nil }
         show(ask)
@@ -305,6 +306,7 @@ final class Asks {
         let until = Date().addingTimeInterval(secs)
         var next = Date()
         while Date() < until {
+            if hungUp() { return nil }
             if !w.told, Date() >= next, on(), idle() >= awaySeconds() {
                 lock.withLock { w.told = true }
                 // no phone could be reached, or it's quiet hours: it's still here on the Mac, and worth another try in a minute
@@ -322,13 +324,15 @@ final class Asks {
             w.done = true
             w.answer = a
             w.ready.signal()
+            Tally.answered(a["answer"] as? String ?? "", Date().timeIntervalSince(w.at))
             return w.ask
         }
     }
 
     /// Holds a socket from `triage ask` open until there's an answer. On a thread of its own.
     func serve(_ c: Int32, _ ask: Ask) {
-        let got = wait(ask) {
+        // you said yes to exactly this a moment ago, on the guard's own card: once is enough
+        let got = AgentGuard.shared.answered(ask) ? ["answer": "allow", "at": "pc"] : wait(ask) {
             var b: UInt8 = 0
             return recv(c, &b, 1, MSG_PEEK | MSG_DONTWAIT) == 0       // the other end closed
         }
@@ -383,7 +387,7 @@ enum AskCLI {
         return 0
     }
 
-    private static func connect() -> Int32? {
+    static func connect() -> Int32? {
         let s = socket(AF_UNIX, SOCK_STREAM, 0)
         guard s >= 0, var addr = AIAlerts.address(AIAlerts.socketPath) else { return nil }
         let ok = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(s, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) } } == 0
@@ -431,7 +435,7 @@ enum Ancestry {
         return (pid_t(i.pbi_ppid), i.pbi_start_tvsec * 1_000_000 + i.pbi_start_tvusec)
     }
 
-    private static func args(_ pid: pid_t) -> [String] {
+    static func args(_ pid: pid_t) -> [String] {
         var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid], size = 0
         guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return [] }
         var b = [UInt8](repeating: 0, count: size)

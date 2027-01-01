@@ -159,9 +159,40 @@ enum Demo {
         ]
     }
 
+    // MARK: Terminal: what it says is made up, and it says so when you type
+
+    private static var said: [String: Data] = [:], running: [[String: Any]] = []
+    private static func term(_ a: [String: Any]) throws -> [String: Any] {
+        let words = file["toolTerm:said"] as? [String: Any] ?? [:], id = a["id"] as? String ?? ""
+        func text(_ k: String) -> Data { Data((words[k] as? String ?? "").utf8) }
+        var home = file["toolTerm:home"] as? [String: Any] ?? [:]
+        switch a["do"] as? String {
+        case "docker": return file["toolTerm:docker"] as? [String: Any] ?? [:]
+        case "open":
+            let kind = a["kind"] as? String ?? "shell", new = "t\(running.count + 1)", logs = kind == "logs" || a["verb"] as? String == "logs"
+            let t: [String: Any] = ["id": new, "name": logs ? "shop-web logs" : kind == "shell" ? "zsh" : a["project"] as? String ?? "shop-web", "kind": logs ? "logs" : kind, "began": Date().timeIntervalSince1970]
+            running.append(t); said[new] = text(logs ? "logs" : "prompt"); return t
+        case "read":
+            let d = said[id] ?? text("shell"), from = min(a["from"] as? Int ?? 0, d.count); said[id] = d
+            return ["from": from, "to": d.count, "end": d.count, "data": d.subdata(in: from..<d.count).base64EncodedString()]
+        case "write":
+            var d = said[id] ?? text("shell"); let t = (a["data"] as? String).flatMap { Data(base64Encoded: $0) }.map { String(decoding: $0, as: UTF8.self) } ?? ""
+            for c in t { if c == "\r" { d += Data("\r\n".utf8) + text("no") + Data("\r\n".utf8) + text("prompt") } else if c == "\u{7f}" { d += Data("\u{8} \u{8}".utf8) } else if c >= " " { d += Data(String(c).utf8) } }
+            said[id] = d; return [:]
+        case "close": running.removeAll { $0["id"] as? String == id }; closed.insert(id); return [:]
+        case "size", "lock": return [:]
+        default:
+            home["terminals"] = ((home["terminals"] as? [[String: Any]] ?? []) + running).filter { !closed.contains($0["id"] as? String ?? "") }
+            return home
+        }
+    }
+    private static var closed: Set<String> = []
+
     // MARK: Answers
 
     static func respond(_ op: String, _ a: [String: Any]) throws -> [String: Any] {
+        if op == "toolStats", let r = file["toolStats:\(a["span"] as? String ?? "week")"] as? [String: Any] { return r }
+        if op == "toolTerm" { return try term(a) }
         if op == "toolReport", let r = file["toolReport:\(a["id"] as? String ?? "")"] as? [String: Any] { return r }
         if !["vitals", "info", "apps", "list", "glance", "aiAsks"].contains(op), let r = file[op] as? [String: Any] { return r }
         switch op {
@@ -248,6 +279,7 @@ enum Demo {
         case "filesroot": FilesScreen(path: nil)
         case "settings", "appearance": SettingsScreen()
         case "howto": HowToScreen()
+        case "tour", "tournews", "tourlast": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); if shot == "tournews" { GuideWalk.shared.news(Guide.new(since: "1.1.19", upTo: "9")) } else { GuideWalk.shared.quick(); if shot == "tourlast" { GuideWalk.shared.step(4) } } }
         case "log": ConnectionLogScreen()
         case "homefull": HomeScreen()
         case "t-diskmap": DiskMapScreen()
@@ -272,7 +304,12 @@ enum Demo {
         case "beat": FirstBeat(name: "MacBook Pro") {}
         case "locked": ScrollView { ProLocked(feature: "Remote screen").padding(20) }.themeBackdrop()
         case "t-sensors": ReportScreen.sensors
+        case "t-exposure": ReportScreen(id: "exposure", title: "Exposure Map", help: "")
+        case "t-terminal": TerminalScreen()
+        case "terminal": TerminalScreen(start: "shell")
+        case "termlogs": TerminalScreen(start: "logs")
         case "t-privacy": ReportScreen(id: "privacy", title: "Camera and Mic", help: "")
+        case "t-stats": StatsScreen()
         case "t-crashes": ReportScreen(id: "crashes", title: "Crash History", help: "")
         case "t-browsers": ReportScreen(id: "browsers", title: "Browser Cleanup", help: "")
         case "space": SpaceScreen()
@@ -280,6 +317,7 @@ enum Demo {
         case "alert": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "alert-1", computer: name) }
         case "alertlost": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "alert-2", computer: "Lich") }
         case "remoteup": RemoteScreen(exit: {})
+        case "remoteprompt": RemoteScreen(exit: {}).task { @MainActor in try? await Task.sleep(for: .seconds(2)); RemoteFrames.shared.prompt = "macOS is asking for your password, Touch ID, or a passkey. macOS only takes the real keyboard and mouse there, so answer it at the Mac." }
         case "remote", "remotebare":
             // the remote screen is pictured the way it's used: the phone on its side, the Mac's screen filling it
             RemoteScreen(exit: {}).onAppear {

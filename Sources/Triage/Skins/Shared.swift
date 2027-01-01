@@ -55,6 +55,13 @@ extension ToolID {
         case .converter: return "convert"
         case .diskhealth: return "drives"
         case .duplicates: return "dupes"
+        case .guardian: return "lock"
+        case .sweep: return "search"
+        case .stats: return "speedup"
+        case .xray: return "preview"
+        case .live: return "network"
+        case .rewind: return "history"
+        case .exposure: return "wifi"
         case .uninstaller: return "uninstall"
         default: return rawValue
         }
@@ -73,12 +80,12 @@ struct ToolGroup: Identifiable {
             ToolGroup(title: "Make room", items: [t(.clean, "Clear what's safe"), t(.diskmap, "See what's biggest"), t(.duplicates, "The same file twice"),
                                                   t(.forgotten, "Big, and long unopened"), t(.uninstaller, "Remove an app and its bits"), t(.browsers, "Caches and cookies")]),
             ToolGroup(title: "Speed up", items: [Item(id: "apps", title: "Apps", text: "What's running, and Quit", icon: "apps", symbol: "square.grid.2x2.fill", route: .apps, tool: nil),
-                                                 t(.startup, "What opens by itself"), t(.network, "Who's using the internet"), t(.ports, "What's listening")]),
+                                                 t(.startup, "What opens by itself"), t(.network, "Who's using the internet"), t(.ports, "What's listening"), t(.live, "Who every app is talking to"), t(.xray, "See all the way through one")]),
             ToolGroup(title: "Files and PDFs", items: [t(.tidy, "Sort them into folders"), t(.pdf, "Sign, fill, and rearrange"), t(.converter, "Change a file's type"),
                                                        t(.rename, "Many names at once"), t(.autopilot, "Files that sort themselves"), t(.clipboard, "Things you copied")]),
             ToolGroup(title: "This computer", items: [Item(id: "hardware", title: "Hardware", text: "What's inside", icon: "hardware", symbol: "cpu", route: .hardware, tool: nil),
                                                       t(.diskhealth, "Is the disk all right?"), t(.sensors, "How hot, how fast"), t(.history, "Days and weeks"),
-                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app")]),
+                                                      t(.crashes, "What quit, and when"), t(.rewind, "What happened, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app"), t(.exposure, "What others can reach on this Mac"), t(.stats, "What Triage has done for you"), t(.sweep, "Passwords left lying around"), t(.guardian, "What AI agents may do")]),
         ]
     }()
 }
@@ -256,6 +263,8 @@ final class Needs: ObservableObject {
         for a in Asks.shared.waiting where a.kind == "permission" {
             out.append(Need(id: a.id, title: a.plain, text: Self.waitingLine(a), icon: "ai", symbol: "text.bubble", button: "Review", what: .ask(a)))
         }
+        // something changed what an agent may do (Agent Guard)
+        for c in AgentGuard.shared.changes.prefix(2) { out.append(Need(id: "guard:" + c.path, title: AgentGuard.title(c), text: AgentGuard.words(c), icon: "lock", symbol: "lock.shield", button: "Review", what: .go(.tool(.guardian)))) }
         if let h = m.heart {
             // only what's really wrong: the gentle advice stays on Heart
             let bad = Set(h.factors.filter { $0.stress >= 0.65 }.map(\.id))
@@ -282,7 +291,7 @@ final class Needs: ObservableObject {
         }
     }
     private static func waitingLine(_ a: Ask) -> String {
-        if a.session == Connector.session { return AIAlerts.clip(a.text, 160) }
+        if a.session == Connector.session || a.guarded { return AIAlerts.clip(a.text, 160) }
         guard let f = AskFacts.of(a.text).first else { return "It's waiting for your answer." }
         return String(f.dropLast()) + ", and it's waiting for your answer."
     }
@@ -468,7 +477,7 @@ struct SpeedUpPanel: View {
             Hairline()
             HStack(spacing: 8) {
                 Button(idle.isEmpty ? "No Idle Apps" : "Quit \(idle.count) Idle") {
-                    idle.forEach { $0.0.terminate() }
+                    idle.forEach { $0.0.terminate() }; Tally.count("apps.quit", idle.count)
                     UndoCenter.shared.show("Quit \(idle.count) idle app\(idle.count == 1 ? "" : "s"). \(Fmt.gb(bytes, 1)) of memory back"); done()
                 }
                 .disabled(idle.isEmpty).help(idle.isEmpty ? "Every open app has a window open." : "Apps with no windows open: " + idle.compactMap { $0.0.localizedName }.joined(separator: ", "))
@@ -527,7 +536,7 @@ struct AskSheet: View {
     @State private var why = ""
 
     var body: some View {
-        let facts = AskFacts.of(ask.text), connector = ask.session == Connector.session
+        let facts = AskFacts.of(ask.text), connector = ask.session == Connector.session || ask.guarded
         VStack(alignment: .leading, spacing: 14) {
             Text(ask.plain).font(.ui(size: 18, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
             if !connector { VStack(alignment: .leading, spacing: 6) {
@@ -536,7 +545,7 @@ struct AskSheet: View {
                 ForEach(facts, id: \.self) { Text($0).font(.ui(size: 13)) }
             } }
             ScrollView {
-                Text(ask.text).font(connector ? .ui(size: 13) : .ui(size: 12, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                Text(ask.text).font(connector && !ask.guarded ? .ui(size: 13) : .ui(size: 12, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
             }
             .frame(minHeight: 56, maxHeight: 200).fixedSize(horizontal: false, vertical: ask.text.count < 400)
             .background(Theme.bg, in: RoundedRectangle(cornerRadius: Skins.current.metrics.radius))

@@ -20,7 +20,6 @@ import com.alenlvovich.triage.feature.heart.HeartHaptics
 import com.alenlvovich.triage.feature.heart.batteryDetail
 import com.alenlvovich.triage.feature.heart.diagnosis
 import com.alenlvovich.triage.feature.home.HomeText
-import com.alenlvovich.triage.feature.home.howTopics
 import com.alenlvovich.triage.feature.tools.Drive
 import com.alenlvovich.triage.feature.tools.DupFile
 import com.alenlvovich.triage.feature.tools.Dupes
@@ -286,9 +285,6 @@ class GlanceTest {
     @Test fun windowsWording() {
         val pc = Words(pc = true)
         assertEquals("Settings › Phone", pc.phonePage); assertEquals("Settings › Phone", Words(pc = false).phonePage)
-        assertTrue(howTopics(pc).first { it.first == "Tools" }.third.last().contains("PC's Recycle Bin first"))
-        assertTrue(howTopics(pc).first { it.first == "Connect" }.third.last().contains("Settings › Phone"))
-        assertTrue(howTopics(Words(pc = false)).first { it.first == "Home" }.third[0].contains("your Mac is doing"))
     }
 
     @Test fun tools() {
@@ -347,6 +343,10 @@ class GlanceTest {
         assertTrue(Demo.vitals()!!.memTotal > 0); assertTrue("space" in Demo.ops)
         val g = WireJson.decodeFromJsonElement(Glance.serializer(), Demo.answer("glance", args()))
         assertTrue(abs(System.currentTimeMillis() / 1000.0 - g.heart.last().t) < 2 * 86_400)      // its times are moved to now
+        for ((span, n) in listOf("day" to 14, "week" to 12, "month" to 12, "year" to 5, "all" to 0)) {
+            val s = WireJson.decodeFromJsonElement(com.alenlvovich.triage.feature.tools.Stats.serializer(), Demo.answer("toolStats", args("span" to span, "back" to 0)))
+            assertEquals(span, s.span); assertEquals(n, s.at.size); assertEquals(n, s.labels.size); assertEquals(32, s.groups.sumOf { it.rows.size }); assertTrue(s.groups.all { g -> g.rows.all { it.bars.size == n && it.says.size == n && it.name.isNotEmpty() } })
+        }
         assertTrue(runCatching { Demo.answer("trash", args("paths" to listOf("x"))) }.isFailure)
     }
 

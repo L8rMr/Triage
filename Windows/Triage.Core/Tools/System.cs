@@ -534,7 +534,8 @@ public static class Converter
         return rows;
     }
 
-    public static List<string> Convert(string src, string ext, string outDir, double quality)
+    public static List<string> Convert(string src, string ext, string outDir, double quality) { var made = Make(src, ext, outDir, quality); Tally.Count("files.made", made.Count); return made; }
+    static List<string> Make(string src, string ext, string outDir, double quality)
     {
         var fam = FamilyOf(src);
         var dest = Remote.RemoteApi.UniquePath(Path.Combine(outDir, Path.GetFileNameWithoutExtension(src) + "." + ext));

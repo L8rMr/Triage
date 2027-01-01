@@ -128,8 +128,9 @@ internal fun W95Home(s: HomeState) = Sheet95 { wide, large ->
 /** A line that opens something: what it is, its number, and an arrow. */
 @Composable
 private fun Fact(title: String, value: String, open: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open $title", role = Role.Button, onClick = open).heightIn(min = 46.dp).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    Text(title, Modifier.weight(1f), style = type(16), color = Color.Black)
-    Text(value, style = type(16), color = Color.Black, textAlign = TextAlign.End, maxLines = 1)
+    // the title keeps its words whole; a long value takes a second line on its own side instead
+    Text(title, style = type(16), color = Color.Black)
+    Text(value, Modifier.weight(1f), style = type(16), color = Color.Black, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
     Glyph(Pic.right)
 }
 

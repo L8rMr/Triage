@@ -44,6 +44,13 @@ public static class Tools
         new("wifi", "Wi-Fi", "wifi", "How strong it is here", "This computer"),
         new("sound", "Sound Mixer", "sound", "Volume for each app", "This computer"),
         new("overlay", "Game Overlay", "game", "Frames a second, in games", "This computer"),
+        new("rewind", "Rewind", "history", "What happened, and when", "This computer"),
+        new("live", "Live Connections", "network", "Who every app is talking to", "Speed up"),
+        new("xray", "Process X-Ray", "preview", "See all the way through one", "Speed up"),
+        new("exposure", "Exposure Map", "wifi", "What others can reach on this PC", "This computer"),
+        new("stats", "Your Stats", "speedup", "What Triage has done for you", "This computer"),
+        new("sweep", "Secrets Sweep", "search", "Passwords left lying around", "This computer"),
+        new("guard", "Agent Guard", "lock", "What AI agents may do", "This computer"),
         new("alerts", "Alerts", "alerts", "What to tell you about", "This computer"),
     };
 
@@ -132,7 +139,7 @@ public sealed class Shell : Window
         beat.Tick += (_, _) => Pulse();
         beat.Start();
         Needs.Changed += Pulse;
-        if (!Store.Bool("tour.seen")) Dispatcher.BeginInvoke(() => Tour.Start(this), DispatcherPriority.ApplicationIdle);
+        if (!Store.Bool("tour.seen")) Dispatcher.BeginInvoke(() => Tour.Start(this), DispatcherPriority.ApplicationIdle); else Tour.News(this);
     }
 
     /// Takes the keyboard back from whatever has it, so the page's own keys work. (A window hands it to what had it last, unless it forgets that first.)

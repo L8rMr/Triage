@@ -13,6 +13,8 @@ public static class Hooks
     public static Func<byte[], int, int, int, byte[]?>? EncodePng;
     /// Show an "undo" toast on the PC: message, undo action
     public static Action<string, Action?>? Toast;
+    /// Brings Your Stats up to date.
+    public static Action? Stats;
 }
 
 /// What the phone can ask for. Same op names, arguments and replies as the Mac.
@@ -425,10 +427,11 @@ public static partial class RemoteApi
             paths.Remove(last);
             failed.Add(new D { ["path"] = last, ["error"] = "It's the last copy, so it stays" });
         }
+        var copies = a["groups"] is JsonArray { Count: > 0 };
         foreach (var p in paths)
         {
             if (!Trashable(p)) { failed.Add(new D { ["path"] = p, ["error"] = "Protected location" }); continue; }
-            try { Platform.Recycle(p); trashed.Add(p); }
+            try { Platform.Recycle(p); trashed.Add(p); if (copies) Tally.Count("space.copies"); }
             catch (Exception e) { failed.Add(new D { ["path"] = p, ["error"] = e.Message }); }
         }
         foreach (var p in trashed) RemoteServer.Shared.Record(s.DeviceName, "Moved to the Recycle Bin: " + Platform.Tilde(p));

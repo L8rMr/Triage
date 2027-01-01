@@ -75,6 +75,7 @@ public sealed class AppsPage : PageBase
             m.Items.Add(new Separator());
         }
         m.Items.Add(Shell.Menu(open.Contains(a.Id) ? "Hide Its Processes" : "Show Its Processes", () => Flip(a)));
+        if (a.Processes.Count > 0) m.Items.Add(Shell.Menu("X-Ray", () => XRayPage.Open(Shell, a.Processes.OrderByDescending(p => string.Equals(p.Path, a.ExePath, StringComparison.OrdinalIgnoreCase)).ThenBy(p => p.Pid).First().Pid)));
         if (a.ExePath is { } path)
         {
             m.Items.Add(Shell.Menu("Show in File Explorer", () => Platform.Reveal(path)));
@@ -146,7 +147,7 @@ public sealed class AppsPage : PageBase
                 var proc = p; var sub = new List<UIElement?> { null, Ui.T($"{p.Name}, {p.Pid}", 12, color: Look.Secondary).Also(t => t.ToolTip = p.Path), Ui.T(Fmt.Pct(p.Cpu), 12, color: Look.Secondary), Ui.T(Fmt.Ram(p.Memory), 12, color: Look.Secondary) };
                 if (!narrow) sub.Add(null);
                 sub.Add(a.IsSystem ? null : Ui.Link("End", () => End(app, proc)));
-                v.Children.Add(Table.Row(cols, sub));
+                v.Children.Add(Table.Row(cols, sub, click: () => XRayPage.Open(Shell, proc.Pid)));
             }
         }
         return v;

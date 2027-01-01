@@ -107,7 +107,8 @@ enum Converter {
         FileOps.unique(dir.appendingPathComponent(src.deletingPathExtension().lastPathComponent + suffix).appendingPathExtension(ext))
     }
 
-    static func convert(_ src: URL, to ext: String, outDir: URL, quality: Double) throws -> [URL] {
+    static func convert(_ src: URL, to ext: String, outDir: URL, quality: Double) throws -> [URL] { let made = try make(src, to: ext, outDir: outDir, quality: quality); Tally.count("files.made", made.count); return made }
+    private static func make(_ src: URL, to ext: String, outDir: URL, quality: Double) throws -> [URL] {
         switch ConvFamily.of(src) {
         case .image: return try image(src, ext, outDir, quality)
         case .pdf: return try pdf(src, ext, outDir, quality)
@@ -652,6 +653,7 @@ struct RenameView: View {
         }
         files = files.map { u in moved.first { $0.from == u }?.to ?? u }
         model.reloadAll()
+        Tally.count("files.renamed", moved.count)
         // files that couldn't be renamed are said out loud, not left out of the count
         let missed = skipped.isEmpty ? "" : " · \(skipped.count) couldn't be renamed (\(why))"
         UndoCenter.shared.show("Renamed \(moved.count) item\(moved.count == 1 ? "" : "s")\(missed)") {

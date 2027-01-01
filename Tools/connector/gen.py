@@ -25,8 +25,8 @@ TOOLS = [
  tool("network", "look", "Who's using the internet", "Which apps are using the network now, how fast, and how much since Triage started counting. Takes about 3 seconds.", look=True),
  tool("servers", "look", "Servers, ports, and containers", "Every program listening on a port (with its process number, and whether other computers can reach it), and every Docker container, running or not. Takes about 3 seconds.", look=True),
  tool("storage", "look", "What's filling the disk", "Free space on each drive, each drive's health, and what can be cleared, with the size of each. The `id` of something that can be cleared goes to clear_space. Can take up to a minute.", look=True),
- tool("report", "look", "One of Triage's reports", "sensors: temperatures, fans, and graphics. camera_mic: what's using the camera and microphone. crashes: apps that crashed or froze lately. browsers: each browser's size and extensions. startup: what starts by itself.", {
-   "kind": text("Which report", enum=["sensors", "camera_mic", "crashes", "browsers", "startup"])}, ["kind"], look=True),
+ tool("report", "look", "One of Triage's reports", "sensors: temperatures, fans, and graphics. camera_mic: what's using the camera and microphone. crashes: apps that crashed or froze lately. browsers: each browser's size and extensions. startup: what starts by itself. exposure: what others on the network or the internet can reach on this computer, the ports the router sends to it, and the firewall.", {
+   "kind": text("Which report", enum=["sensors", "camera_mic", "crashes", "browsers", "startup", "exposure"])}, ["kind"], look=True),
 
  tool("find_files", "names", "Find files", "Finds files and folders by name or in plain words, like \"pdfs from last week\" or \"big videos in downloads\". Answers with names, places, sizes, and dates, never what's in them. Only looks in this person's own folders, never hidden or system ones.", {
    "query": text("What to look for"), "folder": text("Only inside this folder (full path)"), "limit": num("How many, up to 100. Default: 30", minimum=1, maximum=100)}, ["query"], look=True),

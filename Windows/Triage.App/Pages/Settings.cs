@@ -24,7 +24,7 @@ public sealed class SettingsPage : PageBase
         new("files", "Files", "files", "settings:files"), new("ai", "AI", "ai", "settings:ai"), new("privacy", "Privacy", "lock", "settings:privacy"), new("advanced", "Advanced", "settings", "settings:advanced"), new("plan", "Plan", "plan", "settings:plan"),
     };
     /// Where the old names went, and the group to scroll to.
-    static (string tab, string? at) Find(string id) => id switch
+    static (string tab, string? at) Find(string id) => id.IndexOf('/') is > 0 and var cut ? (Find(id[..cut]).tab, id[(cut + 1)..]) : id switch
     {
         "iphone" => ("phone", null), "log" => ("privacy", "log"), "shortcuts" => ("advanced", "shortcuts"), "updates" => ("advanced", "updates"), "license" => ("plan", null), "general" => ("tray", null), "heart" => ("advanced", "readings"),
         _ => Sections.Any(s => s.Id == id) ? (id, null) : ("appearance", null),
@@ -38,7 +38,7 @@ public sealed class SettingsPage : PageBase
         CloudPresence.Shared.Changed += () => On("phone");
         PortMap.Tcp.Changed += _ => On("phone");
         AiAlerts.Shared.Changed += () => On("ai");
-        ConnectorStore.Shared.Changed += () => On("ai");
+        ConnectorStore.Shared.Changed += () => On("ai"); Webhooks.Shared.Changed += () => On("ai");
     }
 
     public override void Reopen(string route)
@@ -147,7 +147,7 @@ public sealed class SettingsPage : PageBase
             Row("Keep the icon in sight", "Windows hides new icons. Drag Triage out of the ^ corner onto the taskbar, or turn it on there.", Ui.Btn("Taskbar Settings", () => Platform.Open("ms-settings:taskbar"))),
             Row("When you close the window", $"Triage keeps watching this PC from the tray, and your {Phone.Word} can still reach it."),
             Row("Quit Triage", $"Nothing is watched, and your {Phone.Word} can't reach this PC, until you open it again.", Ui.Btn("Quit", TriageApplication.Current.Quit)));
-        yield return Group("Getting to know it", null, Row("The tour", $"{Tour.Quick.Length} stops, about two minutes.", Ui.Btn("Take the Tour", () => Tour.Start(Shell))));
+        yield return Group("Getting to know it", null, Row("The tour", $"{Tour.Quick.Length} stops, about two minutes.", Ui.Btn("Take the Tour", () => Tour.Start(Shell))), Row("Everything Triage can do", "Each line takes you to its page.", Ui.Btn("Open Help", () => Help.Show(Shell))));
     }
 
     // MARK: Alerts: where each reading's small mark sits
@@ -216,6 +216,15 @@ public sealed class SettingsPage : PageBase
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", $"Open Triage on your {Phone.Word} and pick this PC. This PC then shows a 6-digit code to type in."));
         yield return Group("Paired", null, devices.ToArray());
+        // which phones may open this PC's command line: off until it's turned on here, one phone at a time
+        if (r.Mode == RemoteMode.Full && r.DevicesSnapshot() is { Count: > 0 } all)
+        {
+            var term = all.Select(d => { var on = TermAccess.On(d.Id); return (UIElement?)Flip(d.Name, d.ViewOnly == true ? "This phone has View only." : !on ? "Off." : TermAccess.Waiting(d.Id) ? "On. Open Tools › Terminal on it to finish." : "On.", on && d.ViewOnly != true,
+                x => { if (d.ViewOnly != true) { TermAccess.Set(d.Id, x); r.Record(d.Name, x ? "Terminal turned on" : "Terminal turned off"); } Render(); }); }).ToList();
+            var running = PocketTerminal.Shared.Running;
+            if (running > 0) term.Add(Row(running == 1 ? "1 terminal is running" : $"{running} terminals are running", "They keep going when the phone goes away.", Ui.Btn("End All", () => { PocketTerminal.Shared.End(); Render(); })));
+            yield return Group("Terminal", "This PC's command line on your phone, under Tools. Whoever opens it can do anything you can do here, so the phone asks for Face ID, a fingerprint, or its passcode every time, and this PC checks the answer.", term.ToArray());
+        }
 
         var isPublic = netCategory?.Contains("Public") == true;
         if (netCategory == null && !checkingNet && !Demo.On) { checkingNet = true; Work(() => Platform.PowerShell("(Get-NetConnectionProfile | Select-Object -ExpandProperty NetworkCategory) -join ','", 8000).Trim(), c => { netCategory = c; checkingNet = false; if (tab == "phone") RenderKeepingScroll(); }); }
@@ -347,6 +356,7 @@ public sealed class SettingsPage : PageBase
 
     internal static string CmdDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triage", "bin");
     internal static string CmdFile => System.IO.Path.Combine(CmdDir, "triage.cmd");
+    internal static string CmdText => $"@echo off\r\n\"{Exe}\" cli %*\r\nexit /b %ERRORLEVEL%\r\n";
     static string Exe => Flavor.Exe;
     string? aiSaid, connectSaid;
 
@@ -398,6 +408,7 @@ public sealed class SettingsPage : PageBase
             Row("The triage command", aiSaid ?? (Flavor.IsStore ? "Ready. Open a new terminal to use it." : installed ? $"Ready, in {Platform.Tilde(CmdDir)}. Open a new terminal to use it." : "Lets a terminal, or any other AI, send you an alert. It's added just for you, with no administrator needed."),
                 Flavor.IsStore ? null : installed ? Ui.Btn("Remove", () => { aiSaid = UninstallCommand(); Render(); }) : Ui.Btn("Add It", () => { aiSaid = InstallCommand(); Render(); })),
             Command("For any other AI, put this line in its instructions", AiConnect.Line), Command("Send an alert yourself", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
+        foreach (var e in ApiSettings.Build(this, RenderKeepingScroll, Command)) yield return e;
     }
 
     UIElement Command(string title, string text) => Ui.V(0, Row(title, null, Ui.Btn("Copy", () => { try { Clipboard.SetText(text); Shell.Toast("Copied."); } catch { Shell.Toast("Another app is using the clipboard. Try again."); } })),
@@ -411,7 +422,7 @@ public sealed class SettingsPage : PageBase
         try
         {
             System.IO.Directory.CreateDirectory(CmdDir);
-            System.IO.File.WriteAllText(CmdFile, $"@echo off\r\n\"{Exe}\" notify %*\r\nexit /b %ERRORLEVEL%\r\n");
+            System.IO.File.WriteAllText(CmdFile, CmdText);
             using var env = Registry.CurrentUser.CreateSubKey("Environment");
             var path = env.GetValue("Path", "", RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? "";
             var parts = path.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();

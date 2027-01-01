@@ -50,7 +50,7 @@ public static class ConnectorSettings
             if (on && c != null && open == a.Id) rows.AddRange(Permissions(store, c, again));
         }
         // ones that were set up by hand, or that have been taken out since
-        foreach (var c in store.Clients.Where(c => apps?.Any(a => a.app.Id == c.Id && a.on) != true))
+        foreach (var c in store.Clients.Where(c => c.Id != ConnectorStore.Script && apps?.Any(a => a.app.Id == c.Id && a.on) != true))
         {
             rows.Add(Row(c.Name, About(c), Ui.H(8, More(c.Id), Ui.Btn("Forget", () => { store.Forget(c.Id); if (open == c.Id) open = null; again(); }))));
             if (open == c.Id) rows.AddRange(Permissions(store, c, again));
@@ -74,7 +74,7 @@ public static class ConnectorSettings
         });
     }
 
-    static IEnumerable<UIElement?> Permissions(ConnectorStore store, ConnectorClient c, Action again)
+    internal static IEnumerable<UIElement?> Permissions(ConnectorStore store, ConnectorClient c, Action again)
     {
         UIElement In(string title, string hint, UIElement? control) => new Border { Padding = new Thickness(22, 0, 0, 0), Child = Row(title, hint, control) };
         foreach (var k in ConnectorKind.All)
@@ -92,7 +92,7 @@ public static class ConnectorSettings
             }));
             foreach (var f in c.Folders) yield return new Border { Padding = new Thickness(44, 0, 0, 0), Child = Row(Platform.Tilde(f), null, Ui.Btn("Remove", () => { store.Set(c.Id, x => x.Folders.Remove(f)); again(); })) };
         }
-        yield return In(c.Blocked ? $"{c.Name} is cut off" : $"Cut off {c.Name}", c.Blocked ? "It can't see or do anything here until you let it back in." : "Stops everything at once. Your choices above are kept.",
+        if (c.Id != ConnectorStore.Script) yield return In(c.Blocked ? $"{c.Name} is cut off" : $"Cut off {c.Name}", c.Blocked ? "It can't see or do anything here until you let it back in." : "Stops everything at once. Your choices above are kept.",
             Ui.Btn(c.Blocked ? "Let Back In" : "Cut Off", () => { store.Set(c.Id, x => x.Blocked = !x.Blocked); again(); }));
     }
 

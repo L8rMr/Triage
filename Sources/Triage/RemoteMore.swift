@@ -155,6 +155,7 @@ extension RemoteAPI {
                     if let at { moves.append(Moved(from: u, to: at as URL)) }
                 } catch { failed.append(p) }
             }
+            Tally.trashed(moves)
             let size = ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)
             RemoteServer.shared.record(s.deviceName, "Moved \(size) to the Trash (\(moved) items)")
             // "freed" is what emptying the Trash will give back: the phone says so
@@ -230,7 +231,7 @@ extension RemoteAPI {
         guard !FileManager.default.fileExists(atPath: dest.path) else { done(.failure(RemoteError(message: "Something called \(n) is already there"))); return }
         do {
             try FileManager.default.moveItem(at: u, to: dest)
-            RemoteServer.shared.record(s.deviceName, "Renamed \(u.lastPathComponent) to \(n)")
+            RemoteServer.shared.record(s.deviceName, "Renamed \(u.lastPathComponent) to \(n)"); Tally.count("files.renamed")
             done(.success(["entry": entry(dest)]))
         } catch { done(.failure(RemoteError(message: error.localizedDescription))) }
     }
@@ -266,6 +267,7 @@ extension RemoteAPI {
                     ok.append(dest.path)
                 } catch { failed.append(["path": p, "error": error.localizedDescription]) }
             }
+            Tally.count(op == "move" ? "files.moved" : "files.copied", ok.count)
             if !ok.isEmpty { RemoteServer.shared.record(s.deviceName, "\(op == "move" ? "Moved" : "Copied") \(ok.count) item\(ok.count == 1 ? "" : "s") to \(tilde(dir))") }
             done(.success(["done": ok, "failed": failed]))
         }

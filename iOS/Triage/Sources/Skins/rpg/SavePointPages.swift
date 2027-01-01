@@ -60,7 +60,7 @@ struct SPHome: View {
 
     private func tile(_ x: HomeModel.Tile) -> some View {
         Button(action: x.go) {
-            VStack(alignment: .leading, spacing: 6) { Heading(text: x.title); x.content }.multilineTextAlignment(.leading).inWindow()
+            VStack(alignment: .leading, spacing: 6) { Heading(text: x.title); x.content }.multilineTextAlignment(.leading).frame(maxHeight: m.width > 720 ? .infinity : nil, alignment: .top).inWindow()
         }
         .buttonStyle(PlainPress())
     }
@@ -159,7 +159,7 @@ private struct SPBars: View {
 
 struct SPTools: View {
     let m: ToolsModel
-    @Environment(\.horizontalSizeClass) private var wide
+    @Environment(\.pageWidth) private var across
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
@@ -181,7 +181,7 @@ struct SPTools: View {
         .padding(.horizontal, 3)
     }
     private func rows(_ l: [ToolsModel.Item]) -> some View {
-        PairedRows(data: l, columns: wide == .regular ? 3 : 2, gap: 4, line: 2, fill: false) { t in
+        PairedRows(data: l, columns: across.columns(of: 185, 2, 3), gap: 4, line: 2, fill: false) { t in
             ToolOpen(t, plain: true) { Worn { $0.toolTile(ToolTile(title: t.title, brief: t.id == "awake" ? t.brief : "", icon: t.icon, on: t.on)) } }
         }
     }

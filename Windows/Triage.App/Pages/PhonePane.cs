@@ -253,7 +253,7 @@ public sealed class PhonePane : Border
         UIElement Alone(UIElement e) => new Border { Child = e, Padding = new Thickness(pad, 14, pad, 0) };
         if (phone == null) { Child = Alone(Middle("phone", "This phone isn't connected.", "Open Triage on the phone and it shows up here. Its files can only be seen while Triage is open on it.")); return; }
         if (phone.Sharing == "off") { Child = Alone(Middle("lock", $"{phone.Name} isn't sharing its files.", "That's switched on from the phone: open Triage there, then Files, This phone, From your computers.")); return; }
-        var ask = Ui.Field(asked ?? "", "Ask: largest videos", 180); Aid.SetSign(ask, "search");
+        var ask = Ui.Field(asked ?? "", "Ask: largest videos", 180); Aid.SetFind(ask);
         ask.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Search(ask.Text); } };
         var tools = Ui.H(6, Ui.IconBtn("back", Back, "Back").Also(b => b.IsEnabled = dupes || asked != null || back.Count > 0), Ui.IconBtn("up", Up, "Up to the folder around this (Backspace)"), ask, Ui.IconBtn("add", NewFolder, "New folder"), Ui.Btn("Find Duplicates", Duplicates));
         var title = dupes ? "Duplicates" : asked != null ? $"“{asked}”" : dir == phone.Home ? phone.Name : dir[(dir.LastIndexOf('/') + 1)..];

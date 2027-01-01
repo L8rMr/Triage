@@ -26,7 +26,7 @@ struct SettingsScreen: View {
     /// and used to drop you back on Home in the middle of trying themes).
     enum Part: String, Hashable, CaseIterable, Identifiable {
         var id: String { rawValue }
-        case general, computer, appearance, remote, pro, help
+        case general, computer, appearance, remote, pro, help, log, guide
     }
     static var lastPage: Part? = Demo.shot == "appearance" ? .appearance : Shots.page.flatMap(Part.init(rawValue:))
     @State private var page: Part? = SettingsScreen.lastPage
@@ -74,8 +74,9 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder private func pageView(_ p: Part) -> some View {
-        Page(title(p)) {
+        if p == .log { ConnectionLogScreen() } else if p == .guide { HowToScreen() } else { Page(title(p)) {
             switch p {
+            case .log, .guide: EmptyView()
             case .general: general; if CrashReports.available { CrashReportsSection() }
             case .computer: connection
             case .appearance: appearance; ExtrasSection(); CustomizeSections()
@@ -83,7 +84,7 @@ struct SettingsScreen: View {
             case .pro: ProSection()
             case .help: help
             }
-        }
+        } }
     }
 
     private func title(_ p: Part) -> String {
@@ -94,6 +95,8 @@ struct SettingsScreen: View {
         case .remote: "Remote desktop"
         case .pro: "Full version"
         case .help: "Help"
+        case .log: "Connection Log"
+        case .guide: "How to use Triage"
         }
     }
 

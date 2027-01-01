@@ -16,7 +16,7 @@ private struct MacFact: View {
     var arrow = false
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: dots(8)) { Text(name).type(.headline); Spacer(minLength: dots(4)); Text(value).type(.body); if arrow { MacArrow() } }.lineLimit(1)
+            HStack(spacing: dots(8)) { Text(name).type(.headline).layoutPriority(1); Spacer(minLength: dots(4)); Text(value).type(.body); if arrow { MacArrow() } }.lineLimit(1)
             VStack(alignment: .leading, spacing: 0) { Text(name).type(.headline); Text(value).type(.body) }.frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(Color.black).multilineTextAlignment(.leading)
@@ -268,7 +268,6 @@ struct MacTools: View {
         let across = width / MacDot.u, columns = Int(min(max(across / 64, 2), 8))
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: dots(11)) {
-                Text("Tools").type(.largeTitle).fixedSize().accessibilityAddTraits(.isHeader)
                 SearchBox("", text: m.query).accessibilityLabel("Find a tool")
             }
             .padding(.horizontal, dots(10)).padding(.top, -dots(1)).padding(.bottom, dots(3))

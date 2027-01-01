@@ -65,6 +65,16 @@ public static class SearchCommands
     public static int Group(SearchCommand c) => c.Id.StartsWith("theme-") || c.Id is "settings" or "pair" or "ai-alerts" or "bt" ? 3 : c.Id.StartsWith("tool-") || c.Id is "home" or "heart" or "apps" or "files" or "hardware" ? 2 : 0;
     public static readonly string[] Groups = { "Do this", "Files", "Tools", "Settings" };
 
+    /// Which row Return opens: the one called what was typed, else one that starts with it, else the first. Things to do are listed
+    /// first, and "apps" must open Apps, not quit them.
+    public static int First(IReadOnlyList<string> titles, string typed)
+    {
+        var q = typed.Trim(); if (q.Length == 0) return 0;
+        for (var i = 0; i < titles.Count; i++) if (titles[i].Equals(q, StringComparison.OrdinalIgnoreCase)) return i;
+        for (var i = 0; i < titles.Count; i++) if (titles[i].StartsWith(q, StringComparison.OrdinalIgnoreCase)) return i;
+        return 0;
+    }
+
     /// Commands whose words cover what was typed. "quit chrome" and "volume 30" are built on the fly.
     public static List<SearchCommand> Match(string raw, Shell shell)
     {
@@ -299,14 +309,14 @@ public sealed class SearchBox : Grid
 
     void Draw()
     {
-        var e = SearchEngine.Shared; list.Children.Clear(); rows.Clear(); at = 0;
+        var e = SearchEngine.Shared; list.Children.Clear(); rows.Clear(); at = 0; var named = new List<string>();
         void Row(UIElement icon, string title, string note, Action act)
         {
             var d = new DockPanel(); ((FrameworkElement)icon).Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(icon, Dock.Left); d.Children.Add(icon);
             d.Children.Add(Ui.V(0, Ui.T(title, 13), note.Length > 0 ? Ui.T(note, 11, color: Look.Secondary) : null!).Also(v => v.VerticalAlignment = VerticalAlignment.Center));
             void Do() { Close(); e.Remember(box.Text.Trim()); act(); if (shell.Route != "search") box.Text = ""; }
             var r = new RowBox { Child = d, Padding = new Thickness(10, 6, 10, 6), MinHeight = Skin.Current.HeightOf(Part.Row) }.Does(Do);
-            System.Windows.Automation.AutomationProperties.SetName(r, title); rows.Add((r, Do)); list.Children.Add(r);
+            System.Windows.Automation.AutomationProperties.SetName(r, title); rows.Add((r, Do)); named.Add(title); list.Children.Add(r);
         }
         void Head(string t) => list.Children.Add(Ui.Caps(t).Also(x => x.Margin = new Thickness(10, list.Children.Count == 0 ? 4 : 12, 0, 4)));
         if (e.Answer is { } a) Row(Ui.Icon("check", 16, Look.Accent), a, e.AnswerCaption ?? "Return copies the answer", () => { Clipboard.SetText(a); shell.Toast($"Copied {a}."); });
@@ -324,7 +334,7 @@ public sealed class SearchBox : Grid
         if (rows.Count == 0) list.Children.Add(Ui.T(e.Searching ? "Looking" : "Nothing found. Try fewer words.", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(10, 8, 10, 8)));
         else if (e.Hits.Count > 4) { list.Children.Add(new Border { Height = 8 }); Row(Ui.Icon("search", 16, Look.Secondary), $"See All {e.Hits.Count:N0} Files", "", Everything); }
         ((FrameworkElement)drop.Child).Width = Math.Max(ActualWidth, 360); drop.IsOpen = true;
-        if (rows.Count > 0) Pick(0);
+        if (rows.Count > 0) Pick(e.Answer != null ? 0 : SearchCommands.First(named, box.Text));
     }
 
     public void FocusBox() { box.Focus(); box.SelectAll(); }

@@ -76,6 +76,7 @@ final class ConnectorSetup: ObservableObject {
         case .toml(let f): return toml(f, on ? cmd : nil, a.id)
         case .claudeCode:
             guard let exe = claude() else { return false }
+            AIConnect.before(h + "/.claude.json"); defer { AIConnect.after(h + "/.claude.json") }
             _ = tool(exe, ["mcp", "remove", "--scope", "user", "triage"])
             if on { _ = tool(exe, ["mcp", "add", "--scope", "user", "triage", "--", cmd, "mcp", "--as", a.id]) }
             return has(a) == on
@@ -125,6 +126,7 @@ final class ConnectorSetup: ObservableObject {
         // through a shortcut to the real file (dotfiles kept elsewhere), keeping who may read it
         let real = URL(fileURLWithPath: f).resolvingSymlinksInPath()
         let mode = (try? fm.attributesOfItem(atPath: real.path))?[.posixPermissions] ?? 0o600
+        AIConnect.before(f); defer { AIConnect.after(f) }
         guard (try? out.write(to: real, options: .atomic)) != nil else { return false }
         try? fm.setAttributes([.posixPermissions: mode], ofItemAtPath: real.path)
         return true

@@ -176,7 +176,7 @@ public static class ConnectorCli
     }
 
     static readonly object opening = new();
-    static JsonObject Ask(JsonObject o, string door, Action open, CancellationToken stop)
+    public static JsonObject Ask(JsonObject o, string door, Action open, CancellationToken stop)
     {
         System.IO.Pipes.NamedPipeClientStream? c = null;
         try { c = Asks.Dial(door); }

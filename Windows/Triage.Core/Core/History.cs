@@ -60,6 +60,9 @@ public sealed class AppTime
 
     static string Key(DateTime d) => d.ToString("yyyy-MM-dd");
 
+    /// Every day it still has, for Your Stats.
+    public List<(string day, double secs)> Days { get { lock (gate) return days.Select(d => (d.Day, d.Seconds.Values.Sum())).ToList(); } }
+
     public AppDay? Today { get { lock (gate) return days.FirstOrDefault(d => d.Day == Key(DateTime.Now)); } }
 
     /// The last seven days (Mon … Today), seconds per day.

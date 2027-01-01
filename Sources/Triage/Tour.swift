@@ -12,11 +12,15 @@ struct TourStep {
     var action: ((AppModel) -> Void)? = nil
 }
 
-enum TourKind { case quick, deep }
+enum TourKind { case quick, deep, new }
 
 enum TourScript {
     static func steps(_ kind: TourKind) -> [TourStep] {
-        kind == .quick ? quick : deep
+        switch kind {
+        case .quick: return quick
+        case .new: return []      // AppModel.startTour makes these from the guide
+        case .deep: return Array(deep.dropLast()) + Guide.tour(Guide.new(since: "1.1.13").reversed()) + deep.suffix(1)
+        }
     }
 
     static let quick: [TourStep] = [
@@ -234,207 +238,6 @@ struct TourOverlay: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .id(model.tourIndex)
         }
-    }
-}
-
-// MARK: - Help center (the ? button)
-
-struct HelpItem: Identifiable {
-    let section: String
-    let symbol: String
-    let title: String
-    let detail: String
-    var keys: String? = nil
-    var route: Route? = nil
-    var id: String { section + title }
-}
-
-enum HelpCatalog {
-    static let items: [HelpItem] = [
-        HelpItem(section: "Heart", symbol: "waveform.path.ecg", title: "Heart rate & health score",
-                 detail: "One bpm from processor, memory, heat, disk, and battery. Health is 100 minus stress. Click the pulse on Home to open it.", route: .heart),
-        HelpItem(section: "Heart", symbol: "stethoscope", title: "What's behind each vital",
-                 detail: "Click a channel on Heart or a card on Hardware or Apps for its breakdown and scoring.", route: .heart),
-        HelpItem(section: "Heart", symbol: "cross.case", title: "Suggestions",
-                 detail: "When it's working hard, Triage lists the fixes that would help most, with buttons.", route: .heart),
-        HelpItem(section: "Heart", symbol: "waveform.path.ecg.rectangle", title: "Sidebar pulse",
-                 detail: "Beats at your Mac's heart rate. Green calm, orange busy, red strained. Click it for Heart."),
-        HelpItem(section: "Vitals", symbol: "square.grid.2x2", title: "Apps",
-                 detail: "Helpers grouped under their app. Sort by CPU or memory, expand for processes, hover to quit.", keys: "⌘4", route: .apps),
-        HelpItem(section: "Vitals", symbol: "cpu", title: "Hardware",
-                 detail: "Chip, memory breakdown, network, battery cycles and health, thermal state, disk, uptime.", keys: "⌘5", route: .hardware),
-        HelpItem(section: "Menu bar", symbol: "menubar.rectangle", title: "Menu bar monitor",
-                 detail: "♥ and live numbers in the menu bar. Click for the panel: Vitals, Connectivity, and Sound."),
-        HelpItem(section: "Menu bar", symbol: "bolt.heart", title: "Quick fixes",
-                 detail: "Quit idle apps (frees memory), Restart tonight (a 10 pm reminder that resets swap), Clear caches (moves them to the Trash; empty it to get the space)."),
-        HelpItem(section: "Menu bar", symbol: "xmark.circle", title: "Busiest apps",
-                 detail: "The 3 apps working hardest, with CPU, memory, and a quit button."),
-        HelpItem(section: "Menu bar", symbol: "wifi", title: "Connectivity",
-                 detail: "Wi-Fi on/off, speed test, Copy IP, other networks, and Bluetooth on/off with each device's battery (each AirPod and the case). Click a device to connect or disconnect."),
-        HelpItem(section: "Menu bar", symbol: "mic.slash", title: "Sound and mic mute",
-                 detail: "A volume slider for every app, the output device, and one switch that mutes the microphone for every app."),
-        HelpItem(section: "Menu bar", symbol: "slider.horizontal.3", title: "Choose what shows up top",
-                 detail: "The slider button in the panel or Settings › Menu bar: bpm, CPU, memory, download speed, disk, heat, battery, Wi-Fi, volume, headphone battery, mouse battery.", keys: "⌘,"),
-        HelpItem(section: "Search", symbol: "sparkle.magnifyingglass", title: "Search in the window",
-                 detail: "The field at the top of the sidebar. Results appear on the Search page.", keys: "⌘K", route: .search),
-        HelpItem(section: "Search", symbol: "command", title: "Search from any app",
-                 detail: "A floating search over whatever you're doing, with a preview pane.", keys: "⌥Space"),
-        HelpItem(section: "Search", symbol: "text.bubble", title: "Plain-English queries",
-                 detail: "Kinds (pdfs, screenshots, apps), dates (today, last week, in March), sizes (big, over 500mb), places (in downloads), sources (from github), \"exact phrases\".", route: .search),
-        HelpItem(section: "Search", symbol: "equal.circle", title: "Calculator",
-                 detail: "Type math like 1200*12*0.0725. Return copies the answer."),
-        HelpItem(section: "Search", symbol: "dollarsign.arrow.circlepath", title: "Currency converter",
-                 detail: "100 usd to eur · $50 in rubles · €20 · 5000 yen. About 30 currencies with live rates, refreshed every 6 hours. Return copies the answer."),
-        HelpItem(section: "Search", symbol: "bolt.circle", title: "Actions",
-                 detail: "Run Triage from search: open any page or tool, quit chrome, force quit zoom, volume 30, wifi on/off, bluetooth on/off, mute mic, theme xp, quit idle apps, restart reminder, show hidden files."),
-        HelpItem(section: "Search", symbol: "keyboard", title: "Result shortcuts",
-                 detail: "Return open · ⌘Return show in Finder · ⌥Return open in Triage · ⌘Y Quick Look · ⇧⌘C copy path."),
-        HelpItem(section: "Files", symbol: "folder", title: "Browse files",
-                 detail: "Glass folder cards with item counts, real thumbnails, grid or list, git branch in code folders.", keys: "⌘2", route: .files),
-        HelpItem(section: "Files", symbol: "line.3.horizontal.decrease", title: "Filter",
-                 detail: "Click the funnel in any column and tick as many options as you like. Same filters in Files, Tidy Downloads, and Apps.", route: .files),
-        HelpItem(section: "Files", symbol: "arrow.up.arrow.down", title: "Sort and group",
-                 detail: "Click column headers or use the Sort menu. Group the grid by kind, date, or size.", route: .files),
-        HelpItem(section: "Files", symbol: "rectangle.split.2x1", title: "Dual pane",
-                 detail: "Two folders side by side. F5 copies, F6 moves to the other pane.", keys: "⌘D", route: .files),
-        HelpItem(section: "Files", symbol: "plus.rectangle.on.folder", title: "Add folders & cloud drives",
-                 detail: "Add Folder in the sidebar pins any folder, plus iCloud Drive, Google Drive, Dropbox, OneDrive, Box, iDrive, and external disks."),
-        HelpItem(section: "Files", symbol: "sidebar.left", title: "Locations sidebar",
-                 detail: "Favorites, your pinned folders, iCloud, and cloud drives (Google Drive, Dropbox, OneDrive), Macintosh HD and external drives with an Eject button, and network servers.", route: .files),
-        HelpItem(section: "Files", symbol: "server.rack", title: "Connect to a server",
-                 detail: "Windows PCs, NAS boxes, and shared Macs (SMB), WebDAV, FTP, and AFP. macOS asks for the password and can keep it in Keychain. Saved servers stay in the sidebar; click to reconnect.", route: .files),
-        HelpItem(section: "Files", symbol: "contextualmenu.and.cursorarrow", title: "Right-click menus",
-                 detail: "Right-click files, folders, sidebar places, servers, Home cards, and suggestions for the actions that fit: open in second pane, copy path, eject, disconnect, forget a server, and more."),
-        HelpItem(section: "Files", symbol: "eye", title: "Peek", detail: "Preview the selected file.", keys: "Space", route: .files),
-        HelpItem(section: "Files", symbol: "terminal", title: "Open in Terminal", detail: "Opens the current folder in Terminal.", keys: "⌥⇧⌘T"),
-        HelpItem(section: "Files", symbol: "eye.slash", title: "Hidden files", detail: "Show or hide dotfiles.", keys: "⇧⌘."),
-        HelpItem(section: "Files", symbol: "trash", title: "Trash with Undo", detail: "Every move to the Trash shows an Undo toast.", keys: "⌘⌫"),
-        HelpItem(section: "Tools", symbol: "externaldrive.badge.minus", title: "Free Up Space",
-                 detail: "Ten cleanup suggestions, split into Comes back on its own and Your call. Everything goes to the Trash first, so it can be undone.", route: .clean),
-        HelpItem(section: "Tools", symbol: "tray.and.arrow.down", title: "Tidy Downloads",
-                 detail: "Sorts loose downloads by kind with sizes. Flags installers you already have, duplicates, and old files.", route: .tidy),
-        HelpItem(section: "Files", symbol: "checkmark.shield", title: "Can I delete this?",
-                 detail: "The info panel and the Delete? column say whether something is safe to delete and why. Risky deletes ask first.", keys: "⌥⌘I", route: .files),
-        HelpItem(section: "Tools", symbol: "wrench.and.screwdriver", title: "All \(ToolID.allCases.count) tools",
-                 detail: "Every tool on one page. Star one, or drag it onto the bar on the left, to pin it there and to Home.", keys: "⌘6", route: .utilities),
-    ] + ToolID.allCases.filter { $0 != .clean && $0 != .tidy }.map { t in
-        HelpItem(section: "Tools", symbol: t.symbol, title: t.title, detail: t.blurb,
-                 keys: t == .clipboard ? "⌘⇧2 · ⌥⇧V" : nil, route: t.route)
-    } + [
-        HelpItem(section: "Phone", symbol: "iphone.radiowaves.left.and.right", title: "AI alerts",
-                 detail: "Get a tap on your phone when Claude Code needs you. Settings › Phone: turn on access, pair, connect Claude Code, send a test. Real pings wait until you've stepped away.", keys: "⌘,"),
-        HelpItem(section: "Phone", symbol: "checkmark.shield", title: "Ready for away?",
-                 detail: "Settings › Phone checks that your iPhone can reach, see, and control this Mac once it leaves home Wi-Fi, with a Fix button for each problem.", keys: "⌘,"),
-        HelpItem(section: "Phone", symbol: "hand.raised", title: "Extras and permissions",
-                 detail: "Triage asks for each one the first time you open the feature that needs it. Help › Extras & Permissions lists them all."),
-        HelpItem(section: "Appearance", symbol: "paintpalette", title: "Themes",
-                 detail: "16 looks in Settings › Appearance: Triage, Triage Classic, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Ulm, Phosphor, Save Point, Rig, Daybook, Flip, and Slumber Party.", keys: "⌘,"),
-        HelpItem(section: "Appearance", symbol: "circle.lefthalf.filled", title: "Mode and accent color",
-                 detail: "Auto, Light, or Dark for themes that support both, and an accent color that overrides the theme's own."),
-        HelpItem(section: "Appearance", symbol: "hand.tap", title: "Density and text size",
-                 detail: "Compact, Comfortable, or Touch (bigger controls), and text from 85% to 130%."),
-        HelpItem(section: "Appearance", symbol: "macwindow", title: "Theme window frames",
-                 detail: "Retro and Windows themes draw their own title bar and window buttons. Turn it off to keep the macOS ones."),
-        HelpItem(section: "Appearance", symbol: "figure.walk.motion", title: "Reduce motion",
-                 detail: "Follows your system setting. Stops the moving heart line."),
-        HelpItem(section: "Settings", symbol: "gearshape", title: "All settings",
-                 detail: "Appearance, General (open at login), Menu Bar, Heart & Readings, iPhone, Files, Privacy & Permissions, Shortcuts, and Advanced.", keys: "⌘,"),
-        HelpItem(section: "Settings", symbol: "speedometer", title: "How often Triage checks",
-                 detail: "Settings › Advanced: every 1, 1.5, or 3 seconds with a window open, and 5, 15, or 60 seconds in the background."),
-        HelpItem(section: "Settings", symbol: "leaf", title: "Triage's own usage",
-                 detail: "Settings › Advanced shows Triage's memory use. The usage log writes its CPU and memory to a file once a minute."),
-        HelpItem(section: "Getting around", symbol: "arrow.left.arrow.right", title: "Back and forward",
-                 detail: "Like a browser: the arrows by the ?, mouse side buttons, three-finger swipe.", keys: "⌘[  ⌘]"),
-        HelpItem(section: "Getting around", symbol: "sidebar.left", title: "The icon rail",
-                 detail: "Home, Files, Free Up Space, Apps, Hardware, and Tools down the left, then the tools you pinned, with Settings at the bottom. Home's pulse opens Heart."),
-        HelpItem(section: "Getting around", symbol: "questionmark.circle", title: "This help and the tours",
-                 detail: "The ? in the top-right corner, or the Help menu.", keys: "⇧⌘/"),
-    ]
-}
-
-struct HelpCenter: View {
-    @EnvironmentObject var model: AppModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
-
-    private var filtered: [HelpItem] {
-        query.isEmpty ? HelpCatalog.items : HelpCatalog.items.filter {
-            ($0.title + " " + $0.detail + " " + $0.section + " " + ($0.keys ?? "")).localizedCaseInsensitiveContains(query)
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PageHead(title: "Help", note: "Take a tour, or find a feature and go straight to it.") {
-                Button { dismiss() } label: { ToolGlyph(symbol: "xmark") }.buttonStyle(.plain).iconHelp("Close").keyboardShortcut(.cancelAction)
-            }
-
-            HStack(spacing: 12) {
-                tourButton(.quick, "Quick tour", "\(TourScript.quick.count) stops, about two minutes", "hare")
-                tourButton(.deep, "In-depth tour", "\(TourScript.deep.count) stops, about eight minutes", "tortoise")
-            }
-
-            FilterField(hint: "Find a feature or shortcut", text: $query, search: true)
-
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    let sections = ["Heart", "Vitals", "Menu bar", "Search", "Files", "Tools", "Phone", "Appearance", "Settings", "Getting around"]
-                    ForEach(sections, id: \.self) { sec in
-                        let items = filtered.filter { $0.section == sec }
-                        if !items.isEmpty {
-                            Heading(sec).padding(.top, 18).padding(.bottom, 4)
-                            ForEach(items) { item in row(item) }
-                        }
-                    }
-                    if filtered.isEmpty {
-                        Text("Nothing matches \u{201C}\(query)\u{201D}.").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.top, 20)
-                    }
-                }
-            }
-        }
-        .padding(22)
-        .frame(width: 680, height: 640)
-    }
-
-    private func tourButton(_ kind: TourKind, _ title: String, _ sub: String, _ symbol: String) -> some View {
-        Button {
-            dismiss()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { model.startTour(kind) }
-        } label: {
-            HStack(spacing: 12) {
-                Icon(symbol, size: 24).foregroundStyle(Theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.ui(size: 14, weight: .semibold))
-                    Text(sub).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
-                }
-                Spacer()
-                Icon("chevron.right", size: 16).foregroundStyle(Theme.ink3)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity)
-            .glass(12, .cell)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func row(_ item: HelpItem) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Icon(item.symbol, size: 20).foregroundStyle(Theme.ink2)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.ui(size: 13, weight: .semibold))
-                Text(item.detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer()
-            if let k = item.keys {
-                Text(k).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
-            }
-            if let r = item.route {
-                Button("Show Me") { model.route = r; dismiss() }.buttonStyle(.quiet)
-            }
-        }
-        .padding(.vertical, 9)
-        .glass(10, .row, inset: 0)
     }
 }
 

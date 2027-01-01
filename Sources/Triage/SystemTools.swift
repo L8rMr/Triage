@@ -455,7 +455,7 @@ struct PortsView: View {
                             Text(reach(l))
                         }
                         .font(.ui(size: 11)).frame(width: 150, alignment: .leading)
-                        Text("\(l.pid)").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2).frame(width: 70, alignment: .leading)
+                        Text(String(l.pid)).font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2).frame(width: 70, alignment: .leading)
                         HStack(spacing: 6) {
                             Button("Open") { NSWorkspace.shared.open(URL(string: "http://localhost:\(l.port)")!) }
                             Button("Stop") { confirm = l }

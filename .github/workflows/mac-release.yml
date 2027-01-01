@@ -18,6 +18,8 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      our_mac: { description: "On our own Mac, while its builder is running (GitHub's are often all taken)", type: boolean, default: false }
 
 permissions:
   contents: write
@@ -27,8 +29,13 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: xcode-27
-    timeout-minutes: 60
+    runs-on: ${{ inputs.our_mac && fromJSON('["self-hosted","xcode-27"]') || 'xcode-27' }}
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.built.outputs.version }}
+      dmg: ${{ steps.built.outputs.dmg }}
+      signed: ${{ steps.built.outputs.signed }}
+      notarized: ${{ steps.built.outputs.notarized }}
     env:
       SPARKLE_VERSION: "2.10.1"
       SPARKLE_SHA256: "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
@@ -120,6 +127,7 @@ jobs:
           { echo "DEVELOPER_ID_IDENTITY=$id"; echo "MAC_PROVISION_PROFILE=$keys/Triage.provisionprofile"; } >> "$GITHUB_ENV"
 
       - name: Build, sign, notarize
+        id: built
         env:
           SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
           TRIAGE_CRASH_DSN: ${{ vars.TRIAGE_CRASH_DSN_MAC }}   # opt-in crash reports; unset = not in the build
@@ -129,6 +137,8 @@ jobs:
           brew install xcodegen
           ./release.sh --release
           cat build/release.env >> "$GITHUB_ENV"
+          { echo "version=$(sed -n 's/^VERSION=//p' build/release.env)"; echo "dmg=$(sed -n 's/^DMG=//p' build/release.env)"
+            echo "signed=$(sed -n 's/^SIGNED=//p' build/release.env)"; echo "notarized=$(sed -n 's/^NOTARIZED=//p' build/release.env)"; } >> "$GITHUB_OUTPUT"
 
       # Turns crash addresses into function names and line numbers. Skipped until Sentry is set up (Tools/CRASH_REPORTS.md).
       - name: Symbols to Sentry
@@ -180,8 +190,22 @@ jobs:
             dist/*.dmg
             dist/appcast.xml
 
+  # publishing needs no Mac (and our own Mac has no gh)
+  publish:
+    needs: mac
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.mac.outputs.version }}
+      DMG: ${{ needs.mac.outputs.dmg }}
+      SIGNED: ${{ needs.mac.outputs.signed }}
+      NOTARIZED: ${{ needs.mac.outputs.notarized }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Triage-Mac, path: dist }
       - name: Publish to the GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -189,6 +213,7 @@ jobs:
             echo "::warning::Not published: the DMG isn't Developer ID signed and notarized (see the Credentials step)."
             exit 0
           fi
+          ls -l dist; [ -f "$DMG" ] || { echo "::error::The DMG didn't arrive"; exit 1; }
           files=("$DMG"); [ -f dist/appcast.xml ] && files+=(dist/appcast.xml)
           for try in 1 2 3 4 5; do
             gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \

@@ -57,8 +57,18 @@ final class AppModel: ObservableObject {
     @Published var tourIndex = 0
     @Published private(set) var tourSteps: [TourStep] = []
 
-    func startTour(_ kind: TourKind) {
-        tourSteps = TourScript.steps(kind)
+    /// What's new since you last looked: a card, once (NewsCard).
+    @Published var news: [GuideEntry] = []
+    func newsRead() { news = []; Guide.seen = Guide.version }
+
+    func startTour(_ kind: TourKind, new list: [GuideEntry] = []) {
+        if kind == .new {
+            // what you haven't seen; or, once you have, everything from lately
+            let new = [list, news, Guide.new(since: "1.1.19")].first { !$0.isEmpty } ?? []
+            tourSteps = Guide.tour(new)
+        } else { tourSteps = TourScript.steps(kind) }
+        newsRead()
+        guard !tourSteps.isEmpty else { return }
         tourIndex = 0
         tourActive = true
         applyTourStep()
@@ -219,7 +229,7 @@ final class AppModel: ObservableObject {
                 if !r.errors.isEmpty { msg += " · \(r.errors.count) failed" }
                 let done = r.done
                 UndoCenter.shared.show(msg) {
-                    if move { FileOps.moveBack(done) } else { _ = FileOps.trash(done.map(\.to)) }
+                    if move { FileOps.moveBack(done) } else { _ = FileOps.trash(done.map(\.to), counted: false); Tally.count("files.copied", -done.count) }
                     self.reloadAll()
                 }
             }

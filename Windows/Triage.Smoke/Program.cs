@@ -97,9 +97,13 @@ byte[]? secret = null;
 
 async Task<Phone> Connect()
 {
-    var ws = new ClientWebSocket();
-    await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
-    return new Phone(ws);
+    // turned off and on again, it takes the PC a moment to listen: a phone tries again too
+    for (var n = 0; ; n++)
+    {
+        var ws = new ClientWebSocket();
+        try { await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None); return new Phone(ws); }
+        catch (WebSocketException) when (n < 20) { ws.Dispose(); await Task.Delay(250); }
+    }
 }
 
 // 1. pair with the code shown "on the PC"
@@ -1061,6 +1065,9 @@ failures += Triage.SignInTests.Run();
 failures += Triage.WatchTests.Run();
 failures += Triage.SoundTests.Run();
 failures += Triage.ConnectorTests.Run();
+        failures += Triage.GuardTests.Run();
+        failures += Triage.SweepTests.Run();
+        failures += TallyTests.Run();
 
 // 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
 {
@@ -1086,11 +1093,14 @@ failures += Triage.ConnectorTests.Run();
 
     if (OperatingSystem.IsWindows() && Triage.FrameWatch.Allowed())
     {
+        Triage.GameStats.Shared.Want();      // as the overlay does: the game report above stops listening on its own after a while
         Check(Triage.FrameWatch.Shared.Start(), "listens to Windows' frame timing" + (Triage.FrameWatch.Shared.Problem is { } p ? ": " + p : ""));
         var frames = FrameTest.Run(60, 4.0);
-        Thread.Sleep(1500);      // Windows hands them over once a second
-        var got = Triage.FrameWatch.Shared.Read(Environment.ProcessId);
-        Check(frames > 0 && got is { } g && Math.Abs(g.Fps - frames / 4.0) < 6, $"counts a real window's frames: drew {frames / 4.0:0} a second, read {got?.Fps:0.0} (1% low {got?.Low1:0.0}), {Triage.FrameWatch.Shared.Events} events");
+        // Windows hands them over about once a second, and a window that stopped drawing soon has no number: keep looking, and draw again once
+        // (a busy machine handed them over too late on Dec 29)
+        var got = Triage.FrameWatch.Shared.Read(Environment.ProcessId); bool Right() => frames > 0 && got is { } r && Math.Abs(r.Fps - frames / 4.0) < 6;
+        for (var again = 0; again < 2 && !Right(); again++) { if (again > 0) { Triage.GameStats.Shared.Want(); frames = FrameTest.Run(60, 4.0); } for (var i = 0; i < 25 && !Right(); i++) { Thread.Sleep(100); got = Triage.FrameWatch.Shared.Read(Environment.ProcessId) ?? got; } }
+        Check(Right(), $"counts a real window's frames: drew {frames / 4.0:0} a second, read {got?.Fps:0.0} (1% low {got?.Low1:0.0}), {Triage.FrameWatch.Shared.Events} events");
         Triage.FrameWatch.Shared.Stop();
         Check(!Triage.FrameWatch.Shared.Running && Triage.FrameWatch.Shared.Start(), "stops, and starts again");
         Triage.FrameWatch.Shared.Stop();
@@ -1202,6 +1212,14 @@ failures += Triage.ConnectorTests.Run();
     Check(!File.Exists(pending) && !CrashReports.Settle(), "Never deletes the waiting report");
 }
 
+// Process X-Ray last: it leaves Windows checking files for a few seconds, and the overlay's test wants a quiet PC
+failures += PastTests.Run();
+failures += WireTests.Run();
+failures += ExposureTests.Run();
+failures += TerminalTests.Run();
+failures += ApiTests.Run();
+failures += GuideTests.Run();
+failures += XRayTests.Run();
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;
 

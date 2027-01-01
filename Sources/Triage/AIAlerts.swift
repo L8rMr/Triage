@@ -162,7 +162,7 @@ final class AIAlerts: ObservableObject {
         setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &nosig, socklen_t(MemoryLayout<Int32>.size))
         var data = Data()
         var buf = [UInt8](repeating: 0, count: 4096)
-        while data.count < 65_536 {      // a question to answer carries the whole command
+        while data.count < 1_000_000 {      // a question to answer carries the whole command
             let n = read(c, &buf, buf.count)
             if n <= 0 { break }
             data.append(buf, count: n)
@@ -174,6 +174,10 @@ final class AIAlerts: ObservableObject {
         }
         if let k = o["connector"] as? [String: Any] {
             Thread.detachNewThread { Connector.shared.serve(c, k) }     // another AI app asking about this Mac
+            return
+        }
+        if let g = o["guard"] as? [String: Any] {
+            Thread.detachNewThread { AgentGuard.shared.serve(c, g) }    // an agent about to do something (Agent Guard)
             return
         }
         if let ask = Ask(o["ask"] as? [String: Any]) {
@@ -212,6 +216,11 @@ final class AIAlerts: ObservableObject {
         if CloudPresence.shared.canAlert { Task { await CloudPresence.shared.deleteAlerts([id]) } }
     }
 
+    /// From Agent Guard: something changed what an agent may do.
+    func guardAlert(_ title: String, _ words: String) {
+        guard Pro.isUnlocked else { return }
+        send(AIAlert(id: "alert-" + UUID().uuidString, title: Self.clip(title, 80), message: Self.clip(words, 240), from: "Agent Guard")) { _ in }
+    }
     /// From the connector: the same rules as `triage notify`.
     func relay(_ o: [String: Any], answer: @escaping ([String: Any]) -> Void) { q.async { self.handle(o, answer: answer) } }
 
@@ -324,12 +333,16 @@ final class AIAlerts: ObservableObject {
     }
 
     /// From SignInWatch. An agent that has just said it needs you has said it already.
-    func waiting(_ title: String, _ msg: String, _ done: @escaping (Bool) -> Void) {
+    /// still: is it waiting now? Asked (on main) before each step, so a box you've just answered isn't news a minute later.
+    func waiting(_ title: String, _ msg: String, still: @escaping () -> Bool, _ done: @escaping (Bool, String?) -> Void) {
         q.async {
-            if self.recent.contains(where: { Date().timeIntervalSince($0.0) < 60 }) { done(true); return }
-            if self.flooded(msg) != nil { done(false); return }
+            if self.recent.contains(where: { Date().timeIntervalSince($0.0) < 60 }) { done(true, nil); return }
+            if self.flooded(msg) != nil { done(false, nil); return }
             DispatchQueue.main.async {
-                self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: Self.clip(msg, 240), from: nil)) { done($0["ok"] as? Bool == true) }
+                // nobody needs to hear about a password box when quiet hours end
+                if AIPrefs.quietNow() || !still() { done(true, nil); return }
+                let id = "alert-" + UUID().uuidString
+                self.send(AIAlert(id: id, title: title, message: Self.clip(msg, 240), from: nil), still: still) { r in done(r["ok"] as? Bool == true, r["via"] as? String == "gone" ? nil : id) }
             }
         }
     }
@@ -347,7 +360,13 @@ final class AIAlerts: ObservableObject {
     // MARK: Delivery
 
     /// On main. Over the link to every phone that's open right now; otherwise through iCloud.
-    func send(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
+    func send(_ a: AIAlert, still: (() -> Bool)? = nil, done: @escaping ([String: Any]) -> Void) {
+        deliver(a, still) { r in
+            if r["ok"] as? Bool == true, !["held", "gone"].contains(r["via"] as? String), !a.title.hasPrefix("Test from Triage") { Tally.count("ai.sent") }
+            done(r)
+        }
+    }
+    private func deliver(_ a: AIAlert, _ still: (() -> Bool)?, done: @escaping ([String: Any]) -> Void) {
         // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
         if AIPrefs.quietNow(), !a.title.hasPrefix("Test from Triage") {
             hold(a)
@@ -365,6 +384,8 @@ final class AIAlerts: ObservableObject {
                     self.noted("Sent to your iPhone: \(a.message)")
                     RemoteServer.shared.record("AI alert", a.message)
                     done(["ok": true, "via": "link", "note": "Sent to your iPhone"])
+                } else if still?() == false {
+                    RemoteServer.shared.pushAlertGone(a.id); done(["ok": true, "via": "gone"])
                 } else {
                     self.viaCloud(a, done: done)
                 }
@@ -587,9 +608,18 @@ enum TriageCLI {
         switch args[1] {
         case "ask": return AskCLI.run(Array(args.dropFirst(2)))       // Claude Code's or Codex's own hook, waiting for the phone
         case "notify": return notify(Array(args.dropFirst(2)))
+        case "guard": return GuardCLI.run(Array(args.dropFirst(2)))   // an agent about to do something (Agent Guard)
         case "mcp": return ConnectorCLI.run(Array(args.dropFirst(2)))       // an AI app that uses Triage as a connector
         case "help", "--help", "-h": print(usage); return 0
-        default: return nil          // -psn_…, --open-pdf and friends belong to the app
+        default:
+            // Triage from a script: `triage overview`, `triage quit-app Safari` (ScriptCLI.swift)
+            if let code = ScriptCLI.run(Array(args.dropFirst()), ask: { ConnectorCLI.ask($0) },
+                                        out: { FileHandle.standardOutput.write(Data(($0 + "\n").utf8)) }, err: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }) { return code }
+            // typed as a command (the link is called triage, the app Triage): a mistake, not a way to open the app
+            if (args[0] as NSString).lastPathComponent == "triage", !args[1].hasPrefix("-") {
+                FileHandle.standardError.write(Data("triage: there's no “\(args[1])”.\n\n\(usage)\n".utf8)); return 64
+            }
+            return nil          // -psn_…, --open-pdf and friends belong to the app
         }
     }
 
@@ -597,6 +627,9 @@ enum TriageCLI {
     triage notify "message" [--title "Title"] [--from "Claude Code"]
       Sends the message to your paired iPhone. Tapping it opens this Mac's screen in Triage.
       With no message, reads it from standard input (plain text, or a hook's JSON with a "message" field).
+    triage tools
+      Everything else a script can ask for or do, such as `triage overview --json` or `triage quit-app Safari`.
+      Turn it on in Triage › Settings › AI, under Scripts.
     triage mcp [--as claude]
       The connector: run by an AI app, not by you. Set it up in Triage › Settings › AI.
     """

@@ -11,9 +11,9 @@ import CoreAudio
 extension RemoteAPI {
     static let toolReadOps = ["toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
                               "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState",
-                              "toolReport"]
+                              "toolReport", "toolStats", "toolExposure"]
     static let toolWriteOps: Set<String> = ["uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
-                                            "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct"]
+                                            "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct", "toolTerm"]
 
     /// Handled here: returns false when the op isn't a tool op.
     static func tools(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
@@ -28,6 +28,7 @@ extension RemoteAPI {
         case "loginItemRemove": hub.loginItemRemove(a, s, done)
         case "toolNetwork": hub.network(done)
         case "toolPorts": hub.ports(done)
+        case "toolTerm": PocketTerminal.shared.handle(a, s, done)
         case "portKill": hub.portKill(a, s, done)
         case "docker": hub.docker(a, s, done)
         case "toolHistory": hub.history(a, done)
@@ -50,6 +51,10 @@ extension RemoteAPI {
         case "toolReport":
             guard let id = a["id"] as? String, ReportHub.ids.contains(id) else { done(.failure(RemoteError(message: "This Mac doesn't have that tool yet. Update Triage on it."))); break }
             ReportHub.shared.load(id) { done(.success($0.wire)) }
+        case "toolStats":
+            guard let t = Tally.shared else { done(.failure(RemoteError(message: "Nothing to count yet"))); break }
+            let span = a["span"] as? String ?? "week", back = a["back"] as? Int ?? 0
+            Tally.bringIn(); DispatchQueue.global(qos: .userInitiated).async { done(.success(t.wire(span, back, Date()))) }
         case "reportAct":
             guard let id = a["id"] as? String, let act = a["act"] as? String else { done(.failure(RemoteError(message: "Nothing to do"))); break }
             ReportHub.shared.act(id, act) { r in
@@ -545,6 +550,7 @@ final class ToolHub {
                 do { try FileManager.default.moveItem(at: u, to: to); renamed += 1; moves.append(Moved(from: u, to: to)) }
                 catch { skipped.append(u.lastPathComponent) }
             }
+            Tally.count("files.renamed", renamed)
             DispatchQueue.main.async {
                 RemoteServer.shared.record(s.deviceName, "Batch renamed \(renamed) file\(renamed == 1 ? "" : "s")")
                 done(.success(RemoteAPI.undoable(["renamed": renamed, "skipped": skipped], "Renamed \(renamed) file\(renamed == 1 ? "" : "s")", moves)))

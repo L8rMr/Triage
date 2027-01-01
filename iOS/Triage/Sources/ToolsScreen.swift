@@ -11,6 +11,8 @@ struct ToolDef: Identifiable, Hashable {
     var also: String = ""
     /// Under its name, in a few words.
     var brief: String { ToolDef.brief[id] ?? "" }
+    /// Its picture in the kit: nearly always its own name.
+    var kit: String { id == "exposure" ? "lock" : id }
     /// What it's for, in one line.
     var what: String { ToolDef.what[id] ?? "" }
 
@@ -41,8 +43,11 @@ struct ToolDef: Identifiable, Hashable {
         "sensors": "How hot it is",
         "drives": "Is a disk failing?",
         "ports": "Local servers",
+        "terminal": "Type commands",
         "privacy": "What's watching",
         "crashes": "What went wrong",
+        "exposure": "What others reach",
+        "stats": "What Triage did",
         "alerts": "What to tell you",
         "awake": "",
         "displayoff": "It keeps running",
@@ -73,8 +78,11 @@ struct ToolDef: Identifiable, Hashable {
         "sensors": "How hot it is, and how fast the fans spin",
         "drives": "Is a disk about to fail?",
         "ports": "Local servers and Docker",
+        "terminal": "Its command line, container logs, and Compose",
         "privacy": "Which app is watching or listening",
         "crashes": "What crashed, when, and why",
+        "exposure": "What others can reach on it, and what lets them in",
+        "stats": "What Triage has done, by day, week, month, and year",
         "alerts": "Get told when it's hot, full, or has a question",
         "awake": "Keep it on so you can reach it",
         "displayoff": "Turn the screen off, and leave it running",
@@ -106,8 +114,11 @@ struct ToolDef: Identifiable, Hashable {
         .init(id: "sensors", title: "Temperatures and Fans", symbol: "thermometer.medium", group: "This computer", also: "hot heat gpu graphics sensors"),
         .init(id: "drives", title: "Drive Health", symbol: "stethoscope", group: "This computer", also: "ssd smart disk failing"),
         .init(id: "ports", title: "Servers and Ports", symbol: "server.rack", group: "This computer", also: "docker localhost developer"),
+        .init(id: "terminal", title: "Terminal", symbol: "terminal", group: "This computer", also: "command line shell console ssh docker container logs compose bash zsh powershell cmd developer"),
         .init(id: "privacy", title: "Camera and Mic", symbol: "video", group: "This computer", also: "privacy spying recording"),
         .init(id: "crashes", title: "Crash History", symbol: "exclamationmark.triangle", group: "This computer", also: "froze error quit"),
+        .init(id: "exposure", title: "Exposure Map", symbol: "lock.shield", group: "This computer", also: "ports router firewall network security hackers open"),
+        .init(id: "stats", title: "Your Stats", symbol: "gauge.with.dots.needle.67percent", group: "This computer", also: "deleted gb count history total usage"),
         .init(id: "alerts", title: "Alerts", symbol: "bell", group: "This computer", also: "notifications warn tell me hot ai questions"),
         .init(id: "awake", title: "Keep Awake", symbol: "cup.and.saucer", group: "This computer", also: "don't sleep stay on reachable"),
         .init(id: "displayoff", title: "Display Off", symbol: "display", group: "This computer", also: "screen turn off"),
@@ -147,7 +158,10 @@ struct ToolDef: Identifiable, Hashable {
         case "sensors": ReportScreen.sensors
         case "drives": DrivesScreen()
         case "ports": PortsScreen()
+        case "terminal": TerminalScreen()
         case "privacy": ReportScreen(id: "privacy", title: title, help: "Which app on the \(W.mac) has the camera or mic on right now, and when others used them.")
+        case "stats": StatsScreen()
+        case "exposure": ReportScreen(id: "exposure", title: title, help: "What other devices, and the whole internet, can reach on the \(W.mac), and what lets them in. You can close a port your router opened from here. Blocking a program is done on the \(W.mac).")
         case "crashes": ReportScreen(id: "crashes", title: title, help: "Apps that crashed or froze, and times the whole \(W.mac) went down, with the reason in plain words.")
         default: AlertsScreen()
         }
@@ -163,11 +177,18 @@ struct ToolsScreen: View {
     @State private var askSleep = false
     @State private var error: String?
     @State private var toast: String?
+    /// The tool a new copy of this page starts on (the guide, and triage://go links).
+    static var start: String?
     @State private var opened: ToolDef?
 
     /// What this computer has, and you haven't hidden.
     private var tools: [ToolDef] {
-        ToolDef.all.filter { t in custom.shown("tool.\(t.id)") && (t.id != "game" || link.isPC && link.ops.contains("toolGame")) }
+        ToolDef.all.filter { custom.shown("tool.\($0.id)") && has($0) }
+    }
+
+    /// Whether this computer can do it, hidden or not.
+    private func has(_ t: ToolDef) -> Bool {
+        (t.id != "game" || link.isPC && link.ops.contains("toolGame")) && (t.id != "exposure" || link.ops.contains("toolExposure")) && (t.id != "terminal" || link.ops.contains("toolTerm"))
     }
 
     var body: some View {
@@ -176,6 +197,13 @@ struct ToolsScreen: View {
             Worn { s in if let own = s.tools(m) { own } else { ToolsLayout(m: m, note: m.note) } }
         }
         .navigationDestination(item: $opened) { $0.screen }
+        .onAppear {
+            guard let id = ToolsScreen.start else { return }
+            ToolsScreen.start = nil
+            if let t = ToolDef.all.first(where: { $0.id == id }), has(t) { opened = t }
+            else if id == "game", !link.isPC { Task { await say("Game Stats is for a PC.") } }
+            else { Task { await say("\(Computers.display(link.macName)) doesn't have that yet. Update Triage there.") } }
+        }
         .skinSheet(isPresented: $pinning) { PinSheet(tools: tools, name: name) }
         .ask("Put \(Computers.display(link.macName)) to sleep?", isPresented: $askSleep) {
             Button("Sleep") { act("sleepMac", "Going to sleep") }
@@ -198,7 +226,7 @@ struct ToolsScreen: View {
     }
     private func item(_ t: ToolDef) -> ToolsModel.Item {
         let has = custom.pinned.contains(t.id), now = ["emptytrash", "sleep", "displayoff", "awake"].contains(t.id)
-        return .init(id: t.id, title: name(t), brief: t.id == "awake" ? on(t) ? "On" : "Off" : t.brief, what: t.what, icon: t.id, on: on(t), enabled: !now || link.canEdit, pinned: has,
+        return .init(id: t.id, title: name(t), brief: t.id == "awake" ? on(t) ? "On" : "Off" : t.brief, what: t.what, icon: t.kit, on: on(t), enabled: !now || link.canEdit, pinned: has,
                      go: { go(t) }, pin: { custom.setPinned(t.id, !has) })
     }
 
@@ -241,7 +269,7 @@ struct ToolsLayout: View {
     let m: ToolsModel
     let note: String?
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var hsc
+    @Environment(\.pageWidth) private var across
     private var pad: CGFloat { Skins.tokens.pad }
 
     var body: some View {
@@ -265,7 +293,7 @@ struct ToolsLayout: View {
                 }
                 ForEach(m.groups) { g in
                     GroupLabel(g.name).padding(.horizontal, pad).padding(.top, 26).padding(.bottom, 10)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: typeSize >= .xxLarge ? 1 : hsc == .regular ? 3 : 2), spacing: 2) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: typeSize >= .xxLarge ? 1 : across.columns(of: 185, 2, 3)), spacing: 2) {
                         ForEach(g.items) { t in ToolOpen(t, plain: true) { Worn { $0.toolTile(ToolTile(title: t.title, brief: t.brief, icon: t.icon, on: t.on)) } } }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 8).modifier(Carded()).padding(.horizontal, pad)
@@ -304,7 +332,7 @@ private struct PinSheet: View {
                 Section {
                     ForEach(tools) { t in
                         let on = custom.pinned.contains(t.id)
-                        TickRow(on) { custom.setPinned(t.id, !on) } label: { HStack(spacing: 12) { Icon(t.id).foregroundStyle(Color.phosphor); Text(name(t)) } }
+                        TickRow(on) { custom.setPinned(t.id, !on) } label: { HStack(spacing: 12) { Icon(t.kit).foregroundStyle(Color.phosphor); Text(name(t)) } }
                     }
                 } footer: { Text("Up to four. Picking a fifth takes the oldest one off.") }
             }

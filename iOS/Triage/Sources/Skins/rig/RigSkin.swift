@@ -59,28 +59,37 @@ final class RigSkin: Skin {
     }
 
     /// The desktop's tabs over the page: iPad, and the open Duo.
+    /// Where they don't all fit, the computer's name goes first (Switch still lists them), then the tabs slide.
     private func across(_ s: Shell) -> some View {
-        HStack(spacing: 2) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 2) { ForEach(s.sidebar.pages) { i in self.wideTab(i) } }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) { self.wideTabs(s, 14); Spacer(minLength: 8); self.wideComputers(s); self.switcher(s) }
+            HStack(spacing: 2) { self.wideTabs(s, 10); Spacer(minLength: 8); self.switcher(s) }
+            HStack(spacing: 2) {
+                ScrollView(.horizontal) { self.wideTabs(s, 14) }.scrollIndicators(.hidden)
+                self.switcher(s)
             }
-            .scrollIndicators(.hidden)
-            Spacer(minLength: 8)
-            ForEach(s.sidebar.computers) { c in
-                ComputerRow(c) {
-                    Text(c.name).font(Rig.font(18, .bold)).foregroundStyle(c.on ? self.t.ink : self.t.dim).lineLimit(1).padding(.horizontal, 10).frame(height: 44)
-                }
-            }
-            Button("Switch", action: s.sidebar.more).buttonStyle(SkinButton(kind: .small))
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 12).padding(.vertical, 4)
         .background { self.t.bg.ignoresSafeArea() }
     }
-    private func wideTab(_ i: TabItem) -> some View {
+    private func switcher(_ s: Shell) -> some View {
+        Button("Switch", action: s.sidebar.more).buttonStyle(SkinButton(kind: .small)).fixedSize()
+    }
+    private func wideComputers(_ s: Shell) -> some View {
+        ForEach(s.sidebar.computers) { c in
+            ComputerRow(c) {
+                Text(c.name).font(Rig.font(18, .bold)).foregroundStyle(c.on ? self.t.ink : self.t.dim).lineLimit(1).padding(.horizontal, 10).frame(height: 44)
+            }
+        }
+    }
+    private func wideTabs(_ s: Shell, _ side: CGFloat) -> some View {
+        HStack(spacing: 2) { ForEach(s.sidebar.pages) { i in self.wideTab(i, side) } }
+    }
+    private func wideTab(_ i: TabItem, _ side: CGFloat) -> some View {
         TabButton(i) {
-            HStack(spacing: 6) { Text(i.title).font(Rig.font(18, i.on ? .bold : .semibold)); if i.badge > 0 { CountBadge(i.badge) } }
-                .foregroundStyle(i.on ? Rig.dark : self.t.ink).padding(.horizontal, 14).frame(height: 44)
+            HStack(spacing: 6) { Text(i.title).font(Rig.font(18, i.on ? .bold : .semibold)).lineLimit(1).fixedSize(); if i.badge > 0 { CountBadge(i.badge) } }
+                .foregroundStyle(i.on ? Rig.dark : self.t.ink).padding(.horizontal, side).frame(height: 44)
                 .background(i.on ? self.t.accent : .clear, in: RoundedRectangle(cornerRadius: 4))
         }
     }

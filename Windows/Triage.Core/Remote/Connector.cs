@@ -51,8 +51,9 @@ public sealed class Connector
     {
         if (ConnectorTool.Named(tool) is not { } t) return No($"Triage has no tool called {tool}");
         if (t.Problem(a) is { } bad) return No(bad);
-        if (!unlocked()) return No("The connector is part of the full version of Triage. The person can unlock it in Triage › Settings › Plan.");
-        if (!store().On) return No("The connector is turned off. The person can turn it on in Triage › Settings › AI.");
+        var script = who.Id == ConnectorStore.Script;
+        if (!unlocked()) return No(script ? "The triage command is part of the full version of Triage. Unlock it in Triage › Settings › Plan." : "The connector is part of the full version of Triage. The person can unlock it in Triage › Settings › Plan.");
+        if (!store().Lets(who.Id)) return No(script ? "Scripts are turned off. Turn them on in Triage › Settings › AI." : "The connector is turned off. The person can turn it on in Triage › Settings › AI.");
         var c = store().Met(who.Id, who.Name, Time.Now);
         if (c.Blocked) return No($"This person cut off {c.Name} in Triage. Don't try again unless they say they've changed that.");
         lock (gate)
@@ -63,10 +64,11 @@ public sealed class Connector
         }
         if (t.Cat == "always") return Check(c, a.Str("id") ?? "");
         if (t.Cat == "contents" ? c.Folders.Count == 0 : c.Level(t.Cat) == "off") return Off(c, t.Cat);
+        Tally.Count("ai.used");
         return Use(c, t, a, left);
     }
 
-    static D Off(ConnectorClient c, string cat) => No($"Turned off for {c.Name}: “{ConnectorKind.TitleOf(cat)}”. The person can change that in Triage › Settings › AI. Tell them, and carry on without it.");
+    static D Off(ConnectorClient c, string cat) => No(c.Id == ConnectorStore.Script ? $"“{ConnectorKind.TitleOf(cat)}” is off for scripts. Turn it on in Triage › Settings › AI, under Scripts." : $"Turned off for {c.Name}: “{ConnectorKind.TitleOf(cat)}”. The person can change that in Triage › Settings › AI. Tell them, and carry on without it.");
 
     // MARK: Asking
 
@@ -111,7 +113,7 @@ public sealed class Connector
                         var a = await asks.Hold(ask, Longest);
                         // a switch turned off while it waited wins over a yes that came later
                         if (a == null) o = No("Nobody answered within 10 minutes, so nothing was changed.");
-                        else if (!store().On || store().Client(c.Id) is not { Blocked: false } now || now.Level(cat) == "off") o = Off(c, cat);
+                        else if (!store().Lets(c.Id) || store().Client(c.Id) is not { Blocked: false } now || now.Level(cat) == "off") o = Off(c, cat);
                         else if (done(a) is { } did) o = did;
                         else
                         {

@@ -192,7 +192,7 @@ struct UlmHeart: View {
 struct UlmTools: View {
     let m: ToolsModel
     @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.horizontalSizeClass) private var hsc
+    @Environment(\.pageWidth) private var across
     var body: some View {
         let t = Skins.tokens
         VStack(alignment: .leading, spacing: 0) {
@@ -223,8 +223,8 @@ struct UlmTools: View {
         .padding(.horizontal, 16)
     }
     private func keys(_ items: [ToolsModel.Item]) -> some View {
-        let across = hsc == .regular ? 8 : size >= .accessibility1 ? 2 : size >= .xxLarge ? 3 : 4
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2, alignment: .top), count: across), spacing: 12) {
+        let fit = min(size >= .accessibility1 ? 2 : size >= .xxLarge ? 3 : 8, across.columns(of: 90, 4, 8))
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2, alignment: .top), count: fit), spacing: 12) {
             ForEach(items) { x in ToolOpen(x, plain: true) { UlmTool(id: x.icon, title: x.id == "awake" ? "\(x.title), \(x.brief.lowercased())" : x.title) } }
         }
     }

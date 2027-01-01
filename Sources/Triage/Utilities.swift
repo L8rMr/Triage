@@ -7,6 +7,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
     case clean, tidy, clipboard, pdf, converter, rename, autopilot
     case diskmap, diskhealth, duplicates, forgotten, uninstaller
     case startup, network, ports, history, wifi, sound
+    case guardian = "guard", sweep, stats, xray, live, rewind, exposure
     case sensors, privacy, crashes, browsers, alerts      // each one is a report: Reports.swift
 
     var id: String { rawValue }
@@ -36,6 +37,13 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .crashes: return "Crash History"
         case .browsers: return "Browser Cleanup"
         case .alerts: return "Alerts"
+        case .guardian: return "Agent Guard"
+        case .sweep: return "Secrets Sweep"
+        case .stats: return "Your Stats"
+        case .xray: return "Process X-Ray"
+        case .live: return "Live Connections"
+        case .rewind: return "Rewind"
+        case .exposure: return "Exposure Map"
         }
     }
 
@@ -64,6 +72,13 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .crashes: return "exclamationmark.triangle"
         case .browsers: return "globe"
         case .alerts: return "bell"
+        case .guardian: return "lock.shield"
+        case .sweep: return "magnifyingglass"
+        case .stats: return "gauge.with.dots.needle.33percent"
+        case .xray: return "eye"
+        case .live: return "point.3.connected.trianglepath.dotted"
+        case .rewind: return "clock.arrow.circlepath"
+        case .exposure: return "dot.radiowaves.left.and.right"
         }
     }
 
@@ -91,6 +106,13 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .privacy: return "Which app has your camera or mic on right now, and which ones had it before."
         case .crashes: return "What crashed or froze, when, and why, in plain words."
         case .alerts: return "Pick what to watch, like heat or a busy processor, and hear about it here and on every phone."
+        case .live: return "Who every app is connected to, as it happens, and what's worth a second look."
+        case .exposure: return "What on this Mac other devices and the internet can reach, what lets them in, and how to close it."
+        case .rewind: return "What happened on this Mac, and when: while you were away, last night, or right before a crash."
+        case .xray: return "Everything about one running process: what started it, who made it, and what it's doing."
+        case .stats: return "What Triage has done for you, by day, week, month, and year."
+        case .sweep: return "Finds passwords and keys left lying around in projects, command history, Downloads, and what AI agents wrote down."
+        case .guardian: return "Rules for the AI agents on this Mac, a record of what they did, and a warning when something changes their settings."
         case .browsers: return "Clear cache and cookies browser by browser, and see which extensions can read every site."
         }
     }
@@ -123,6 +145,13 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .history: HealthHistoryView()
         case .wifi: WiFiView()
         case .sound: SoundView()
+        case .guardian: GuardView()
+        case .sweep: SweepView()
+        case .stats: StatsView()
+        case .xray: XRayView()
+        case .live: WiresView()
+        case .rewind: RewindView()
+        case .exposure: ExposureView()
         case .sensors, .privacy, .crashes, .browsers, .alerts: ReportView(tool: self)
         }
     }

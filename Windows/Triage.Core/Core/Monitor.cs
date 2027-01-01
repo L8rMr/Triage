@@ -137,6 +137,7 @@ public sealed class Monitor
             var a = wantApps ? sampler.Sample() : null;
             Apply(s, a);
             if (a != null) Volatile.Write(ref appsAt, Time.Now);
+            if (a != null && Past.PastLog.On) Past.PastLog.Shared.Take(a.Where(x => x.CanQuit).Select(x => (x.Id, x.Name)).ToList(), Remote.AiAlerts.IdleSeconds(), Time.Now);
         }
         catch { }
         try { Watch.Shared.Read(this); } catch { }
@@ -203,6 +204,7 @@ public sealed class Monitor
     public void Quit(AppUsage app, bool force = false)
     {
         if (!app.CanQuit) return;
+        Tally.Count(force ? "apps.forced" : "apps.quit");
         // the VM can't be ended like an app: ask WSL to shut it down (Docker Desktop restarts it when it next needs it)
         if (app.Id == VmId)
         {

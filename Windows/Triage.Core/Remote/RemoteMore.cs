@@ -244,7 +244,7 @@ public static partial class RemoteApi
         var dest = Path.Combine(Path.GetDirectoryName(p)!, n);
         if (File.Exists(dest) || Directory.Exists(dest)) throw new RemoteError($"Something called {n} is already there");
         if (Directory.Exists(p)) Directory.Move(p, dest); else File.Move(p, dest);
-        RemoteServer.Shared.Record(s.DeviceName, $"Renamed {Path.GetFileName(p)} to {n}");
+        RemoteServer.Shared.Record(s.DeviceName, $"Renamed {Path.GetFileName(p)} to {n}"); Tally.Count("files.renamed");
         return new D { ["entry"] = Entry(dest) };
     }
 
@@ -279,6 +279,7 @@ public static partial class RemoteApi
             }
             catch (Exception e) { failed.Add(new D { ["path"] = p, ["error"] = e.Message }); }
         }
+        Tally.Count(op == "move" ? "files.moved" : "files.copied", ok.Count);
         if (ok.Count > 0) RemoteServer.Shared.Record(s.DeviceName, $"{(op == "move" ? "Moved" : "Copied")} {ok.Count} item{(ok.Count == 1 ? "" : "s")} to {Platform.Tilde(dir)}");
         return new D { ["done"] = ok, ["failed"] = failed };
     }

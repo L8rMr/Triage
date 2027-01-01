@@ -47,6 +47,7 @@ enum Shots {
         SystemMonitor.demo = true
         // no welcome sheet or tour over the pictures
         UserDefaults.standard.set(true, forKey: "tour.seen")
+        UserDefaults.standard.set("99", forKey: "guide.seen")
         UserDefaults.standard.set(true, forKey: "perm.onboarded")
         UserDefaults.standard.set(max(UserDefaults.standard.integer(forKey: "perm.version"), 2), forKey: "perm.version")
         let app = NSApplication.shared
@@ -231,6 +232,14 @@ enum Shots {
             }
             if ProcessInfo.processInfo.environment["TRIAGE_SHOTS_AI"] != nil {       // only the AI page and its cards
                 d.set("AI", forKey: "settings.section"); await page("ai", .settings, CGSize(width: 1200, height: 2000)); d.set("Appearance", forKey: "settings.section")
+                for t in ["now", "rules", "record", "one"] { GuardView.showing = t; await page("guard-\(t)", .tool(.guardian), CGSize(width: 1200, height: ["now", "rules"].contains(t) ? 1300 : 800)); await page("blank", .hardware, settle: 1) }
+                await page("sweep", .tool(.sweep), CGSize(width: 1200, height: 1100))
+                await page("live", .tool(.live), CGSize(width: 1200, height: 1500))
+                await page("exposure", .tool(.exposure), CGSize(width: 1200, height: 1500))
+                await page("rewind", .tool(.rewind), CGSize(width: 1200, height: 1300))
+                await page("xray", .tool(.xray), CGSize(width: 1200, height: 1700))
+                for t in ["day", "week", "year"] { StatsView.showing = t; await page("tools", .utilities); await page("stats-" + t, .tool(.stats), CGSize(width: 1200, height: 1500)) }
+                try? FileManager.default.removeItem(at: out.appendingPathComponent("\(asked)-blank.png")); await page("tools", .utilities); await sheet("guard-card", AskSheet(ask: GuardDemo.ask) {})
                 await sheet("connector", AskSheet(ask: Sample.connectorAsk) {}); await sheet("connector-question", AskSheet(ask: Sample.connectorQuestion) {})
                 continue
             }

@@ -383,7 +383,7 @@ extension TriageTests {
         }
         for (n, s) in IconNames.symbol { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
         for (s, n) in IconNames.kit { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
-        for t in ToolDef.all where t.id != "alerts" { XCTAssertNotNil(names[t.id], "\(t.title)'s icon") }
+        for t in ToolDef.all where t.id != "alerts" { XCTAssertNotNil(names[t.kit], "\(t.title)'s icon") }
         for p in Pane.allCases { XCTAssertNotNil(names[p.icon]) }
     }
 
@@ -452,10 +452,32 @@ extension TriageTests {
         XCTAssertEqual(g.delegate?.gestureRecognizerShouldBegin?(g), false, "nothing to go back to on the first page")
     }
 
+    func testYourStatsFromTheSampleMac() throws {
+        for (span, n) in [("day", 14), ("week", 12), ("month", 12), ("year", 5), ("all", 0)] {
+            let s: StatsR = try XCTUnwrap(decode(try Demo.respond("toolStats", ["span": span, "back": 0])))
+            XCTAssertEqual(s.span, span); XCTAssertEqual(s.at.count, n); XCTAssertEqual(s.labels.count, n); XCTAssertEqual(s.groups.flatMap(\.rows).count, 32)
+            XCTAssertTrue(s.groups.flatMap(\.rows).allSatisfy { $0.bars.count == n && $0.says.count == n && !$0.name.isEmpty })
+        }
+    }
     func testAQuestionsTitleReadsAsASentence() {
         func t(_ about: String?) -> String { AskWords.title(PhoneAsk(id: "ask-p-1", from: "Claude Code", kind: "permission", title: "Claude Code wants to run", text: "a\nb", about: about)) }
         XCTAssertEqual(t("Put the new website online"), "Claude Code wants to put the new website online"); XCTAssertEqual(t("API keys get renewed"), "Claude Code wants to API keys get renewed")
         XCTAssertEqual(t(nil), "Claude Code wants to run 2 commands")
+    }
+
+    /// A long line typed on the Remote page once pushed the whole page wider than the phone.
+    @MainActor func testTypingALotDoesntWidenThePage() throws {
+        let host = UIHostingController(rootView: VStack { Color.gray.frame(height: 40); SwipeTyper(active: .constant(true), send: { _ in }, mods: { [] }) }.padding(16))
+        let w = UIWindow(frame: CGRect(x: 0, y: 0, width: 377, height: 700)); w.rootViewController = host; w.makeKeyAndVisible(); defer { w.isHidden = true }
+        func field(_ v: UIView) -> MirrorField? { v as? MirrorField ?? v.subviews.lazy.compactMap(field).first }
+        host.view.layoutIfNeeded(); let f = try XCTUnwrap(field(host.view)); let before = f.convert(f.bounds, to: w)
+        f.text = String(repeating: "a long line of words ", count: 12); f.invalidateIntrinsicContentSize(); host.view.setNeedsLayout(); host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3)); host.view.layoutIfNeeded(); let after = f.convert(f.bounds, to: w)
+        XCTAssertEqual(before.width, after.width, accuracy: 0.5); XCTAssertGreaterThanOrEqual(after.minX, 0); XCTAssertLessThanOrEqual(after.maxX, 377); XCTAssertLessThan(host.sizeThatFits(in: CGSize(width: 377, height: 700)).width, 378)
+    }
+    /// The message about a password box goes away when it's told to, and the next one still shows.
+    @MainActor func testAReadPromptStaysAwayUntilTheNextOne() {
+        let f = RemoteFrames(); f.prompt = "one"; f.promptRead = true; f.prompt = "one"; XCTAssertTrue(f.promptRead); f.prompt = nil; XCTAssertFalse(f.promptRead); f.prompt = "two"; XCTAssertFalse(f.promptRead)
     }
 
     func testBeatsAreNeverCutInHalf() {
@@ -466,5 +488,57 @@ extension TriageTests {
             XCTAssertLessThanOrEqual(s.start, e.now + 0.02); XCTAssertGreaterThan(s.start + s.span, e.now - 0.02)
             XCTAssertFalse(e.beats.contains { abs($0.t - s.start) < 0.12 }, "a spike on the edge of the page")
         }
+    }
+}
+
+/// The terminal's screen, against recordings of vim, tmux, less, and others. The right answers came from xterm.js.
+@MainActor final class TerminalTests: XCTestCase {
+    func testRecordings() throws {
+        let u = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "vt-vectors", withExtension: "json"))
+        let all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: u)) as? [[String: Any]]); XCTAssertGreaterThan(all.count, 200)
+        for c in all {
+            let name = c["name"] as? String ?? "", v = Vt(cols: c["cols"] as? Int ?? 80, rows: c["rows"] as? Int ?? 24); v.feed(Data(base64Encoded: c["data"] as? String ?? "") ?? Data())
+            let text = v.screen.map { r -> String in var t = r.cells.map { v.text($0.ch) }.joined(); while t.last == " " { t.removeLast() }; return t }
+            let style = v.screen.map { r -> String in
+                var o: [(Int, String)] = []
+                for x in r.cells { let k = x.ch == VtRow.blank && x.fl & (VtRow.line | VtRow.inverse | VtRow.strike) == 0 ? "-1,\(x.bg),0" : "\(x.fg),\(x.bg),\(x.fl)"; if o.last?.1 == k { o[o.count - 1].0 += 1 } else { o.append((1, k)) } }
+                return o.count == 1 && o[0].1 == "-1,-1,0" ? "" : o.map { "\($0.0)*\($0.1)" }.joined(separator: " ")
+            }
+            XCTAssertEqual(text, c["text"] as? [String], name); XCTAssertEqual(style, c["style"] as? [String], name)
+            XCTAssertEqual([v.x, v.y], [c["x"] as? Int, c["y"] as? Int], name); XCTAssertEqual(v.replies, c["reply"] as? String, name)
+        }
+    }
+    /// Turning the phone wraps long lines again and loses nothing.
+    func testTurning() {
+        let v = Vt(cols: 40, rows: 8); v.feed(Data("one long line of words that goes on past the edge of the screen 日本語 \u{1b}[31mred\u{1b}[0m\r\nshort\r\n$ ls".utf8)); let was = v.allText
+        for (c, r) in [(17, 20), (90, 5), (23, 3), (40, 8)] { v.resize(c, r); XCTAssertEqual(v.allText, was, "\(c) by \(r)") }
+        v.feed(Data(" -la".utf8)); XCTAssertEqual(v.allText, was + " -la")
+    }
+    func testKeys() { XCTAssertEqual(TermGrid.control("c"), "\u{3}"); XCTAssertEqual(TermGrid.control("["), "\u{1b}"); XCTAssertEqual(TermGrid.control(" "), "\0"); XCTAssertNil(TermGrid.control("é")) }
+    /// A program can't put anything on the clipboard, and what's pasted can't leave its brackets.
+    func testKeepsOut() {
+        let v = Vt(cols: 40, rows: 4); v.feed(Data("\u{1b}]52;c;aGk=\u{7}\u{1b}]0;my title\u{7}ok".utf8)); XCTAssertEqual(v.title, "my title"); XCTAssertEqual(v.allText, "ok")
+    }
+}
+
+/// Every place in the guide is a real page here. The Mac and the PC have the same cases.
+@MainActor final class GuideTests: XCTestCase {
+    func testPlaces() {
+        XCTAssertGreaterThan(Guide.all.count, 40)
+        for e in Guide.all where e.opens { XCTAssertNotNil(Guide.place(e.place!), "\(e.id): \(e.place!)") }
+        for s in Guide.tour { XCTAssertNotNil(Guide.named(s.id)?.place, s.id) }
+        let told = Set(Guide.all.compactMap(\.place).map { $0 == "alerts" ? "tool:alerts" : $0 == "heart" ? "tool:heart" : $0 })
+        for t in ToolDef.all where !["emptytrash", "sleep", "displayoff", "awake"].contains(t.id) { XCTAssertTrue(told.contains("tool:" + t.id), "\(t.id) isn't in the guide") }
+        XCTAssertFalse(Guide.all.contains { Guide.words($0.title + $0.what + ($0.how ?? []).joined()).contains("{") })
+    }
+    func testLinks() {
+        XCTAssertEqual(Guide.asked(URL(string: "triage://go/exposure")!), "exposure")
+        XCTAssertEqual(Guide.asked(URL(string: "TRIAGE://GO/Rewind/")!), "rewind")
+        XCTAssertNil(Guide.asked(URL(string: "triage://license?key=x")!)); XCTAssertNil(Guide.asked(URL(string: "https://triage.fyi/go/x")!)); XCTAssertNil(Guide.asked(URL(string: "triage://home")!))
+    }
+    func testNew() {
+        XCTAssertEqual(Guide.new(since: "1.1.24", upTo: "1.1.25").map(\.id), ["exposure"])
+        XCTAssertTrue(Guide.new(since: "1.1.9", upTo: "1.1.10").isEmpty); XCTAssertTrue(Guide.after("1.1.10", "1.1.9"))
+        XCTAssertFalse(Guide.new(since: "1.1.13", upTo: "1.1.26").contains { $0.new == "1.1.27" })
     }
 }

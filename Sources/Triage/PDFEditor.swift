@@ -186,6 +186,7 @@ final class PDFEditorModel: ObservableObject {
         let ok = options.isEmpty ? out.write(to: dest) : out.write(to: dest, withOptions: options)
         busy = nil
         guard ok else { status = "Couldn't save."; return false }
+        Tally.count("pdf.saved")
         if out !== doc && options[.userPasswordOption] == nil {
             open(dest)
             if let p = self.doc?.page(at: min(keepPage, (self.doc?.pageCount ?? 1) - 1)) { view?.go(to: p) }
@@ -238,7 +239,7 @@ final class PDFEditorModel: ObservableObject {
             ctx.endPDFPage()
         }
         ctx.closePDF()
-        _ = data.write(to: dest, atomically: true)
+        if data.write(to: dest, atomically: true) { Tally.count("pdf.saved") }
         status = "Exported \(dest.lastPathComponent) with every mark burned in."
     }
 

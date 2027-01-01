@@ -59,6 +59,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="triage" android:host="license" />
             </intent-filter>
+            <!-- triage://go/exposure: that page (Guide.kt). It only ever opens a page. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="triage" android:host="go" />
+            </intent-filter>
         </activity>
         <!-- Files: "Share to Triage" sends a file from any app to the computer (text goes to its clipboard) -->
         <activity

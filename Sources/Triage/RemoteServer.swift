@@ -180,6 +180,7 @@ final class RemoteServer: ObservableObject {
     // MARK: Listener
 
     private func apply() {
+        if mode != .full { PocketTerminal.shared.end() }
         if mode == .off { stop(); return }
         guard listener == nil else { status = listening ? statusLine : status; return }
         let tcp = NWProtocolTCP.Options()
@@ -539,6 +540,7 @@ final class RemoteServer: ObservableObject {
         RemoteKeychain.delete(Self.pairKey(d.id))
         devices.removeAll { $0.id == d.id }
         save()
+        TermAccess.set(d.id, false)
         record(d.name, "Forgotten on this Mac")
         queue.async { self.sessions.values.filter { $0.deviceID == d.id }.forEach { $0.reject("This iPhone was removed on the Mac") } }
     }
@@ -613,6 +615,7 @@ final class RemoteServer: ObservableObject {
     private var pointerTimer: Timer?
     private var promptTicks = 0
     private var lastPrompt: String?
+    private var seenPrompt: String?
     private var lastPointer = CGPoint(x: -1, y: -1)
     private let scrollContext = ScrollContext()
 
@@ -627,7 +630,8 @@ final class RemoteServer: ObservableObject {
             // a password, Touch ID, or passkey sheet: macOS ignores clicks sent by apps there, so the phone says so
             self.promptTicks += 1
             if self.promptTicks % 15 == 0 {
-                let now = PromptWatch.current()
+                // seen twice before the phone hears: one that's closing as you answer it isn't news
+                let at = PromptWatch.current(), now = at == nil || at == self.seenPrompt ? at : self.lastPrompt; self.seenPrompt = at
                 if now != self.lastPrompt {
                     self.lastPrompt = now
                     let body: [String: Any] = now.map { ["active": true, "kind": "auth", "control": false,
@@ -802,8 +806,15 @@ final class RemoteServer: ObservableObject {
 
     // MARK: Activity log + storage
 
+    /// What the log on disk still remembers, for Your Stats' first day.
+    static func keptLog() -> [(device: String, action: String, at: Double)] {
+        guard let d = try? Data(contentsOf: Shell.supportDir.appendingPathComponent("remote-log.json")), let v = try? JSONDecoder().decode([RemoteEvent].self, from: d) else { return [] }
+        return v.map { ($0.device, $0.action, $0.t.timeIntervalSince1970) }
+    }
+
     func record(_ device: String, _ action: String) {
         let e = RemoteEvent(t: Date(), device: device, action: action)
+        Tally.shared?.log(device, action, e.t.timeIntervalSince1970)
         let apply = {
             // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing
             // real phone actions out of the 300 kept
@@ -907,6 +918,7 @@ final class RemoteSession {
     var deviceOS: String?
     var deviceModel: String?
     var subscribed = false
+    var term = TermGate()                   // Pocket Terminal, unlocked by the phone's own key (on main)
     var clipSync = false
     var appWatch = false                    // App mode's switcher is open: push "windows" when they change
     private var framesInFlight = 0
@@ -1592,6 +1604,7 @@ enum RemoteAPI {
                     failed.append(["path": p, "error": error.localizedDescription])
                 }
             }
+            Tally.trashed(moves); if !(a["groups"] as? [[String]] ?? []).isEmpty { Tally.count("space.copies", moves.count) }
             DispatchQueue.main.async {
                 for p in trashed { RemoteServer.shared.record(s.deviceName, "Moved to Trash: \(p.replacingOccurrences(of: NSHomeDirectory(), with: "~"))") }
                 done(.success(undoable(["trashed": trashed, "failed": failed], "Moved \(trashed.count) item\(trashed.count == 1 ? "" : "s") to the Trash", moves)))
@@ -1607,7 +1620,7 @@ enum RemoteAPI {
             done(.failure(RemoteError(message: "\(app.name) can't be quit from the phone"))); return
         }
         let force = (a["force"] as? Bool) ?? false
-        if force, !app.isSimulator { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
+        if force, !app.isSimulator { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) }; Tally.count("apps.forced") } else { SystemMonitor.shared.quit(app) }
         RemoteServer.shared.record(s.deviceName, (force ? "Force quit " : "Quit ") + app.name)
         done(.success(["quit": app.name]))
     }
@@ -1809,11 +1822,15 @@ enum PromptWatch {
         "LocalAuthenticationRemoteService": "macOS", "AuthenticationServicesHelper": "A website",
     ]
 
-    /// Who's asking ("macOS", "A website"), or nil when no such sheet is on screen.
+    /// Who's asking ("macOS", "A website"), or nil when no such sheet is on screen. The lock screen's own box doesn't count:
+    /// the phone can type in that one.
     static func current() -> String? {
+        guard (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool != true else { return nil }
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
         for w in list {
-            if let owner = w[kCGWindowOwnerName as String] as? String, let who = owners[owner] { return who }
+            // these programs keep small windows of their own around after the sheet has gone
+            if let owner = w[kCGWindowOwnerName as String] as? String, let who = owners[owner], let b = w[kCGWindowBounds as String] as? [String: Double],
+               (b["Width"] ?? 0) > 150, (b["Height"] ?? 0) > 80, (w[kCGWindowAlpha as String] as? Double ?? 1) > 0.05 { return who }
         }
         return nil
     }

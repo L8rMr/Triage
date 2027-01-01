@@ -353,6 +353,7 @@ public sealed class UninstallModel
                 gone = !StillInstalled(a.Id);
                 if (!gone) System.Threading.Thread.Sleep(10_000);
             }
+            if (gone) Tally.Count("apps.gone");
             if (gone) foreach (var l in a.Leftovers) try { Platform.Recycle(l); } catch { }
             Apps = Apps.Where(x => x != a).ToList();
             Changed?.Invoke();
@@ -532,7 +533,7 @@ public sealed class PortsModel
         }
     }
 
-    static string? FindDocker()
+    public static string? FindDocker()
     {
         foreach (var p in new[] { @"C:\Program Files\Docker\Docker\resources\bin\docker.exe", @"C:\ProgramData\DockerDesktop\version-bin\docker.exe" })
             if (File.Exists(p)) return p;
@@ -547,7 +548,7 @@ public sealed class PortsModel
 /// The TCP table (GetExtendedTcpTable), IPv4 and IPv6.
 public static class Tcp
 {
-    public sealed record Conn(IPEndPoint Local, IPAddress Remote, int State, int Pid);
+    public sealed record Conn(IPEndPoint Local, IPAddress Remote, int State, int Pid, int RemotePort = 0);
 
     // read from several threads at once (the Network and Ports pages, and phones asking for the same)
     static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (string name, string? path, DateTime at)> names = new();
@@ -574,6 +575,27 @@ public static class Tcp
     public static List<Conn> Connections() => Table(false);
     public static List<Conn> Listeners() => Table(true).Where(c => c.State == 2).ToList();
 
+    /// Whoever has a UDP port. It has no connections, so there's no other side to name.
+    public static List<Conn> Udp()
+    {
+        var r = new List<Conn>(); if (!OperatingSystem.IsWindows()) return r;
+        foreach (var af in new[] { 2, 23 })
+        {
+            var size = 0; GetExtendedUdpTable(IntPtr.Zero, ref size, false, af, 1, 0); size += 4096; var buf = Marshal.AllocHGlobal(size);      // UDP_TABLE_OWNER_PID; it can grow in between
+            try
+            {
+                if (GetExtendedUdpTable(buf, ref size, false, af, 1, 0) != 0) continue; var n = Marshal.ReadInt32(buf); var row = buf + 4;
+                for (var i = 0; i < n; i++, row += af == 2 ? 12 : 28)
+                {
+                    var b = new byte[af == 2 ? 4 : 16]; Marshal.Copy(row, b, 0, b.Length); var at = af == 2 ? 4 : 20;
+                    r.Add(new Conn(new IPEndPoint(new IPAddress(b), PortOf(Marshal.ReadInt32(row + at))), IPAddress.Any, 0, Marshal.ReadInt32(row + at + 4)));
+                }
+            }
+            finally { Marshal.FreeHGlobal(buf); }
+        }
+        return r;
+    }
+
     static List<Conn> Table(bool listeners)
     {
         var r = new List<Conn>();
@@ -596,7 +618,7 @@ public static class Tcp
                         var lp = PortOf(Marshal.ReadInt32(row + 8));
                         var ra = new IPAddress((uint)Marshal.ReadInt32(row + 12));
                         var pid = Marshal.ReadInt32(row + 20);
-                        r.Add(new Conn(new IPEndPoint(la, lp), ra, state, pid));
+                        r.Add(new Conn(new IPEndPoint(la, lp), ra, state, pid, PortOf(Marshal.ReadInt32(row + 16))));
                         row += 24;
                     }
                     else
@@ -606,7 +628,7 @@ public static class Tcp
                         var rb = new byte[16]; Marshal.Copy(row + 24, rb, 0, 16);
                         var state = Marshal.ReadInt32(row + 48);
                         var pid = Marshal.ReadInt32(row + 52);
-                        r.Add(new Conn(new IPEndPoint(new IPAddress(lb), lp), new IPAddress(rb), state, pid));
+                        r.Add(new Conn(new IPEndPoint(new IPAddress(lb), lp), new IPAddress(rb), state, pid, PortOf(Marshal.ReadInt32(row + 44))));
                         row += 56;
                     }
                 }
@@ -618,6 +640,7 @@ public static class Tcp
 
     static int PortOf(int raw) => ((raw & 0xFF) << 8) | ((raw >> 8) & 0xFF);
 
+    [DllImport("iphlpapi.dll")] static extern uint GetExtendedUdpTable(IntPtr table, ref int size, bool sort, int af, int cls, uint reserved);
     [DllImport("iphlpapi.dll")] static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool sort, int af, int cls, uint reserved);
 }
 
@@ -766,6 +789,7 @@ public static class Tidier
             }
             catch { }
         }
+        Tally.Count("files.tidied", moved.Count);
         return moved;
     }
 }
@@ -881,6 +905,7 @@ public sealed class RuleStore
             }
             catch { }
         }
+        Tally.Count("files.moved", moved.Count);
         r.LastCount = moved.Count + binned;
         r.LastRun = Time.Now;
         Save();
@@ -945,6 +970,7 @@ public static class BatchRename
             }
             catch { skipped.Add(Path.GetFileName(p.Path)); }
         }
+        Tally.Count("files.renamed", renamed);
         return (renamed, skipped);
     }
 }

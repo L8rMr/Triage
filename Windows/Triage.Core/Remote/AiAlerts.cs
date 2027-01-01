@@ -165,7 +165,7 @@ public sealed class AiAlerts
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 var ms = new MemoryStream();
                 var buf = new byte[4096];
-                while (ms.Length < 65_536)      // a question to answer carries the whole command
+                while (ms.Length < 1_000_000)      // a question to answer carries the whole command
                 {
                     var n = await s.ReadAsync(buf, cts.Token);
                     if (n <= 0) break;
@@ -176,6 +176,12 @@ public sealed class AiAlerts
                 if (o?["connector"] is JsonObject k)       // another AI app asking about this PC
                 {
                     await Connector.Shared.Serve(s, k);
+                    try { s.WaitForPipeDrain(); } catch { }
+                    return;
+                }
+                if (o?["guard"] is JsonObject g)           // an agent about to do something (Agent Guard)
+                {
+                    await Triage.Guard.AgentGuard.Serve(s, g);
                     try { s.WaitForPipeDrain(); } catch { }
                     return;
                 }
@@ -260,7 +266,7 @@ public sealed class AiAlerts
         if (CloudKitWeb.Shared.HasToken) _ = Task.Run(async () => { try { await CloudKitWeb.Shared.Delete(new List<string> { id }, CloudKitWeb.AlertZone); } catch { } });
     }
 
-    async Task<JsonObject> HandleSend(string msg, string? title, string? from)
+    async Task<JsonObject> HandleSend(string msg, string? title, string? from, string? id = null, Func<bool>? still = null)
     {
         var t = Clip(string.IsNullOrWhiteSpace(title) ? $"{from ?? "Your AI"} needs you" : title, 80);
         // an agent stuck in a loop shouldn't buzz the phone forever
@@ -272,20 +278,30 @@ public sealed class AiAlerts
             if (recent.Count >= 20) return Fail("Too many alerts in 10 minutes: try again later");
             recent.Add((now, msg));
         }
-        return await Send(t, msg);
+        return await Send(t, msg, null, id, still);
     }
 
     /// From SignInWatch. An agent that has just said it needs you has said it already.
-    public async Task<bool> Waiting(string title, string message)
+    /// still: is it waiting now? Asked before each step, so a box you've just answered isn't news a minute later.
+    public async Task<(bool ok, string? id)> Waiting(string title, string message, Func<bool> still)
     {
-        lock (gate) if (recent.Any(r => (DateTime.UtcNow - r.at).TotalSeconds < 60)) return true;
-        return (await HandleSend(message, title, null))["ok"]?.GetValue<bool>() == true;
+        lock (gate) if (recent.Any(r => (DateTime.UtcNow - r.at).TotalSeconds < 60)) return (true, null);
+        // nobody needs to hear about a password box when quiet hours end
+        if (AiPrefs.QuietNow() || !still()) return (true, null);
+        var id = "alert-" + Guid.NewGuid().ToString().ToUpperInvariant(); var r = await HandleSend(message, title, null, id, still);
+        return (r["ok"]?.GetValue<bool>() == true, r["via"]?.ToString() == "gone" ? null : id);
     }
 
     // MARK: Delivery
 
     /// Over the link to every phone that's open right now; otherwise through iCloud.
-    public async Task<JsonObject> Send(string title, string message, Ask? ask = null)
+    public async Task<JsonObject> Send(string title, string message, Ask? ask = null, string? id = null, Func<bool>? still = null)
+    {
+        var r = await Deliver(title, message, ask, id, still);
+        if (r["ok"]?.GetValue<bool>() == true && r["via"]?.ToString() is not ("held" or "gone") && !title.StartsWith("Test from Triage")) Tally.Count("ai.sent");
+        return r;
+    }
+    async Task<JsonObject> Deliver(string title, string message, Ask? ask, string? own, Func<bool>? still)
     {
         // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
         if (AiPrefs.QuietNow() && !title.StartsWith("Test from Triage"))
@@ -295,7 +311,7 @@ public sealed class AiAlerts
             Note($"Held for quiet hours (until {until}): {message}");
             return new JsonObject { ["ok"] = true, ["via"] = "held", ["note"] = $"Held: it's your quiet hours. Triage sends it to your iPhone at {until}." };
         }
-        var id = ask?.Id ?? "alert-" + Guid.NewGuid().ToString().ToUpperInvariant();
+        var id = ask?.Id ?? own ?? "alert-" + Guid.NewGuid().ToString().ToUpperInvariant();
         var body = new D
         {
             ["id"] = id, ["title"] = title, ["message"] = message, ["computer"] = RemoteServer.ComputerName,
@@ -312,6 +328,7 @@ public sealed class AiAlerts
             RemoteServer.Shared.Record("AI alert", message);
             return new JsonObject { ["ok"] = true, ["via"] = "link", ["note"] = "Sent to your iPhone" };
         }
+        if (still?.Invoke() == false) { RemoteServer.Shared.PushAlertGone(id); return new JsonObject { ["ok"] = true, ["via"] = "gone" }; }
         // Phones without iCloud (Android): a push through the Triage relay, and the alert kept for their next connection
         var (pushed, kept) = await Relay.Shared.Deliver(body);
         if (pushed > 0 || kept > 0)
@@ -453,7 +470,10 @@ public sealed class AiAlerts
 
     public const string Usage = "triage notify \"message\" [--title \"Title\"] [--from \"Claude Code\"]\n" +
         "  Sends the message to your paired iPhone. Tapping it opens this PC's screen in Triage.\n" +
-        "  With no message, reads it from standard input (plain text, or a hook's JSON with a \"message\" field).";
+        "  With no message, reads it from standard input (plain text, or a hook's JSON with a \"message\" field).\n" +
+        "triage tools\n" +
+        "  Everything else a script can ask for or do, such as `triage overview --json` or `triage quit-app Chrome`.\n" +
+        "  Turn it on in Triage › Settings › AI, under Scripts.";
 
     /// Runs `notify`: returns the process exit code. `launch` starts Triage when it isn't running.
     public static int Cli(string[] a, Action launch, TextWriter output, TextWriter error, Func<string?> readStdin)

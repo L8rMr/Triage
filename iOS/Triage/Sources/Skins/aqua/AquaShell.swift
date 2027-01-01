@@ -16,7 +16,16 @@ private struct AquaBarLayout: Layout {
     }
 }
 
-/// Black behind the clock, the blue bar, and the display as a strip under it: the pulse on every page.
+/// Behind the clock: black on an iPhone, as it was. An iPad's strip is wider and the open Duo's much taller, where black
+/// looks like a gap, so there it's the bar's own blue, across both sides.
+struct AquaTop: View {
+    /// The list down the side: only there when it's wide.
+    var side = false
+    @Environment(\.wideShell) private var wide
+    var body: some View { (wide || side ? Palette.hex(0x2F4566) : Color.black).ignoresSafeArea() }
+}
+
+/// The blue bar, and the display as a strip under it: the pulse on every page.
 struct AquaBar: View {
     let b: TopBar
     var body: some View {
@@ -34,10 +43,10 @@ struct AquaBar: View {
                 right
             }
             .foregroundStyle(.white).padding(.horizontal, 6)
-            .background { Rectangle().fill(Aq.bar).overlay(alignment: .top) { Palette.hex(0xA9BACF).frame(height: 1) }.overlay(alignment: .bottom) { Palette.hex(0x22344C).frame(height: 1) } }
+            .background { Rectangle().fill(Aq.bar).overlay(alignment: .top) { Palette.hex(0xA9BACF).frame(height: 1) }.overlay(alignment: .bottom) { Palette.hex(0x22344C).frame(height: 1) }.ignoresSafeArea(edges: .horizontal) }
             if b.pulse { strip }
         }
-        .background { Color.black.ignoresSafeArea() }
+        .background { AquaTop() }
     }
 
     private var right: some View {
@@ -70,7 +79,7 @@ struct AquaBar: View {
                 HStack(spacing: 0) { Text(r.word + (r.live ? ", " : "")).type(.footnote); if r.live { Text(r.number).type(.footnote.weight(.bold)); Text(" bpm").type(.footnote) } }.fixedSize().accessibilityHidden(true)
                 AquaChev(color: Palette.hex(0x46532F))
             }
-            .foregroundStyle(Aq.ink).padding(.trailing, 9).frame(minHeight: 33).background { AquaGlass(round: false) }
+            .foregroundStyle(Aq.ink).padding(.trailing, 9).frame(minHeight: 33).background { AquaGlass(round: false).ignoresSafeArea(edges: .horizontal) }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
@@ -146,8 +155,8 @@ struct AquaSide: View {
             }
             .padding(.vertical, 8)
         }
-        .foregroundStyle(Color.black).background { VStack(spacing: 0) { Color.black.frame(height: 0); Palette.hex(0xE3E9F1) }.background(Color.black).ignoresSafeArea(edges: [.bottom, .leading]) }
-        .background { Color.black.ignoresSafeArea() }
+        .foregroundStyle(Color.black).background { Palette.hex(0xE3E9F1).ignoresSafeArea(edges: [.bottom, .leading]) }
+        .background { AquaTop(side: true) }
     }
     private func head(_ t: String) -> some View { Text(t.uppercased()).type(.caption2.weight(.bold)).foregroundStyle(Aq.detail).aqPressed().padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 4).accessibilityAddTraits(.isHeader) }
     @ViewBuilder private func pic(_ n: String) -> some View { if let i = Kit.of("aqua").icon(n) { Image(uiImage: i).resizable().interpolation(.high).scaledToFit().frame(width: 28, height: 28) } }

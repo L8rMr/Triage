@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.ui.nav
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,10 +48,12 @@ import com.alenlvovich.triage.feature.heart.EcgEngine
 import com.alenlvovich.triage.feature.heart.HeartScreen
 import com.alenlvovich.triage.feature.heart.LocalBeat
 import com.alenlvovich.triage.feature.home.HomeScreen
+import com.alenlvovich.triage.core.GuideWalk
 import com.alenlvovich.triage.feature.home.HowToScreen
 import com.alenlvovich.triage.feature.remote.RemoteScreen
 import com.alenlvovich.triage.feature.settings.SettingsScreen
 import com.alenlvovich.triage.feature.tools.TOOL_ROUTE
+import com.alenlvovich.triage.feature.tools.openTool
 import com.alenlvovich.triage.feature.tools.ToolHost
 import com.alenlvovich.triage.feature.tools.ToolsScreen
 import com.alenlvovich.triage.feature.tools.toolArgs
@@ -149,6 +152,7 @@ fun NavHostController.tab(route: String) = navigate(route) {
 fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val nav = rememberNavController()
     AlertsHook(nav)   // notification permission prompt, and a tapped alert opening its computer's screen
+    GuideHook(nav, link)   // the guide's pages, triage://go links, and the tour
     WidgetsHook(nav)  // a tapped home-screen widget opening Home on its computer
     val skin = LocalSkin.current
     val demo by link.demo.collectAsState()
@@ -186,7 +190,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
         computer = rememberComputerFace(link, onPairAnother),
         alerts = asks.values.sumOf { it.size }, openAlerts = { nav.navigate(Routes.ALERTS) }, help = ScreenBar.help, openHelp = { if (route != Routes.HELP) nav.navigate(Routes.HELP) },
         actions = ScreenBar.actions, heart = rememberHeart(), openHeart = { if (route != Routes.HEART) nav.navigate(Routes.HEART) },
-        full = ScreenBar.full && route == Routes.REMOTE, pinned = ScreenBar.pinned > 0,
+        full = ScreenBar.full && (route == Routes.REMOTE || route == TOOL_ROUTE), pinned = ScreenBar.pinned > 0,
         banner = if (demo && !Demo.quiet) ShellBanner("A sample Mac, made-up numbers", "Connect Yours") { link.stopDemo() } else null,
         status = if (!reconnecting) null else if (step.isEmpty() || step.startsWith("Connected")) "Reconnecting to $name…" else com.alenlvovich.triage.core.link.ConnWords.step(step, name),
     )
@@ -195,10 +199,59 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
             Placed {
                 keep.SaveableStateProvider("pages") { Pages(nav) }
                 com.alenlvovich.triage.ui.components.UndoBar(Modifier.align(Alignment.BottomCenter))
+                if (!state.full) com.alenlvovich.triage.feature.home.GuideCard(Modifier.align(Alignment.BottomCenter))
             }
         }
     }
     if (beat) com.alenlvovich.triage.ui.components.FirstBeat(com.alenlvovich.triage.core.link.Computers.pretty(name)) { beat = false }
+}
+
+/** Goes where the guide says: a tab, a tool, or a page of Settings. Anything else (only on the computer, or a link we don't know) opens the guide. */
+@Composable
+private fun GuideHook(nav: NavHostController, link: MacLink) {
+    val want by GuideWalk.want.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(want) {
+        val id = want ?: return@LaunchedEffect
+        nav.currentBackStackEntryFlow.first()      // a link can start the app: nothing can be opened until the first page is up
+        // all at once: clearing it starts this effect over, which would stop anything still waiting here
+        GuideWalk.want.value = null
+        val place = GuideWalk.guide.named(id)?.place.orEmpty()
+        when {
+            place.startsWith("tool:") -> {
+                val tool = place.drop(5)
+                val needs = mapOf("game" to "toolGame", "exposure" to "toolExposure", "terminal" to "toolTerm")[tool]
+                nav.tab(Routes.TOOLS)
+                when {
+                    needs != null && needs !in link.ops.value -> {
+                        val name = com.alenlvovich.triage.core.Core.links.computers.display(link.macName.value)
+                        android.widget.Toast.makeText(ctx, if (tool == "game" && !link.isPC) "Game Stats is for a PC." else "$name doesn't have that yet. Update Triage there.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    tool == Routes.APPS || tool == Routes.HEART -> nav.navigate(tool)
+                    else -> nav.openTool(tool)
+                }
+            }
+            place.startsWith("settings:") -> {
+                com.alenlvovich.triage.feature.settings.SettingsPages.last = place.drop(9)
+                nav.navigate(Routes.SETTINGS) { popUpTo(nav.graph.findStartDestination().id) }      // a new copy, so it opens on that page
+            }
+            // from the tab's own front page, not from wherever it was left (the guide itself, often)
+            Pane.tabs.any { it.route == place } -> { nav.popBackStack(Routes.HOME, false); if (place != Routes.HOME) nav.tab(place) }
+            place == "log" -> nav.navigate(Routes.LOG)
+            place == Routes.ALERTS || place == Routes.WIDGETS || place == Routes.HEART -> nav.navigate(place)
+            else -> nav.navigate(Routes.HELP)
+        }
+    }
+    val fresh by link.justPaired.collectAsState()
+    val demo by link.demo.collectAsState()
+    val pc = com.alenlvovich.triage.feature.tools.words()
+    LaunchedEffect(link, demo) {
+        if (demo) return@LaunchedEffect
+        val newcomer = fresh
+        kotlinx.coroutines.delay(if (newcomer) 4000 else 3000)
+        val busy = com.alenlvovich.triage.feature.alerts.AskCenter.waiting.value.values.sumOf { it.size } > 0
+        if (link.phase.value == com.alenlvovich.triage.core.link.Phase.Ready && !busy && (nav.currentDestination?.route ?: Routes.HOME) == Routes.HOME) GuideWalk.offerOnce(newcomer, pc)
+    }
 }
 
 /** Made once the old one is gone and has saved where it was, so the new one can pick that up. */

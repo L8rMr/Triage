@@ -22,7 +22,7 @@ public static class SignInTests
         Check(Is(Heard(30, 600, t => t >= 12 ? box : null), 32), "not before you count as away");
         Check(Is(Heard(30, 600, _ => box), 120), "a sign-in you left open yourself gets two minutes");
         Check(Is(Heard(300, 600, _ => box), 300), "or your own time, if that's longer");
-        Check(Is(Heard(30, 600, _ => admin), 32), "an admin prompt doesn't wait that long");
+        Check(Is(Heard(30, 600, _ => admin), 20) && Is(Heard(300, 600, _ => admin), 20), "an admin prompt doesn't wait for you to count as away");
         Check(Is(Heard(30, 600, t => t is >= 60 and < 70 ? box : null)), "gone in ten seconds: nothing");
         Check(Is(Heard(30, 600, t => t >= 60 ? (t < 100 ? page : box) : null), 72), "the page and then its password box are one sign-in");
         Check(Is(Heard(30, 600, t => t is >= 60 and < 100 or >= 200 ? box : null), 72, 212), "a second one later is news again");
