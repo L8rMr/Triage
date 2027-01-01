@@ -1,0 +1,2 @@
+** TEST BUILD FAILED **
+/Users/runner/work/Triage/Triage/Sources/Triage/ColorWheel.swift:9:5: error: property wrapper can only apply to a single variable
