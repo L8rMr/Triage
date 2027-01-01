@@ -230,7 +230,7 @@ struct FolderScreen: View {
 
     @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SearchBox("Search \(global ? whose : title)", text: $query, filter: $filter, phone: link.local) { Task { await search() } }
+            SearchBox("Search \(global ? whose : FilePath.name(path))", text: $query, filter: $filter, phone: link.local) { Task { await search() } }
             FilterWords(filter: $filter, phone: link.local)
         }
         .padding(.horizontal, Skins.tokens.pad)
