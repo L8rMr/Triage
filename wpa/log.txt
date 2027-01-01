@@ -1,3 +1,16 @@
-> Task :app:compileDebugKotlin FAILED
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/rpg/RpgDraw.kt:147:144 Unresolved reference 'containerSize'.
-BUILD FAILED in 2m 27s
+> Task :app:lintDebug FAILED
+Lint found 2 errors, 57 warnings. First failure:
+/home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/theme/Ground.kt:152: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+> Lint found errors in the project; aborting build.
+  Lint found 2 errors, 57 warnings. First failure:
+  /home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/theme/Ground.kt:152: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+BUILD FAILED in 6m 18s
+content-desc=""
+content-desc="Back"
+content-desc="Heart, 79 beats per minute, calm"
+content-desc="Help"
+content-desc="Hot Spots. A circuit board, mapped like mountains"
+content-desc="How strong the wallpaper is"
+content-desc="Night Shift. The servers are on, and somebody's keeping them company"
+content-desc="Platter. A hard disk with its lid off"
+content-desc="Yours. Your own picture"
